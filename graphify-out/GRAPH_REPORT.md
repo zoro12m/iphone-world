@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-23)
 
 ## Corpus Check
-- 103 files · ~43,779 words
+- 103 files · ~44,063 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 4, .example 1, .webmanifest 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1aa6ed6e`
+- Built from commit: `9f8522b8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -52,21 +52,21 @@
 5. `ApiError` - 19 edges
 6. `rpc()` - 18 edges
 7. `SendError` - 17 edges
-8. `values()` - 17 edges
-9. `Field()` - 17 edges
+8. `Field()` - 17 edges
+9. `values()` - 17 edges
 10. `getCatalog()` - 16 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Catalogue` --references--> `getCatalog()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
-- `schedule()` --indirect_call--> `update()`  [INFERRED]
-  src/components/Exploded.astro → src/lib/supabase.ts
 - `Desk()` --indirect_call--> `repairName()`  [INFERRED]
   src/islands/Desk.tsx → src/config/services.ts
-- `add()` --calls--> `addToBag()`  [EXTRACTED]
-  src/islands/Buy.tsx → src/client/bag.ts
 - `public.repair_bookings` --references--> `auth.users`  [EXTRACTED]
-  supabase/migrations/20261224000000_checkout_repairs_trade_ins.sql → tests/support/supabase-shim.sql
+  supabase/migrations/20261223221518_checkout_repairs_trade_ins.sql → tests/support/supabase-shim.sql
+- `public.trade_in_requests` --references--> `auth.users`  [EXTRACTED]
+  supabase/migrations/20261223221518_checkout_repairs_trade_ins.sql → tests/support/supabase-shim.sql
+- `schedule()` --indirect_call--> `update()`  [INFERRED]
+  src/components/Exploded.astro → src/lib/supabase.ts
 
 ## Import Cycles
 - None detected.

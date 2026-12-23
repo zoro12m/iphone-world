@@ -98,3 +98,20 @@ test('a sold-out product offers a reminder instead of a button', async ({ page }
   await page.getByRole('button', { name: 'Tell me when it is back' }).click();
   await expect(page.locator('.notice.good')).toContainText('We will message you');
 });
+
+test('delivery never looks free when no delivery areas are set', async ({ page }) => {
+  await addPhone(page);
+  // The same page as a shop that has not entered its delivery areas yet.
+  await page.route('**/checkout', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(/(&quot;zones&quot;:\[1,\[).*?(\]\],&quot;auth)/, '$1$2');
+    await route.fulfill({ response, body });
+  });
+  await page.goto('/checkout');
+  const total = page.locator('.co-sum dl');
+  await expect(total).toContainText('We tell you by phone');
+  await expect(total).toContainText('Before delivery');
+  await expect(total).not.toContainText('$0');
+  await choose(page, 'I will pick it up');
+  await expect(total).toContainText('You pay in cash');
+});

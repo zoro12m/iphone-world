@@ -10,18 +10,22 @@ Updated 23 December 2026. Change this file in the same commit as the work it des
 - Repair booking with estimates, trade-in requests, questions, back-in-stock reminders
 - Tracking by reference and phone number, customer accounts with the wave
 - Staff desk: orders, repairs, trade-ins, messages, products with photos, all prices
-- Tests: 14 for the database, 42 in the browser on desktop and phone, including an accessibility scan of every page
+- The live database has the tables for all of this since 23 December 2026
+- Tests: 14 for the database, 44 in the browser on desktop and phone, including an accessibility scan of every page
 
 ## Before opening
 
 Needs the owner:
 
-1. Say yes to adding the new tables to the live Supabase project `iPhone-world-store`
+1. Say whether another website already uses this database. The live product was added on 22 December and already counted 26
+   views, so something is showing it. Decide if that site is replaced before two sites sell the same stock
 2. Connect the repository to Cloudflare and add the settings from [launch.md](launch.md)
-3. Fill in `src/config/shop.ts`: phone, WhatsApp, address, hours, social links
-4. Real products, prices, photos, repair prices, trade-in values and delivery areas, in the staff desk
-5. Decide the warranty and return terms, so they can be written on the site. Nothing is promised there yet
-6. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
+3. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
+4. A price per storage size. 512GB of the live iPhone 17 Pro Max now costs the same as 256GB, because it has no own price
+5. Real products, photos, repair prices and trade-in values, in the staff desk
+6. Fill in `src/config/shop.ts`: phone, WhatsApp, address, hours, social links
+7. Decide the warranty and return terms, so they can be written on the site. Nothing is promised there yet
+8. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
 
 ## Next
 

@@ -174,15 +174,15 @@
     "semantic_hash": ""
   },
   "src/islands/Checkout.tsx": {
-    "mtime": 1798063417.4307485,
-    "seen": 1798063469.6727011,
-    "ast_hash": "d46e9abf5b3180a4915ea78b83737427",
+    "mtime": 1798064219.0477118,
+    "seen": 1798064292.3368194,
+    "ast_hash": "24a5c28545f9531b65137444091746e8",
     "semantic_hash": ""
   },
   "src/islands/Desk.tsx": {
-    "mtime": 1798062525.9381485,
-    "seen": 1798063153.6504073,
-    "ast_hash": "98c0a8c2a2c36bc5f3ef5b16796e0aaa",
+    "mtime": 1798064219.0482903,
+    "seen": 1798064292.3368213,
+    "ast_hash": "6d5c5d56fd762aa3eb3c3ddfd4f8c6c8",
     "semantic_hash": ""
   },
   "src/islands/DeskPrices.tsx": {
@@ -408,9 +408,9 @@
     "semantic_hash": ""
   },
   "src/pages/api/staff/desk.ts": {
-    "mtime": 1798062572.4368222,
-    "seen": 1798063153.6504428,
-    "ast_hash": "9ffc08d6ef635bddc84402425fdcd12e",
+    "mtime": 1798064219.0487323,
+    "seen": 1798064292.3368597,
+    "ast_hash": "ff5ae25f475e7df4ff9730c84a37e369",
     "semantic_hash": ""
   },
   "src/pages/api/staff/login.ts": {
@@ -528,9 +528,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/order.spec.ts": {
-    "mtime": 1798063411.723634,
-    "seen": 1798063469.6727695,
-    "ast_hash": "1f1201a90c65e0e66e16d903cf5767d5",
+    "mtime": 1798064248.3716266,
+    "seen": 1798064292.336886,
+    "ast_hash": "d6cb52d03beb20fd6f80624c251a61b1",
     "semantic_hash": ""
   },
   "tests/e2e/pages.spec.ts": {
@@ -582,15 +582,15 @@
     "semantic_hash": ""
   },
   "docs/launch.md": {
-    "mtime": 1798063150.8350391,
-    "seen": 1798063153.6504712,
-    "ast_hash": "91482c06f26dbdf3291742f0154e1500",
+    "mtime": 1798064248.3858104,
+    "seen": 1798064292.336898,
+    "ast_hash": "33ae438ad654f7ccd9f128d2589f40b7",
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798063683.4072042,
-    "seen": 1798063770.7849348,
-    "ast_hash": "de63216066531470379ce8ee25532635",
+    "mtime": 1798064248.3860397,
+    "seen": 1798064292.3368993,
+    "ast_hash": "461de61453c6524f3718be6ed14baabc",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -635,16 +635,16 @@
     "ast_hash": "4dfe3afeebb148c8b0e87a12017ab8bd",
     "semantic_hash": ""
   },
-  "supabase/migrations/20261224000000_checkout_repairs_trade_ins.sql": {
-    "mtime": 1798061246.536228,
-    "seen": 1798063186.9528885,
-    "ast_hash": "18d97e165b64adf29ea282fe6cd7fec2",
-    "semantic_hash": ""
-  },
   "tests/support/supabase-shim.sql": {
     "mtime": 1798060892.8069599,
     "seen": 1798063186.9528978,
     "ast_hash": "edbb0203bc5d727f54aeff1644a88ea4",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261223221518_checkout_repairs_trade_ins.sql": {
+    "mtime": 1798061246.536228,
+    "seen": 1798064292.336882,
+    "ast_hash": "18d97e165b64adf29ea282fe6cd7fec2",
     "semantic_hash": ""
   }
 }

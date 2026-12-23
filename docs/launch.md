@@ -2,20 +2,26 @@
 
 Do these in order. Nothing here costs money.
 
-## 1. Database
+## 1. Database: done
 
-The new tables are in `supabase/migrations/20261224000000_checkout_repairs_trade_ins.sql`. It only adds tables, columns and
-functions. It does not change or delete anything that is already there.
+Added to the live project `iPhone-world-store` on 23 December 2026, with the owner's yes. Supabase recorded it as version
+`20261223221518`, the same as the file in `supabase/migrations`. Afterwards all 17 functions were compared with the tested
+copy and were identical, the existing product and staff account were unchanged, and nothing was open to the public.
 
-Run it once against the live project, after the owner says yes:
+For the next database change, add a new file. Never edit one that is already live. The baseline file is only for fresh
+projects and is not in the live history, so mark it once before the first `db push`:
 
 ```bash
 npx supabase link --project-ref <project ref>
-npx supabase migration list
-npx supabase db push --dry-run
 ```
 
-Compare the list with `supabase/migrations`. Push only if the dry run shows nothing but the new file.
+```bash
+npx supabase migration repair --status applied 20261221000000
+```
+
+```bash
+npx supabase db push --dry-run
+```
 
 ## 2. Website
 

@@ -10,7 +10,7 @@ export const GET = endpoint('LIMIT_LOOKUPS', async (ctx) => {
   const staff = await requireStaff(ctx);
   const recent = 'order=created_at.desc&limit=100';
   const [orders, repairs, tradeIns, messages, products, categories, alerts, repairPrices, tradeInValues, zones] = await Promise.all([
-    select(`orders?select=number,customer_name,phone,email,city,address,notes,total,delivery_fee,payment_method,status,created_at,order_items(name,quantity,storage,color,unit_price)&${recent}`),
+    select(`orders?select=number,customer_name,phone,email,city,address,notes,total,zone_id,delivery_fee,payment_method,status,created_at,order_items(name,quantity,storage,color,unit_price)&${recent}`),
     select(`repair_bookings?select=number,customer_name,phone,model,services,details,preferred_date,preferred_time,estimate,quote,status,created_at&${recent}`),
     select(`trade_in_requests?select=number,customer_name,phone,model,storage,condition,battery,estimate_low,estimate_high,offer,status,created_at&${recent}`),
     select(`messages?select=id,name,phone,body,read,created_at&${recent}`),

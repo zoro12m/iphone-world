@@ -10,7 +10,7 @@ import { Field, niceDate, Note, useSubmit, values } from './ui';
 import './desk.css';
 
 interface Person { number: string; customer_name: string; phone: string; status: string; created_at: string }
-interface Order extends Person { email: string | null; city: string | null; address: string | null; notes: string | null; total: number; delivery_fee: number; payment_method: string; order_items: { name: string; quantity: number; storage: string | null; color: string | null; unit_price: number }[] }
+interface Order extends Person { email: string | null; city: string | null; address: string | null; notes: string | null; total: number; zone_id: number | null; delivery_fee: number; payment_method: string; order_items: { name: string; quantity: number; storage: string | null; color: string | null; unit_price: number }[] }
 interface Booking extends Person { model: string; services: string[]; details: string | null; preferred_date: string | null; preferred_time: string | null; estimate: number | null; quote: number | null }
 interface Trade extends Person { model: string; storage: string; condition: string; battery: string | null; estimate_low: number | null; estimate_high: number | null; offer: number | null }
 interface Message { id: number; name: string; phone: string; body: string; read: boolean; created_at: string }
@@ -98,7 +98,7 @@ export default function Desk() {
           <List rows={data.orders} empty="No orders yet. New ones appear here by themselves." render={(o) => (
             <Row key={o.number} row={o} title={o.order_items.map((i) => (i.quantity > 1 ? `${i.quantity} × ${i.name}` : i.name)).join(', ')} side={money(Number(o.total))} steps={o.payment_method === 'pickup' ? orderSteps.filter((s) => s !== 'out_for_delivery') : orderSteps} last={['cancelled']} onSave={(status) => save({ type: 'order', number: o.number, status })}>
               <ul>{o.order_items.map((i, n) => <li key={n}><span>{i.quantity} × {i.name}<small>{[i.storage, i.color].filter(Boolean).join(', ')}</small></span><span class="num">{money(Number(i.unit_price) * i.quantity)}</span></li>)}</ul>
-              <p>{o.payment_method === 'pickup' ? 'Picks up at the shop' : <>Deliver to {[o.address, o.city].filter(Boolean).join(', ')} <span class="num">({money(Number(o.delivery_fee))} delivery)</span></>}</p>
+              <p>{o.payment_method === 'pickup' ? 'Picks up at the shop' : <>Deliver to {[o.address, o.city].filter(Boolean).join(', ')} <span class="num">({o.zone_id === null ? 'delivery price not in the total, agree it by phone' : `${money(Number(o.delivery_fee))} delivery`})</span></>}</p>
               {o.notes && <p>Note: {o.notes}</p>}
               {o.email && <p>{o.email}</p>}
             </Row>

@@ -74,6 +74,8 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
   const local = lines.reduce((n, l) => n + l.price * l.qty, 0);
   const fee = how === 'pickup' ? 0 : Number(zones.find((z) => z.id === zone)?.fee ?? 0);
   const total = quote ? Number(quote.total) : local + fee;
+  // Without delivery areas the price of delivery is not known yet. It must never look free.
+  const feeUnknown = how === 'cod' && !zones.length;
 
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
@@ -139,7 +141,7 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
       <div class="co done">
         <div><Truck phase="gone" label="" price="" number={receipt.number} eta={receipt.eta ?? undefined} onGone={() => {}} /></div>
         <h1 ref={thanks} tabIndex={-1}>We have your order</h1>
-        <p>Keep the reference <strong class="num">{receipt.number}</strong>. We will call you to confirm{receipt.payment_method === 'pickup' ? ' when it is ready to collect' : ' before we deliver'}. You pay <strong class="num">{money(Number(receipt.total))}</strong>{receipt.payment_method === 'pickup' ? ' at the shop' : ' in cash when it arrives'}{receipt.has_price_on_request ? ', plus the items we still have to price with you' : ''}.</p>
+        <p>Keep the reference <strong class="num">{receipt.number}</strong>. We will call you to confirm{receipt.payment_method === 'pickup' ? ' when it is ready to collect' : ' before we deliver'}. You pay <strong class="num">{money(Number(receipt.total))}</strong>{receipt.payment_method === 'pickup' ? ' at the shop' : ' in cash when it arrives'}{feeUnknown ? ', plus delivery. We tell you that price when we call' : ''}{receipt.has_price_on_request ? ', plus the items we still have to price with you' : ''}.</p>
         <div class="co-actions"><a class="btn" href={`/track?ref=${receipt.number}`}>Track this order</a><a class="btn quiet" href="/shop">Keep shopping</a></div>
       </div>
     );
@@ -208,8 +210,8 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
         <dl>
           <div><dt>Items</dt><dd class="num">{money(quote ? Number(quote.subtotal) : local)}</dd></div>
           {quote && Number(quote.discount) > 0 && <div><dt>Discount</dt><dd class="num">{money(-Number(quote.discount))}</dd></div>}
-          <div><dt>{how === 'pickup' ? 'Pick up' : 'Delivery'}</dt><dd class="num">{how === 'cod' && zones.length > 0 && !zone ? 'Choose an area' : money(quote ? Number(quote.delivery_fee) : fee)}</dd></div>
-          <div class="sum"><dt>You pay in cash</dt><dd class="num">{money(total)}</dd></div>
+          <div><dt>{how === 'pickup' ? 'Pick up' : 'Delivery'}</dt><dd class="num">{feeUnknown ? 'We tell you by phone' : how === 'cod' && !zone ? 'Choose an area' : money(quote ? Number(quote.delivery_fee) : fee)}</dd></div>
+          <div class="sum"><dt>{feeUnknown ? 'Before delivery' : 'You pay in cash'}</dt><dd class="num">{money(total)}</dd></div>
         </dl>
         <Promo onApply={(c) => (c === code ? void refresh(c) : setCode(c))} note={codeNote} />
         {message && phase === 'ready' && <Note>{message}</Note>}
