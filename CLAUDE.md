@@ -1,0 +1,48 @@
+# iPhone World: notes for the developer
+
+## Start here
+
+This project keeps a graph of its code and notes, made with [graphify](https://pypi.org/project/graphifyy/).
+Ask it before reading files one by one, and refresh it after changing them.
+
+```bash
+pip install "graphifyy[sql]"
+graphify query "how does an order get placed"
+graphify section "Next"
+graphify callers src/lib/supabase.ts:rpc
+graphify explain "public.place_order()"
+graphify update .
+```
+
+`graphify-out/GRAPH_REPORT.md` is the overview. `docs/roadmap.md` says what is done and what comes next: update it in the
+same commit as the work.
+
+## Rules
+
+- Free plans only, for Cloudflare and Supabase. Say so before adding anything that could cost money
+- Never run migrations, change data or deploy to the live project without the owner's yes
+- Prices, stock and totals come from the database, never from the browser
+- Never select or return `cost_price` outside the staff desk
+- Nothing in `public` is granted to `anon` or `authenticated`. The Worker uses the secret key
+- Do not invent facts about the shop: contact details, warranty, reviews, delivery times. Unknown stays `null` in `src/config/shop.ts`
+- Product pictures: the shop's own photos, or pictures with a licence that allows a shop to use them. No 3D renders
+- Guests can always buy, book and track without an account
+
+## Look and motion
+
+- Lime `#a7ca28`, ink `#1c1c1c`, Mona Sans. Tokens are at the top of `src/styles/global.css`
+- The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect
+- Interface motion stays under 300 ms, except the hero, the truck and the wave. Always support reduced motion
+- Plain sentences. No labels above headings, no numbering that is not a sequence, no capitals outside the hero
+
+## Before a commit
+
+```bash
+npm run check
+npm test
+npm run test:e2e
+```
+
+In a cloud session, start the browser tests with `CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:e2e -- --trace off`.
+
+Browser tests run against the production build, which can differ from `npm run dev`. Check animations there too.

@@ -1,0 +1,8 @@
+node_modules/
+.cloudflare/
+.astro/
+dist/
+test-results/
+package-lock.json
+src/data/sample.json
+supabase/seed.sql

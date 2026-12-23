@@ -1,0 +1,53 @@
+# Roadmap
+
+Updated 23 December 2026. Change this file in the same commit as the work it describes.
+
+## Done
+
+- Home page with the swinging-phone hero, colour picker, line-up, repair view, trade-in estimate, pre-owned list
+- Shop with filters and search, product pages with colours, storage sizes and stock
+- Checkout with cash on delivery or pick up, promo codes, delivery areas, and the truck button
+- Repair booking with estimates, trade-in requests, questions, back-in-stock reminders
+- Tracking by reference and phone number, customer accounts with the wave
+- Staff desk: orders, repairs, trade-ins, messages, products with photos, all prices
+- Tests: 14 for the database, 42 in the browser on desktop and phone, including an accessibility scan of every page
+
+## Before opening
+
+Needs the owner:
+
+1. Say yes to adding the new tables to the live Supabase project `iPhone-world-store`
+2. Connect the repository to Cloudflare and add the settings from [launch.md](launch.md)
+3. Fill in `src/config/shop.ts`: phone, WhatsApp, address, hours, social links
+4. Real products, prices, photos, repair prices, trade-in values and delivery areas, in the staff desk
+5. Decide the warranty and return terms, so they can be written on the site. Nothing is promised there yet
+6. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
+
+## Next
+
+- Arabic, right to left. The layout already uses direction-neutral spacing in most places; the text is not split out yet
+- Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
+- Card payments, once there is a payment provider that serves Lebanon
+- Reviews from real customers, only after there are some
+
+## Ready for 1,000 users?
+
+The ten points from the owner's video, with the honest state of each.
+
+| Point | State |
+| --- | --- |
+| Two people buying the last one | Done. 60 orders at the same moment for one phone sell exactly one |
+| Slow repeated queries | Done. Five reads load the whole catalogue, whatever its size |
+| Error tracking | Partly. Errors are logged in Cloudflare in a searchable form. Nobody is alerted yet |
+| Rate limits | Done. 10 orders or bookings and 40 lookups a minute per visitor |
+| Background jobs | Done. Shop notifications are sent after the reply and retried |
+| Spending alerts | Not needed on the free plans, which stop at their limit instead of charging |
+| Rollback | Cloudflare keeps earlier versions. Database changes only add things, so an older site version still works |
+| Not testing on the live database | Done. Tests use a local copy |
+| Webhooks | None yet. Needed when card payments arrive |
+| Backups | **Not done.** The free Supabase plan has no automatic backups. Export the tables weekly, or move to the paid plan |
+
+## Free plan limits
+
+- Cloudflare Workers: 100,000 requests a day, 10 ms of processing each. Files do not count
+- Supabase: 500 MB database, 1 GB of photos. The project pauses after a week without use; the scheduled job prevents that
