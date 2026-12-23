@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "iphone-world",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-17",
+  "compatibility_flags": ["global_fetch_strictly_public"],
+  "assets": { "binding": "ASSETS", "directory": "./dist" },
+  "observability": { "enabled": true },
+  // Free plan allows five cron triggers. This one retries unsent shop notifications,
+  // and its daily database activity keeps the free Supabase project from being paused.
+  "triggers": { "crons": ["*/15 * * * *"] },
+  // Per visitor, per minute, per Cloudflare location.
+  "ratelimits": [
+    { "name": "LIMIT_WRITES", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
+    { "name": "LIMIT_LOOKUPS", "namespace_id": "4102", "simple": { "limit": 40, "period": 60 } }
+  ]
+  // Settings and keys: see .dev.vars.example. Set them with `npx wrangler secret put NAME`.
+}

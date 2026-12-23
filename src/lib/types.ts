@@ -1,0 +1,94 @@
+export interface Color {
+  name: string;
+  hex: string;
+}
+
+export interface ProductImage {
+  url: string;
+  color: string | null;
+  model?: string | null;
+  /** Shown next to the photo when its licence asks for it. */
+  credit?: string | null;
+}
+
+/** What the public site may see. Cost price and supplier fields are never selected. */
+export interface Product {
+  id: number;
+  slug: string;
+  name_en: string;
+  description_en: string;
+  brand: string;
+  category_id: number | null;
+  price: number;
+  compare_at_price: number | null;
+  stock: number;
+  featured: boolean;
+  best_seller: boolean;
+  preorder: boolean;
+  price_on_request: boolean;
+  condition: string;
+  storage_options: string[];
+  storage_prices: Record<string, number>;
+  colors: Color[];
+  images: ProductImage[];
+  specs: { label: string; value: string }[];
+  compatible_models: string[];
+  sort_order: number;
+}
+
+export interface Category {
+  id: number;
+  slug: string;
+  name_en: string;
+  sort_order: number;
+}
+
+export interface Zone {
+  id: number;
+  name_en: string;
+  fee: number;
+  eta_en: string;
+}
+
+export interface RepairPrice {
+  model: string;
+  service: string;
+  price: number;
+  minutes: number | null;
+}
+
+export interface TradeInValue {
+  model: string;
+  storage: string;
+  value: number;
+}
+
+export interface BagLine {
+  slug: string;
+  name: string;
+  price: number;
+  priceOnRequest: boolean;
+  image: string | null;
+  storage: string | null;
+  color: string | null;
+  hex: string | null;
+  qty: number;
+}
+
+export interface Quote {
+  lines: { slug: string; name: string; qty: number; storage: string | null; color: string | null; unit_price: number; available: boolean; price_on_request: boolean }[];
+  subtotal: number;
+  discount: number;
+  delivery_fee: number;
+  total: number;
+  promo_code: string | null;
+}
+
+export interface Receipt {
+  number: string;
+  status: string;
+  total: number;
+  payment_method: string;
+  has_price_on_request: boolean;
+  eta: string | null;
+}

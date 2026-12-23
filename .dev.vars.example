@@ -1,0 +1,12 @@
+# Copy to .dev.vars for local work. In production: npx wrangler secret put NAME
+# Without the two Supabase values the site runs on sample data and shows a notice.
+
+SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+SUPABASE_SECRET_KEY=            # Project settings > API keys > secret key. Server only, never in the browser.
+SUPABASE_PUBLISHABLE_KEY=       # Same page > publishable key. Safe in the browser, used for customer sign-in.
+
+STAFF_SESSION_SECRET=           # Any long random text: openssl rand -hex 32
+
+# Optional: a Telegram message for every order, repair and trade-in (free).
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=

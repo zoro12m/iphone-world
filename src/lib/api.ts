@@ -1,0 +1,104 @@
+import { env } from 'cloudflare:workers';
+import type { APIContext } from 'astro';
+import { z } from 'zod';
+import { DbError } from './supabase';
+
+export const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...headers },
+  });
+
+/** What the customer reads when something goes wrong: what happened, then what to do. */
+const messages: Record<string, string> = {
+  empty_bag: 'Your bag is empty. Add something first.',
+  product_gone: 'An item in your bag is no longer sold. Remove it and try again.',
+  bad_quantity: 'You can order between 1 and 10 of each item.',
+  choose_storage: 'Choose a storage size for %s.',
+  choose_color: 'Choose a colour for %s.',
+  out_of_stock: '%s just sold out. Nothing was ordered. Remove it to continue.',
+  zone_gone: 'That delivery area is not available any more. Choose another one.',
+  promo_invalid: 'That code is not valid or has expired.',
+  promo_minimum: 'That code needs an order of at least $%s.',
+  not_configured: 'This is a preview, so nothing was sent.',
+  unreachable: 'We could not reach the shop system. Nothing was sent. Try again in a minute.',
+  upload_failed: 'The photo did not upload. Try again.',
+  not_found: 'We could not find that. Refresh and try again.',
+  already_cancelled: 'This order was cancelled, so its status cannot change.',
+};
+
+export class ApiError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+    readonly fields?: Record<string, string>,
+  ) {
+    super(message);
+  }
+}
+
+type Limiter = 'LIMIT_WRITES' | 'LIMIT_LOOKUPS';
+
+/** Wraps an endpoint with rate limiting, same-origin checks and one place for errors. */
+export function endpoint(limiter: Limiter, handler: (ctx: APIContext) => Promise<unknown>) {
+  return async (ctx: APIContext): Promise<Response> => {
+    const { request, url } = ctx;
+    try {
+      const origin = request.headers.get('Origin');
+      if (request.method !== 'GET' && origin && new URL(origin).host !== url.host) {
+        throw new ApiError(403, 'wrong_origin', 'This form can only be sent from our own site.');
+      }
+      const visitor = request.headers.get('CF-Connecting-IP') ?? 'local';
+      const allowed = await env[limiter]?.limit({ key: `${url.pathname}:${visitor}` });
+      if (allowed && !allowed.success) {
+        throw new ApiError(429, 'slow_down', 'Too many tries. Wait a minute, then try again.');
+      }
+      const result = await handler(ctx);
+      return result instanceof Response ? result : json(result);
+    } catch (error) {
+      if (error instanceof ApiError) return json({ error: error.code, message: error.message, fields: error.fields }, error.status);
+      if (error instanceof DbError && messages[error.reason]) {
+        return json({ error: error.reason, message: messages[error.reason].replace('%s', error.detail || 'this item') }, error.status);
+      }
+      // Structured, so Workers Logs can search and alert on it. Never includes the request body.
+      console.error(JSON.stringify({ event: 'api_error', path: url.pathname, error: String(error), detail: (error as DbError).detail }));
+      return json({ error: 'server_error', message: 'Something went wrong on our side. Try again in a minute.' }, 500);
+    }
+  };
+}
+
+export async function body<T extends z.ZodType>(request: Request, schema: T): Promise<z.infer<T>> {
+  if (!request.headers.get('Content-Type')?.includes('application/json')) {
+    throw new ApiError(415, 'json_only', 'Send this as JSON.');
+  }
+  const text = await request.text();
+  if (text.length > 20_000) throw new ApiError(413, 'too_large', 'That is too long to send.');
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new ApiError(400, 'bad_json', 'That did not arrive in one piece. Try again.');
+  }
+  const parsed = schema.safeParse(data);
+  if (!parsed.success) {
+    const fields: Record<string, string> = {};
+    for (const issue of parsed.error.issues) fields[String(issue.path[0] ?? 'form')] ??= issue.message;
+    throw new ApiError(422, 'check_fields', Object.values(fields)[0] ?? 'Check the form and try again.', fields);
+  }
+  return parsed.data;
+}
+
+// ---------------------------------------------------------------- shared fields
+
+export const field = {
+  key: z.uuid('Refresh the page and try again.'),
+  name: z.string().trim().min(2, 'Enter your name.').max(80, 'That name is too long.'),
+  phone: z
+    .string()
+    .trim()
+    .max(24, 'That phone number is too long.')
+    .refine((v) => /^[+\d][\d\s()-]*$/.test(v) && v.replace(/\D/g, '').length >= 7, 'Enter a phone number we can call.'),
+  email: z.union([z.literal(''), z.email('Check the email address.')]).default(''),
+  text: (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`).default(''),
+};

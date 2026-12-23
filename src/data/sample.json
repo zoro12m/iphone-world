@@ -1,0 +1,1072 @@
+{
+ "products": [
+  {
+   "id": 1,
+   "description_en": "The biggest screen and the longest battery life in the line-up.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 6,
+   "featured": false,
+   "best_seller": true,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [
+    "256GB",
+    "512GB",
+    "1TB",
+    "2TB"
+   ],
+   "storage_prices": {
+    "256GB": 1299,
+    "512GB": 1499,
+    "1TB": 1899,
+    "2TB": 2499
+   },
+   "colors": [
+    {
+     "name": "Burgundy",
+     "hex": "#5d2434"
+    },
+    {
+     "name": "Glacier",
+     "hex": "#b6cbd8"
+    },
+    {
+     "name": "Silver",
+     "hex": "#e2e3e3"
+    },
+    {
+     "name": "Black",
+     "hex": "#2d2e30"
+    }
+   ],
+   "images": [],
+   "specs": [
+    {
+     "label": "Display",
+     "value": "6.9 inch"
+    },
+    {
+     "label": "Charging",
+     "value": "USB-C and MagSafe"
+    }
+   ],
+   "compatible_models": [],
+   "sort_order": 1,
+   "slug": "iphone-18-pro-max",
+   "name_en": "iPhone 18 Pro Max",
+   "price": 1299,
+   "category_id": 1
+  },
+  {
+   "id": 2,
+   "description_en": "Everything the Pro Max does, in a size that fits one hand.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 6,
+   "featured": true,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [
+    "256GB",
+    "512GB",
+    "1TB",
+    "2TB"
+   ],
+   "storage_prices": {
+    "256GB": 1199,
+    "512GB": 1399,
+    "1TB": 1799,
+    "2TB": 2399
+   },
+   "colors": [
+    {
+     "name": "Burgundy",
+     "hex": "#5d2434"
+    },
+    {
+     "name": "Glacier",
+     "hex": "#b6cbd8"
+    },
+    {
+     "name": "Silver",
+     "hex": "#e2e3e3"
+    },
+    {
+     "name": "Black",
+     "hex": "#2d2e30"
+    }
+   ],
+   "images": [],
+   "specs": [
+    {
+     "label": "Display",
+     "value": "6.3 inch"
+    },
+    {
+     "label": "Charging",
+     "value": "USB-C and MagSafe"
+    }
+   ],
+   "compatible_models": [],
+   "sort_order": 2,
+   "slug": "iphone-18-pro",
+   "name_en": "iPhone 18 Pro",
+   "price": 1199,
+   "category_id": 1
+  },
+  {
+   "id": 3,
+   "description_en": "The thin one. A large screen that hardly weighs down a pocket.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 6,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [
+    "256GB",
+    "512GB",
+    "1TB"
+   ],
+   "storage_prices": {
+    "256GB": 999,
+    "512GB": 1199,
+    "1TB": 1399
+   },
+   "colors": [
+    {
+     "name": "Sky blue",
+     "hex": "#c9dce8"
+    },
+    {
+     "name": "Light gold",
+     "hex": "#e9dcc2"
+    },
+    {
+     "name": "Cloud white",
+     "hex": "#f3f3f1"
+    },
+    {
+     "name": "Space black",
+     "hex": "#2a2b2d"
+    }
+   ],
+   "images": [],
+   "specs": [
+    {
+     "label": "Display",
+     "value": "6.5 inch"
+    },
+    {
+     "label": "Charging",
+     "value": "USB-C and MagSafe"
+    }
+   ],
+   "compatible_models": [],
+   "sort_order": 3,
+   "slug": "iphone-air",
+   "name_en": "iPhone Air",
+   "price": 999,
+   "category_id": 1
+  },
+  {
+   "id": 4,
+   "description_en": "The one most people should buy.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 6,
+   "featured": false,
+   "best_seller": true,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [
+    "256GB",
+    "512GB"
+   ],
+   "storage_prices": {
+    "256GB": 799,
+    "512GB": 999
+   },
+   "colors": [
+    {
+     "name": "Lavender",
+     "hex": "#cabfdd"
+    },
+    {
+     "name": "Sage",
+     "hex": "#a9b79b"
+    },
+    {
+     "name": "Mist blue",
+     "hex": "#a4b8cd"
+    },
+    {
+     "name": "White",
+     "hex": "#f2f2f0"
+    },
+    {
+     "name": "Black",
+     "hex": "#36383b"
+    }
+   ],
+   "images": [],
+   "specs": [
+    {
+     "label": "Display",
+     "value": "6.3 inch"
+    },
+    {
+     "label": "Charging",
+     "value": "USB-C and MagSafe"
+    }
+   ],
+   "compatible_models": [],
+   "sort_order": 4,
+   "slug": "iphone-17",
+   "name_en": "iPhone 17",
+   "price": 799,
+   "category_id": 1
+  },
+  {
+   "id": 5,
+   "description_en": "The lowest price for a new iPhone.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 6,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [
+    "256GB",
+    "512GB"
+   ],
+   "storage_prices": {
+    "256GB": 599,
+    "512GB": 799
+   },
+   "colors": [
+    {
+     "name": "White",
+     "hex": "#f2f2f0"
+    },
+    {
+     "name": "Black",
+     "hex": "#36383b"
+    },
+    {
+     "name": "Soft pink",
+     "hex": "#eecbd3"
+    }
+   ],
+   "images": [],
+   "specs": [
+    {
+     "label": "Display",
+     "value": "6.1 inch"
+    },
+    {
+     "label": "Charging",
+     "value": "USB-C and MagSafe"
+    }
+   ],
+   "compatible_models": [],
+   "sort_order": 5,
+   "slug": "iphone-17e",
+   "name_en": "iPhone 17e",
+   "price": 599,
+   "category_id": 1
+  },
+  {
+   "id": 6,
+   "description_en": "Last generation, still quick, and now costs less.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 2,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [
+    "128GB",
+    "256GB"
+   ],
+   "storage_prices": {
+    "128GB": 699,
+    "256GB": 799
+   },
+   "colors": [
+    {
+     "name": "Ultramarine",
+     "hex": "#8f9fe0"
+    },
+    {
+     "name": "Teal",
+     "hex": "#a5c9c4"
+    },
+    {
+     "name": "Pink",
+     "hex": "#ecb3cf"
+    },
+    {
+     "name": "White",
+     "hex": "#f3f3f1"
+    },
+    {
+     "name": "Black",
+     "hex": "#383b3e"
+    }
+   ],
+   "images": [],
+   "specs": [
+    {
+     "label": "Display",
+     "value": "6.1 inch"
+    },
+    {
+     "label": "Charging",
+     "value": "USB-C and MagSafe"
+    }
+   ],
+   "compatible_models": [],
+   "sort_order": 6,
+   "slug": "iphone-16",
+   "name_en": "iPhone 16",
+   "price": 699,
+   "category_id": 1
+  },
+  {
+   "id": 7,
+   "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 1,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "used",
+   "storage_options": [
+    "256GB"
+   ],
+   "storage_prices": {
+    "256GB": 749
+   },
+   "colors": [
+    {
+     "name": "Desert titanium",
+     "hex": "#c0a58c"
+    }
+   ],
+   "images": [],
+   "specs": [
+    {
+     "label": "Display",
+     "value": "6.3 inch"
+    },
+    {
+     "label": "Charging",
+     "value": "USB-C and MagSafe"
+    }
+   ],
+   "compatible_models": [],
+   "sort_order": 7,
+   "slug": "iphone-16-pro-pre-owned",
+   "name_en": "iPhone 16 Pro",
+   "price": 749,
+   "category_id": 2
+  },
+  {
+   "id": 8,
+   "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 2,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "used",
+   "storage_options": [
+    "256GB"
+   ],
+   "storage_prices": {
+    "256GB": 589
+   },
+   "colors": [
+    {
+     "name": "Natural titanium",
+     "hex": "#a9a49b"
+    }
+   ],
+   "images": [],
+   "specs": [
+    {
+     "label": "Display",
+     "value": "6.1 inch"
+    },
+    {
+     "label": "Charging",
+     "value": "USB-C and MagSafe"
+    }
+   ],
+   "compatible_models": [],
+   "sort_order": 8,
+   "slug": "iphone-15-pro-pre-owned",
+   "name_en": "iPhone 15 Pro",
+   "price": 589,
+   "category_id": 2
+  },
+  {
+   "id": 9,
+   "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 1,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "used",
+   "storage_options": [
+    "128GB"
+   ],
+   "storage_prices": {
+    "128GB": 449
+   },
+   "colors": [
+    {
+     "name": "Blue",
+     "hex": "#cfdbe3"
+    }
+   ],
+   "images": [],
+   "specs": [
+    {
+     "label": "Display",
+     "value": "6.1 inch"
+    },
+    {
+     "label": "Charging",
+     "value": "USB-C and MagSafe"
+    }
+   ],
+   "compatible_models": [],
+   "sort_order": 9,
+   "slug": "iphone-15-pre-owned",
+   "name_en": "iPhone 15",
+   "price": 449,
+   "category_id": 2
+  },
+  {
+   "id": 10,
+   "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 3,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "used",
+   "storage_options": [
+    "128GB"
+   ],
+   "storage_prices": {
+    "128GB": 339
+   },
+   "colors": [
+    {
+     "name": "Midnight",
+     "hex": "#262b33"
+    }
+   ],
+   "images": [],
+   "specs": [
+    {
+     "label": "Display",
+     "value": "6.1 inch"
+    },
+    {
+     "label": "Charging",
+     "value": "Lightning and MagSafe"
+    }
+   ],
+   "compatible_models": [],
+   "sort_order": 10,
+   "slug": "iphone-14-pre-owned",
+   "name_en": "iPhone 14",
+   "price": 339,
+   "category_id": 2
+  },
+  {
+   "id": 11,
+   "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 0,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "used",
+   "storage_options": [
+    "128GB"
+   ],
+   "storage_prices": {
+    "128GB": 269
+   },
+   "colors": [
+    {
+     "name": "Starlight",
+     "hex": "#efe9df"
+    }
+   ],
+   "images": [],
+   "specs": [
+    {
+     "label": "Display",
+     "value": "6.1 inch"
+    },
+    {
+     "label": "Charging",
+     "value": "Lightning and MagSafe"
+    }
+   ],
+   "compatible_models": [],
+   "sort_order": 11,
+   "slug": "iphone-13-pre-owned",
+   "name_en": "iPhone 13",
+   "price": 269,
+   "category_id": 2
+  },
+  {
+   "id": 12,
+   "description_en": "Noise cancelling earbuds with a USB-C case.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 14,
+   "featured": false,
+   "best_seller": true,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [],
+   "storage_prices": {},
+   "colors": [],
+   "images": [],
+   "specs": [],
+   "compatible_models": [],
+   "sort_order": 12,
+   "slug": "airpods-pro-3",
+   "name_en": "AirPods Pro 3",
+   "price": 249,
+   "category_id": 3
+  },
+  {
+   "id": 13,
+   "description_en": "Open-fit earbuds without silicone tips.",
+   "brand": "Apple",
+   "compare_at_price": null,
+   "stock": 14,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [],
+   "storage_prices": {},
+   "colors": [],
+   "images": [],
+   "specs": [],
+   "compatible_models": [],
+   "sort_order": 13,
+   "slug": "airpods-4",
+   "name_en": "AirPods 4",
+   "price": 129,
+   "category_id": 3
+  },
+  {
+   "id": 14,
+   "description_en": "Snaps to the back of iPhone 12 and later.",
+   "brand": "",
+   "compare_at_price": null,
+   "stock": 14,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [],
+   "storage_prices": {},
+   "colors": [],
+   "images": [],
+   "specs": [],
+   "compatible_models": [],
+   "sort_order": 14,
+   "slug": "magnetic-charger",
+   "name_en": "Magnetic wireless charger",
+   "price": 39,
+   "category_id": 3
+  },
+  {
+   "id": 15,
+   "description_en": "Wall adapter for iPhone 15 and later. Cable sold separately.",
+   "brand": "",
+   "compare_at_price": null,
+   "stock": 14,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [],
+   "storage_prices": {},
+   "colors": [],
+   "images": [],
+   "specs": [],
+   "compatible_models": [],
+   "sort_order": 15,
+   "slug": "usb-c-power-adapter",
+   "name_en": "USB-C power adapter",
+   "price": 25,
+   "category_id": 3
+  },
+  {
+   "id": 16,
+   "description_en": "Woven, one metre. Charges iPhone 15 and later.",
+   "brand": "",
+   "compare_at_price": null,
+   "stock": 14,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [],
+   "storage_prices": {},
+   "colors": [],
+   "images": [],
+   "specs": [],
+   "compatible_models": [],
+   "sort_order": 16,
+   "slug": "usb-c-cable",
+   "name_en": "USB-C to USB-C cable",
+   "price": 15,
+   "category_id": 3
+  },
+  {
+   "id": 17,
+   "description_en": "Shows the colour you paid for.",
+   "brand": "",
+   "compare_at_price": null,
+   "stock": 14,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [],
+   "storage_prices": {},
+   "colors": [],
+   "images": [],
+   "specs": [],
+   "compatible_models": [
+    "iPhone 18 Pro",
+    "iPhone 18 Pro Max",
+    "iPhone 17",
+    "iPhone Air"
+   ],
+   "sort_order": 17,
+   "slug": "clear-case",
+   "name_en": "Clear case",
+   "price": 29,
+   "category_id": 3
+  },
+  {
+   "id": 18,
+   "description_en": "Soft inside, grippy outside.",
+   "brand": "",
+   "compare_at_price": null,
+   "stock": 14,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [],
+   "storage_prices": {},
+   "colors": [
+    {
+     "name": "Lime",
+     "hex": "#a7ca28"
+    },
+    {
+     "name": "Graphite",
+     "hex": "#3a3c3f"
+    },
+    {
+     "name": "Clay",
+     "hex": "#c96f4f"
+    }
+   ],
+   "images": [],
+   "specs": [],
+   "compatible_models": [
+    "iPhone 18 Pro",
+    "iPhone 18 Pro Max",
+    "iPhone 17"
+   ],
+   "sort_order": 18,
+   "slug": "silicone-case",
+   "name_en": "Silicone case",
+   "price": 35,
+   "category_id": 3
+  },
+  {
+   "id": 19,
+   "description_en": "Bring the phone in and we can put it on for you.",
+   "brand": "",
+   "compare_at_price": null,
+   "stock": 14,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [],
+   "storage_prices": {},
+   "colors": [],
+   "images": [],
+   "specs": [],
+   "compatible_models": [
+    "iPhone 18 Pro",
+    "iPhone 17",
+    "iPhone Air",
+    "iPhone 16"
+   ],
+   "sort_order": 19,
+   "slug": "screen-protector",
+   "name_en": "Tempered glass screen protector",
+   "price": 12,
+   "category_id": 3
+  },
+  {
+   "id": 20,
+   "description_en": "Holds on to the back of the phone while it charges.",
+   "brand": "",
+   "compare_at_price": null,
+   "stock": 14,
+   "featured": false,
+   "best_seller": false,
+   "preorder": false,
+   "price_on_request": false,
+   "condition": "new",
+   "storage_options": [],
+   "storage_prices": {},
+   "colors": [],
+   "images": [],
+   "specs": [],
+   "compatible_models": [],
+   "sort_order": 20,
+   "slug": "magnetic-power-bank",
+   "name_en": "Magnetic power bank",
+   "price": 45,
+   "category_id": 3
+  }
+ ],
+ "categories": [
+  {
+   "id": 1,
+   "slug": "iphones",
+   "name_en": "iPhones",
+   "sort_order": 0
+  },
+  {
+   "id": 2,
+   "slug": "pre-owned",
+   "name_en": "Pre-owned iPhones",
+   "sort_order": 1
+  },
+  {
+   "id": 3,
+   "slug": "accessories",
+   "name_en": "Accessories",
+   "sort_order": 2
+  }
+ ],
+ "zones": [
+  {
+   "id": 1,
+   "name_en": "In the city",
+   "fee": 3,
+   "eta_en": "Same or next day"
+  },
+  {
+   "id": 2,
+   "name_en": "Outside the city",
+   "fee": 5,
+   "eta_en": "2 to 3 days"
+  }
+ ],
+ "repairPrices": [
+  {
+   "model": "iPhone 17",
+   "service": "screen",
+   "price": 199,
+   "minutes": 60
+  },
+  {
+   "model": "iPhone 17",
+   "service": "battery",
+   "price": 89,
+   "minutes": 45
+  },
+  {
+   "model": "iPhone 16",
+   "service": "screen",
+   "price": 179,
+   "minutes": 60
+  },
+  {
+   "model": "iPhone 16",
+   "service": "battery",
+   "price": 79,
+   "minutes": 45
+  },
+  {
+   "model": "iPhone 15 Pro",
+   "service": "screen",
+   "price": 219,
+   "minutes": 60
+  },
+  {
+   "model": "iPhone 15 Pro",
+   "service": "battery",
+   "price": 85,
+   "minutes": 45
+  },
+  {
+   "model": "iPhone 15",
+   "service": "screen",
+   "price": 159,
+   "minutes": 60
+  },
+  {
+   "model": "iPhone 15",
+   "service": "battery",
+   "price": 75,
+   "minutes": 45
+  },
+  {
+   "model": "iPhone 14",
+   "service": "screen",
+   "price": 129,
+   "minutes": 60
+  },
+  {
+   "model": "iPhone 14",
+   "service": "battery",
+   "price": 69,
+   "minutes": 45
+  },
+  {
+   "model": "iPhone 13",
+   "service": "screen",
+   "price": 109,
+   "minutes": 60
+  },
+  {
+   "model": "iPhone 13",
+   "service": "battery",
+   "price": 65,
+   "minutes": 45
+  }
+ ],
+ "tradeInValues": [
+  {
+   "model": "iPhone 17 Pro Max",
+   "storage": "256GB",
+   "value": 720
+  },
+  {
+   "model": "iPhone 17 Pro Max",
+   "storage": "512GB",
+   "value": 800
+  },
+  {
+   "model": "iPhone 17 Pro Max",
+   "storage": "1TB",
+   "value": 880
+  },
+  {
+   "model": "iPhone 17 Pro",
+   "storage": "256GB",
+   "value": 640
+  },
+  {
+   "model": "iPhone 17 Pro",
+   "storage": "512GB",
+   "value": 720
+  },
+  {
+   "model": "iPhone 17 Pro",
+   "storage": "1TB",
+   "value": 800
+  },
+  {
+   "model": "iPhone Air",
+   "storage": "256GB",
+   "value": 520
+  },
+  {
+   "model": "iPhone Air",
+   "storage": "512GB",
+   "value": 590
+  },
+  {
+   "model": "iPhone 17",
+   "storage": "256GB",
+   "value": 470
+  },
+  {
+   "model": "iPhone 17",
+   "storage": "512GB",
+   "value": 540
+  },
+  {
+   "model": "iPhone 16 Pro Max",
+   "storage": "256GB",
+   "value": 560
+  },
+  {
+   "model": "iPhone 16 Pro Max",
+   "storage": "512GB",
+   "value": 620
+  },
+  {
+   "model": "iPhone 16 Pro Max",
+   "storage": "1TB",
+   "value": 680
+  },
+  {
+   "model": "iPhone 16 Pro",
+   "storage": "128GB",
+   "value": 470
+  },
+  {
+   "model": "iPhone 16 Pro",
+   "storage": "256GB",
+   "value": 510
+  },
+  {
+   "model": "iPhone 16 Pro",
+   "storage": "512GB",
+   "value": 570
+  },
+  {
+   "model": "iPhone 16",
+   "storage": "128GB",
+   "value": 370
+  },
+  {
+   "model": "iPhone 16",
+   "storage": "256GB",
+   "value": 410
+  },
+  {
+   "model": "iPhone 15 Pro Max",
+   "storage": "256GB",
+   "value": 440
+  },
+  {
+   "model": "iPhone 15 Pro Max",
+   "storage": "512GB",
+   "value": 490
+  },
+  {
+   "model": "iPhone 15 Pro",
+   "storage": "128GB",
+   "value": 370
+  },
+  {
+   "model": "iPhone 15 Pro",
+   "storage": "256GB",
+   "value": 400
+  },
+  {
+   "model": "iPhone 15 Pro",
+   "storage": "512GB",
+   "value": 440
+  },
+  {
+   "model": "iPhone 15",
+   "storage": "128GB",
+   "value": 280
+  },
+  {
+   "model": "iPhone 15",
+   "storage": "256GB",
+   "value": 310
+  },
+  {
+   "model": "iPhone 14 Pro",
+   "storage": "128GB",
+   "value": 290
+  },
+  {
+   "model": "iPhone 14 Pro",
+   "storage": "256GB",
+   "value": 320
+  },
+  {
+   "model": "iPhone 14",
+   "storage": "128GB",
+   "value": 210
+  },
+  {
+   "model": "iPhone 14",
+   "storage": "256GB",
+   "value": 235
+  },
+  {
+   "model": "iPhone 13",
+   "storage": "128GB",
+   "value": 160
+  },
+  {
+   "model": "iPhone 13",
+   "storage": "256GB",
+   "value": 180
+  },
+  {
+   "model": "iPhone 12",
+   "storage": "64GB",
+   "value": 90
+  },
+  {
+   "model": "iPhone 12",
+   "storage": "128GB",
+   "value": 110
+  },
+  {
+   "model": "iPhone 11",
+   "storage": "64GB",
+   "value": 60
+  },
+  {
+   "model": "iPhone 11",
+   "storage": "128GB",
+   "value": 75
+  }
+ ]
+}
