@@ -47,6 +47,11 @@ The ten points from the owner's video, with the honest state of each.
 | Webhooks | None yet. Needed when card payments arrive |
 | Backups | **Not done.** The free Supabase plan has no automatic backups. Export the tables weekly, or move to the paid plan |
 
+## Watching
+
+- `npm audit` lists 10 warnings in packages that run only while the site is being built (`svgo`, `node-html-parser`). None of
+  them are in the files that go online. No compatible fix was published on 23 December 2026. Check again with each update
+
 ## Free plan limits
 
 - Cloudflare Workers: 100,000 requests a day, 10 ms of processing each. Files do not count

@@ -264,9 +264,9 @@
     "semantic_hash": ""
   },
   "src/islands/trade-in.css": {
-    "mtime": 1798062644.822789,
-    "seen": 1798063153.6504211,
-    "ast_hash": "b11ba9c5083115adad722189dd2c8088",
+    "mtime": 1798063276.8007715,
+    "seen": 1798063337.0781136,
+    "ast_hash": "90c965f28f982c75381354e84cea482a",
     "semantic_hash": ""
   },
   "src/islands/truck.css": {
@@ -504,9 +504,9 @@
     "semantic_hash": ""
   },
   "src/styles/global.css": {
-    "mtime": 1798062348.7638297,
-    "seen": 1798063153.6504576,
-    "ast_hash": "9380f44f9208ef6b064f6bad0ef38b86",
+    "mtime": 1798063293.0354264,
+    "seen": 1798063337.0781558,
+    "ast_hash": "fa5d5349da781edb292d7cdf4e8b42c3",
     "semantic_hash": ""
   },
   "src/worker.ts": {
@@ -564,9 +564,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798063199.5909972,
-    "seen": 1798063200.768998,
-    "ast_hash": "932910d2d49c7314297ac1a7697f53cd",
+    "mtime": 1798063234.33592,
+    "seen": 1798063337.0781722,
+    "ast_hash": "52556e94da69ca2d51c314c8b7e8993b",
     "semantic_hash": ""
   },
   "README.md": {
@@ -588,9 +588,9 @@
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798063150.833029,
-    "seen": 1798063153.650472,
-    "ast_hash": "14d5b2a0520f65f42f2f838d87e5701a",
+    "mtime": 1798063276.8010733,
+    "seen": 1798063337.0781763,
+    "ast_hash": "e2bde46f8ed72603a810d2ebb4b7782d",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
