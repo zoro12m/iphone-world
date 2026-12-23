@@ -20,7 +20,16 @@ test('buy a phone, watch it leave, then track it', async ({ page }) => {
   await page.locator('.cargo').click();
   await expect(page.locator('.truck')).toHaveAttribute('data-phase', 'loading');
   await expect(page.locator('.truck')).toHaveAttribute('data-phase', 'leaving');
-  await expect(page.getByRole('heading', { name: 'We have your order' })).toBeVisible();
+  // The very first frame of the confirmation is already at its top.
+  await page.evaluate(() => scrollTo(0, 200));
+  const thanks = page.getByRole('heading', { name: 'We have your order' });
+  const firstFrame = page.evaluate(() => new Promise<number>((done) => {
+    const look = () => (document.querySelector('.co.done') ? done(scrollY) : requestAnimationFrame(look));
+    look();
+  }));
+  expect(await firstFrame).toBe(0);
+  await expect(thanks).toBeVisible();
+  await expect(thanks).toBeFocused();
   const number = (await page.locator('.slip-no').textContent())!;
   expect(number).toMatch(/^IW-[A-Z0-9]{6}$/);
 

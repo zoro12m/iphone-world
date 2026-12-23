@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { accessToken, type AuthConfig } from '~/client/auth';
 import { bagLines, clearBag, lineKey, onBag, setQty } from '~/client/bag';
 import { send, SendError, submissionKey } from '~/client/send';
@@ -29,7 +29,7 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
   const [bagNote, setBagNote] = useState<string | null>(null);
   const [phase, setPhase] = useState<TruckPhase>('ready');
   const [receipt, setReceipt] = useState<Receipt | null>(null);
-  const truck = useRef<HTMLDivElement>(null);
+  const thanks = useRef<HTMLHeadingElement>(null);
   const { message, fields, form, run } = useSubmit();
 
   useEffect(() => {
@@ -115,8 +115,13 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
   const gone = () => {
     setPhase('gone');
     clearBag();
-    requestAnimationFrame(() => truck.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
   };
+  // Before the confirmation is drawn: start at its top, and move focus there because the button is gone.
+  useLayoutEffect(() => {
+    if (phase !== 'gone') return;
+    scrollTo({ top: 0, behavior: 'instant' });
+    thanks.current?.focus({ preventScroll: true });
+  }, [phase]);
 
   if (!ready) return <div class="co" aria-busy="true"><h1>Your bag</h1></div>;
   if (!lines.length && phase !== 'gone') {
@@ -132,8 +137,8 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
   if (phase === 'gone' && receipt) {
     return (
       <div class="co done">
-        <div ref={truck}><Truck phase="gone" label="" price="" number={receipt.number} eta={receipt.eta ?? undefined} onGone={() => {}} /></div>
-        <h1>We have your order</h1>
+        <div><Truck phase="gone" label="" price="" number={receipt.number} eta={receipt.eta ?? undefined} onGone={() => {}} /></div>
+        <h1 ref={thanks} tabIndex={-1}>We have your order</h1>
         <p>Keep the reference <strong class="num">{receipt.number}</strong>. We will call you to confirm{receipt.payment_method === 'pickup' ? ' when it is ready to collect' : ' before we deliver'}. You pay <strong class="num">{money(Number(receipt.total))}</strong>{receipt.payment_method === 'pickup' ? ' at the shop' : ' in cash when it arrives'}{receipt.has_price_on_request ? ', plus the items we still have to price with you' : ''}.</p>
         <div class="co-actions"><a class="btn" href={`/track?ref=${receipt.number}`}>Track this order</a><a class="btn quiet" href="/shop">Keep shopping</a></div>
       </div>
@@ -198,7 +203,7 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
         </div>
       </div>
 
-      <aside class="co-sum" ref={truck}>
+      <aside class="co-sum">
         <h2>Total</h2>
         <dl>
           <div><dt>Items</dt><dd class="num">{money(quote ? Number(quote.subtotal) : local)}</dd></div>

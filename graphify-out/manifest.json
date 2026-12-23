@@ -174,9 +174,9 @@
     "semantic_hash": ""
   },
   "src/islands/Checkout.tsx": {
-    "mtime": 1798062780.5425155,
-    "seen": 1798063153.6504064,
-    "ast_hash": "00422b11c12e49598de5b31128b837e7",
+    "mtime": 1798063417.4307485,
+    "seen": 1798063469.6727011,
+    "ast_hash": "d46e9abf5b3180a4915ea78b83737427",
     "semantic_hash": ""
   },
   "src/islands/Desk.tsx": {
@@ -240,9 +240,9 @@
     "semantic_hash": ""
   },
   "src/islands/checkout.css": {
-    "mtime": 1798062525.931805,
-    "seen": 1798063153.6504164,
-    "ast_hash": "2f98d7410dda292dd2cdc0fc4b5e3db2",
+    "mtime": 1798063411.7231905,
+    "seen": 1798063469.672714,
+    "ast_hash": "832f81d186d3412b5ce6cd530d4b0176",
     "semantic_hash": ""
   },
   "src/islands/desk.css": {
@@ -528,9 +528,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/order.spec.ts": {
-    "mtime": 1798062780.5728836,
-    "seen": 1798063153.6504626,
-    "ast_hash": "a312b2b02f817376f322835a47f994f1",
+    "mtime": 1798063411.723634,
+    "seen": 1798063469.6727695,
+    "ast_hash": "1f1201a90c65e0e66e16d903cf5767d5",
     "semantic_hash": ""
   },
   "tests/e2e/pages.spec.ts": {

@@ -32,6 +32,7 @@ img.thumb { padding: 0; }
 .promo { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; } .promo .btn { min-height: 52px; } .promo p { grid-column: 1 / -1; } .promo .ok { font-weight: 560; }
 .co.empty, .co.done { grid-template-columns: 1fr; justify-items: start; gap: 22px; max-width: 720px; min-height: 48svh; align-content: start; }
 .co.done > div:first-child { width: min(460px, 100%); }
+.co.done h1 { outline: none; }
 .co.done h1, .co.done p, .co-actions { animation: line-in 460ms var(--out) both; } .co.done p { font-size: 1.1875rem; animation-delay: 60ms; } .co-actions { display: flex; flex-wrap: wrap; gap: 10px; animation-delay: 120ms; }
 @media (max-width: 900px) { .co { grid-template-columns: 1fr; } .co-sum { position: static; margin-inline: calc(var(--gutter) * -0.5); } }
 @media (max-width: 560px) {
