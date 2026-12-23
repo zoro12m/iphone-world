@@ -1,0 +1,17 @@
+---
+import Icon from './Icon.astro';
+const help = [
+  ['track', '/track', 'Where is my order or repair?', 'Look it up with your reference and phone number.'],
+  ['repair', '/repair', 'My iPhone needs a repair', 'See prices, pick a day and book it.'],
+  ['trade', '/trade-in', 'I want to sell my old iPhone', 'Get an estimate in a minute.'],
+] as const;
+---
+<ul>{help.map(([icon, href, title, text]) => <li><a href={href}><Icon name={icon} /><span><b>{title}</b><span>{text}</span></span></a></li>)}</ul>
+<style>
+  a { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; min-height: 76px; padding-block: 12px; border-bottom: 1px solid var(--line); text-decoration: none; }
+  a :global(svg) { color: #55700c; }
+  a > span { display: grid; line-height: 1.4; }
+  b { font-weight: 620; }
+  b + span { color: var(--text-soft); }
+  @media (hover: hover) { a:hover b { text-decoration: underline; text-underline-offset: 0.25em; } }
+</style>

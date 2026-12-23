@@ -22,7 +22,7 @@ const rpc = async (name: string, args: object) => {
 };
 const order = (over: object = {}) => ({
   key: randomUUID(), name: 'Test buyer', phone: '03 123 456', payment_method: 'cod', zone_id: 1, city: 'Testville', address: 'Main street 1',
-  items: [{ slug: 'iphone-17', qty: 1, storage: '256GB', color: 'Sage' }], ...over,
+  items: [{ slug: 'iphone-15-pro', qty: 1, storage: '256GB', color: 'Blue titanium' }], ...over,
 });
 const stock = async (slug: string) => (await pool.query('select stock from products where slug = $1', [slug])).rows[0].stock as number;
 const setStock = (slug: string, n: number) => pool.query('update products set stock = $2 where slug = $1', [slug, n]);
@@ -35,27 +35,27 @@ beforeEach(() => pool.query('delete from orders; delete from notifications; dele
 
 describe('checkout', () => {
   it('sells the last phone once when 60 people order at the same moment', async () => {
-    await setStock('iphone-17', 1);
+    await setStock('iphone-15-pro', 1);
     const results = await Promise.all(Array.from({ length: 60 }, () => rpc('place_order', { p: order() })));
     expect(results.filter((r) => r.ok)).toHaveLength(1);
     expect(results.filter((r) => r.data.message === 'out_of_stock')).toHaveLength(59);
-    expect(await stock('iphone-17')).toBe(0);
+    expect(await stock('iphone-15-pro')).toBe(0);
     expect((await pool.query('select count(*)::int n from orders')).rows[0].n).toBe(1);
   });
 
   it('turns a double click into one order', async () => {
-    await setStock('iphone-17', 10);
+    await setStock('iphone-15-pro', 10);
     const same = order();
     const results = await Promise.all(Array.from({ length: 12 }, () => rpc('place_order', { p: same })));
     expect(new Set(results.map((r) => r.data.number)).size).toBe(1);
-    expect(await stock('iphone-17')).toBe(9);
+    expect(await stock('iphone-15-pro')).toBe(9);
     expect((await pool.query('select count(*)::int n from notifications')).rows[0].n).toBe(1);
   });
 
   it('never deadlocks when bags hold the same products in a different order', async () => {
-    await setStock('iphone-17', 40);
+    await setStock('iphone-15-pro', 40);
     await setStock('usb-c-cable', 40);
-    const a = { slug: 'iphone-17', qty: 1, storage: '256GB', color: 'Sage' };
+    const a = { slug: 'iphone-15-pro', qty: 1, storage: '256GB', color: 'Blue titanium' };
     const b = { slug: 'usb-c-cable', qty: 1 };
     const results = await Promise.all(Array.from({ length: 40 }, (_, i) => rpc('place_order', { p: order({ items: i % 2 ? [a, b] : [b, a] }) })));
     expect(results.every((r) => r.ok)).toBe(true);
@@ -63,34 +63,34 @@ describe('checkout', () => {
   });
 
   it('ignores prices sent by the browser and charges for the chosen storage', async () => {
-    await setStock('iphone-17', 5);
-    const { data } = await rpc('place_order', { p: order({ total: 1, items: [{ slug: 'iphone-17', qty: 2, storage: '512GB', color: 'Sage', unit_price: 1 }] }) });
+    await setStock('iphone-15-pro', 5);
+    const { data } = await rpc('place_order', { p: order({ total: 1, items: [{ slug: 'iphone-15-pro', qty: 2, storage: '512GB', color: 'Blue titanium', unit_price: 1 }] }) });
     expect(data.total).toBe(999 * 2 + 3);
   });
 
   it('takes nothing from stock when one item in the bag is sold out', async () => {
-    await setStock('iphone-17', 5);
+    await setStock('iphone-15-pro', 5);
     await setStock('usb-c-cable', 0);
-    const { ok, data } = await rpc('place_order', { p: order({ items: [{ slug: 'iphone-17', qty: 1, storage: '256GB', color: 'Sage' }, { slug: 'usb-c-cable', qty: 1 }] }) });
+    const { ok, data } = await rpc('place_order', { p: order({ items: [{ slug: 'iphone-15-pro', qty: 1, storage: '256GB', color: 'Blue titanium' }, { slug: 'usb-c-cable', qty: 1 }] }) });
     expect(ok).toBe(false);
     expect(data.message).toBe('out_of_stock');
-    expect(await stock('iphone-17')).toBe(5);
+    expect(await stock('iphone-15-pro')).toBe(5);
   });
 
   it('applies a promo code, and refuses a wrong one', async () => {
-    await setStock('iphone-17', 5);
+    await setStock('iphone-15-pro', 5);
     const good = await rpc('price_order', { p: order({ promo_code: 'test10' }) });
     expect(good.data).toMatchObject({ subtotal: 799, discount: 79.9, delivery_fee: 3, total: 722.1 });
     expect((await rpc('price_order', { p: order({ promo_code: 'nope' }) })).data.message).toBe('promo_invalid');
   });
 
   it('puts stock back once when an order is cancelled, and never reopens it', async () => {
-    await setStock('iphone-17', 5);
+    await setStock('iphone-15-pro', 5);
     const { data } = await rpc('place_order', { p: order() });
-    expect(await stock('iphone-17')).toBe(4);
+    expect(await stock('iphone-15-pro')).toBe(4);
     const cancel = { p_number: data.number, p_status: 'cancelled', p_by: 'test' };
     await Promise.all([rpc('staff_set_order_status', cancel), rpc('staff_set_order_status', cancel), rpc('staff_set_order_status', cancel)]);
-    expect(await stock('iphone-17')).toBe(5);
+    expect(await stock('iphone-15-pro')).toBe(5);
     expect((await rpc('staff_set_order_status', { ...cancel, p_status: 'delivered' })).data.message).toBe('already_cancelled');
   });
 });
@@ -103,7 +103,7 @@ describe('repairs, trade-ins and tracking', () => {
   });
 
   it('shows an order only to someone with its phone number, in any format, and hides staff names', async () => {
-    await setStock('iphone-17', 5);
+    await setStock('iphone-15-pro', 5);
     const { data } = await rpc('place_order', { p: order({ phone: '+961 3 123 456' }) });
     await rpc('staff_set_order_status', { p_number: data.number, p_status: 'confirmed', p_by: 'Secret staff name' });
     for (const phone of ['03123456', '3 123 456', '00961 3123456']) {

@@ -1,51 +1,56 @@
 ---
+import Icon from './Icon.astro';
 import Logo from './Logo.astro';
 import { shop, whatsappLink } from '~/config/shop';
 
 const whatsapp = whatsappLink('Hello iPhone World');
 const socials = [['Instagram', shop.instagram], ['Facebook', shop.facebook], ['TikTok', shop.tiktok]].filter((s): s is [string, string] => Boolean(s[1]));
+const reach = Boolean(shop.address || shop.phone || whatsapp || shop.email || shop.hours);
+const columns = [
+  ['Shop', [['/shop?show=new', 'New iPhones'], ['/shop?show=pre-owned', 'Pre-owned iPhones'], ['/shop?show=accessories', 'Accessories'], ['/checkout', 'Your bag']]],
+  ['Services', [['/repair', 'Book a repair'], ['/trade-in', 'Trade in your iPhone'], ['/track', 'Track an order or repair']]],
+  ['Help', [['/contact', 'Contact us'], ['/account', 'Your account'], ['/credits', 'Photo credits']]],
+] as const;
 ---
 <footer class="footer">
-  <svg class="curve" viewBox="0 0 1440 520" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 90C360 420 960 420 1460 -40" /><path d="M900 560C1080 420 1240 400 1460 470" /></svg>
   <div class="wrap">
-    <div class="links">
-      <nav aria-label="Shop links">
-        <a href="/shop">All products</a>
-        <a href="/shop?show=pre-owned">Pre-owned iPhones</a>
-        <a href="/checkout">Your bag</a>
-      </nav>
-      <nav aria-label="Service links">
-        <a href="/repair">Book a repair</a>
-        <a href="/trade-in">Trade in your iPhone</a>
-        <a href="/track">Track an order or repair</a>
-      </nav>
-      <address>
-        {shop.address?.map((line) => <span>{line}</span>)}
-        {shop.phone && <a href={`tel:${shop.phone.replace(/[^+\d]/g, '')}`}>{shop.phone}</a>}
-        {whatsapp && <a href={whatsapp}>WhatsApp</a>}
-        {shop.email && <a href={`mailto:${shop.email}`}>{shop.email}</a>}
-        {shop.hours?.map(([days, time]) => <span>{days}: {time}</span>)}
-        {socials.map(([name, url]) => <a href={url} rel="noopener">{name}</a>)}
-        <a href="/#ask">Ask us a question</a>
-      </address>
+    <div class="top">
+      <div class="about">
+        <a class="mark" href="/" aria-label={`${shop.name}, home`}><Logo /></a>
+        <p>New and pre-owned iPhones, accessories, repairs and trade-ins.</p>
+        {socials.length > 0 && <p class="socials">{socials.map(([name, url]) => <a href={url} rel="noopener">{name}</a>)}</p>}
+      </div>
+      {columns.map(([title, links]) => (
+        <nav aria-labelledby={`foot-${title}`}>
+          <h2 id={`foot-${title}`}>{title}</h2>
+          {links.map(([href, label]) => <a href={href}>{label}</a>)}
+        </nav>
+      ))}
+      {reach && <address>
+        <h2>Reach us</h2>
+        {shop.address && <a href={shop.mapUrl ?? '/contact'}><Icon name="pin" size={19} /><span>{shop.address.join(', ')}</span></a>}
+        {shop.phone && <a href={`tel:${shop.phone.replace(/[^+\d]/g, '')}`}><Icon name="call" size={19} />{shop.phone}</a>}
+        {whatsapp && <a href={whatsapp}><Icon name="chat" size={19} />WhatsApp</a>}
+        {shop.email && <a href={`mailto:${shop.email}`}><Icon name="mail" size={19} />{shop.email}</a>}
+        {shop.hours?.map(([days, time]) => <span><Icon name="clock" size={19} />{days}: {time}</span>)}
+      </address>}
     </div>
-    <a class="mark" href="/" aria-label={`${shop.name}, home`}><Logo /></a>
     <p class="legal">{shop.name} is an independent shop. It is not affiliated with, sponsored by or approved by Apple Inc. iPhone, AirPods and MagSafe are trademarks of Apple Inc.</p>
   </div>
 </footer>
 
 <style>
-  .footer { position: relative; overflow: clip; background: var(--ink); color: #fff; padding-block: clamp(56px, 7vw, 104px) calc(40px + var(--dock)); --focus: var(--lime); }
-  .curve { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--lime); stroke-width: 1.4; opacity: 0.55; pointer-events: none; }
-  .curve path { vector-effect: non-scaling-stroke; }
-  .wrap { position: relative; }
-  .links { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 32px clamp(40px, 8vw, 140px); }
+  .footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 4.4vw, 64px) calc(28px + var(--dock)); --focus: var(--lime); }
+  .top { display: grid; grid-template-columns: 1.5fr; grid-auto-columns: auto; grid-auto-flow: column; justify-content: space-between; gap: 32px clamp(28px, 4vw, 64px); }
+  .mark { display: block; width: fit-content; }
+  .mark :global(.logo) { height: 58px; width: auto; }
+  .about p { max-width: 30ch; margin-top: 16px; color: #c4c9c6; }
+  .socials { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  h2 { margin-bottom: 6px; font-size: 1rem; font-weight: 640; font-stretch: 100%; letter-spacing: 0; line-height: 1.4; }
   nav, address { display: grid; align-content: start; font-style: normal; }
-  nav a, address a, address span { display: flex; align-items: center; min-height: 44px; }
-  .links a { text-decoration: none; font-weight: 520; }
-  @media (hover: hover) { .links a:hover { color: var(--lime); } }
-  .mark { display: block; margin-block: clamp(40px, 7vw, 96px) 28px; }
-  .mark :global(.logo) { width: 100%; height: auto; }
-  .legal { color: #b4b9b6; font-size: 0.9375rem; max-width: 74ch; }
-  @media (max-width: 760px) { .links { grid-template-columns: 1fr 1fr; gap: 20px 28px; } address { grid-column: 1 / -1; } }
+  nav a, address a, address > span, .socials a { display: flex; align-items: center; gap: 10px; min-height: 40px; color: #c4c9c6; text-decoration: none; }
+  @media (hover: hover) { .top a:not(.mark):hover { color: var(--lime); } }
+  .legal { max-width: none; margin-top: clamp(28px, 3vw, 44px); padding-top: 20px; border-top: 1px solid var(--graphite-line); color: #a9afac; font-size: 0.875rem; }
+  @media (max-width: 1040px) { .top { grid-template-columns: repeat(3, auto); grid-auto-flow: row; } .about { grid-column: 1 / -1; } }
+  @media (max-width: 760px) { .top { grid-template-columns: 1fr 1fr; gap: 24px 20px; } nav a, address a, address > span { min-height: 44px; } }
 </style>

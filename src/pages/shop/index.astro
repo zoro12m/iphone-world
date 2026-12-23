@@ -1,73 +1,117 @@
 ---
+import Icon from '~/components/Icon.astro';
 import ProductCard from '~/components/ProductCard.astro';
 import Page from '~/layouts/Page.astro';
-import { artKind, isPhoneArt } from '~/lib/art';
 import { getCatalog, isAvailable, isPreOwned } from '~/lib/catalog';
-import { lowestPrice } from '~/lib/money';
+import { groupOf, groups, onSale } from '~/lib/kind';
+import { lowestPrice, money } from '~/lib/money';
 import type { Product } from '~/lib/types';
 
 Astro.cache.set({ maxAge: 60, swr: 600 });
 const { products, isSample } = await getCatalog();
 
-/** Groups come from what the product is, so they work with any category names in the database. */
-const group = (p: Product) => (!isPhoneArt(artKind(p.name_en)) ? 'accessories' : isPreOwned(p) ? 'pre-owned' : 'new');
+/** Every address that opens a part of the shop. Those without products are left out. */
+const accessory = (p: Product) => !['new', 'pre-owned'].includes(groupOf(p));
 const tabs = [
-  ['all', 'Everything'],
-  ['new', 'New iPhones'],
-  ['pre-owned', 'Pre-owned'],
-  ['accessories', 'Accessories'],
-].filter(([slug]) => slug === 'all' || products.some((p) => group(p) === slug));
-const searchText = (p: Product) => [p.name_en, p.brand, ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' ').toLowerCase();
+  { slug: 'all', name: 'Everything', test: () => true },
+  ...groups.map((g) => ({ slug: g.slug as string, name: g.name as string, test: (p: Product) => groupOf(p) === g.slug })),
+  { slug: 'accessories', name: 'All accessories', test: accessory },
+  { slug: 'deals', name: 'Deals', test: onSale },
+].map((t) => ({ ...t, n: products.filter(t.test).length })).filter((t) => t.slug === 'all' || t.n > 0);
+const sizes = [...new Set(products.filter((p) => !accessory(p)).flatMap((p) => p.storage_options))].sort((a, b) => Number.parseFloat(a) * (a.endsWith('TB') ? 1024 : 1) - Number.parseFloat(b) * (b.endsWith('TB') ? 1024 : 1));
+const top = Math.ceil(Math.max(0, ...products.filter((p) => !p.price_on_request).map(lowestPrice)) / 50) * 50;
+const searchText = (p: Product) => [p.name_en, p.brand, groups.find((g) => g.slug === groupOf(p))!.name, isPreOwned(p) ? 'used' : '', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' ').toLowerCase();
 ---
 <Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases." sample={isSample}>
   <div class="wrap shop" data-shop>
-    <h1>Shop</h1>
-    <div class="tools">
-      <div class="tabs" role="group" aria-label="Show">
-        {tabs.map(([slug, label], i) => <button type="button" data-tab={slug} aria-pressed={i === 0 ? 'true' : 'false'}>{label}</button>)}
+    <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/">Home</a></li><li><span aria-current="page" data-title>Shop</span></li></ol></nav>
+    <div class="title"><h1 data-title>Shop</h1><p class="soft" aria-live="polite" data-count>{products.length} products</p></div>
+    <div class="grid">
+      <details class="side" open>
+        <summary><Icon name="filter" size={20} />Filters</summary>
+        <div class="filters">
+          <fieldset>
+            <legend>Show</legend>
+            {tabs.map((t, i) => <label class="tick"><input type="radio" name="show" value={t.slug} data-name={t.slug === 'all' ? 'Shop' : t.name} checked={i === 0} /><span>{t.name}</span><small class="num">{t.n}</small></label>)}
+          </fieldset>
+          {sizes.length > 1 && (
+            <fieldset>
+              <legend>Storage</legend>
+              <div class="choices">{sizes.map((s) => <label class="choice"><input type="checkbox" name="size" value={s} /><span>{s}</span></label>)}</div>
+            </fieldset>
+          )}
+          {top > 100 && (
+            <label class="range"><span>Up to <b class="num" data-max-text>{money(top)}</b></span><input type="range" name="max" min="50" max={top} step="50" value={top} data-max /></label>
+          )}
+          <label class="tick"><input type="checkbox" name="stock" data-instock /><span>In stock only</span></label>
+          <button class="link" type="button" data-reset hidden>Clear filters</button>
+        </div>
+      </details>
+      <div class="main">
+        <div class="tools">
+          <label class="search"><span class="sr">Search products</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500" /><path d="m15.500 15.500 5 5" /></svg><input type="search" placeholder="Search in this list" data-search /></label>
+          <label class="sort field"><span class="sr">Sort by</span>
+            <select data-sort><option value="">Recommended</option><option value="low">Lowest price</option><option value="high">Highest price</option></select>
+          </label>
+        </div>
+        <ul class="cards" data-grid>
+          {products.map((p, i) => (
+            <li data-in={tabs.filter((t) => t.test(p)).map((t) => t.slug).join(' ')} data-price={lowestPrice(p)} data-order={i} data-text={searchText(p)} data-stock={String(isAvailable(p))} data-sizes={p.storage_options.join('|')}>
+              <ProductCard product={p} eager={i < 3} level="h2" />
+            </li>
+          ))}
+        </ul>
+        <div class="none" data-none hidden>
+          <h2>Nothing matches that</h2>
+          <p>Try a shorter word or fewer filters, or ask us to find it for you.</p>
+          <div><button class="btn" type="button" data-everything>Show everything</button><a class="btn quiet" href="/contact">Ask us</a></div>
+        </div>
       </div>
-      <label class="search"><span class="sr">Search products</span><input type="search" placeholder="Search" data-search /></label>
-      <label class="sort field"><span class="sr">Sort by</span>
-        <select data-sort><option value="">Our order</option><option value="low">Lowest price</option><option value="high">Highest price</option></select>
-      </label>
-    </div>
-    <p class="sr" aria-live="polite" data-count></p>
-    <ul class="grid" data-grid>
-      {products.map((p, i) => (
-        <li data-group={group(p)} data-price={lowestPrice(p)} data-order={i} data-text={searchText(p)} data-stock={String(isAvailable(p))}>
-          <ProductCard product={p} eager={i < 4} />
-        </li>
-      ))}
-    </ul>
-    <div class="none" data-none hidden>
-      <h2>Nothing matches that</h2>
-      <p>Try a shorter word, or ask us about it.</p>
-      <button class="btn" type="button" data-reset>Show everything</button>
-      <a class="btn quiet" href="/#ask">Ask us</a>
     </div>
   </div>
 </Page>
 
 <style>
-  .shop { padding-block: clamp(36px, 5vw, 72px) var(--section); }
-  .tools { position: sticky; z-index: 10; top: var(--header); display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: clamp(20px, 3vw, 40px) calc(var(--gutter) * -1) 28px; padding: 12px var(--gutter); background: #fff; }
-  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline-end: auto; }
-  .tabs button { flex: none; min-height: 46px; padding: 0 20px; border: 0; border-radius: 23px; background: var(--mist); font-weight: 600; transition: background-color 180ms, color 180ms, transform 140ms var(--out); }
-  .tabs button[aria-pressed='true'] { background: var(--ink); color: #fff; }
-  .tabs button:active { transform: scale(0.96); }
-  .search input { width: 210px; min-height: 46px; padding: 0 18px; border: 1.5px solid #8b918e; border-radius: 23px; background: #fff; }
+  .shop { padding-block: 14px var(--section); }
+  .title { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-block: 4px 24px; }
+  .grid { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: clamp(28px, 3.4vw, 52px); align-items: start; }
+  .side { position: sticky; top: calc(var(--header) + 20px); }
+  .side summary { display: none; }
+  .filters { display: grid; gap: 24px; justify-items: stretch; }
+  .filters fieldset { display: grid; }
+  .filters legend { margin-bottom: 6px; font-weight: 640; }
+  .tick { display: grid; grid-template-columns: auto 1fr auto; gap: 11px; align-items: center; min-height: 40px; cursor: pointer; line-height: 1.3; }
+  .tick input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+  .tick small { color: var(--text-soft); font-size: 0.9063rem; }
+  .tick:has(input:checked) { font-weight: 620; }
+  .filters .choices { gap: 6px; }
+  .filters .choice > span { min-height: 42px; padding: 6px 13px; font-size: 0.9375rem; }
+  .range { display: grid; gap: 8px; }
+  .range input { width: 100%; height: 28px; margin: 0; accent-color: var(--ink); cursor: pointer; }
+  .filters .link { justify-self: start; }
+  .tools { display: flex; gap: 12px; margin-bottom: 22px; }
+  .search { position: relative; flex: 1; max-width: 420px; margin-inline-end: auto; }
+  .search svg { position: absolute; left: 15px; top: 13px; width: 20px; height: 20px; fill: none; stroke: var(--text-soft); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+  .search input { width: 100%; min-height: 46px; padding: 0 16px 0 44px; border: 1.5px solid #8b918e; border-radius: 12px; background: #fff; }
   .search input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px var(--lime); }
-  .sort select { min-height: 46px; padding-block: 8px; border-radius: 23px; }
-  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 44px 20px; }
-  .none { display: flex; flex-wrap: wrap; gap: 12px; padding-block: 60px; }
-  .none h2, .none p { flex-basis: 100%; }
-  @media (max-width: 1080px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  .sort select { min-height: 46px; padding-block: 8px; font-size: 1rem; }
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .none { display: grid; gap: 12px; justify-items: start; padding-block: 40px; }
+  .none > div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  @media (max-width: 1040px) { .grid { grid-template-columns: 200px minmax(0, 1fr); gap: 28px; } .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 760px) {
-    .grid { grid-template-columns: 1fr 1fr; gap: 28px 12px; }
-    .tools { gap: 10px; padding-block: 10px; }
-    .tabs { flex-basis: 100%; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
-    .search { flex: 1; }
-    .search input { width: 100%; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .main, .tools { display: contents; }
+    .search { grid-column: 1 / -1; order: -1; max-width: none; margin: 0; }
+    .side[open] { grid-column: 1 / -1; }
+    .cards, .none { grid-column: 1 / -1; margin-top: 8px; }
+    .title { margin-block: 0 12px; }
+    .sort select { padding-inline: 12px 34px; background-position: right 12px center; text-overflow: ellipsis; }
+    .side { position: static; border-radius: 14px; background: var(--mist); }
+    .side summary { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; font-weight: 600; list-style: none; cursor: pointer; }
+    .side summary::-webkit-details-marker { display: none; }
+    .filters { padding: 6px 16px 18px; gap: 18px; }
+    .tick { min-height: 44px; }
   }
 </style>
 
@@ -77,50 +121,72 @@ const searchText = (p: Product) => [p.name_en, p.brand, ...p.colors.map((c) => c
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
   const grid = $('[data-grid]');
   const items = [...grid.children] as HTMLElement[];
-  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+  const shows = [...root.querySelectorAll<HTMLInputElement>('[name=show]')];
+  const sizes = [...root.querySelectorAll<HTMLInputElement>('[name=size]')];
   const search = $<HTMLInputElement>('[data-search]');
   const sort = $('[data-sort]') as unknown as HTMLSelectElement;
-  const names = tabs.map((t) => t.dataset.tab!);
+  const max = root.querySelector<HTMLInputElement>('[data-max]');
+  const inStock = $<HTMLInputElement>('[data-instock]');
+  const titles = root.querySelectorAll<HTMLElement>('[data-title]');
   const params = new URLSearchParams(location.search);
-  let tab = names.includes(params.get('show') ?? '') ? params.get('show')! : 'all';
+  const wanted = shows.find((s) => s.value === params.get('show'));
+  if (wanted) wanted.checked = true;
+  for (const s of sizes) s.checked = params.getAll('size').includes(s.value);
   search.value = params.get('q') ?? '';
   sort.value = params.get('sort') ?? '';
+  inStock.checked = params.has('stock');
+  if (max && params.has('max')) max.value = params.get('max')!;
+  if (matchMedia('(max-width: 760px)').matches) root.querySelector('details')!.open = false;
 
   function apply() {
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const show = shows.find((s) => s.checked)!;
+    const picked = sizes.filter((s) => s.checked).map((s) => s.value);
+    const limit = max && max.value !== max.max ? Number(max.value) : Infinity;
     let n = 0;
     for (const li of items) {
-      const on = (tab === 'all' || li.dataset.group === tab) && words.every((w) => li.dataset.text!.includes(w));
+      const d = li.dataset;
+      const on = d.in!.split(' ').includes(show.value) && words.every((w) => d.text!.includes(w)) && Number(d.price) <= limit
+        && (!inStock.checked || d.stock === 'true') && (!picked.length || picked.some((s) => d.sizes!.split('|').includes(s)));
       li.hidden = !on;
       if (on) n++;
     }
     const by = ({ low: 1, high: -1 } as Record<string, number>)[sort.value];
     [...items]
-      .sort(
-        (a, b) =>
-          Number(b.dataset.stock === 'true') - Number(a.dataset.stock === 'true') ||
-          (by ? by * (Number(a.dataset.price) - Number(b.dataset.price)) : Number(a.dataset.order) - Number(b.dataset.order)),
-      )
+      .sort((a, b) => Number(b.dataset.stock === 'true') - Number(a.dataset.stock === 'true')
+        || (by ? by * (Number(a.dataset.price) - Number(b.dataset.price)) : Number(a.dataset.order) - Number(b.dataset.order)))
       .forEach((li) => grid.appendChild(li));
-    tabs.forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.tab === tab)));
+    titles.forEach((t) => { t.textContent = show.dataset.name!; });
+    if (max) $('[data-max-text]').textContent = `$${Number(max.value).toLocaleString('en-US')}`;
     $('[data-none]').hidden = n > 0;
-    $('[data-count]').textContent = `${n} products`;
+    $('[data-count]').textContent = n === 1 ? '1 product' : `${n} products`;
+    $('[data-reset]').hidden = !picked.length && limit === Infinity && !inStock.checked && show.value === 'all';
     const next = new URLSearchParams();
-    if (tab !== 'all') next.set('show', tab);
+    if (show.value !== 'all') next.set('show', show.value);
     if (search.value) next.set('q', search.value);
+    for (const s of picked) next.append('size', s);
+    if (limit !== Infinity) next.set('max', max!.value);
+    if (inStock.checked) next.set('stock', '1');
     if (sort.value) next.set('sort', sort.value);
     const query = next.toString();
     history.replaceState(history.state, '', location.pathname + (query ? `?${query}` : ''));
   }
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const animate = () => {
-    if ('startViewTransition' in document && !still) document.startViewTransition(apply);
-    else apply();
+    if (!('startViewTransition' in document) || still) return apply();
+    // A second choice during the first one skips its animation. That is fine, and not an error.
+    document.startViewTransition(apply).ready.catch(() => {});
   };
-
-  tabs.forEach((t) => t.addEventListener('click', () => { tab = t.dataset.tab!; animate(); }));
-  sort.addEventListener('change', animate);
+  const clear = () => {
+    shows[0].checked = true;
+    sizes.forEach((s) => { s.checked = false; });
+    if (max) max.value = max.max;
+    inStock.checked = false;
+  };
+  root.addEventListener('change', (e) => { if (e.target !== search) animate(); });
   search.addEventListener('input', apply);
-  $('[data-reset]').addEventListener('click', () => { tab = 'all'; search.value = ''; animate(); });
+  max?.addEventListener('input', apply);
+  $('[data-reset]').addEventListener('click', () => { clear(); animate(); });
+  $('[data-everything]').addEventListener('click', () => { clear(); search.value = ''; animate(); });
   apply();
 </script>

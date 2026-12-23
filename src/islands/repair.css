@@ -3,8 +3,9 @@
 .rp-steps > .btn { justify-self: start; min-width: 240px; }
 .rp fieldset { display: grid; gap: 10px; } .rp legend { margin-bottom: 10px; }
 .fixes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.fixes .choice, .fixes .choice > span { height: 100%; } .fixes .choice > span { padding: 16px 18px; align-content: start; gap: 4px; }
-.fixes b { display: flex; justify-content: space-between; gap: 10px; font-weight: 660; font-size: 1.125rem; } .fixes em { font-style: normal; font-weight: 580; }
+.fixes .choice, .fixes .choice > span { height: 100%; } .fixes .choice > span { grid-template-columns: auto 1fr; padding: 15px 17px; align-content: start; gap: 2px 14px; }
+.fixes svg { grid-row: span 2; width: 26px; height: 26px; margin-top: 1px; fill: none; stroke: #55700c; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fixes b { display: flex; justify-content: space-between; gap: 10px; font-weight: 640; font-size: 1.0625rem; } .fixes em { font-style: normal; font-weight: 580; }
 .rp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .rp aside { position: sticky; top: calc(var(--header) + 32px); }
 .ticket { position: relative; overflow: clip; display: grid; gap: 16px; padding: 28px 28px 32px; background: var(--ink); color: #fff; border-radius: 22px; --hole: 13px; mask: radial-gradient(circle var(--hole) at 0 72%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--hole) at 100% 72%, #0000 98%, #000) right / 51% 100% no-repeat; }
@@ -19,4 +20,4 @@
 [data-booked='true'] .stamp { opacity: 1; transform: rotate(-9deg); transition: transform 300ms var(--out) 260ms, opacity 100ms 260ms; }
 .rp.done > div:first-child { display: grid; gap: 20px; justify-items: start; } .rp.done > div:first-child p { font-size: 1.1875rem; }
 @media (max-width: 900px) { .rp { grid-template-columns: 1fr; } .rp aside { position: static; order: 2; } }
-@media (max-width: 560px) { .fixes, .rp-pair { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .fixes { gap: 8px; } .fixes, .rp-pair { grid-template-columns: 1fr; } }

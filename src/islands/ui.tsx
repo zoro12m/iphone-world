@@ -58,10 +58,29 @@ interface FormState {
   fields: Record<string, string>;
 }
 
+/** The error a control belongs to, where the two have different names. */
+const errorOf: Record<string, string> = { zone: 'zone_id', service: 'services', other: 'model', otherStorage: 'storage' };
+
 /** Runs a submit, keeps the errors, and moves focus to the first field that needs attention. */
 export function useSubmit() {
   const [state, set] = useState<FormState>({ busy: false, message: null, fields: {} });
   const form = useRef<HTMLFormElement>(null);
+  // An error leaves as soon as its field is changed, not only at the next submit.
+  useEffect(() => {
+    const el = form.current;
+    if (!el || !Object.keys(state.fields).length) return;
+    const clear = (e: Event) => {
+      const { name } = e.target as HTMLInputElement;
+      const key = errorOf[name] ?? name;
+      set((s) => {
+        if (!s.fields[key]) return s;
+        const { [key]: _gone, ...fields } = s.fields;
+        return { ...s, fields, message: Object.keys(fields).length ? s.message : null };
+      });
+    };
+    el.addEventListener('input', clear);
+    return () => el.removeEventListener('input', clear);
+  }, [state.fields]);
   const run = async (work: () => Promise<void>) => {
     if (state.busy) return;
     set({ busy: true, message: null, fields: {} });

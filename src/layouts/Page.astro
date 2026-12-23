@@ -49,6 +49,7 @@ const share = new URL(image ?? '/share.png', site);
     {sample && <p class="sample">Preview with example products and prices. Orders are not sent anywhere yet.</p>}
     <main id="main"><slot /></main>
     {!bare && <Footer />}
+    <script>import '~/client/early';</script>
   </body>
 </html>
 

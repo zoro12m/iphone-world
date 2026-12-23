@@ -1,0 +1,28 @@
+---
+import QuickHelp from '~/components/QuickHelp.astro';
+import Reach from '~/components/Reach.astro';
+import Ask from '~/islands/Ask';
+import Page from '~/layouts/Page.astro';
+---
+<Page title="Contact" description="Ask iPhone World a question about a phone, a repair, an order or a trade-in.">
+  <div class="wrap page">
+    <h1>Contact us</h1>
+    <p class="lead">Write to us here, and we will answer on the number you leave.</p>
+    <div class="grid">
+      <Ask client:load />
+      <div class="side">
+        <Reach />
+        <h2>Faster than a message</h2>
+        <QuickHelp />
+      </div>
+    </div>
+  </div>
+</Page>
+<style>
+  .page { padding-block: clamp(28px, 4vw, 56px) var(--section); }
+  .lead { margin-top: 10px; color: var(--text-soft); font-size: 1.125rem; }
+  .grid { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(32px, 6vw, 96px); margin-top: clamp(24px, 3vw, 40px); align-items: start; }
+  .side { display: grid; gap: 12px; }
+  .side h2 { font-size: 1.375rem; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+</style>

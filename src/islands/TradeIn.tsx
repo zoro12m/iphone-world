@@ -63,7 +63,7 @@ export default function TradeIn({ prices, short = false }: Props) {
 
   const link = `/trade-in?${new URLSearchParams({ model, storage: size?.storage ?? '', condition })}`;
   return (
-    <form class={short ? 'ti short' : 'ti'} onSubmit={submit} ref={form} noValidate>
+    <form method="post" class={short ? 'ti short' : 'ti'} onSubmit={submit} ref={form} noValidate>
       <div class="ti-ask">
         <Field label="Your iPhone" name="model" value={model} onChange={(e) => setModel((e.target as unknown as HTMLSelectElement).value)}>
           {models.map((m) => <option key={m}>{m}</option>)}

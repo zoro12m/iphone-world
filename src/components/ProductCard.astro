@@ -1,38 +1,77 @@
 ---
-import ProductArt from './ProductArt.astro';
-import { artColor } from '~/lib/art';
+import Icon from './Icon.astro';
+import Photo from './Photo.astro';
 import { conditionLabel, isAvailable, isPreOwned } from '~/lib/catalog';
+import { onSale } from '~/lib/kind';
 import { money, priceLabel } from '~/lib/money';
+import { small } from '~/lib/photos';
 import type { Product } from '~/lib/types';
 
-interface Props { product: Product; eager?: boolean }
-const { product: p, eager } = Astro.props;
-const note = !isAvailable(p) ? 'Sold out for now' : p.preorder ? 'Pre-order' : p.stock <= 2 && !isPreOwned(p) ? 'Last few' : null;
+interface Props { product: Product; eager?: boolean; level?: 'h2' | 'h3' }
+const { product: p, eager, level: Title = 'h3' } = Astro.props;
+const sale = onSale(p);
+const flag = !isAvailable(p) ? 'Sold out' : p.preorder ? 'Pre-order' : sale ? `Save ${money(Number(p.compare_at_price) - Number(p.price))}` : isPreOwned(p) ? conditionLabel(p.condition) : null;
+const about = isPreOwned(p) || p.storage_options.length === 1 ? [p.storage_options[0], p.colors[0]?.name].filter(Boolean).join(', ') : p.storage_options.length > 1 ? `${p.storage_options[0]} to ${p.storage_options.at(-1)}` : (p.specs[0]?.value ?? p.description_en);
+const stock = !isAvailable(p) ? 'Tell me when it is back' : p.preorder ? 'Order before it arrives' : p.stock === 1 ? 'Last one' : p.stock === 2 ? 'Two left' : 'In stock';
+// One size and one colour at most: nothing to choose, so it can go straight into the bag.
+const direct = isAvailable(p) && p.storage_options.length <= 1 && p.colors.length <= 1;
+const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_options[0] ? (p.storage_prices[p.storage_options[0]] ?? p.price) : p.price), priceOnRequest: p.price_on_request, image: p.images[0] ? small(p.images[0].url) : null, storage: p.storage_options[0] ?? null, color: p.colors[0]?.name ?? null, hex: p.colors[0]?.hex ?? null, qty: 1 };
 ---
-<a class="p-card" href={`/shop/${p.slug}`} style={`--c:${artColor(p)}`}>
-  <span class="pic" style={`view-transition-name:p-${p.slug}`}><ProductArt product={p} eager={eager} uid="-c" /></span>
-  <span class="row"><strong>{p.name_en}</strong><span class="num price">{priceLabel(p)}{p.compare_at_price ? <s>{money(p.compare_at_price)}</s> : null}</span></span>
-  <span class="row soft">
-    <span>{isPreOwned(p) ? [conditionLabel(p.condition), p.storage_options[0], p.colors[0]?.name].filter(Boolean).join(', ') : p.colors.length > 1 ? `${p.colors.length} colours` : (p.specs[0]?.value ?? '')}</span>
-    {note && <span class="flag">{note}</span>}
-  </span>
-</a>
+<article class="p-card">
+  <div class="pic" style={`view-transition-name:p-${p.slug}`}>
+    <Photo product={p} eager={eager} />
+    {flag && <span class:list={['flag', { sale: flag.startsWith('Save'), out: flag === 'Sold out' }]}>{flag}</span>}
+  </div>
+  <Title class="name"><a href={`/shop/${p.slug}`}>{p.name_en}</a></Title>
+  <p class="about">{about}</p>
+  {p.colors.length > 1 && <p class="dots"><span class="sr">{p.colors.length} colours</span>{p.colors.map((c) => <i style={`background:${c.hex}`} title={c.name}></i>)}</p>}
+  <p class="price num"><strong>{priceLabel(p)}</strong>{sale && <s><span class="sr">Before: </span>{money(Number(p.compare_at_price))}</s>}</p>
+  <p class:list={['stock', { few: isAvailable(p) && !p.preorder && p.stock <= 2, out: !isAvailable(p) }]}>{stock}</p>
+  {line
+    ? <button class="btn quiet small go" type="button" data-add={JSON.stringify(line)}><Icon name="bag" size={19} /><span>Add to bag</span></button>
+    : <span class="btn quiet small go" aria-hidden="true">{isAvailable(p) ? 'Choose yours' : 'See details'}</span>}
+</article>
 <style>
-  .p-card { display: grid; gap: 4px; text-decoration: none; border-radius: 20px; }
-  .pic { display: grid; place-items: center; aspect-ratio: 1 / 1.06; margin-bottom: 12px; border-radius: 20px; overflow: hidden; background: color-mix(in oklab, var(--c) 20%, var(--mist)); }
-  .pic :global(.art) { transition: transform 320ms var(--out); }
-  .pic :global(.art.phone) { width: 74%; height: 92%; align-self: end; transform: translateY(17%); }
-  .pic :global(.art.thing) { width: 66%; height: 66%; }
-  .pic :global(.photo) { transition: transform 320ms var(--out); }
-  .row { display: flex; justify-content: space-between; gap: 14px; line-height: 1.35; }
-  strong { font-size: 1.125rem; font-weight: 660; }
-  .price { font-weight: 600; text-align: end; }
-  .price s { display: block; font-weight: 420; color: var(--text-soft); }
-  .flag { color: var(--ink); font-weight: 580; white-space: nowrap; }
-  .p-card:active .pic { transform: scale(0.985); transition: transform 140ms var(--out); }
+  .p-card { position: relative; display: flex; flex-direction: column; height: 100%; }
+  .pic { position: relative; aspect-ratio: 1; margin-bottom: 14px; border-radius: 18px; overflow: hidden; background: var(--mist); }
+  .pic :global(.photo) { transition: transform 420ms var(--out); }
+  .flag { position: absolute; top: 10px; inset-inline-start: 10px; padding: 4px 11px; border-radius: 13px; background: #fff; color: var(--ink); font-size: 0.8125rem; font-weight: 620; line-height: 1.4; }
+  .flag.sale { background: var(--red); color: #fff; }
+  .flag.out { background: var(--ink); color: #fff; }
+  .name { font-size: 1.0625rem; font-weight: 640; }
+  .name a { text-decoration: none; }
+  .name a::after { content: ''; position: absolute; inset: 0; border-radius: 18px; }
+  .name a:focus-visible { outline: 0; }
+  .name a:focus-visible::after { outline: 3px solid var(--focus, var(--ink)); outline-offset: 4px; }
+  .about { margin-top: 2px; color: var(--text-soft); font-size: 0.9375rem; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .dots { display: flex; gap: 5px; margin-top: 9px; }
+  .dots i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.22); }
+  .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: auto; padding-top: 10px; }
+  .price strong { font-size: 1.125rem; font-weight: 680; letter-spacing: -0.01em; }
+  .price s { color: var(--text-soft); }
+  .stock { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; color: #45580d; font-size: 0.9063rem; }
+  .stock::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #6f8c14; }
+  .stock.few { color: #8a4b00; } .stock.few::before { background: #d97a00; }
+  .stock.out { color: var(--text-soft); } .stock.out::before { background: #a5aaa7; }
+  .go { position: relative; z-index: 1; width: 100%; }
+  span.go { pointer-events: none; }
   @media (hover: hover) and (pointer: fine) {
-    .p-card:hover .pic :global(.art.phone) { transform: translateY(9%); }
-    .p-card:hover .pic :global(.art.thing), .p-card:hover .pic :global(.photo) { transform: scale(1.05); }
+    .p-card:hover .pic :global(.photo) { transform: scale(1.045); }
+    .p-card:hover span.go { color: var(--moss); }
+    .p-card:hover span.go::before { clip-path: circle(160% at 0% 130%); background: var(--lime); }
   }
-  @media (max-width: 560px) { .row { flex-direction: column; gap: 0; } .price { text-align: start; } strong { font-size: 1.0313rem; } .pic { border-radius: 16px; } }
+  @media (max-width: 560px) { .pic { border-radius: 14px; margin-bottom: 10px; } .name { font-size: 1rem; } }
 </style>
+<script>
+  import { addToBag } from '~/client/bag';
+  // One listener for every card on the page, also for cards that are moved while sorting.
+  document.addEventListener('click', (e) => {
+    const button = (e.target as Element).closest<HTMLButtonElement>('[data-add]');
+    if (!button) return;
+    addToBag(JSON.parse(button.dataset.add!));
+    const label = button.querySelector('span')!;
+    label.textContent = 'In your bag';
+    label.setAttribute('role', 'status');
+    setTimeout(() => { label.textContent = 'Add to bag'; }, 2200);
+  });
+</script>

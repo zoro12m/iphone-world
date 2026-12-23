@@ -1,18 +1,47 @@
 ---
+import CurvedPhoto from '~/components/CurvedPhoto.astro';
 import Repair from '~/islands/Repair';
 import Page from '~/layouts/Page.astro';
 import { getCatalog } from '~/lib/catalog';
 import { publicAuth } from '~/lib/public-auth';
 const { repairPrices, isSample } = await getCatalog();
 Astro.cache.set({ maxAge: 60, swr: 600 });
+const steps = [
+  ['Book it here', 'Pick the problem and the day that suits you.'],
+  ['Bring the phone in', 'Back it up first, if it still turns on.'],
+  ['Say yes to the price', 'We check it and tell you the price before we open it.'],
+  ['Follow it online', 'See when it is ready with your reference.'],
+];
 ---
 <Page title="Book a repair" description="Book an iPhone repair: screen, battery, camera, charging port, back glass and more." sample={isSample}>
-  <section class="top"><div class="wrap"><h1>Tell us what broke</h1><p>Pick the problem, choose a day, and bring it in. You approve the price before we open the phone.</p></div></section>
+  <section class="top">
+    <div class="wrap"><h1>Tell us what broke</h1><p>Pick the problem, choose a day, and bring it in. You approve the price before we open the phone.</p></div>
+    <div class="pic"><CurvedPhoto file="site-repair" alt="Hands repairing an open iPhone on a workbench" eager /></div>
+  </section>
   <section class="wrap book"><Repair client:load prices={repairPrices} auth={publicAuth()} /></section>
+  <section class="how">
+    <div class="wrap">
+      <h2>How a repair goes</h2>
+      <ol>{steps.map(([title, text], i) => <li><span class="num" aria-hidden="true">{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ol>
+    </div>
+  </section>
 </Page>
 <style>
-  .top { background: var(--lime); padding-block: clamp(40px, 6vw, 92px) clamp(36px, 5vw, 72px); }
-  .top p { font-size: 1.25rem; margin-top: 20px; max-width: 46ch; }
-  h1 { max-width: 11ch; }
-  .book { padding-block: clamp(40px, 6vw, 88px) var(--section); }
+  .top { position: relative; overflow: clip; background: var(--ink); color: #fff; }
+  .top .wrap { display: grid; align-content: center; min-height: clamp(250px, 25vw, 360px); padding-block: 40px; }
+  .top p { max-width: 38ch; margin-top: 14px; color: #d3d8d5; font-size: 1.125rem; }
+  .pic { position: absolute; inset: 0 0 0 50%; }
+  .book { padding-block: clamp(32px, 4vw, 60px) var(--section); }
+  .how { background: var(--mist); padding-block: var(--section); }
+  ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px clamp(20px, 3vw, 44px); margin-top: 28px; }
+  li p { margin-top: 5px; color: var(--text-soft); }
+  li > span { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 14px; border-radius: 50%; background: var(--lime); color: var(--moss); font-weight: 700; }
+  h3 { font-size: 1.0625rem; }
+  @media (max-width: 900px) {
+    .top { display: flex; flex-direction: column-reverse; }
+    .top .wrap { min-height: 0; padding-block: 20px 30px; }
+    .pic { position: static; }
+    .pic :global(.curved) { height: 40vw; min-height: 0; }
+    ol { grid-template-columns: 1fr 1fr; }
+  }
 </style>

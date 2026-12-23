@@ -124,7 +124,7 @@ export default function Track() {
   };
   return (
     <div class="tr">
-      <form onSubmit={look} ref={form} noValidate>
+      <form method="post" onSubmit={look} ref={form} noValidate>
         <Field label="Reference" name="number" value={ref} onInput={(e) => setRef((e.target as HTMLInputElement).value)} placeholder="IW-7K2MQX" autocomplete="off" autocapitalize="characters" spellcheck={false} error={fields.number} required />
         <Field label="Phone number you gave us" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />
         <button class="btn" disabled={busy}>{busy ? 'Looking' : 'Find it'}</button>

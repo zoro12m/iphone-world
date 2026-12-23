@@ -4,21 +4,23 @@ Updated 23 December 2026. Change this file in the same commit as the work it des
 
 ## Done
 
-- Home page with the swinging-phone hero, colour picker, line-up, repair view, trade-in estimate, pre-owned list
-- Shop with filters and search, product pages with colours, storage sizes and stock
+- Redesigned on 23 December 2026 after walking through the site and Mobile Zone's as a customer: white pages, real photos,
+  smaller headings, one search box for phones, repairs, trade-ins and help, category tiles, stock and "Add to bag" on every
+  card, a photo gallery and amount on the product page, filters by price, storage and stock, a contact page
+- Home page hero: real phones on a cable wipe the question away and bring the next one
 - Checkout with cash on delivery or pick up, promo codes, delivery areas, and the truck button
 - Repair booking with estimates, trade-in requests, questions, back-in-stock reminders
 - Tracking by reference and phone number, customer accounts with the wave
 - Staff desk: orders, repairs, trade-ins, messages, products with photos, all prices
 - The live database has the tables for all of this since 23 December 2026
-- Tests: 14 for the database, 44 in the browser on desktop and phone, including an accessibility scan of every page
+- Tests: 14 for the database, 56 in the browser on desktop and phone, including an accessibility scan of every page
 
 ## Before opening
 
 Needs the owner:
 
-1. Say whether another website already uses this database. The live product was added on 22 December and already counted 26
-   views, so something is showing it. Decide if that site is replaced before two sites sell the same stock
+1. Reconnect Cloudflare with the account that owns the Worker `shop`. This site replaces `shop.iphoneworld.workers.dev`, as
+   the owner decided on 23 December. The connected account does not contain that Worker
 2. Connect the repository to Cloudflare and add the settings from [launch.md](launch.md)
 3. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
 4. A price per storage size. 512GB of the live iPhone 17 Pro Max now costs the same as 256GB, because it has no own price
@@ -31,19 +33,26 @@ Needs the owner:
 
 In this order:
 
-1. Arabic, right to left. Mobile Zone, the leading shop in the city, already has it. Our layout uses direction-neutral
+1. Staff desk: shop details, old prices, categories, promo codes, own password and staff accounts, so nothing the old admin
+   could do is lost
+2. The switch: same Worker name, old links redirected, the secrets that are already there reused
+3. Arabic, right to left. Mobile Zone, the leading shop in the city, already has it. Our layout uses direction-neutral
    spacing in most places; the text is not split out yet, and a native speaker should check the wording
-2. WhatsApp ordering next to the normal checkout. A WhatsApp link appears in the footer as soon as the number is in
+4. WhatsApp ordering next to the normal checkout. A WhatsApp link appears in the footer as soon as the number is in
    `src/config/shop.ts`; sending the bag as a ready-made message is still to build
-3. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
-4. Card payments, once there is a payment provider that serves Lebanon
-5. Reviews from real customers, only after there are some
+5. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
+6. Card payments, once there is a payment provider that serves Lebanon
+7. Reviews from real customers, only after there are some
 
 ## The competition
 
 Seen on 23 December 2026 at mobilezone-leb.com. It sells cases and accessories and has a sale page, a product quiz, order
 tracking, a preorder for a new model, WhatsApp ordering and Arabic. Its home page and menu show no repairs, no trade-in and
 no pre-owned phones. Those are the reasons to choose iPhone World, so they stay in the main menu and in the hero.
+
+What we took from it: search in the header, category tiles, photos everywhere, old prices and savings, stock on the card, add
+to bag without opening the product, a short list of reasons to buy, a contact page. What we left out: its counters and reviews
+that cannot be checked, and the pop-up on arrival.
 
 ## Ready for 1,000 users?
 
@@ -61,6 +70,12 @@ The ten points from the owner's video, with the honest state of each.
 | Not testing on the live database | Done. Tests use a local copy |
 | Webhooks | None yet. Needed when card payments arrive |
 | Backups | **Not done.** The free Supabase plan has no automatic backups. Export the tables weekly, or move to the paid plan |
+
+## Photos
+
+`src/data/photos.json` lists licensed photos per model and colour, with their source and licence. A product without its own
+photos shows the one that matches, with a note that it is not the exact item. The shop's own photos always come first. Photos of
+the iPhone 17 and 18 are chosen but not downloaded yet: the library limits how often we may ask.
 
 ## Watching
 

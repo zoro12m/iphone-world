@@ -25,15 +25,17 @@ same commit as the work.
 - Never select or return `cost_price` outside the staff desk
 - Nothing in `public` is granted to `anon` or `authenticated`. The Worker uses the secret key
 - Do not invent facts about the shop: contact details, warranty, reviews, delivery times. Unknown stays `null` in `src/config/shop.ts`
-- Product pictures: the shop's own photos, or pictures with a licence that allows a shop to use them. No 3D renders
+- Product pictures: the shop's own photos, or pictures with a licence that allows a shop to use them, listed in
+  `src/data/photos.json`. No 3D renders and no drawn phones
 - Guests can always buy, book and track without an account
 
 ## Look and motion
 
 - Lime `#a7ca28`, ink `#1c1c1c`, Mona Sans. Tokens are at the top of `src/styles/global.css`
+- White pages and real photos. Lime for the hero and the main button, ink for one band and the footer, `--mist` behind quiet parts
 - The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect
 - Interface motion stays under 300 ms, except the hero, the truck and the wave. Always support reduced motion
-- Plain sentences. No labels above headings, no numbering that is not a sequence, no capitals outside the hero
+- Plain sentences. No labels above headings, no numbering that is not a sequence, no words in capitals
 
 ## Before a commit
 

@@ -1,0 +1,19 @@
+---
+import Page from '~/layouts/Page.astro';
+import { photoCredits } from '~/lib/photos';
+const photos = photoCredits().filter((p, i, all) => all.findIndex((x) => x.source === p.source) === i);
+---
+<Page title="Photo credits" description="Where the licensed photos on this site come from." noindex>
+  <div class="wrap page">
+    <h1>Photo credits</h1>
+    <p>Until every product has the shop's own photo, some pages show licensed photos of the same model. Photos were cropped to fit.</p>
+    <ul>{photos.map((p) => <li><b>{p.what}</b><span>{p.credit ?? p.licence}</span><a class="link" href={p.source} rel="noopener">Original<span class="sr"> photo of {p.what}</span></a></li>)}</ul>
+  </div>
+</Page>
+<style>
+  .page { padding-block: clamp(28px, 4vw, 56px) var(--section); }
+  p { margin-block: 12px 28px; color: var(--text-soft); }
+  li { display: grid; grid-template-columns: 1.4fr 1.4fr auto; gap: 4px 20px; padding-block: 13px; border-top: 1px solid var(--line); }
+  li > span { color: var(--text-soft); }
+  @media (max-width: 640px) { li { grid-template-columns: 1fr auto; } li > span { grid-row: 2; } }
+</style>

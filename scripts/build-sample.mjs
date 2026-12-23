@@ -4,10 +4,6 @@
 import { writeFileSync } from 'node:fs';
 
 const c = (name, hex) => ({ name, hex });
-const pro18 = [c('Burgundy', '#5d2434'), c('Glacier', '#b6cbd8'), c('Silver', '#e2e3e3'), c('Black', '#2d2e30')];
-const base17 = [c('Lavender', '#cabfdd'), c('Sage', '#a9b79b'), c('Mist blue', '#a4b8cd'), c('White', '#f2f2f0'), c('Black', '#36383b')];
-const air = [c('Sky blue', '#c9dce8'), c('Light gold', '#e9dcc2'), c('Cloud white', '#f3f3f1'), c('Space black', '#2a2b2d')];
-const base16 = [c('Ultramarine', '#8f9fe0'), c('Teal', '#a5c9c4'), c('Pink', '#ecb3cf'), c('White', '#f3f3f1'), c('Black', '#383b3e')];
 const sizes = (base, steps) => Object.fromEntries(steps.map(([s, add]) => [s, base + add]));
 const specs = (display, port, extra = []) => [
   { label: 'Display', value: display },
@@ -43,8 +39,8 @@ const product = (p) => ({
   ...p,
 });
 
-const phone = (slug, name_en, price, colors, sizes_, display, description_en, more = {}) =>
-  product({ slug, name_en, price, colors, storage_prices: sizes_, specs: specs(display, 'USB-C and MagSafe'), description_en, category_id: 1, ...more });
+const phone = (slug, name_en, price, colors, sizes_, display, description_en, { port = 'USB-C and MagSafe', ...more } = {}) =>
+  product({ slug, name_en, price, colors, storage_prices: sizes_, specs: specs(display, port), description_en, category_id: 1, ...more });
 
 const used = (slug, name_en, price, color, storage, display, port, stock) =>
   product({
@@ -55,29 +51,30 @@ const used = (slug, name_en, price, color, storage, display, port, stock) =>
 const extra = (slug, name_en, price, brand, description_en, more = {}) =>
   product({ slug, name_en, price, brand, description_en, category_id: 3, stock: 14, ...more });
 
+// Only products with a licensed photo in src/data/photos.json, so the preview never shows an empty tile.
 const products = [
-  phone('iphone-18-pro-max', 'iPhone 18 Pro Max', 1299, [pro18[1], pro18[2], pro18[0], pro18[3]], sizes(1299, [['256GB', 0], ['512GB', 200], ['1TB', 600], ['2TB', 1200]]), '6.9 inch', 'The biggest screen and the longest battery life in the line-up.', { best_seller: true }),
-  phone('iphone-18-pro', 'iPhone 18 Pro', 1199, pro18, sizes(1199, [['256GB', 0], ['512GB', 200], ['1TB', 600], ['2TB', 1200]]), '6.3 inch', 'Everything the Pro Max does, in a size that fits one hand.', { featured: true }),
-  phone('iphone-air', 'iPhone Air', 999, air, sizes(999, [['256GB', 0], ['512GB', 200], ['1TB', 400]]), '6.5 inch', 'The thin one. A large screen that hardly weighs down a pocket.'),
-  phone('iphone-17', 'iPhone 17', 799, base17, sizes(799, [['256GB', 0], ['512GB', 200]]), '6.3 inch', 'The one most people should buy.', { best_seller: true }),
-  phone('iphone-17e', 'iPhone 17e', 599, [base17[3], base17[4], c('Soft pink', '#eecbd3')], sizes(599, [['256GB', 0], ['512GB', 200]]), '6.1 inch', 'The lowest price for a new iPhone.'),
-  phone('iphone-16', 'iPhone 16', 699, base16, sizes(699, [['128GB', 0], ['256GB', 100]]), '6.1 inch', 'Last generation, still quick, and now costs less.', { stock: 2 }),
+  phone('iphone-16-pro', 'iPhone 16 Pro', 899, [c('Natural titanium', '#c2bcb2')], sizes(899, [['128GB', 0], ['256GB', 100], ['512GB', 300]]), '6.3 inch', 'Titanium frame, three cameras and a button just for the camera.', { featured: true, best_seller: true }),
+  phone('iphone-15-pro', 'iPhone 15 Pro', 799, [c('Blue titanium', '#4b5a78'), c('Black titanium', '#3b3a3c'), c('Natural titanium', '#b8b2a7')], sizes(799, [['256GB', 0], ['512GB', 200]]), '6.1 inch', 'The first titanium iPhone. Light, quick and easy to hold.', { best_seller: true }),
+  phone('iphone-14-pro', 'iPhone 14 Pro', 649, [c('Deep purple', '#594f63'), c('Space black', '#403e3d')], sizes(649, [['128GB', 0], ['256GB', 80]]), '6.1 inch', 'A bright screen that stays on, and a strong main camera.', { stock: 2, port: 'Lightning and MagSafe', compare_at_price: 699 }),
+  phone('iphone-12', 'iPhone 12', 329, [c('Black', '#23262b')], sizes(329, [['128GB', 0]]), '6.1 inch', 'The lowest price for a new iPhone here.', { port: 'Lightning and MagSafe' }),
 
-  used('iphone-16-pro-pre-owned', 'iPhone 16 Pro', 749, c('Desert titanium', '#c0a58c'), '256GB', '6.3 inch', 'USB-C and MagSafe', 1),
-  used('iphone-15-pro-pre-owned', 'iPhone 15 Pro', 589, c('Natural titanium', '#a9a49b'), '256GB', '6.1 inch', 'USB-C and MagSafe', 2),
-  used('iphone-15-pre-owned', 'iPhone 15', 449, c('Blue', '#cfdbe3'), '128GB', '6.1 inch', 'USB-C and MagSafe', 1),
-  used('iphone-14-pre-owned', 'iPhone 14', 339, c('Midnight', '#262b33'), '128GB', '6.1 inch', 'Lightning and MagSafe', 3),
-  used('iphone-13-pre-owned', 'iPhone 13', 269, c('Starlight', '#efe9df'), '128GB', '6.1 inch', 'Lightning and MagSafe', 0),
+  used('iphone-15-pro-pre-owned', 'iPhone 15 Pro', 589, c('Black titanium', '#3b3a3c'), '256GB', '6.1 inch', 'USB-C and MagSafe', 2),
+  used('iphone-13-pro-pre-owned', 'iPhone 13 Pro', 379, c('Sierra blue', '#a7c1d9'), '256GB', '6.1 inch', 'Lightning and MagSafe', 1),
+  used('iphone-13-pro-silver-pre-owned', 'iPhone 13 Pro', 359, c('Silver', '#e8e9e7'), '128GB', '6.1 inch', 'Lightning and MagSafe', 3),
+  used('iphone-12-pro-pre-owned', 'iPhone 12 Pro', 289, c('Pacific blue', '#3c5a78'), '128GB', '6.1 inch', 'Lightning and MagSafe', 1),
+  used('iphone-11-pre-owned', 'iPhone 11', 189, c('White', '#f4f2ec'), '128GB', '6.1 inch', 'Lightning', 3),
+  used('iphone-11-yellow-pre-owned', 'iPhone 11', 189, c('Yellow', '#dfe08a'), '64GB', '6.1 inch', 'Lightning', 0),
 
-  extra('airpods-pro-3', 'AirPods Pro 3', 249, 'Apple', 'Noise cancelling earbuds with a USB-C case.', { best_seller: true }),
-  extra('airpods-4', 'AirPods 4', 129, 'Apple', 'Open-fit earbuds without silicone tips.'),
-  extra('magnetic-charger', 'Magnetic wireless charger', 39, '', 'Snaps to the back of iPhone 12 and later.'),
-  extra('usb-c-power-adapter', 'USB-C power adapter', 25, '', 'Wall adapter for iPhone 15 and later. Cable sold separately.'),
-  extra('usb-c-cable', 'USB-C to USB-C cable', 15, '', 'Woven, one metre. Charges iPhone 15 and later.'),
-  extra('clear-case', 'Clear case', 29, '', 'Shows the colour you paid for.', { compatible_models: ['iPhone 18 Pro', 'iPhone 18 Pro Max', 'iPhone 17', 'iPhone Air'] }),
-  extra('silicone-case', 'Silicone case', 35, '', 'Soft inside, grippy outside.', { colors: [c('Lime', '#a7ca28'), c('Graphite', '#3a3c3f'), c('Clay', '#c96f4f')], compatible_models: ['iPhone 18 Pro', 'iPhone 18 Pro Max', 'iPhone 17'] }),
-  extra('screen-protector', 'Tempered glass screen protector', 12, '', 'Bring the phone in and we can put it on for you.', { compatible_models: ['iPhone 18 Pro', 'iPhone 17', 'iPhone Air', 'iPhone 16'] }),
-  extra('magnetic-power-bank', 'Magnetic power bank', 45, '', 'Holds on to the back of the phone while it charges.'),
+  extra('airpods-pro', 'AirPods Pro', 189, 'Apple', 'Noise cancelling earbuds in a charging case.', { best_seller: true, compare_at_price: 219 }),
+  extra('airpods-2', 'AirPods (2nd generation)', 99, 'Apple', 'Open-fit earbuds without silicone tips.'),
+  extra('magsafe-charger', 'MagSafe charger', 39, 'Apple', 'Snaps to the back of iPhone 12 and later.', { best_seller: true }),
+  extra('wireless-charging-pad', 'Wireless charging pad', 19, '', 'Put the phone down and it charges.'),
+  extra('usb-c-power-adapter', 'USB-C power adapter', 25, '', 'Wall adapter. Cable sold separately.'),
+  extra('usb-c-cable', 'USB-C to USB-C cable', 15, '', 'One metre. Charges iPhone 15 and later.'),
+  extra('snake-texture-case', 'Snake-texture case', 29, '', 'A raised pattern that is easy to grip.', { compatible_models: ['iPhone 11 Pro Max'] }),
+  extra('carbon-weave-case', 'Carbon-weave case', 35, '', 'Thin and stiff, with a woven look.', { compatible_models: ['iPhone 11 Pro'] }),
+  extra('jbl-speaker', 'JBL Bluetooth speaker', 119, 'JBL', 'A portable speaker for the kitchen or the beach.'),
+  extra('over-ear-headphones', 'Over-ear headphones', 89, '', 'Wireless, with soft pads that cover the ear.', { stock: 1 }),
 ];
 
 const zones = [

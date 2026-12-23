@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { accessToken, type AuthConfig } from '~/client/auth';
 import { send, submissionKey } from '~/client/send';
+import { icons } from '~/config/icons';
 import { repairModels, repairName, repairs, visitTimes } from '~/config/services';
 import { money } from '~/lib/money';
 import type { RepairPrice } from '~/lib/types';
@@ -20,8 +21,10 @@ export default function Repair({ prices, auth }: { prices: RepairPrice[]; auth: 
 
   // Read the link after the first render, so it matches what the server sent.
   useEffect(() => {
-    const asked = new URLSearchParams(location.search).get('fix');
+    const params = new URLSearchParams(location.search);
+    const asked = params.get('fix'), phone = params.get('model');
     if (repairs.some((r) => r.slug === asked)) setPicked([asked!]);
+    if (phone && repairModels.includes(phone)) setModel(phone);
   }, []);
 
   const byService = useMemo(() => new Map(prices.filter((p) => p.model === model).map((p) => [p.service, p])), [prices, model]);
@@ -70,7 +73,7 @@ export default function Repair({ prices, auth }: { prices: RepairPrice[]; auth: 
   }
 
   return (
-    <form class="rp" onSubmit={submit} ref={form} noValidate>
+    <form method="post" class="rp" onSubmit={submit} ref={form} noValidate>
       <div class="rp-steps">
         <Field label="Which phone is it?" name="model" value={model} error={fields.model} onChange={(e) => setModel((e.target as unknown as HTMLSelectElement).value)} required>
           <option value="">Choose your model</option>
@@ -83,8 +86,8 @@ export default function Repair({ prices, auth }: { prices: RepairPrice[]; auth: 
               const price = byService.get(r.slug);
               return (
                 <label class="choice" key={r.slug}>
-                  <input type="checkbox" checked={picked.includes(r.slug)} aria-invalid={fields.services ? 'true' : undefined} onChange={(e) => setPicked((now) => ((e.target as HTMLInputElement).checked ? [...now, r.slug] : now.filter((s) => s !== r.slug)))} />
-                  <span><b>{r.name}{price && <em class="num">{money(Number(price.price))}</em>}</b><small>{r.what}</small></span>
+                  <input type="checkbox" name="service" checked={picked.includes(r.slug)} aria-invalid={fields.services ? 'true' : undefined} onChange={(e) => setPicked((now) => ((e.target as HTMLInputElement).checked ? [...now, r.slug] : now.filter((s) => s !== r.slug)))} />
+                  <span><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icons[r.slug] }} /><b>{r.name}{price && <em class="num">{money(Number(price.price))}</em>}</b><small>{r.what}</small></span>
                 </label>
               );
             })}

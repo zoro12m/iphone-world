@@ -1,0 +1,22 @@
+---
+import Icon from './Icon.astro';
+/** Only things the shop really does. No invented numbers, reviews or promises. */
+const points = [
+  ['cash', 'Pay when you get it', 'Cash at your door or at the shop. No card needed.'],
+  ['approve', 'You approve the price first', 'We never start a repair before you say yes.'],
+  ['trade', 'Your old iPhone counts', 'Trade it in towards the next one.'],
+  ['track', 'Follow it online', 'Orders, repairs and trade-ins, without an account.'],
+] as const;
+---
+<ul class="trust">
+  {points.map(([icon, title, text]) => <li><Icon name={icon} size={28} /><div><h3>{title}</h3><p>{text}</p></div></li>)}
+</ul>
+<style>
+  .trust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px clamp(20px, 3vw, 44px); padding-block: 26px; border-block: 1px solid var(--line); }
+  li { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
+  li :global(svg) { color: #55700c; }
+  h3 { font-size: 1rem; font-weight: 640; line-height: 1.35; }
+  p { color: var(--text-soft); font-size: 0.9375rem; line-height: 1.42; }
+  @media (max-width: 1040px) { .trust { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 760px) { .trust { gap: 20px 16px; } li { grid-template-columns: 1fr; gap: 8px; } p { font-size: 0.9063rem; } }
+</style>

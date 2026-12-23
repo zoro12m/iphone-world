@@ -1,13 +1,12 @@
-.chat, .chat > div { display: grid; gap: 12px; }
-.chat form { display: grid; gap: 18px; padding-top: 16px; }
+.chat { display: grid; gap: 14px; padding: clamp(20px, 2.6vw, 34px); border-radius: 24px; background: var(--mist); }
+.chat > div { display: grid; gap: 12px; }
+.chat form { display: grid; gap: 18px; padding-top: 8px; }
 .chat .btn { justify-self: start; }
 .chat-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.bubble { width: fit-content; max-width: min(32em, 88%); padding: 13px 20px; border-radius: 24px; font-size: 1.125rem; line-height: 1.4; overflow-wrap: anywhere; }
-.bubble.them { background: #3b3d3c; color: #fff; border-end-start-radius: 6px; }
+.bubble { width: fit-content; max-width: min(32em, 88%); padding: 12px 18px; border-radius: 22px; font-size: 1.0625rem; line-height: 1.4; overflow-wrap: anywhere; }
+.bubble.them { background: #fff; border-end-start-radius: 6px; }
 .bubble.me { justify-self: end; background: var(--lime); color: var(--moss); border-end-end-radius: 6px; transform-origin: 100% 100%; animation: bubble 380ms var(--out); }
 .bubble.late { transform-origin: 0 100%; animation: bubble 380ms var(--out) 700ms both; }
-.sent { justify-self: end; font-size: 0.875rem; color: #c4c9c6; animation: bubble 300ms var(--out) 340ms both; }
-.chat .field input, .chat .field textarea { color: var(--text); border-color: transparent; }
-.chat .field .error { color: #ffb4ab; }
+.sent { justify-self: end; font-size: 0.875rem; color: var(--text-soft); animation: bubble 300ms var(--out) 340ms both; }
 @keyframes bubble { from { opacity: 0; transform: translateY(16px) scale(0.86); } }
 @media (max-width: 560px) { .chat-pair { grid-template-columns: 1fr; } }

@@ -188,7 +188,7 @@ function Login({ onIn }: { onIn(): void }) {
   const first = useRef(true);
   useEffect(() => { if (first.current) form.current?.querySelector('input')?.focus(); first.current = false; }, []);
   return (
-    <form class="dk-login" ref={form} noValidate onSubmit={(e) => { e.preventDefault(); const v = values(form.current!); void run(async () => { await send('staff/login', { email: v.email, password: v.password }); onIn(); }); }}>
+    <form method="post" class="dk-login" ref={form} noValidate onSubmit={(e) => { e.preventDefault(); const v = values(form.current!); void run(async () => { await send('staff/login', { email: v.email, password: v.password }); onIn(); }); }}>
       <h1>Staff sign in</h1>
       <Field label="Email" name="email" type="email" autocomplete="username" error={fields.email} required />
       <Field label="Password" name="password" type="password" autocomplete="current-password" error={fields.password} required />

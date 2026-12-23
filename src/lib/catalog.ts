@@ -1,4 +1,5 @@
 import sample from '~/data/sample.json';
+import { photosFor } from './photos';
 import { isConfigured, select } from './supabase';
 import type { Category, Product, RepairPrice, TradeInValue, Zone } from './types';
 
@@ -18,6 +19,9 @@ const COLUMNS =
 const FRESH_FOR = 30_000;
 let cached: { at: number; data: Catalog } | null = null;
 
+const withPhotos = (p: Product): Product => ({ ...p, images: photosFor(p) });
+const example: Catalog = { ...(sample as unknown as Omit<Catalog, 'isSample'>), products: (sample.products as unknown as Product[]).map(withPhotos), isSample: true };
+
 async function load(): Promise<Catalog> {
   // Five small reads in parallel. No query runs once per product.
   const [products, categories, zones, repairPrices, tradeInValues] = await Promise.all([
@@ -27,7 +31,7 @@ async function load(): Promise<Catalog> {
     select<RepairPrice>('repair_prices?select=model,service,price,minutes'),
     select<TradeInValue>('trade_in_values?select=model,storage,value&order=id'),
   ]);
-  return { products, categories, zones, repairPrices, tradeInValues, isSample: false };
+  return { products: products.map(withPhotos), categories, zones, repairPrices, tradeInValues, isSample: false };
 }
 
 /**
@@ -35,7 +39,7 @@ async function load(): Promise<Catalog> {
  * With Supabase, an outage serves the last good copy, never sample prices.
  */
 export async function getCatalog(): Promise<Catalog> {
-  if (!isConfigured()) return { ...(sample as unknown as Omit<Catalog, 'isSample'>), isSample: true };
+  if (!isConfigured()) return example;
   if (cached && Date.now() - cached.at < FRESH_FOR) return cached.data;
   try {
     cached = { at: Date.now(), data: await load() };

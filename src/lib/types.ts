@@ -9,6 +9,8 @@ export interface ProductImage {
   model?: string | null;
   /** Shown next to the photo when its licence asks for it. */
   credit?: string | null;
+  /** True for a licensed photo of the model, shown until the shop adds its own. */
+  library?: boolean;
 }
 
 /** What the public site may see. Cost price and supplier fields are never selected. */

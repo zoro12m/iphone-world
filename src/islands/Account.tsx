@@ -131,7 +131,7 @@ function Door({ auth, mode, setMode, onIn }: { auth: AuthConfig; mode: Mode; set
   const action = { in: 'Sign in', up: 'Create account', reset: 'Email me a link', new: 'Save password' }[mode];
   return (
     <div class="door" ref={card} data-mode={up ? 'up' : 'in'}>
-      <form key={mode} onSubmit={submit} ref={form} noValidate>
+      <form method="post" key={mode} onSubmit={submit} ref={form} noValidate>
         <h1>{title}</h1>
         {up && <Field label="Name" name="name" autocomplete="name" error={fields.name} required />}
         {mode !== 'new' && <Field label="Email" name="email" type="email" autocomplete="email" error={fields.email} required />}

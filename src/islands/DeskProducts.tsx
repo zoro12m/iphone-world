@@ -112,7 +112,7 @@ function Editor({ draft, data, save, onClose }: { draft: Draft; data: DeskData; 
 
   return (
     <dialog class="dk-edit" ref={box} onClose={onClose} aria-label={d.id ? `Edit ${draft.name_en}` : 'Add a product'}>
-      <form onSubmit={submit} ref={form} noValidate>
+      <form method="post" onSubmit={submit} ref={form} noValidate>
         <header><h2>{d.id ? draft.name_en : 'Add a product'}</h2><button class="btn small quiet" type="button" onClick={() => box.current?.close()}>Close</button></header>
         <label class="field"><span>Name</span><input {...text('name_en')} /></label>
         <div class="dk-3">

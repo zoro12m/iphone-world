@@ -6,27 +6,33 @@ const { tradeInValues, isSample } = await getCatalog();
 Astro.cache.set({ maxAge: 60, swr: 600 });
 ---
 <Page title="Trade in your iPhone" description="See what your old iPhone is worth and ask for an offer." sample={isSample}>
-  <section class="page on-lime">
+  <section class="top">
     <div class="wrap">
-      <h1>What is your iPhone worth?</h1>
-      <p>Answer four questions, then bring the phone in. We check it in front of you and agree the price.</p>
-      <TradeIn client:load prices={tradeInValues} />
+      <div><h1>What is your iPhone worth?</h1><p>Answer four questions, then bring the phone in. We check it in front of you and agree the price.</p></div>
+      <img src="/photos/site-trade.webp" srcset="/photos/site-trade-500.webp 500w, /photos/site-trade.webp 1400w" sizes="(max-width: 900px) 100vw, 520px" width="1400" height="933" alt="Four iPhones in different colours held like a fan" fetchpriority="high" />
     </div>
   </section>
-  <section class="wrap before">
-    <h2>Before you hand it over</h2>
-    <ul>
-      <li><h3>Back it up</h3><p>In Settings, tap your name, then iCloud, then iCloud Backup.</p></li>
-      <li><h3>Turn off Find My</h3><p>In Settings, tap your name, then Find My. We cannot take a phone that is still locked to an account.</p></li>
-      <li><h3>Erase it last</h3><p>In Settings, General, Transfer or Reset iPhone. If you want help moving your data, bring both phones.</p></li>
-    </ul>
+  <section class="wrap form"><TradeIn client:load prices={tradeInValues} /></section>
+  <section class="before">
+    <div class="wrap">
+      <h2>Before you hand it over</h2>
+      <ul>
+        <li><h3>Back it up</h3><p>In Settings, tap your name, then iCloud, then iCloud Backup.</p></li>
+        <li><h3>Turn off Find My</h3><p>In Settings, tap your name, then Find My. We cannot take a phone that is still locked to an account.</p></li>
+        <li><h3>Erase it last</h3><p>In Settings, General, Transfer or Reset iPhone. If you want help moving your data, bring both phones.</p></li>
+      </ul>
+    </div>
   </section>
 </Page>
 <style>
-  .page { background: var(--lime); color: var(--ink); padding-block: clamp(40px, 6vw, 88px) var(--section); }
-  h1 { max-width: 12ch; }
-  .page .wrap > p { font-size: 1.25rem; margin: 22px 0 clamp(36px, 5vw, 72px); max-width: 44ch; }
-  .before { padding-block: var(--section); display: grid; grid-template-columns: 1fr 1.4fr; gap: 32px 80px; }
-  li { padding-block: 22px; border-top: 1.5px solid var(--line); display: grid; gap: 6px; }
-  @media (max-width: 860px) { .before { grid-template-columns: 1fr; } }
+  .top { padding-top: clamp(20px, 2.6vw, 36px); }
+  .top .wrap { display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(24px, 5vw, 80px); align-items: center; }
+  .top p { max-width: 42ch; margin-top: 14px; color: var(--text-soft); font-size: 1.125rem; }
+  .top img { width: 100%; aspect-ratio: 1.9; object-fit: cover; border-radius: 24px; }
+  .form { padding-block: clamp(28px, 3.4vw, 48px) var(--section); }
+  .before { background: var(--mist); padding-block: var(--section); }
+  ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px clamp(24px, 4vw, 56px); margin-top: 24px; }
+  li { display: grid; gap: 6px; align-content: start; }
+  li p { color: var(--text-soft); }
+  @media (max-width: 900px) { .top .wrap { grid-template-columns: 1fr; } .top img { order: -1; aspect-ratio: 2.1; border-radius: 18px; } ul { grid-template-columns: 1fr; } }
 </style>

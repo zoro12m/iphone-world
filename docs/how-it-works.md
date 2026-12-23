@@ -37,10 +37,13 @@ after, and retried every 15 minutes by the scheduled job in `src/worker.ts`.
 
 ## Motion
 
-- Hero: `src/client/pendulum.ts` swings the phone on its cable. The cable divides the question from the answer.
+- Hero: `src/client/pendulum.ts` swings the phones on their cable. The cable wipes the question away; the question changes at
+  the far left, where nobody sees it, and the way back reveals the next one. It can be grabbed, thrown and paused
 - Order button: `src/islands/Truck.tsx` becomes a truck while the order is sent and leaves only when the order is confirmed.
 - Sign-in: `src/client/wave.ts` floods the card and drains to the other side.
 - The curve inside the logo is the shared gesture: button hover, colour changes on phones, the truck's side.
+
+Taps before a part of the page has finished loading are kept and repeated by `src/client/early.ts`.
 
 Everything stands still for people who ask their device for less motion.
 
@@ -48,3 +51,11 @@ Everything stands still for people who ask their device for less motion.
 
 `src/middleware.ts` adds the headers. Only our own scripts can run. `src/lib/api.ts` checks the origin, limits tries per
 visitor, validates every field and turns errors into plain messages. Cost prices are read only by the staff desk.
+
+## Finding things
+
+- The search box (`src/islands/Finder.tsx`) loads one small list from `/api/find` when it is first used, and searches it in the
+  browser with `src/client/find.ts`. "Broken screen 14" leads to the repair page with the phone and the problem already chosen
+- `src/lib/kind.ts` sorts products into groups by name, for the tiles, the shop filters and the search box
+- `src/lib/photos.ts` gives a product the licensed photo of the same model and colour when it has no photo of its own.
+  `/credits` names the sources

@@ -3,11 +3,11 @@ import { addPhone, choose, expect, fillCheckout, phoneNumber, test } from './hel
 test('buy a phone, watch it leave, then track it', async ({ page }) => {
   const phone = phoneNumber();
   await addPhone(page);
-  await page.goto('/shop/clear-case');
+  await page.goto('/shop/snake-texture-case');
   await page.locator('.add').click();
   await page.goto('/checkout');
   await expect(page.locator('.lines li')).toHaveCount(2);
-  await page.getByRole('button', { name: 'One more Clear case' }).click();
+  await page.getByRole('button', { name: 'One more Snake-texture case' }).click();
   await expect(page.locator('.sum dd')).toHaveText('$1,057');
 
   // Everything that is missing shows at once.
@@ -16,6 +16,8 @@ test('buy a phone, watch it leave, then track it', async ({ page }) => {
   await expect(page.getByLabel('Full name')).toHaveAttribute('aria-invalid', 'true');
 
   await fillCheckout(page, phone);
+  // An error leaves as soon as its field is right.
+  await expect(page.locator('.co .error')).toHaveCount(0);
   await expect(page.locator('.sum dd')).toHaveText('$1,060');
   await page.locator('.cargo').click();
   await expect(page.locator('.truck')).toHaveAttribute('data-phase', 'loading');
@@ -42,9 +44,42 @@ test('buy a phone, watch it leave, then track it', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Your bag is empty' })).toBeVisible();
 });
 
+test('choosing a colour shows its photo, and the amount goes into the bag', async ({ page }) => {
+  await page.goto('/shop/iphone-15-pro');
+  await page.locator('.swatch').nth(1).click();
+  await expect(page.locator('[data-photo][data-on=true]')).toHaveAttribute('data-color', 'Black titanium');
+  await page.getByRole('button', { name: 'One more' }).click();
+  await page.locator('.add').click();
+  await page.goto('/shop?show=accessories');
+  const card = page.locator('[data-grid] > li', { hasText: 'MagSafe charger' });
+  await card.getByRole('button').click();
+  await expect(card.getByRole('button')).toContainText('In your bag');
+  await expect(page.locator('[data-bag-count]:visible')).toHaveText('3');
+  await page.goto('/checkout');
+  await expect(page.locator('.lines')).toContainText('Black titanium');
+  await expect(page.locator('.lines img')).toHaveCount(2);
+});
+
+test('a tap before the page has finished loading is not lost', async ({ page }) => {
+  // Holds back every script that makes the product buttons work, like a slow connection does.
+  let release = () => {};
+  const slow = new Promise<void>((done) => { release = done; });
+  await page.route(/_astro\/(Buy|preact|client|hooks|jsx)[^/]*\.js/, async (route) => { await slow; await route.continue(); });
+  await page.goto('/shop/iphone-15-pro', { waitUntil: 'commit' });
+  await expect(page.locator('astro-island[ssr]').filter({ has: page.locator('.add') })).toHaveCount(1);
+  await page.waitForTimeout(400);
+  await page.locator('.choice', { hasText: '512GB' }).click();
+  await page.locator('.add').click();
+  await expect(page.locator('.add')).toHaveAttribute('data-added', 'false');
+  release();
+  await expect(page.locator('.add')).toHaveAttribute('data-added', 'true');
+  await expect(page.locator('.buy-price')).toContainText('$999');
+  await expect(page.locator('[data-bag-count]:visible')).toHaveText('1');
+});
+
 test('a lost reply never makes a second order', async ({ page, request }) => {
   const phone = phoneNumber();
-  await addPhone(page, 'iphone-17e', '256GB');
+  await addPhone(page, 'iphone-16-pro', '256GB');
   await page.goto('/checkout');
   await fillCheckout(page, phone);
   const numbers: string[] = [];
@@ -67,7 +102,7 @@ test('a lost reply never makes a second order', async ({ page, request }) => {
 });
 
 test('prices come from the server, not from the browser', async ({ page }) => {
-  await addPhone(page, 'iphone-17', '256GB');
+  await addPhone(page, 'iphone-15-pro', '256GB');
   await page.evaluate(() => {
     const bag = JSON.parse(localStorage.getItem('iw-bag')!);
     bag[0].price = 1;
@@ -78,7 +113,7 @@ test('prices come from the server, not from the browser', async ({ page }) => {
 });
 
 test('promo codes', async ({ page }) => {
-  await addPhone(page, 'iphone-17', '256GB');
+  await addPhone(page, 'iphone-15-pro', '256GB');
   await page.goto('/checkout');
   await choose(page, 'I will pick it up');
   await page.getByRole('button', { name: 'I have a promo code' }).click();
@@ -92,7 +127,7 @@ test('promo codes', async ({ page }) => {
 });
 
 test('a sold-out product offers a reminder instead of a button', async ({ page }) => {
-  await page.goto('/shop/iphone-13-pre-owned');
+  await page.goto('/shop/iphone-11-yellow-pre-owned');
   await expect(page.locator('.add')).toHaveCount(0);
   await page.getByLabel('Phone number').fill(phoneNumber());
   await page.getByRole('button', { name: 'Tell me when it is back' }).click();

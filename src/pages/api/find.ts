@@ -1,0 +1,49 @@
+import { json } from '~/lib/api';
+import { getCatalog, isAvailable, isPreOwned } from '~/lib/catalog';
+import { repairName, repairs } from '~/config/services';
+import { groupOf, groups } from '~/lib/kind';
+import { money, priceLabel } from '~/lib/money';
+import { small } from '~/lib/photos';
+import type { APIRoute } from 'astro';
+
+/** One thing the search box can answer with. Short names, because every visitor who searches downloads the list. */
+export interface Answer {
+  /** Heading it is listed under. */
+  t: 'Products' | 'Repairs' | 'Trade in' | 'Help';
+  n: string;
+  d: string;
+  h: string;
+  /** Other words a customer may use for it. */
+  k: string;
+  i?: string;
+}
+
+const words: Record<string, string> = {
+  screen: 'cracked broken display glass lcd touch dead lines', battery: 'dying dead drains weak health empty charge', camera: 'blurry lens shaking photo',
+  port: 'charging charge usb lightning loose', speaker: 'sound microphone mic quiet calls hear', back: 'glass cracked rear', water: 'wet liquid dropped sea pool',
+  software: 'update stuck data transfer move storage full backup slow',
+};
+
+/** Everything the search box knows. The browser filters it, so answers appear while typing. */
+export const GET: APIRoute = async () => {
+  const { products, repairPrices, tradeInValues } = await getCatalog();
+  const best = new Map<string, number>();
+  for (const t of tradeInValues) best.set(t.model, Math.max(best.get(t.model) ?? 0, Number(t.value)));
+  const answers: Answer[] = [
+    ...[...products].sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a))).map((p): Answer => ({
+      t: 'Products', n: p.name_en, h: `/shop/${p.slug}`, i: p.images[0] && small(p.images[0].url),
+      d: isAvailable(p) ? `${isPreOwned(p) ? 'Pre-owned, ' : ''}${priceLabel(p)}` : 'Sold out for now',
+      k: [p.brand, groups.find((g) => g.slug === groupOf(p))!.name, isPreOwned(p) ? 'used second hand' : 'new', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' '),
+    })),
+    ...repairs.map((r): Answer => ({ t: 'Repairs', n: `${r.name} repair`, d: r.what, h: `/repair?fix=${r.slug}`, k: `fix service ${words[r.slug]}` })),
+    ...repairPrices.map((r): Answer => ({
+      t: 'Repairs', n: `${r.model} ${repairName(r.service).toLowerCase()} repair`, d: `${money(Number(r.price))}${r.minutes ? `, about ${r.minutes} minutes` : ''}`,
+      h: `/repair?${new URLSearchParams({ fix: r.service, model: r.model })}`, k: `fix service ${words[r.service] ?? ''}`,
+    })),
+    ...[...best].map(([model, value]): Answer => ({ t: 'Trade in', n: `Trade in ${model}`, d: `Up to ${money(value)}`, h: `/trade-in?${new URLSearchParams({ model })}`, k: 'sell old value worth exchange swap' })),
+    { t: 'Help', n: 'Track an order or repair', d: 'With your reference and phone number', h: '/track', k: 'where status delivery parcel' },
+    { t: 'Help', n: 'Contact the shop', d: 'Write to us and we reply', h: '/contact', k: 'ask question help phone whatsapp address hours open location support' },
+    { t: 'Help', n: 'Your account', d: 'Orders, repairs and trade-ins in one place', h: '/account', k: 'login sign in password' },
+  ];
+  return json(answers, 200, { 'Cache-Control': 'public, max-age=60' });
+};

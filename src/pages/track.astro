@@ -1,8 +1,30 @@
 ---
+import Icon from '~/components/Icon.astro';
 import Track from '~/islands/Track';
 import Page from '~/layouts/Page.astro';
 ---
 <Page title="Track an order or repair" description="See where your order, repair or trade-in is, with your reference and phone number.">
-  <div class="wrap page"><h1>Where is it now?</h1><p>Enter the reference we gave you and the phone number you used.</p><Track client:load /></div>
+  <div class="wrap page">
+    <div class="main"><h1>Track your order or repair</h1><p>Enter the reference we gave you and the phone number you used.</p><Track client:load /></div>
+    <aside>
+      <h2>Where is my reference?</h2>
+      <ul>
+        <li><Icon name="bag" /><span><b>Orders start with IW</b>You saw it right after ordering.</span></li>
+        <li><Icon name="repair" /><span><b>Repairs start with RP</b>It is on your repair ticket.</span></li>
+        <li><Icon name="trade" /><span><b>Trade-ins start with TI</b>You saw it after asking for an offer.</span></li>
+      </ul>
+      <p>Lost it? <a class="link" href="/account">Sign in to your account</a>, or <a class="link" href="/contact">ask us</a>.</p>
+    </aside>
+  </div>
 </Page>
-<style>.page { padding-block: clamp(36px, 5vw, 80px) var(--section); min-height: 66svh; } p { font-size: 1.1875rem; margin: 18px 0 clamp(28px, 3.500vw, 48px); }</style>
+<style>
+  .page { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: clamp(32px, 6vw, 96px); align-items: start; padding-block: clamp(28px, 4vw, 56px) var(--section); min-height: 56svh; }
+  .main > p { margin: 12px 0 28px; color: var(--text-soft); font-size: 1.125rem; }
+  aside { display: grid; gap: 14px; padding: clamp(20px, 2.4vw, 30px); border-radius: 24px; background: var(--mist); }
+  h2 { font-size: 1.25rem; }
+  li { display: grid; grid-template-columns: auto 1fr; gap: 14px; padding-block: 10px; line-height: 1.4; }
+  li :global(svg) { margin-top: 2px; color: #55700c; }
+  b { display: block; font-weight: 620; }
+  li span { color: var(--text-soft); } li b { color: var(--text); }
+  @media (max-width: 900px) { .page { grid-template-columns: 1fr; } }
+</style>

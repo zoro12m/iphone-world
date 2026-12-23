@@ -9,61 +9,59 @@ import './buy.css';
 interface Props {
   product: {
     slug: string; name: string; price: number; compareAt: number | null; stock: number; preorder: boolean; priceOnRequest: boolean;
-    storageOptions: string[]; storagePrices: Record<string, number>; colors: Color[]; image: string | null; phone: boolean;
+    storageOptions: string[]; storagePrices: Record<string, number>; colors: Color[]; images: { url: string; color: string | null }[];
   };
 }
 
-const sweep = (color: Color) => {
-  // Drawn products: paint the new colour on the top layer and sweep it across.
-  const coats = [...document.querySelectorAll<HTMLElement>('[data-coat]')];
-  if (coats.length === 2) {
-    const [under, over] = coats;
-    over.getAnimations().forEach((a) => a.finish());
-    over.style.setProperty('--c', color.hex);
-    const settle = () => under.style.setProperty('--c', color.hex);
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return settle();
-    over.animate([{ clipPath: 'circle(0% at 0% 115%)' }, { clipPath: 'circle(165% at 0% 115%)' }], { duration: 560, easing: 'cubic-bezier(0.77,0,0.175,1)' }).onfinish = settle;
-    return;
-  }
-  document.querySelector(`[data-photo][data-color="${CSS.escape(color.name)}"]`)?.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
-};
+/** Shows the photo of the chosen colour, if there is one. The gallery listens for this. */
+const showColor = (name: string) => document.dispatchEvent(new CustomEvent('iw:colour', { detail: name }));
 
 export default function Buy({ product: p }: Props) {
   const [color, setColor] = useState(p.colors[0] ?? null);
   const [storage, setStorage] = useState(p.storageOptions[0] ?? null);
+  const [qty, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  const [away, setAway] = useState(false);
   const timer = useRef(0);
+  const go = useRef<HTMLDivElement>(null);
   const price = storage ? Number(p.storagePrices[storage] ?? p.price) : p.price;
   const shown = useCount(price);
   const available = p.preorder || p.stock > 0;
+  const most = p.preorder ? 10 : Math.min(10, p.stock);
 
   const pick = (c: Color) => {
     setColor(c);
-    sweep(c);
+    showColor(c.name);
   };
   useEffect(() => {
-    const wanted = new URLSearchParams(location.search).get('colour');
-    const found = p.colors.find((c) => c.name === wanted);
-    if (found && found !== p.colors[0]) {
-      setColor(found);
-      document.querySelectorAll<HTMLElement>('[data-coat]').forEach((el) => el.style.setProperty('--c', found.hex));
-    }
+    const found = p.colors.find((c) => c.name === new URLSearchParams(location.search).get('colour'));
+    if (found) pick(found);
+    if (!go.current) return;
+    // On a phone, the price and the button stay in reach once the real ones have scrolled away.
+    const seen = new IntersectionObserver(([e]) => setAway(!e.isIntersecting), { rootMargin: '0px 0px 100000px 0px' });
+    seen.observe(go.current);
+    return () => seen.disconnect();
   }, []);
 
   const add = () => {
-    addToBag({ slug: p.slug, name: p.name, price, priceOnRequest: p.priceOnRequest, image: p.image, storage, color: color?.name ?? null, hex: color?.hex ?? null, qty: 1 });
+    addToBag({ slug: p.slug, name: p.name, price, priceOnRequest: p.priceOnRequest, image: p.images.find((i) => i.color === color?.name)?.url ?? p.images[0]?.url ?? null, storage, color: color?.name ?? null, hex: color?.hex ?? null, qty });
     setAdded(true);
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setAdded(false), 2600);
   };
+  const label = p.priceOnRequest ? 'Ask for price' : money(price);
+  const stock = !available ? 'Sold out for now' : p.preorder ? 'On pre-order' : p.stock === 1 ? 'In stock, last one' : p.stock === 2 ? 'In stock, two left' : 'In stock';
 
   return (
     <div class="buy">
-      <p class="buy-price num">
-        <span aria-hidden="true">{p.priceOnRequest ? 'Ask for price' : money(shown)}</span>
-        <span class="sr" aria-live="polite">{p.priceOnRequest ? 'Ask for price' : money(price)}</span>
-        {!p.priceOnRequest && p.compareAt && p.compareAt > price ? <s>{money(Number(p.compareAt))}</s> : null}
-      </p>
+      <div class="buy-top">
+        <p class="buy-price num">
+          <span aria-hidden="true">{p.priceOnRequest ? label : money(shown)}</span>
+          <span class="sr" aria-live="polite">{label}</span>
+          {!p.priceOnRequest && p.compareAt && p.compareAt > price ? <s><span class="sr">Before: </span>{money(Number(p.compareAt))}</s> : null}
+        </p>
+        <p class={`buy-stock ${!available ? 'out' : !p.preorder && p.stock <= 2 ? 'few' : ''}`}>{stock}</p>
+      </div>
       {p.colors.length > 0 && (
         <fieldset>
           <legend><b>Colour</b> {color?.name}</legend>
@@ -86,15 +84,27 @@ export default function Buy({ product: p }: Props) {
         </fieldset>
       )}
       {available ? (
-        <div class="buy-go">
-          <button class="btn lime wide add" type="button" onClick={add} data-added={added}>
+        <div class="buy-go" ref={go}>
+          {most > 1 && (
+            <div class="buy-qty" role="group" aria-label="Quantity">
+              <button type="button" aria-label="One less" disabled={qty <= 1} onClick={() => setQty(qty - 1)}><svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg></button>
+              <span class="num" aria-live="polite">{qty}</span>
+              <button type="button" aria-label="One more" disabled={qty >= most} onClick={() => setQty(qty + 1)}><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
+            </div>
+          )}
+          <button class="btn lime add" type="button" onClick={add} data-added={added}>
             <span class="a">{p.preorder ? 'Pre-order' : 'Add to bag'}</span>
             <span class="b" aria-hidden={!added}><svg viewBox="0 0 24 24" width="22" height="22"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>In your bag</span>
           </button>
-          <a class="btn wide" href="/checkout" onClick={() => !added && add()}>Buy now</a>
-          {!p.preorder && p.stock <= 2 && <p class="soft">{p.stock === 1 ? 'One left.' : 'Two left.'}</p>}
+          <a class="btn now" href="/checkout" onClick={() => !added && add()}>Buy now</a>
         </div>
       ) : <StockAlert slug={p.slug} />}
+      {available && (
+        <div class="buy-bar" data-on={away} inert={!away}>
+          <span><b>{p.name}</b><small class="num">{[label, storage].filter(Boolean).join(', ')}</small></span>
+          <button class="btn lime small" type="button" onClick={add}>{added ? 'In your bag' : 'Add to bag'}</button>
+        </div>
+      )}
       <p class="sr" role="status">{added ? `${p.name} is in your bag` : ''}</p>
     </div>
   );
@@ -105,7 +115,7 @@ function StockAlert({ slug }: { slug: string }) {
   const { busy, message, fields, form, run } = useSubmit();
   if (done) return <p class="notice good" role="status">Saved. We will message you when it is back.</p>;
   return (
-    <form class="buy-alert" ref={form} noValidate onSubmit={(e) => {
+    <form method="post" class="buy-alert" ref={form} noValidate onSubmit={(e) => {
       e.preventDefault();
       const { phone } = values(e.currentTarget as HTMLFormElement);
       void run(async () => { await send('stock-alerts', { slug, phone }); setDone(true); });

@@ -1,0 +1,29 @@
+---
+import Icon from './Icon.astro';
+import { shop, whatsappLink } from '~/config/shop';
+/** The ways to reach the shop that are known. Nothing is shown until src/config/shop.ts has it. */
+const whatsapp = whatsappLink('Hello iPhone World, I have a question');
+const ways = [
+  whatsapp && { icon: 'chat', label: 'WhatsApp', text: shop.phone ?? 'Open the chat', href: whatsapp },
+  shop.phone && { icon: 'call', label: 'Phone', text: shop.phone, href: `tel:${shop.phone.replace(/[^+\d]/g, '')}` },
+  shop.email && { icon: 'mail', label: 'Email', text: shop.email, href: `mailto:${shop.email}` },
+  shop.address && { icon: 'pin', label: 'Address', text: shop.address.join(', '), href: shop.mapUrl },
+  shop.hours && { icon: 'clock', label: 'Opening hours', text: shop.hours.map((h) => h.join(': ')).join('. '), href: null },
+].filter((w) => Boolean(w)) as { icon: 'chat' | 'call' | 'mail' | 'pin' | 'clock'; label: string; text: string; href: string | null }[];
+---
+{ways.length > 0 && (
+  <ul class="ways">
+    {ways.map((w) => {
+      const Tag = w.href ? 'a' : 'div';
+      return <li><Tag href={w.href ?? undefined}><Icon name={w.icon} /><span><b>{w.label}</b><span>{w.text}</span></span></Tag></li>;
+    })}
+  </ul>
+)}
+<style>
+  .ways { display: grid; margin-top: 6px; }
+  .ways li > * { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; min-height: 64px; border-bottom: 1px solid var(--line); text-decoration: none; }
+  .ways li > * > span { display: grid; line-height: 1.35; }
+  .ways b { font-weight: 620; }
+  .ways b + span { color: var(--text-soft); }
+  .ways :global(svg) { color: #55700c; }
+</style>

@@ -1,26 +1,38 @@
 ---
-import Exploded from '~/components/Exploded.astro';
-import Featured from '~/components/Featured.astro';
+import CurvedPhoto from '~/components/CurvedPhoto.astro';
 import Hero from '~/components/Hero.astro';
-import LineUp from '~/components/LineUp.astro';
-import ProductArt from '~/components/ProductArt.astro';
+import Icon from '~/components/Icon.astro';
 import ProductCard from '~/components/ProductCard.astro';
-import { shop, whatsappLink } from '~/config/shop';
+import QuickHelp from '~/components/QuickHelp.astro';
+import Reach from '~/components/Reach.astro';
+import Trust from '~/components/Trust.astro';
+import { repairs } from '~/config/services';
+import { shop } from '~/config/shop';
 import Ask from '~/islands/Ask';
 import TradeIn from '~/islands/TradeIn';
 import Page from '~/layouts/Page.astro';
-import { artKind, isPhoneArt } from '~/lib/art';
-import { conditionLabel, getCatalog, isAvailable, isPreOwned } from '~/lib/catalog';
-import { money, priceLabel } from '~/lib/money';
+import { getCatalog, isAvailable } from '~/lib/catalog';
+import { groupOf, groups } from '~/lib/kind';
+import { money } from '~/lib/money';
+import type { Product } from '~/lib/types';
 
 Astro.cache.set({ maxAge: 60, swr: 600 });
 const catalog = await getCatalog();
-const isPhone = (name: string) => isPhoneArt(artKind(name));
-const phones = catalog.products.filter((p) => isPhone(p.name_en) && !isPreOwned(p));
-const featured = phones.find((p) => p.featured && isAvailable(p)) ?? phones.find(isAvailable) ?? phones[0];
-const owned = catalog.products.filter((p) => isPreOwned(p) && isAvailable(p)).slice(0, 6);
-const extras = catalog.products.filter((p) => !isPhone(p.name_en)).sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a))).slice(0, 5);
-const whatsapp = whatsappLink('Hello iPhone World, I have a question');
+const rank = (p: Product) => Number(isAvailable(p)) * 4 + Number(p.featured) * 2 + Number(p.best_seller);
+const pick = (test: (p: Product) => boolean, n = 4) => catalog.products.filter(test).sort((a, b) => rank(b) - rank(a)).slice(0, n);
+const rows = [
+  { title: 'New iPhones', href: '/shop?show=new', all: 'See all new iPhones', items: pick((p) => groupOf(p) === 'new') },
+  { title: 'Pre-owned iPhones', href: '/shop?show=pre-owned', all: 'See all pre-owned', note: 'Ask for photos and the battery reading of the exact phone before you buy.', items: pick((p) => groupOf(p) === 'pre-owned') },
+  { title: 'Accessories', href: '/shop?show=accessories', all: 'See all accessories', items: pick((p) => !['new', 'pre-owned'].includes(groupOf(p))) },
+].filter((r) => r.items.length);
+const tiles = [
+  ...groups.filter((g) => g.tile && catalog.products.some((p) => groupOf(p) === g.slug)).map((g) => ({ name: g.name, href: `/shop?show=${g.slug}`, file: g.tile! })),
+  { name: 'Repairs', href: '/repair', file: 'tile-repair' as const },
+];
+const from = (service: string) => {
+  const prices = catalog.repairPrices.filter((r) => r.service === service).map((r) => Number(r.price));
+  return prices.length ? `From ${money(Math.min(...prices))}` : null;
+};
 
 const schema = {
   '@context': 'https://schema.org',
@@ -33,127 +45,114 @@ const schema = {
 ---
 <Page title={shop.name} description="Buy new and pre-owned iPhones, book a repair or trade in your old iPhone at iPhone World." sample={catalog.isSample} schema={schema}>
   <Hero />
-  {featured && <Featured product={featured} />}
-  {phones.length > 2 && <LineUp products={phones} />}
-  <Exploded />
+
+  <section class="wrap tiles-section" aria-labelledby="browse">
+    <h2 id="browse" class="sr">Browse the shop</h2>
+    <ul class="tiles" style={`--n:${tiles.length}`}>
+      {tiles.map((t) => (
+        <li><a href={t.href}><span class="tile"><img src={`/photos/${t.file}-500.webp`} alt="" width="500" height="500" loading="lazy" decoding="async" /></span><span>{t.name}</span></a></li>
+      ))}
+    </ul>
+  </section>
+
+  {rows.slice(0, 1).map((r) => (
+    <section class="wrap row">
+      <div class="head"><h2>{r.title}</h2><a class="link" href={r.href}>{r.all}</a></div>
+      <div class="cards">{r.items.map((p) => <ProductCard product={p} />)}</div>
+    </section>
+  ))}
+
+  <div class="wrap"><Trust /></div>
+
+  <section class="repair">
+    <div class="wrap repair-grid">
+      <div class="repair-text">
+        <h2>Broken iPhone? Pick the problem.</h2>
+        <p>Choose a day and bring it in. You approve the price before we open the phone.</p>
+        <ul class="fixes">
+          {repairs.map((r) => (
+            <li><a href={`/repair?fix=${r.slug}`}><Icon name={r.slug} size={24} /><span>{r.name}{from(r.slug) && <small class="num">{from(r.slug)}</small>}</span></a></li>
+          ))}
+        </ul>
+        <a class="btn lime" href="/repair">Book a repair</a>
+      </div>
+    </div>
+    <div class="repair-photo"><CurvedPhoto file="site-repair" alt="Hands repairing an open iPhone on a workbench" /></div>
+  </section>
+
+  {rows.slice(1, 2).map((r) => (
+    <section class="wrap row">
+      <div class="head"><h2>{r.title}</h2><a class="link" href={r.href}>{r.all}</a>{r.note && <p>{r.note}</p>}</div>
+      <div class="cards">{r.items.map((p) => <ProductCard product={p} />)}</div>
+    </section>
+  ))}
 
   {catalog.tradeInValues.length > 0 && (
-    <section class="trade on-lime">
+    <section class="trade">
       <div class="wrap">
-        <h2>Your old iPhone pays for part of the new one</h2>
+        <div class="head"><h2>What is your old iPhone worth?</h2><p>Use it as part of the payment. Get an estimate now, then we check the phone in front of you and agree the price.</p></div>
         <TradeIn client:visible prices={catalog.tradeInValues} short />
       </div>
     </section>
   )}
 
-  {owned.length > 0 && (
-    <section class="owned">
-      <div class="wrap">
-        <div class="owned-head">
-          <h2>Pre-owned iPhones</h2>
-          <p class="soft">Ask for photos and the battery reading of the exact phone before you buy.</p>
-        </div>
-        <ul class="board">
-          {owned.map((p) => (
-            <li>
-              <a href={`/shop/${p.slug}`}>
-                <span class="thumb"><ProductArt product={p} uid="-o" sizes="96px" /></span>
-                <strong>{p.name_en}</strong>
-                <span class="meta">{[p.storage_options[0], p.colors[0]?.name].filter(Boolean).join(', ')}</span>
-                <span class="state">{conditionLabel(p.condition)}</span>
-                <span class="num cost">{priceLabel(p)}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
+  {rows.slice(2).map((r) => (
+    <section class="wrap row">
+      <div class="head"><h2>{r.title}</h2><a class="link" href={r.href}>{r.all}</a></div>
+      <div class="cards">{r.items.map((p) => <ProductCard product={p} />)}</div>
     </section>
-  )}
+  ))}
 
-  {extras.length > 0 && (
-    <section class="extras">
-      <div class="wrap">
-        <div class="extras-head"><h2>What goes with it</h2><a class="btn paper" href="/shop?show=accessories">See all accessories</a></div>
-        <div class="mosaic">{extras.map((p) => <ProductCard product={p} />)}</div>
-      </div>
-    </section>
-  )}
-
-  <section class="get">
-    <div class="wrap get-grid">
-      <h2>Pay when it is in your hands</h2>
-      <div>
-        <p class="lead">Order on this site, then pay cash when it reaches your door, or pick it up at the shop. No card needed.</p>
-        <dl>
-          {catalog.zones.map((z) => <div><dt>{z.name_en}</dt><dd><span class="num">{z.fee ? money(z.fee) : 'Free'}</span><span>{z.eta_en}</span></dd></div>)}
-          <div><dt>Pick up at the shop</dt><dd><span class="num">Free</span><span>We message you when it is ready</span></dd></div>
-        </dl>
-        <a class="link" href="/track">Track an order</a>
-      </div>
+  <section class="wrap contact" id="ask">
+    <div>
+      <h2>Not sure what to choose?</h2>
+      <p>Tell us what you need, and we will answer on the number you leave.</p>
+      <Reach />
+      <QuickHelp />
     </div>
-  </section>
-
-  <section class="ask" id="ask">
-    <div class="wrap ask-grid">
-      <div>
-        <h2>Ask iPhone World</h2>
-        <p>Not sure which model, which case or which repair? Write to us.</p>
-        {whatsapp && <a class="btn line" href={whatsapp}>Open WhatsApp</a>}
-      </div>
-      <Ask client:visible />
-    </div>
+    <Ask client:visible />
   </section>
 </Page>
 
 <style>
-  .trade { background: var(--lime); color: var(--ink); padding-block: var(--section); }
-  .trade h2 { max-width: 17ch; margin-bottom: clamp(36px, 5vw, 72px); }
+  .tiles-section { padding-top: clamp(28px, 3.4vw, 48px); }
+  .tiles { display: grid; grid-template-columns: repeat(var(--n), 1fr); gap: clamp(12px, 1.5vw, 20px); }
+  .tiles a { display: grid; gap: 12px; text-align: center; text-decoration: none; font-weight: 600; line-height: 1.3; }
+  .tile { overflow: hidden; aspect-ratio: 1; border-radius: 18px; background: var(--mist); }
+  .tile img { width: 100%; height: 100%; object-fit: cover; transition: transform 420ms var(--out); }
+  @media (hover: hover) and (pointer: fine) { .tiles a:hover img { transform: scale(1.06); } .tiles a:hover { text-decoration: underline; text-underline-offset: 0.3em; } }
 
-  .owned { padding-block: var(--section); }
-  .owned-head { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px 60px; align-items: end; margin-bottom: clamp(32px, 4vw, 56px); }
-  .board a { position: relative; isolation: isolate; display: grid; grid-template-columns: 76px 1.5fr 1.4fr 0.8fr auto; align-items: center; gap: 24px; min-height: 112px; padding: 10px 0; border-top: 1.5px solid var(--ink); text-decoration: none; }
-  .board li:last-child a { border-bottom: 1.5px solid var(--ink); }
-  .board a::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(var(--gutter) * -1); background: var(--lime-wash); clip-path: inset(0 0 100% 0); transition: clip-path 240ms var(--out); }
-  .thumb { align-self: end; height: 100px; margin-bottom: -10px; padding-inline: 4px; display: grid; overflow: clip; }
-  .thumb :global(.photo) { border-radius: 10px; }
-  .board strong { font-size: clamp(1.375rem, 2.4vw, 2rem); font-weight: 720; font-stretch: 110%; letter-spacing: -0.02em; line-height: 1.1; }
-  .meta, .state { color: var(--text-soft); }
-  .cost { font-size: 1.375rem; font-weight: 680; }
-  @media (hover: hover) and (pointer: fine) { .board a:hover::before { clip-path: inset(0); } }
+  .row { padding-block: var(--section); }
 
-  .extras { background: var(--mist); padding-block: var(--section); }
-  .extras-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: clamp(32px, 4vw, 56px); }
-  .mosaic > :global(*) { min-width: 0; }
-  .mosaic { display: grid; grid-template-columns: repeat(4, 1fr); gap: 36px 20px; }
-  .mosaic :global(.pic) { background: #fff; }
-  .mosaic :global(.p-card:first-child) { grid-column: span 2; grid-row: span 2; grid-template-rows: 1fr auto auto; }
-  .mosaic :global(.p-card:first-child .pic) { aspect-ratio: auto; height: 100%; }
+  .repair { position: relative; margin-top: var(--section); overflow: clip; background: var(--ink); color: #fff; --focus: var(--lime); }
+  .repair-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
+  .repair-text { display: grid; justify-items: start; gap: 16px; padding-block: clamp(48px, 5.4vw, 80px); padding-inline-end: clamp(20px, 4vw, 64px); }
+  .repair-text > p { max-width: 44ch; color: #c9cecb; font-size: 1.0625rem; }
+  .repair-photo { position: absolute; inset: 0 0 0 50%; }
+  .fixes { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; width: 100%; margin-block: 6px 12px; }
+  .fixes a { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; min-height: 60px; border-bottom: 1px solid var(--graphite-line); text-decoration: none; font-weight: 580; line-height: 1.3; }
+  .fixes a :global(svg) { color: var(--lime); }
+  .fixes small { display: block; color: #b9bfbc; font-size: 0.9063rem; font-weight: 420; }
+  @media (hover: hover) { .fixes a:hover { border-color: var(--lime); } }
 
-  .get { padding-block: var(--section); }
-  .get-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 110px); }
-  .get h2 { max-width: 9ch; }
-  .lead { font-size: 1.25rem; line-height: 1.45; }
-  dl { margin-block: 32px 24px; }
-  dl > div { display: grid; grid-template-columns: 1.2fr 1.6fr; gap: 20px; padding-block: 17px; border-top: 1.5px solid var(--line); }
-  dt { font-weight: 640; }
-  dd { display: flex; justify-content: space-between; gap: 20px; }
-  dd span:last-child { color: var(--text-soft); text-align: end; }
+  .trade { background: var(--mist); padding-block: var(--section); }
 
-  .ask { background: var(--graphite); color: #fff; padding-block: var(--section); --focus: var(--lime); }
-  .ask-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(32px, 6vw, 110px); align-items: start; }
-  .ask-grid > div:first-child { display: grid; gap: 20px; justify-items: start; }
-  .ask p { font-size: 1.1875rem; }
+  .contact { display: grid; grid-template-columns: 1fr 1.25fr; gap: clamp(28px, 6vw, 96px); padding-bottom: var(--section); align-items: start; }
+  .contact > div { display: grid; gap: 14px; }
+  .contact > div > p { color: var(--text-soft); font-size: 1.0625rem; }
 
-  @media (max-width: 860px) {
-    .owned-head, .get-grid, .ask-grid { grid-template-columns: 1fr; }
-    .board a { grid-template-columns: 62px 1fr auto; gap: 0 16px; min-height: 100px; }
-    .thumb { grid-row: span 2; height: 80px; }
-    .meta { grid-column: 2; grid-row: 2; }
-    .state { display: none; }
-    .cost { grid-row: span 2; }
-    .mosaic { grid-template-columns: 1fr 1fr; gap: 28px 14px; }
-    .mosaic :global(.p-card:first-child) { grid-row: auto; }
-    .mosaic :global(.p-card:first-child .pic) { aspect-ratio: 1.5; }
-    dl > div { grid-template-columns: 1fr; gap: 2px; }
+  @media (max-width: 900px) {
+    .repair { display: flex; flex-direction: column-reverse; margin-top: 44px; }
+    .repair-grid { grid-template-columns: 1fr; }
+    .repair-text { padding-inline-end: 0; padding-block: 26px 44px; }
+    .repair-photo { position: static; }
+    .contact { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 760px) {
+    .tiles { grid-template-columns: repeat(3, 1fr); gap: 18px 10px; }
+    .tiles a { gap: 8px; font-size: 0.9375rem; }
+    .tile { border-radius: 14px; }
+    .fixes { gap: 0 16px; }
+    .fixes a { gap: 10px; min-height: 62px; }
   }
 </style>

@@ -25,7 +25,7 @@ export default function Ask() {
           <p class="bubble them late">We have your question. We will reply on the number you gave us.</p>
         </div>
       ) : (
-        <form ref={form} onSubmit={submit} noValidate>
+        <form method="post" ref={form} onSubmit={submit} noValidate>
           <div class="chat-pair">
             <Field label="Your name" name="name" autocomplete="name" error={fields.name} required />
             <Field label="Phone number" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />

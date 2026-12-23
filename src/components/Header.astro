@@ -2,14 +2,20 @@
 import Icon from './Icon.astro';
 import Logo from './Logo.astro';
 import { shop } from '~/config/shop';
+import Finder from '~/islands/Finder';
 
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const at = (href: string) => (path === href || (href !== '/' && path.startsWith(`${href}/`)) ? 'page' : undefined);
+const show = path === '/shop' ? Astro.url.searchParams.get('show') : null;
+const at = (href: string) => {
+  const [page, query] = href.split('?show=');
+  if (query) return show === query ? 'page' : undefined;
+  return path === page || (page !== '/' && path.startsWith(`${page}/`)) ? 'page' : undefined;
+};
 const nav = [
   ['/shop', 'Shop'],
   ['/repair', 'Repairs'],
   ['/trade-in', 'Trade in'],
-  ['/track', 'Track'],
+  ['/contact', 'Contact'],
 ];
 ---
 <header class="site-header">
@@ -18,13 +24,15 @@ const nav = [
     <nav class="main-nav" aria-label="Main">
       {nav.map(([href, label]) => <a href={href} aria-current={at(href)}>{label}</a>)}
     </nav>
+    <div class="look" data-look data-home={path === '/' ? '' : undefined}><Finder client:media="(min-width: 761px)" /></div>
     <div class="tools">
-      <a class="tool phone-only" href="/track" aria-label="Track an order or repair" aria-current={at('/track')}><Icon name="track" /></a>
+      <a class="tool" href="/track" aria-label="Track an order or repair" aria-current={at('/track')}><Icon name="track" /></a>
       <a class="tool" href="/account" aria-label="Your account" aria-current={at('/account')}><Icon name="user" /></a>
       <a class="tool wide-only" href="/checkout" aria-label="Your bag" data-bag-link><Icon name="bag" /><span class="count" data-bag-count hidden></span></a>
     </div>
   </div>
 </header>
+{!['/', '/shop'].includes(path) && <div class="look-row wrap"><Finder client:media="(max-width: 760px)" /></div>}
 
 <nav class="dock" aria-label="Quick links">
   <a href="/" aria-current={at('/')}><Icon name="home" /><span>Home</span></a>
@@ -35,34 +43,40 @@ const nav = [
 </nav>
 
 <style>
-  .site-header { position: sticky; top: 0; z-index: 40; background: var(--ink); color: #fff; --focus: var(--lime); }
-  .bar { height: var(--header); display: flex; align-items: center; gap: clamp(20px, 4vw, 56px); }
+  .site-header { position: sticky; top: 0; z-index: 40; background: #fff; color: var(--ink); box-shadow: 0 1px 0 var(--line); }
+  .bar { height: var(--header); display: flex; align-items: center; gap: clamp(14px, 2.4vw, 36px); }
   .brand { display: block; flex: none; padding: 6px 0; }
-  .brand :global(.logo) { height: 46px; width: auto; }
+  .brand :global(.logo) { height: 44px; width: auto; }
   .brand :global(.logo-leaf) { transform-origin: 53% 20%; transition: transform 420ms var(--out); }
-  .main-nav { display: flex; gap: 4px; margin-inline-start: auto; }
-  .main-nav a { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 16px; font-weight: 540; text-decoration: none; }
-  .main-nav a::after { content: ''; position: absolute; inset: auto 16px 5px; height: 6px; border-bottom: 2.5px solid var(--lime); border-radius: 0 0 50% 50% / 0 0 100% 100%; clip-path: inset(0 100% 0 0); transition: clip-path 260ms var(--out); }
+  .main-nav { display: flex; }
+  .main-nav a { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 clamp(8px, 1.1vw, 15px); font-weight: 560; text-decoration: none; white-space: nowrap; }
+  .main-nav a::after { content: ''; position: absolute; inset: auto 14px 4px; height: 6px; border-bottom: 2.5px solid var(--lime); border-radius: 0 0 50% 50% / 0 0 100% 100%; clip-path: inset(0 100% 0 0); transition: clip-path 260ms var(--out); }
   .main-nav a[aria-current]::after { clip-path: inset(0); }
+  .look { flex: 1; max-width: 420px; margin-inline-start: auto; }
+  .look[data-home] { transition: opacity 180ms, visibility 0s; }
+  .look[data-home]:not([data-away]) { opacity: 0; visibility: hidden; transition: opacity 180ms, visibility 0s 180ms; }
+  .look-row { display: none; }
   @media (hover: hover) and (pointer: fine) {
     .main-nav a:hover::after { clip-path: inset(0); }
+    .tool:hover { background: var(--mist); }
     .brand:hover :global(.logo-leaf) { transform: rotate(-16deg); }
   }
   .tools { display: flex; gap: 2px; margin-inline-end: -10px; }
-  .tool { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; transition: transform 140ms var(--out); }
+  .tool { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; transition: transform 140ms var(--out), background-color 140ms; }
   .tool:active { transform: scale(0.92); }
-  .tool[aria-current] { color: var(--lime); }
+  .tool[aria-current] { background: var(--lime-wash); }
   .count { position: absolute; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--lime); color: var(--moss); font-size: 0.75rem; font-weight: 720; line-height: 1; font-variant-numeric: tabular-nums; }
   .tool .count { inset: 2px 0 auto auto; }
   .count:global(.pop) { animation: pop 340ms var(--out); }
   @keyframes pop { 40% { transform: scale(1.4); } }
-  .phone-only, .dock { display: none; }
+  .dock { display: none; }
+  @media (max-width: 1000px) { .main-nav a:last-child { display: none; } }
 
   @media (max-width: 760px) {
-    .main-nav, .wide-only { display: none; }
-    .phone-only { display: grid; }
+    .main-nav, .wide-only, .look { display: none; }
     .brand { margin-inline-end: auto; }
     .brand :global(.logo) { height: 38px; }
+    .look-row { display: block; position: relative; z-index: 30; padding-block: 10px; }
     .dock {
       position: fixed; z-index: 41; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr);
       height: var(--dock); padding: 4px 6px env(safe-area-inset-bottom);

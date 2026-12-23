@@ -1,11 +1,26 @@
 ---
+import ProductCard from '~/components/ProductCard.astro';
 import Checkout from '~/islands/Checkout';
 import Page from '~/layouts/Page.astro';
-import { getCatalog } from '~/lib/catalog';
+import { getCatalog, isAvailable } from '~/lib/catalog';
 import { publicAuth } from '~/lib/public-auth';
-const { zones, isSample } = await getCatalog();
+const { products, zones, isSample } = await getCatalog();
+const ideas = products.filter(isAvailable).sort((a, b) => Number(b.best_seller) - Number(a.best_seller) || Number(b.featured) - Number(a.featured)).slice(0, 4);
 ---
 <Page title="Your bag" description="Review your bag and place your order." noindex sample={isSample}>
-  <div class="wrap page"><Checkout client:load zones={zones} auth={publicAuth()} /></div>
+  <div class="wrap page">
+    <Checkout client:load zones={zones} auth={publicAuth()} />
+    {ideas.length > 0 && (
+      <section class="ideas">
+        <div class="head"><h2>Have a look at these</h2><a class="link" href="/shop">See the whole shop</a></div>
+        <div class="cards">{ideas.map((p) => <ProductCard product={p} />)}</div>
+      </section>
+    )}
+  </div>
 </Page>
-<style>.page { padding-block: clamp(32px, 4vw, 64px) var(--section); }</style>
+<style>
+  .page { padding-block: clamp(24px, 3.4vw, 48px) var(--section); }
+  /* Only when the bag is empty. While paying, nothing should lead away. */
+  .ideas { display: none; margin-top: clamp(36px, 5vw, 64px); }
+  .page:has(:global(.co.empty)) .ideas { display: block; }
+</style>

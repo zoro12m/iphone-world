@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { accessToken, type AuthConfig } from '~/client/auth';
 import { bagLines, clearBag, lineKey, onBag, setQty } from '~/client/bag';
 import { send, SendError, submissionKey } from '~/client/send';
-import { artColor, artKind, isPhoneArt, productArt } from '~/lib/art';
+import { icons } from '~/config/icons';
 import { money } from '~/lib/money';
 import type { BagLine, Quote, Receipt, Zone } from '~/lib/types';
 import Truck, { type TruckPhase } from './Truck';
@@ -12,11 +12,7 @@ import './checkout.css';
 const key = submissionKey('order');
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function Thumb({ line }: { line: BagLine }) {
-  if (line.image) return <img class="thumb" src={line.image} alt="" />;
-  const hex = line.hex ?? artColor({ name_en: line.name, colors: [] });
-  return <span class={`thumb ${isPhoneArt(artKind(line.name)) ? 'phone' : ''}`} style={{ '--c': hex }} dangerouslySetInnerHTML={{ __html: productArt(line.name, `b${lineKey(line).replace(/\W/g, '')}`) }} />;
-}
+const Thumb = ({ line }: { line: BagLine }) => (line.image ? <img class="thumb" src={line.image} alt="" /> : <span class="thumb" aria-hidden="true"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: icons.bag }} /></span>);
 
 export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthConfig | null }) {
   const [lines, setLines] = useState<BagLine[]>([]);
@@ -130,7 +126,7 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
     return (
       <div class="co empty">
         <h1>Your bag is empty</h1>
-        <p>Find a phone, a case or a charger, and it will wait for you here.</p>
+        <p class="soft">Find a phone, a case or a charger, and it will wait for you here.</p>
         <a class="btn" href="/shop">Go to the shop</a>
       </div>
     );
@@ -149,7 +145,7 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
 
   const busy = phase !== 'ready';
   return (
-    <form class="co" onSubmit={submit} ref={form} noValidate>
+    <form method="post" class="co" onSubmit={submit} ref={form} noValidate>
       <div class="co-main" inert={busy}>
         <h1>Your bag</h1>
         <ul class="lines">

@@ -31,13 +31,14 @@ test('ask a question', async ({ page }) => {
   await page.getByLabel('Phone number').fill(phoneNumber());
   await page.getByLabel('Your question').fill('Do you fix iPads?');
   await page.getByRole('button', { name: 'Send question' }).click();
-  await expect(page.locator('#ask, .ask')).toContainText(/got it|we have|thank|message|reply|contact/i);
+  await expect(page.locator('.chat .bubble.me')).toHaveText('Do you fix iPads?');
+  await expect(page.locator('.chat .bubble.late')).toBeVisible();
 });
 
 test('shop filters, search and shareable links', async ({ page }) => {
   await page.goto('/shop?show=pre-owned');
-  await expect(page.locator('[data-grid] > li:visible')).toHaveCount(5);
-  await page.getByRole('button', { name: 'Accessories' }).click();
+  await expect(page.locator('[data-grid] > li:visible')).toHaveCount(6);
+  await page.getByRole('radio', { name: 'All accessories' }).check();
   await expect(page).toHaveURL(/show=accessories/);
   await page.getByLabel('Search products').fill('case');
   await expect(page.locator('[data-grid] > li:visible')).toHaveCount(2);
@@ -46,6 +47,29 @@ test('shop filters, search and shareable links', async ({ page }) => {
   await page.getByRole('button', { name: 'Show everything' }).click();
   await page.getByLabel('Sort by').selectOption('low');
   await expect(page.locator('[data-grid] > li').first()).toContainText('$');
+});
+
+test('the search box finds phones, repairs and trade-ins, with a mouse or a keyboard', async ({ page }) => {
+  await page.goto('/');
+  const box = page.locator('[data-asker]').getByRole('combobox');
+  await box.fill('how much for a broken screen 14');
+  await expect(page.getByRole('option').first()).toContainText('iPhone 14 screen repair');
+  await box.press('Enter');
+  await expect(page).toHaveURL(/\/repair\?fix=screen&model=iPhone/);
+  await expect(page.getByLabel('Which phone is it?')).toHaveValue('iPhone 14');
+  await expect(page.locator('.fixes input').first()).toBeChecked();
+
+  const header = page.locator('[data-look]').getByRole('combobox');
+  await header.fill('16 pro');
+  await page.getByRole('option', { name: /iPhone 16 Pro From/ }).click();
+  await expect(page.getByRole('heading', { name: 'iPhone 16 Pro', level: 1 })).toBeVisible();
+});
+
+test('the second search box on the home page appears once the first has scrolled away', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[data-look]')).toBeHidden();
+  await page.mouse.wheel(0, 1600);
+  await expect(page.locator('[data-look]')).toBeVisible();
 });
 
 test('account: create, book while signed in, see it, sign out, sign in', async ({ page }) => {

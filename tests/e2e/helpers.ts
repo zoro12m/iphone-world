@@ -26,7 +26,7 @@ export const phoneNumber = () => `70${String(Math.floor(Math.random() * 1e6)).pa
 
 export const choose = (page: Page, text: string | RegExp) => page.locator('.choice', { hasText: text }).first().locator('input').check();
 
-export async function addPhone(page: Page, slug = 'iphone-17', storage = '512GB') {
+export async function addPhone(page: Page, slug = 'iphone-15-pro', storage = '512GB') {
   await page.goto(`/shop/${slug}`);
   await choose(page, storage);
   await page.locator('.add').click();

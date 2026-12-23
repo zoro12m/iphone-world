@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './helpers';
 
-const pages = ['/', '/shop', '/shop/iphone-18-pro', '/shop/airpods-pro-3', '/repair', '/trade-in', '/track', '/account', '/checkout', '/admin', '/not-a-page'];
+const pages = ['/', '/shop', '/shop/iphone-15-pro', '/shop/airpods-pro', '/contact', '/credits', '/repair', '/trade-in', '/track', '/account', '/checkout', '/admin', '/not-a-page'];
 
 for (const path of pages) {
   test(`${path} is accessible and fits the screen`, async ({ page }, info) => {
@@ -19,23 +19,29 @@ for (const path of pages) {
   });
 }
 
-test('the hero can be paused, and stands still for reduced motion', async ({ page }) => {
+test('the hero swings over the question, never over the answer, and can be paused', async ({ page }) => {
   await page.goto('/');
   const phone = page.locator('[data-phone]');
-  const place = () => phone.evaluate((el) => { const r = el.getBoundingClientRect(); return `${r.x.toFixed(1)},${r.y.toFixed(1)}`; }); // where it is on screen
-  await page.waitForTimeout(1800);
-  const a = await place();
-  await page.waitForTimeout(300);
-  expect(await place()).not.toBe(a);
+  const place = () => phone.evaluate((el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y)}`; }); // where it is on screen
+  const question = page.locator('[data-question][data-on=true]');
+  const rest = await place();
+  const first = await question.textContent();
+  await expect.poll(place, { intervals: [50] }).not.toBe(rest);
   await page.locator('[data-toggle]').click();
-  await page.waitForTimeout(100);
-  const b = await place();
-  await page.waitForTimeout(300);
-  expect(await place()).toBe(b);
+  // Pausing lets the swing finish: a new question, fully readable, and the phones back in their place.
+  await expect(question).not.toHaveText(first!);
+  await expect.poll(place).toBe(rest);
+  await expect(page.locator('[data-ask]')).toHaveCSS('clip-path', 'none');
+  await page.waitForTimeout(5000);
+  expect(await place()).toBe(rest);
+});
+
+test('the hero stands still for people who asked for less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.reload();
-  await page.waitForTimeout(500);
-  const c = await place();
-  await page.waitForTimeout(400);
-  expect(await place()).toBe(c);
+  await page.goto('/');
+  const place = () => page.locator('[data-phone]').evaluate((el) => el.getBoundingClientRect().x);
+  const rest = await place();
+  await expect(page.locator('[data-toggle]')).toBeHidden();
+  await page.waitForTimeout(4000);
+  expect(await place()).toBe(rest);
 });

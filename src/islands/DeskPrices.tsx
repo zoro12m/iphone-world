@@ -50,7 +50,7 @@ export default function Prices({ data, save }: { data: DeskData; save: Save }) {
 function AddLine({ fields, label, onAdd }: { fields: [string, string, string][]; label: string; onAdd(v: Record<string, string>): Promise<void> }) {
   const { busy, message, form, run } = useSubmit();
   return (
-    <form class="dk-addline" ref={form} noValidate onSubmit={(e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(form.current!)) as Record<string, string>; void run(async () => { if (Object.values(v).some((x) => !x.trim())) throw new SendError('Fill in every box.', 'form'); await onAdd(v); form.current?.reset(); }); }}>
+    <form method="post" class="dk-addline" ref={form} noValidate onSubmit={(e) => { e.preventDefault(); const v = Object.fromEntries(new FormData(form.current!)) as Record<string, string>; void run(async () => { if (Object.values(v).some((x) => !x.trim())) throw new SendError('Fill in every box.', 'form'); await onAdd(v); form.current?.reset(); }); }}>
       {fields.map(([name, text, hint]) => <label class="field" key={name}><span>{text}</span><input name={name} placeholder={hint} /></label>)}
       <button class="btn small" disabled={busy}>{label}</button>{message && <Note>{message}</Note>}
     </form>

@@ -1,0 +1,21 @@
+---
+import Icon from './Icon.astro';
+import { kindOf } from '~/lib/kind';
+import { srcset } from '~/lib/photos';
+import type { Product } from '~/lib/types';
+
+/** A product's photo. Without one: a quiet tile that says so, never a drawing of the product. */
+interface Props { product: Pick<Product, 'name_en' | 'images'>; index?: number; sizes?: string; eager?: boolean }
+const { product, index = 0, sizes = '(max-width: 760px) 46vw, 300px', eager = false } = Astro.props;
+const image = product.images[index];
+const icon = ({ phone: 'shop', audio: 'audio', power: 'port', case: 'back', other: 'bag' } as const)[kindOf(product.name_en)];
+---
+{image ? (
+  <img class="photo" src={image.url} srcset={srcset(image.url)} sizes={sizes} width="1000" height="1000" alt={[product.name_en, image.color].filter(Boolean).join(', ')} loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'} decoding="async" />
+) : (
+  <span class="no-photo"><Icon name={icon} size={34} /><span>Photo coming soon</span></span>
+)}
+<style is:global>
+  .photo { width: 100%; height: 100%; object-fit: cover; }
+  .no-photo { display: grid; place-content: center; justify-items: center; gap: 10px; width: 100%; height: 100%; color: var(--text-soft); font-size: 0.9375rem; }
+</style>
