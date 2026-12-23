@@ -14,7 +14,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const Thumb = ({ line }: { line: BagLine }) => (line.image ? <img class="thumb" src={line.image} alt="" /> : <span class="thumb" aria-hidden="true"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: icons.bag }} /></span>);
 
-export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthConfig | null }) {
+export default function Checkout({ zones, freeOver, auth }: { zones: Zone[]; freeOver: number; auth: AuthConfig | null }) {
   const [lines, setLines] = useState<BagLine[]>([]);
   const [ready, setReady] = useState(false);
   const [how, setHow] = useState<'cod' | 'pickup'>('cod');
@@ -70,8 +70,10 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
   const local = lines.reduce((n, l) => n + l.price * l.qty, 0);
   const fee = how === 'pickup' ? 0 : Number(zones.find((z) => z.id === zone)?.fee ?? 0);
   const total = quote ? Number(quote.total) : local + fee;
+  // What still counts towards free delivery. The database decides; this only explains it.
+  const toFree = freeOver > 0 && how === 'cod' && quote ? Math.max(0, freeOver - (Number(quote.subtotal) - Number(quote.discount))) : null;
   // Without delivery areas the price of delivery is not known yet. It must never look free.
-  const feeUnknown = how === 'cod' && !zones.length;
+  const feeUnknown = how === 'cod' && !zones.length && toFree !== 0;
 
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
@@ -206,9 +208,10 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
         <dl>
           <div><dt>Items</dt><dd class="num">{money(quote ? Number(quote.subtotal) : local)}</dd></div>
           {quote && Number(quote.discount) > 0 && <div><dt>Discount</dt><dd class="num">{money(-Number(quote.discount))}</dd></div>}
-          <div><dt>{how === 'pickup' ? 'Pick up' : 'Delivery'}</dt><dd class="num">{feeUnknown ? 'We tell you by phone' : how === 'cod' && !zone ? 'Choose an area' : money(quote ? Number(quote.delivery_fee) : fee)}</dd></div>
+          <div><dt>{how === 'pickup' ? 'Pick up' : 'Delivery'}</dt><dd class="num">{feeUnknown ? 'We tell you by phone' : toFree === 0 ? 'Free' : how === 'cod' && !zone ? 'Choose an area' : money(quote ? Number(quote.delivery_fee) : fee)}</dd></div>
           <div class="sum"><dt>{feeUnknown ? 'Before delivery' : 'You pay in cash'}</dt><dd class="num">{money(total)}</dd></div>
         </dl>
+        {toFree !== null && toFree > 0 && <p class="soft">Add {money(toFree)} more and delivery is free.</p>}
         <Promo onApply={(c) => (c === code ? void refresh(c) : setCode(c))} note={codeNote} />
         {message && phase === 'ready' && <Note>{message}</Note>}
         <Truck phase={phase} label="Place order" price={money(total)} disabled={Boolean(bagNote)} number={receipt?.number} eta={receipt?.eta ?? undefined} onGone={gone} />

@@ -1,0 +1,43 @@
+---
+import Page from '~/layouts/Page.astro';
+import { env } from '~/lib/env';
+import { getShop } from '~/lib/shop';
+import { pageCache } from '~/lib/catalog';
+import { whatsappLink } from '~/config/shop';
+
+Astro.cache.set(pageCache);
+const whatsapp = whatsappLink(await getShop(), 'Hello iPhone World, I have a question about my details.');
+// Only what the site really does. When it starts to keep or send something new, this page changes in the same commit.
+const parts: [string, string[]][] = [
+  ['What we keep', [
+    'When you order: your name, phone number, delivery area and address, your email and notes if you add them, and what you bought.',
+    'When you book a repair or ask for a trade-in: your name, phone number, and what you tell us about the phone.',
+    'When you write to us: your name, phone number and message. When you ask to hear that a product is back: your phone number, for that product.',
+    'If you make an account: your email. Your password is stored so that nobody can read it, not even us.',
+  ]],
+  ['What we use it for', ['To prepare and deliver your order, repair your phone, make you an offer and answer you. We do not sell your details. The driver who brings your order sees your name, phone number and address.']],
+  ['Where it is kept', [
+    `This site runs on Cloudflare, and your details are stored with Supabase.${env.TELEGRAM_BOT_TOKEN ? ' A short note about each new order, repair or message also reaches our own phones through Telegram.' : ''}`,
+    'To stop abuse, we count how often forms are sent from one internet address within a minute.',
+  ]],
+  ['In your browser', ['Your bag and your sign-in stay in your own browser, so they are there when you come back. Clearing your browser data removes them. This site has no advertising or tracking cookies.']],
+];
+---
+<Page title="Your privacy" description="What iPhone World keeps when you order, book a repair or write to us, and how to have it corrected or deleted.">
+  <div class="wrap page">
+    <h1>Your privacy</h1>
+    {parts.map(([title, lines]) => <section><h2>{title}</h2>{lines.length > 1 ? <ul>{lines.map((l) => <li>{l}</li>)}</ul> : <p>{lines[0]}</p>}</section>)}
+    <section>
+      <h2>Your choice</h2>
+      <p>To see, correct or delete what we have about you, <a class="link" href="/contact">write to us</a>{whatsapp && <> or <a class="link" href={whatsapp}>send a WhatsApp message</a></>} from the phone number you used.</p>
+    </section>
+  </div>
+</Page>
+<style>
+  .page { display: grid; gap: clamp(26px, 3vw, 38px); padding-block: clamp(28px, 4vw, 56px) var(--section); }
+  section { display: grid; gap: 10px; max-width: 68ch; }
+  h2 { font-size: 1.375rem; }
+  ul { display: grid; gap: 8px; }
+  li { padding-inline-start: 20px; position: relative; }
+  li::before { content: ''; position: absolute; inset-inline-start: 0; top: 0.62em; width: 8px; height: 8px; border-radius: 50%; background: var(--lime); }
+</style>

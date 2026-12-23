@@ -10,8 +10,11 @@ export const env = bindings as unknown as {
   SUPABASE_SECRET_KEY?: string;
   SUPABASE_PUBLISHABLE_KEY?: string;
   STAFF_SESSION_SECRET?: string;
+  /** The old shop's name for the same thing. */
+  AUTH_SECRET?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   LIMIT_WRITES?: RateLimiter;
   LIMIT_LOOKUPS?: RateLimiter;
+  LIMIT_STAFF?: RateLimiter;
 };

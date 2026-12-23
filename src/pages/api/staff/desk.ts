@@ -1,68 +1,142 @@
 import { z } from 'zod';
 import { repairs } from '~/config/services';
-import { body, endpoint, field } from '~/lib/api';
-import { forgetCatalog } from '~/lib/catalog';
-import { requireStaff } from '~/lib/staff';
-import { insert, remove, rpc, select, update, upsert } from '~/lib/supabase';
+import { ApiError, body, endpoint, field } from '~/lib/api';
+import { clearPages } from '~/lib/catalog';
+import { openAndRecent } from '~/lib/desk-rows';
+import { fullNumber } from '~/lib/phone';
+import { photosFor, small } from '~/lib/photos';
+import type { Product } from '~/lib/types';
+import { readSettings, type SettingRow } from '~/lib/shop';
+import { requireOwner, requireStaff } from '~/lib/staff';
+import { DbError, insert, remove, rpc, select, update, upsert } from '~/lib/supabase';
+import { newPassword } from './password';
 
 /** Everything the staff screen shows, in one round trip. Order items are embedded, not fetched per order. */
-export const GET = endpoint('LIMIT_LOOKUPS', async (ctx) => {
+export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   const staff = await requireStaff(ctx);
-  const recent = 'order=created_at.desc&limit=100';
-  const [orders, repairs, tradeIns, messages, products, categories, alerts, repairPrices, tradeInValues, zones] = await Promise.all([
-    select(`orders?select=number,customer_name,phone,email,city,address,notes,total,zone_id,delivery_fee,payment_method,status,created_at,order_items(name,quantity,storage,color,unit_price)&${recent}`),
-    select(`repair_bookings?select=number,customer_name,phone,model,services,details,preferred_date,preferred_time,estimate,quote,status,created_at&${recent}`),
-    select(`trade_in_requests?select=number,customer_name,phone,model,storage,condition,battery,estimate_low,estimate_high,offer,status,created_at&${recent}`),
-    select(`messages?select=id,name,phone,body,read,created_at&${recent}`),
-    select('products?select=id,slug,name_en,description_en,category_id,price,cost_price,stock,low_stock_threshold,active,featured,condition,storage_options,storage_prices,colors,images&order=sort_order,id&limit=500'),
-    select('categories?select=id,slug,name_en&order=sort_order,id'),
-    select('stock_alerts?select=product_id,phone,model&notified=is.false'),
+  const [orders, repairs, tradeIns, messages, products, categories, alerts, repairPrices, tradeInValues, zones, promos, settings, team] = await Promise.all([
+    openAndRecent('orders'),
+    openAndRecent('repairs'),
+    openAndRecent('tradeIns'),
+    select('messages?select=id,name,phone,body,read,created_at&order=created_at.desc&limit=100'),
+    select<Product>('products?select=id,slug,name_en,description_en,brand,category_id,price,compare_at_price,cost_price,stock,low_stock_threshold,active,featured,best_seller,preorder,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models&order=sort_order,id&limit=500'),
+    select('categories?select=id,slug,name_en,sort_order,active&order=sort_order,id'),
+    select('stock_alerts?select=id,product_id,phone,created_at&notified=is.false&order=created_at&limit=200'),
     select('repair_prices?select=model,service,price,minutes&order=id'),
     select('trade_in_values?select=model,storage,value&order=id'),
     select('delivery_zones?select=id,name_en,fee,eta_en,active&order=sort_order,id'),
+    select('promo_codes?select=id,code,type,value,min_subtotal,max_uses,used_count,expires_at,active&order=created_at.desc&limit=100'),
+    select<SettingRow>('settings?select=key,value'),
+    // Who works here is the owner's business only.
+    staff.role === 'owner' ? select('admins?select=id,email,name,role,active,last_login_at&order=id') : [],
   ]);
-  return { staff, orders, repairs, tradeIns, messages, products, categories, alerts, repairPrices, tradeInValues, zones };
+  return { staff, orders, repairs, tradeIns, messages, products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null })), categories, alerts, repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team };
 });
 
-const amount = z.number().min(0, 'Prices cannot be negative.').max(100_000);
+const amount = z.number('Enter a number.').min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.');
+const id = z.number().int();
+const link = z.string().trim().max(500)
+  .transform((v) => (v && !/^[a-z]+:/i.test(v) ? `https://${v}` : v))
+  .refine((v) => !v || (URL.canParse(v) && new URL(v).protocol === 'https:' && new URL(v).hostname.includes('.')), 'Paste the full link, starting with https.');
 
 const product = z.object({
   name_en: z.string().trim().min(2, 'Enter a product name.').max(120),
   description_en: field.text(2000),
-  category_id: z.number().int().nullable(),
+  brand: field.text(60),
+  category_id: id.nullable(),
   price: amount,
+  compare_at_price: amount.nullable(),
   cost_price: amount.nullable(),
-  stock: z.number().int().min(0, 'Stock cannot be negative.').max(100_000),
+  // Only for a new product. After that every piece goes through the stock book: see stock.ts.
+  stock: z.number().int().min(0, 'Stock cannot be negative.').max(100_000).optional(),
+  low_stock_threshold: z.number().int().min(0).max(1000),
   active: z.boolean(),
   featured: z.boolean(),
+  best_seller: z.boolean(),
+  preorder: z.boolean(),
+  price_on_request: z.boolean(),
   condition: z.enum(['new', 'used', 'refurbished']),
   storage_options: z.array(z.string().trim().min(1).max(20)).max(12),
   storage_prices: z.record(z.string(), amount),
   colors: z.array(z.object({ name: z.string().trim().min(1).max(40), hex: z.string().regex(/^#[0-9a-f]{6}$/i, 'Choose a colour.') })).max(16),
   images: z.array(z.object({ url: z.string().max(500).regex(/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/]|\/(?!\/))/, 'Photo addresses must start with https.'), color: z.string().nullable(), model: z.string().nullable().optional() })).max(20),
-});
+  specs: z.array(z.object({ label: z.string().trim().min(1).max(40), value: z.string().trim().min(1).max(120) })).max(20),
+  compatible_models: z.array(z.string().trim().min(1).max(60)).max(60),
+}).refine((p) => p.compare_at_price === null || p.compare_at_price > p.price, 'The old price must be higher than the price now. Leave it empty if there is no discount.');
 
 const change = z.discriminatedUnion('type', [
   z.object({ type: z.literal('order'), number: z.string(), status: z.string() }),
+  z.object({ type: z.literal('order_note'), number: z.string(), note: field.text(2000) }),
+  z.object({ type: z.literal('order_delete'), number: z.string() }),
   z.object({ type: z.literal('repair'), number: z.string(), status: z.string(), amount: amount.nullable() }),
   z.object({ type: z.literal('trade_in'), number: z.string(), status: z.string(), amount: amount.nullable() }),
-  z.object({ type: z.literal('message_read'), id: z.number().int() }),
+  z.object({ type: z.literal('message_read'), id, read: z.boolean() }),
+  z.object({ type: z.literal('message_delete'), id }),
+  z.object({ type: z.literal('alert_done'), id }),
   // A price of null takes the line off the list.
   z.object({ type: z.literal('repair_price'), model: z.string().trim().min(2, 'Enter the model.').max(60), service: z.enum(repairs.map((r) => r.slug)), price: amount.nullable(), minutes: z.number().int().min(1).max(10_000).nullable() }),
   z.object({ type: z.literal('trade_in_value'), model: z.string().trim().min(2, 'Enter the model.').max(60), storage: z.string().trim().min(2, 'Enter the storage.').max(20), value: amount.nullable() }),
-  z.object({ type: z.literal('zone'), id: z.number().int().nullable(), name_en: z.string().trim().min(2, 'Enter the area.').max(60), fee: amount, eta_en: field.text(60), active: z.boolean() }),
-  z.object({ type: z.literal('product'), id: z.number().int().nullable(), product }),
+  z.object({ type: z.literal('zone'), id: id.nullable(), name_en: z.string().trim().min(2, 'Enter the area.').max(60), fee: amount, eta_en: field.text(60), active: z.boolean() }),
+  z.object({ type: z.literal('zone_delete'), id }),
+  z.object({ type: z.literal('free_delivery'), over: amount }),
+  z.object({
+    type: z.literal('promo'), id: id.nullable(),
+    code: z.string().transform((v) => v.replace(/\s+/g, '').toUpperCase()).pipe(z.string().regex(/^[A-Z0-9_-]{3,30}$/, 'Use 3 to 30 letters and numbers for the code.')),
+    kind: z.enum(['percent', 'fixed']), value: z.number('Enter how much comes off.').gt(0, 'Enter how much comes off.').max(100_000), min_subtotal: amount,
+    max_uses: z.number().int().min(1).max(1_000_000).nullable(), until: z.iso.date('Choose a date.').nullable(), active: z.boolean(),
+  }),
+  z.object({ type: z.literal('promo_delete'), id }),
+  z.object({ type: z.literal('category'), id: id.nullable(), name_en: z.string().trim().min(2, 'Enter a name.').max(60), sort_order: z.number().int().min(0).max(1000), active: z.boolean() }),
+  z.object({ type: z.literal('category_delete'), id }),
+  z.object({ type: z.literal('product'), id: id.nullable(), product }),
+  z.object({ type: z.literal('product_delete'), id }),
+  z.object({
+    type: z.literal('settings'),
+    whatsapp: z.string().max(30).transform(fullNumber).refine((v) => !v || /^\d{10,15}$/.test(v), 'Enter a mobile number, like 70 123 456.'),
+    phoneDisplay: z.union([z.literal(''), field.phone]), email: z.union([z.literal(''), z.email('Check the email address.')]),
+    addressEn: field.text(300), mapsUrl: link, hoursEn: field.text(300), instagram: link, facebook: link, tiktok: link,
+    announcementEnabled: z.boolean(), announcementEn: field.text(140),
+  }),
+  z.object({
+    type: z.literal('account'), id: id.nullable(), email: z.email('Check the email address.').max(200), name: field.text(80), role: z.enum(['owner', 'staff']), active: z.boolean(),
+    password: z.union([z.literal(''), newPassword]),
+  }),
 ]);
 
-const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'product';
+/** Changes that no page of the shop shows. */
+const quiet = new Set(['order_note', 'order_delete', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'account', 'promo', 'promo_delete']);
 
-export const POST = endpoint('LIMIT_LOOKUPS', async (ctx) => {
+const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+
+/** An address nobody else in this table has. It stays the same when the name changes, so shared links keep working. */
+async function newSlug(table: 'products' | 'categories', name: string) {
+  const base = slugify(name) || table.slice(0, 4);
+  const taken = await select<{ slug: string }>(`${table}?select=slug&slug=like.${base}*`);
+  return taken.some((t) => t.slug === base) ? `${base}-${crypto.randomUUID().slice(0, 4)}` : base;
+}
+
+const saveSettings = (settings: Record<string, unknown>) =>
+  upsert('settings', 'key', Object.entries(settings).map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() })));
+
+export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
   const staff = await requireStaff(ctx);
   const c = await body(ctx.request, change);
   const by = staff.name || `staff ${staff.id}`;
+  /** Changes one row, or says that it is gone. */
+  const edit = async (query: string, patch: Record<string, unknown>) => {
+    if (!(await update(query, patch)).length) throw new DbError('not_found', '', 404);
+  };
   switch (c.type) {
     case 'order':
       await rpc('staff_set_order_status', { p_number: c.number, p_status: c.status, p_by: by });
+      break;
+    case 'order_note':
+      await edit(`orders?number=eq.${encodeURIComponent(c.number)}`, { admin_note: c.note || null });
+      break;
+    case 'order_delete':
+      requireOwner(staff);
+      // Only cancelled orders: their stock is already back, and a real sale must stay in the books.
+      if (!(await remove(`orders?number=eq.${encodeURIComponent(c.number)}&status=eq.cancelled`)).length) throw new ApiError(409, 'not_cancelled', 'Only a cancelled order can be deleted.');
       break;
     case 'repair':
       await rpc('staff_update_repair', { p_number: c.number, p_status: c.status, p_quote: c.amount, p_by: by });
@@ -71,7 +145,13 @@ export const POST = endpoint('LIMIT_LOOKUPS', async (ctx) => {
       await rpc('staff_update_trade_in', { p_number: c.number, p_status: c.status, p_offer: c.amount, p_by: by });
       break;
     case 'message_read':
-      await update(`messages?id=eq.${c.id}`, { read: true });
+      await edit(`messages?id=eq.${c.id}`, { read: c.read });
+      break;
+    case 'message_delete':
+      await remove(`messages?id=eq.${c.id}`);
+      break;
+    case 'alert_done':
+      await edit(`stock_alerts?id=eq.${c.id}`, { notified: true });
       break;
     case 'repair_price':
       if (c.price === null) await remove(`repair_prices?model=eq.${encodeURIComponent(c.model)}&service=eq.${c.service}`);
@@ -84,21 +164,59 @@ export const POST = endpoint('LIMIT_LOOKUPS', async (ctx) => {
     case 'zone': {
       const zone = { name_en: c.name_en, fee: c.fee, eta_en: c.eta_en, active: c.active };
       if (c.id === null) await insert('delivery_zones', zone);
-      else await update(`delivery_zones?id=eq.${c.id}`, zone);
+      else await edit(`delivery_zones?id=eq.${c.id}`, zone);
       break;
     }
-    case 'product': {
-      if (c.id === null) {
-        const base = slugify(c.product.name_en);
-        const taken = await select<{ slug: string }>(`products?select=slug&slug=like.${base}*`);
-        const slug = taken.some((t) => t.slug === base) ? `${base}-${crypto.randomUUID().slice(0, 4)}` : base;
-        await insert('products', { ...c.product, slug });
-      } else {
-        await update(`products?id=eq.${c.id}`, { ...c.product, updated_at: new Date().toISOString() });
+    case 'zone_delete':
+      await remove(`delivery_zones?id=eq.${c.id}`);
+      break;
+    case 'free_delivery':
+      await saveSettings({ freeDeliveryOver: c.over });
+      break;
+    case 'promo': {
+      if (c.kind === 'percent' && c.value > 100) throw new ApiError(422, 'check_fields', 'A percentage cannot be more than 100.', { value: 'A percentage cannot be more than 100.' });
+      const promo = { code: c.code, type: c.kind, value: c.value, min_subtotal: c.min_subtotal, max_uses: c.max_uses, expires_at: c.until && `${c.until} 23:59:59 Asia/Beirut`, active: c.active };
+      const [same] = await select<{ id: number }>(`promo_codes?select=id&code=ilike.${c.code.replace(/_/g, '\\_')}&id=neq.${c.id ?? 0}`);
+      if (same) throw new ApiError(409, 'taken', 'You already have that code.', { code: 'You already have that code.' });
+      if (c.id === null) await insert('promo_codes', promo);
+      else await edit(`promo_codes?id=eq.${c.id}`, promo);
+      break;
+    }
+    case 'promo_delete':
+      await remove(`promo_codes?id=eq.${c.id}`);
+      break;
+    case 'category': {
+      const category = { name_en: c.name_en, sort_order: c.sort_order, active: c.active };
+      if (c.id === null) await insert('categories', { ...category, slug: await newSlug('categories', c.name_en) });
+      else await edit(`categories?id=eq.${c.id}`, category);
+      break;
+    }
+    case 'category_delete':
+      await remove(`categories?id=eq.${c.id}`);
+      break;
+    case 'product':
+      if (c.id === null) await insert('products', { ...c.product, slug: await newSlug('products', c.product.name_en) });
+      else {
+        const { stock: _stock, ...rest } = c.product;
+        await edit(`products?id=eq.${c.id}`, { ...rest, updated_at: new Date().toISOString() });
       }
+      break;
+    case 'product_delete':
+      await remove(`products?id=eq.${c.id}`);
+      break;
+    case 'settings': {
+      const { type: _type, ...settings } = c;
+      await saveSettings(settings);
+      break;
+    }
+    case 'account': {
+      requireOwner(staff);
+      if (c.id === null && !c.password) throw new ApiError(422, 'check_fields', 'Choose a password for them.', { password: 'Choose a password for them.' });
+      const { type: _type, ...account } = c;
+      await rpc('staff_save_account', { p_by: staff.id, p: account });
       break;
     }
   }
-  forgetCatalog();
+  if (!quiet.has(c.type)) await clearPages(ctx);
   return { ok: true };
 });

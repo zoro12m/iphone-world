@@ -1,11 +1,12 @@
 # Copy to .dev.vars for local work. In production: the Cloudflare dashboard, Worker > Settings > Variables and Secrets
 # Without the two Supabase values the site runs on sample data and shows a notice.
+# In production the address and the publishable key come from cloudflare.config.ts, so only the secrets are added there.
 
 SUPABASE_URL=https://YOUR-PROJECT.supabase.co
 SUPABASE_SECRET_KEY=            # Project settings > API keys > secret key. Server only, never in the browser.
 SUPABASE_PUBLISHABLE_KEY=       # Same page > publishable key. Safe in the browser, used for customer sign-in.
 
-STAFF_SESSION_SECRET=           # Any long random text: openssl rand -hex 32
+STAFF_SESSION_SECRET=           # Any long random text: openssl rand -hex 32. Without it, AUTH_SECRET from the old shop is used.
 
 # Optional: a Telegram message for every order, repair and trade-in (free).
 TELEGRAM_BOT_TOKEN=

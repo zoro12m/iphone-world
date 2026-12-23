@@ -2,25 +2,28 @@
 import Icon from '~/components/Icon.astro';
 import ProductCard from '~/components/ProductCard.astro';
 import Page from '~/layouts/Page.astro';
-import { getCatalog, isAvailable, isPreOwned } from '~/lib/catalog';
-import { groupOf, groups, onSale } from '~/lib/kind';
+import { getCatalog, isAvailable, isPreOwned, pageCache } from '~/lib/catalog';
+import { groupName, groupOf, groups, isAccessory, onSale, ownCategories } from '~/lib/kind';
 import { lowestPrice, money } from '~/lib/money';
+import { oldShopLink } from '~/lib/old-links';
 import type { Product } from '~/lib/types';
 
-Astro.cache.set({ maxAge: 60, swr: 600 });
 const { products } = await getCatalog();
+const moved = oldShopLink(Astro.url, products);
+if (moved) return Astro.redirect(moved, 308);
+Astro.cache.set(pageCache);
 
 /** Every address that opens a part of the shop. Those without products are left out. */
-const accessory = (p: Product) => !['new', 'pre-owned'].includes(groupOf(p));
 const tabs = [
   { slug: 'all', name: 'Everything', test: () => true },
   ...groups.map((g) => ({ slug: g.slug as string, name: g.name as string, test: (p: Product) => groupOf(p) === g.slug })),
-  { slug: 'accessories', name: 'All accessories', test: accessory },
+  ...ownCategories(products).map((c) => ({ ...c, test: (p: Product) => groupOf(p) === c.slug })),
+  { slug: 'accessories', name: 'All accessories', test: isAccessory },
   { slug: 'deals', name: 'Deals', test: onSale },
 ].map((t) => ({ ...t, n: products.filter(t.test).length })).filter((t) => t.slug === 'all' || t.n > 0);
-const sizes = [...new Set(products.filter((p) => !accessory(p)).flatMap((p) => p.storage_options))].sort((a, b) => Number.parseFloat(a) * (a.endsWith('TB') ? 1024 : 1) - Number.parseFloat(b) * (b.endsWith('TB') ? 1024 : 1));
+const sizes = [...new Set(products.filter((p) => !isAccessory(p)).flatMap((p) => p.storage_options))].sort((a, b) => Number.parseFloat(a) * (a.endsWith('TB') ? 1024 : 1) - Number.parseFloat(b) * (b.endsWith('TB') ? 1024 : 1));
 const top = Math.ceil(Math.max(0, ...products.filter((p) => !p.price_on_request).map(lowestPrice)) / 50) * 50;
-const searchText = (p: Product) => [p.name_en, p.brand, groups.find((g) => g.slug === groupOf(p))!.name, isPreOwned(p) ? 'used' : '', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' ').toLowerCase();
+const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned(p) ? 'used' : '', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' ').toLowerCase();
 ---
 <Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases.">
   <div class="wrap shop" data-shop>

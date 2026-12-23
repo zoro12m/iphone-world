@@ -10,8 +10,8 @@ to Supabase is customer sign-in, which uses the publishable key.
 ## Pages and islands
 
 Pages are HTML from the Worker (`src/pages`, `src/components`). Parts that need state are Preact islands (`src/islands`):
-`Buy`, `Checkout` with `Truck`, `Repair`, `TradeIn`, `Track`, `Account`, `Ask`, and the staff desk `Desk` with
-`DeskProducts` and `DeskPrices`. The bag lives in the customer's browser (`src/client/bag.ts`).
+`Buy`, `Checkout` with `Truck`, `Repair`, `TradeIn`, `Track`, `Account`, `Ask`, and the staff desk `Desk` with one file for each
+part, from `DeskLogin` to `DeskSettings`. The bag lives in the customer's browser (`src/client/bag.ts`).
 
 ## Orders
 
@@ -28,7 +28,40 @@ Cloudflare for 60 seconds. If Supabase is down, customers get the last good copy
 ## Staff desk
 
 `/admin` signs in against the existing `admins` table. The session is a signed cookie for 12 hours, and every request checks
-that the person is still active. Five wrong passwords lock that email for 15 minutes.
+that the person is still active and that the password has not changed since. Five wrong passwords lock that email for 15 minutes.
+Only an owner can add or change staff accounts.
+
+| Part | What it does |
+| --- | --- |
+| Dashboard | What needs doing now, sales next to the period before, 30 days as bars, what sold most, what runs low, what is still missing |
+| Orders, Repairs, Trade-ins, Messages | The work, newest first. Search also finds finished work of any age. Orders can be printed |
+| Stock | What is on the shelf and what it is worth. Sell, receive, take back, write off or count. Everything in and out below it |
+| Products | Everything about a product, with photos, copy and delete, and the categories |
+| Prices | Repairs, trade-in values, delivery areas, free delivery, promo codes |
+| Customers | One line per phone number, from orders, repairs and trade-ins |
+| Settings | Shop details, own password, team |
+
+The desk asks for new work every minute while it is open. Everything it reads or changes goes through `/api/staff/*`, with a limit
+of 300 requests a minute, because everybody in the shop shares one internet address.
+
+## The stock book
+
+Two triggers on `products` write a line in `stock_movements` whenever the stock changes, whoever changed it. The functions that
+change stock say why: an online order, a cancelled order, or what staff chose in the desk. A change without a reason, such as one
+made by the old shop, is written as an edit or an order. Lines can be added but never changed or removed.
+
+`staff_sales` adds up online orders that were not cancelled, sales at the counter less returns, and collected repairs. Days begin at
+midnight in Lebanon. Profit counts only products whose cost is known.
+
+## Shop details
+
+Phone, address, hours, links and the line above every page are in the `settings` table, under the names the old shop used.
+`src/lib/shop.ts` reads them for every page and keeps them for a minute. What is missing is left out of the page.
+
+## Old links
+
+This site takes the place of an older shop at the same address. `src/lib/old-links.ts` knows its pages and filters, and
+`src/middleware.ts` sends each to the matching page here.
 
 ## Notifications
 

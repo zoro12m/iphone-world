@@ -5,19 +5,20 @@ import ProductCard from '~/components/ProductCard.astro';
 import { whatsappLink } from '~/config/shop';
 import Buy from '~/islands/Buy';
 import Page from '~/layouts/Page.astro';
-import { conditionLabel, getCatalog, isAvailable, isPreOwned } from '~/lib/catalog';
-import { groupOf, groups, isPhone } from '~/lib/kind';
+import { conditionLabel, getCatalog, isAvailable, isPreOwned, pageCache } from '~/lib/catalog';
+import { groupName, groupOf, isPhone } from '~/lib/kind';
 import { lowestPrice, money } from '~/lib/money';
 import { small } from '~/lib/photos';
+import { getShop } from '~/lib/shop';
 
-const { products, zones, tradeInValues, isSample } = await getCatalog();
+const [{ products, zones, tradeInValues, isSample }, shop] = await Promise.all([getCatalog(), getShop()]);
 const product = products.find((p) => p.slug === Astro.params.slug);
 if (!product) return Astro.rewrite('/404');
-Astro.cache.set({ maxAge: 60, swr: 600 });
+Astro.cache.set(pageCache);
 
 const phone = isPhone(product);
 const photos = product.images;
-const group = groups.find((g) => g.slug === groupOf(product))!;
+const group = { slug: groupOf(product), name: groupName(product) };
 // The same kind first, then things that go with it.
 const related = products.filter((p) => p.id !== product.id && isAvailable(p))
   .sort((a, b) => Number(groupOf(b) === group.slug) - Number(groupOf(a) === group.slug) || Number(b.best_seller) - Number(a.best_seller)).slice(0, 4);
@@ -41,7 +42,7 @@ const schema = {
     },
   }),
 };
-const ask = whatsappLink(`Hello, I have a question about the ${product.name_en}`);
+const ask = whatsappLink(shop, `Hello, I have a question about the ${product.name_en}`);
 const forIsland = {
   slug: product.slug, name: product.name_en, price: Number(product.price), compareAt: product.compare_at_price, stock: product.stock,
   preorder: product.preorder, priceOnRequest: product.price_on_request, storageOptions: product.storage_options,
@@ -78,7 +79,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
         <ul class="sure">
           <li><Icon name="cash" /><span>Pay in cash when you get it</span></li>
           <li><Icon name="pin" /><span>Pick up at the shop, free</span></li>
-          {zones.length > 0 && <li><Icon name="track" /><span>{zones.map((z) => `${z.name_en}: ${z.eta_en.toLowerCase()}, ${Number(z.fee) ? money(Number(z.fee)) : 'free'}`).join('. ')}</span></li>}
+          {zones.length > 0 && <li><Icon name="track" /><span>{zones.map((z) => `${z.name_en}: ${z.eta_en.toLowerCase()}, ${Number(z.fee) ? money(Number(z.fee)) : 'free'}`).join('. ')}{shop.freeDeliveryOver > 0 && `. Free from ${money(shop.freeDeliveryOver)}`}</span></li>}
           {phone && tradeInValues.length > 0 && <li><Icon name="trade" /><span><a class="link" href="/trade-in">Trade in your old iPhone</a> and pay less</span></li>}
           <li><Icon name="chat" /><span>{ask ? <a class="link" href={ask}>Ask about this on WhatsApp</a> : <a class="link" href="/contact">Ask us about this</a>}</span></li>
         </ul>

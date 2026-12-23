@@ -7,23 +7,24 @@ import QuickHelp from '~/components/QuickHelp.astro';
 import Reach from '~/components/Reach.astro';
 import Trust from '~/components/Trust.astro';
 import { repairs } from '~/config/services';
-import { shop } from '~/config/shop';
 import Ask from '~/islands/Ask';
 import TradeIn from '~/islands/TradeIn';
 import Page from '~/layouts/Page.astro';
-import { getCatalog, isAvailable } from '~/lib/catalog';
-import { groupOf, groups } from '~/lib/kind';
+import { getCatalog, isAvailable, pageCache } from '~/lib/catalog';
+import { getShop } from '~/lib/shop';
+import { groupOf, groups, isAccessory, ownCategories } from '~/lib/kind';
 import { money } from '~/lib/money';
 import type { Product } from '~/lib/types';
 
-Astro.cache.set({ maxAge: 60, swr: 600 });
-const catalog = await getCatalog();
+Astro.cache.set(pageCache);
+const [catalog, shop] = await Promise.all([getCatalog(), getShop()]);
 const rank = (p: Product) => Number(isAvailable(p)) * 4 + Number(p.featured) * 2 + Number(p.best_seller);
 const pick = (test: (p: Product) => boolean, n = 4) => catalog.products.filter(test).sort((a, b) => rank(b) - rank(a)).slice(0, n);
-const rows = [
+const rows: { title: string; href: string; all: string; note?: string; items: Product[] }[] = [
   { title: 'New iPhones', href: '/shop?show=new', all: 'See all new iPhones', items: pick((p) => groupOf(p) === 'new') },
   { title: 'Pre-owned iPhones', href: '/shop?show=pre-owned', all: 'See all pre-owned', note: 'Ask for photos and the battery reading of the exact phone before you buy.', items: pick((p) => groupOf(p) === 'pre-owned') },
-  { title: 'Accessories', href: '/shop?show=accessories', all: 'See all accessories', items: pick((p) => !['new', 'pre-owned'].includes(groupOf(p))) },
+  { title: 'Accessories', href: '/shop?show=accessories', all: 'See all accessories', items: pick(isAccessory) },
+  ...ownCategories(catalog.products).map((c) => ({ title: c.name, href: `/shop?show=${c.slug}`, all: 'See them all', items: pick((p) => groupOf(p) === c.slug) })),
 ].filter((r) => r.items.length);
 const tiles = [
   ...groups.filter((g) => g.tile && catalog.products.some((p) => groupOf(p) === g.slug)).map((g) => ({ name: g.name, href: `/shop?show=${g.slug}`, file: g.tile! })),
@@ -41,6 +42,8 @@ const schema = {
   url: Astro.site ?? Astro.url.origin,
   ...(shop.phone && { telephone: shop.phone }),
   ...(shop.address && { address: shop.address.join(', ') }),
+  ...(shop.mapUrl && { hasMap: shop.mapUrl }),
+  ...(shop.email && { email: shop.email }),
 };
 ---
 <Page title={shop.name} description="Buy new and pre-owned iPhones, book a repair or trade in your old iPhone at iPhone World." schema={schema}>

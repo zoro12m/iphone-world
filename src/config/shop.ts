@@ -1,30 +1,45 @@
-/**
- * Facts about the shop, in one place.
- *
- * Anything still `null` is not known yet, and the site leaves it out instead of showing a
- * made-up value. Fill these in before launch.
- */
-export const shop = {
+/** What the site knows about the shop. Anything `null` is not known, and the site leaves it out instead of inventing it. */
+export interface Shop {
+  name: string;
+  tagline: string;
+  /** International format without + or spaces, e.g. "96170123456". Turns on every WhatsApp button. */
+  whatsapp: string | null;
+  /** As customers should read it, e.g. "+961 70 123 456". */
+  phone: string | null;
+  email: string | null;
+  /** One entry per line. */
+  address: string[] | null;
+  /** Link to the shop on a map. */
+  mapUrl: string | null;
+  /** One entry per line, e.g. "Monday to Saturday: 9:00 to 20:00". */
+  hours: string[] | null;
+  instagram: string | null;
+  facebook: string | null;
+  tiktok: string | null;
+  /** One line above every page, when the shop switches it on. */
+  announcement: string | null;
+  /** Delivery is free from this amount. 0 means never. The database applies it to the order. */
+  freeDeliveryOver: number;
+}
+
+/** The starting point. Staff fill in the rest under Settings in the staff desk: see src/lib/shop.ts. */
+export const shop: Shop = {
   name: 'iPhone World',
   tagline: 'iPhones, repairs and trade-ins',
-  /** International format without + or spaces, e.g. "96170123456". Turns on every WhatsApp button. */
-  whatsapp: null as string | null,
-  /** As you want it shown, e.g. "+961 70 123 456". */
-  phone: null as string | null,
-  email: null as string | null,
-  /** One entry per line. */
-  address: null as string[] | null,
-  /** Link to the shop on Google Maps. */
-  mapUrl: null as string | null,
-  /** e.g. [["Monday to Saturday", "9:00 to 20:00"], ["Sunday", "Closed"]] */
-  hours: null as [string, string][] | null,
-  instagram: null as string | null,
-  facebook: null as string | null,
-  tiktok: null as string | null,
-  currency: 'USD',
-  locale: 'en',
+  whatsapp: null,
+  phone: null,
+  email: null,
+  address: null,
+  mapUrl: null,
+  hours: null,
+  instagram: null,
+  facebook: null,
+  tiktok: null,
+  announcement: null,
+  freeDeliveryOver: 0,
 };
 
-export function whatsappLink(message: string): string | null {
-  return shop.whatsapp ? `https://wa.me/${shop.whatsapp}?text=${encodeURIComponent(message)}` : null;
-}
+export const whatsappLink = ({ whatsapp }: Shop, message: string): string | null =>
+  whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}` : null;
+
+export const phoneLink = (phone: string) => `tel:${phone.replace(/[^+\d]/g, '')}`;

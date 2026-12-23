@@ -139,7 +139,7 @@ test('delivery never looks free when no delivery areas are set', async ({ page }
   // The same page as a shop that has not entered its delivery areas yet.
   await page.route('**/checkout', async (route) => {
     const response = await route.fetch();
-    const body = (await response.text()).replace(/(&quot;zones&quot;:\[1,\[).*?(\]\],&quot;auth)/, '$1$2');
+    const body = (await response.text()).replace(/(&quot;zones&quot;:\[1,\[).*?(\]\],&quot;freeOver)/, '$1$2');
     await route.fulfill({ response, body });
   });
   await page.goto('/checkout');

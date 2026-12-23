@@ -1,15 +1,16 @@
 ---
 import Icon from './Icon.astro';
 import Logo from './Logo.astro';
-import { shop, whatsappLink } from '~/config/shop';
+import { phoneLink, whatsappLink, type Shop } from '~/config/shop';
 
-const whatsapp = whatsappLink('Hello iPhone World');
+const { shop } = Astro.props as { shop: Shop };
+const whatsapp = whatsappLink(shop, 'Hello iPhone World');
 const socials = [['Instagram', shop.instagram], ['Facebook', shop.facebook], ['TikTok', shop.tiktok]].filter((s): s is [string, string] => Boolean(s[1]));
 const reach = Boolean(shop.address || shop.phone || whatsapp || shop.email || shop.hours);
 const columns = [
   ['Shop', [['/shop?show=new', 'New iPhones'], ['/shop?show=pre-owned', 'Pre-owned iPhones'], ['/shop?show=accessories', 'Accessories'], ['/checkout', 'Your bag']]],
   ['Services', [['/repair', 'Book a repair'], ['/trade-in', 'Trade in your iPhone'], ['/track', 'Track an order or repair']]],
-  ['Help', [['/contact', 'Contact us'], ['/account', 'Your account'], ['/credits', 'Photo credits']]],
+  ['Help', [['/contact', 'Contact us'], ['/account', 'Your account'], ['/privacy', 'Your privacy'], ['/credits', 'Photo credits']]],
 ] as const;
 ---
 <footer class="footer">
@@ -29,10 +30,10 @@ const columns = [
       {reach && <address>
         <h2>Reach us</h2>
         {shop.address && <a href={shop.mapUrl ?? '/contact'}><Icon name="pin" size={19} /><span>{shop.address.join(', ')}</span></a>}
-        {shop.phone && <a href={`tel:${shop.phone.replace(/[^+\d]/g, '')}`}><Icon name="call" size={19} />{shop.phone}</a>}
+        {shop.phone && <a href={phoneLink(shop.phone)}><Icon name="call" size={19} />{shop.phone}</a>}
         {whatsapp && <a href={whatsapp}><Icon name="chat" size={19} />WhatsApp</a>}
         {shop.email && <a href={`mailto:${shop.email}`}><Icon name="mail" size={19} />{shop.email}</a>}
-        {shop.hours?.map(([days, time]) => <span><Icon name="clock" size={19} />{days}: {time}</span>)}
+        {shop.hours && <span><Icon name="clock" size={19} /><span class="hours">{shop.hours.join('\n')}</span></span>}
       </address>}
     </div>
     <p class="legal">{shop.name} is an independent shop. It is not affiliated with, sponsored by or approved by Apple Inc. iPhone, AirPods and MagSafe are trademarks of Apple Inc.</p>
@@ -50,6 +51,7 @@ const columns = [
   nav, address { display: grid; align-content: start; font-style: normal; }
   nav a, address a, address > span, .socials a { display: flex; align-items: center; gap: 10px; min-height: 40px; color: #c4c9c6; text-decoration: none; }
   @media (hover: hover) { .top a:not(.mark):hover { color: var(--lime); } }
+  .hours { white-space: pre-line; padding-block: 8px; }
   .legal { max-width: none; margin-top: clamp(28px, 3vw, 44px); padding-top: 20px; border-top: 1px solid var(--graphite-line); color: #a9afac; font-size: 0.875rem; }
   @media (max-width: 1040px) { .top { grid-template-columns: repeat(3, auto); grid-auto-flow: row; } .about { grid-column: 1 / -1; } }
   @media (max-width: 760px) { .top { grid-template-columns: 1fr 1fr; gap: 24px 20px; } nav a, address a, address > span { min-height: 44px; } }

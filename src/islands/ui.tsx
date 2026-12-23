@@ -1,6 +1,8 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useId, useRef, useState } from 'preact/hooks';
 import { SendError } from '~/client/send';
+import { icons, type IconName } from '~/config/icons';
+import { fullNumber } from '~/lib/phone';
 
 type FieldProps = {
   label: string;
@@ -22,6 +24,13 @@ export function Field({ label, error, hint, children, area, ...rest }: FieldProp
     </label>
   );
 }
+
+export const Ico = ({ name, size = 22 }: { name: IconName; size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icons[name] }} />
+);
+
+/** A WhatsApp chat with a customer, with the first words already written. */
+export const chat = (phone: string, text: string) => `https://wa.me/${fullNumber(phone)}?text=${encodeURIComponent(text)}`;
 
 export const Note = ({ children }: { children: ComponentChildren }) => <p class="notice bad" role="alert">{children}</p>;
 
@@ -99,3 +108,4 @@ export function useSubmit() {
 
 export const values = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>;
 export const niceDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00` : iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
+export const niceTime = (iso: string) => `${niceDate(iso)}, ${new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;

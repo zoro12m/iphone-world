@@ -25,6 +25,13 @@ const messages: Record<string, string> = {
   upload_failed: 'The photo did not upload. Try again.',
   not_found: 'We could not find that. Refresh and try again.',
   already_cancelled: 'This order was cancelled, so its status cannot change.',
+  owner_only: 'Only the owner can do that.',
+  not_that_many: 'You only have %s in stock.',
+  bad_amount: 'Enter how many.',
+  own_account: 'You cannot switch off your own account or stop being the owner. Ask another owner.',
+  email_taken: 'Someone already uses that email.',
+  short_password: 'Use at least 8 characters for the password.',
+  long_password: 'That password is too long.',
 };
 
 export class ApiError extends Error {
@@ -38,7 +45,7 @@ export class ApiError extends Error {
   }
 }
 
-type Limiter = 'LIMIT_WRITES' | 'LIMIT_LOOKUPS';
+type Limiter = 'LIMIT_WRITES' | 'LIMIT_LOOKUPS' | 'LIMIT_STAFF';
 
 /** Wraps an endpoint with rate limiting, same-origin checks and one place for errors. */
 export function endpoint(limiter: Limiter, handler: (ctx: APIContext) => Promise<unknown>) {

@@ -23,11 +23,30 @@ export const groups = [
   { slug: 'case', name: 'Cases and protection', tile: 'tile-cases' },
   { slug: 'other', name: 'More', tile: null },
 ] as const;
-export type Group = (typeof groups)[number]['slug'];
+/** Addresses of the shop page that already mean something else. */
+const taken = new Set<string>([...groups.map((g) => g.slug), 'all', 'accessories', 'deals']);
 
-export function groupOf(p: Pick<Product, 'name_en' | 'condition'>): Group {
+type Grouped = Pick<Product, 'name_en' | 'condition' | 'category'>;
+
+/** Which part of the shop a product is in: one of the groups above, or its own category when the name says nothing (an iPad, a watch). */
+export function groupOf(p: Grouped): string {
   const kind = kindOf(p.name_en);
-  return kind === 'phone' ? (p.condition === 'new' ? 'new' : 'pre-owned') : kind;
+  if (kind === 'phone') return p.condition === 'new' ? 'new' : 'pre-owned';
+  return kind === 'other' && p.category && !taken.has(p.category.slug) ? p.category.slug : kind;
+}
+
+export const groupName = (p: Grouped): string => {
+  const slug = groupOf(p);
+  return groups.find((g) => g.slug === slug)?.name ?? p.category!.name_en;
+};
+
+export const isAccessory = (p: Grouped) => ['audio', 'power', 'case', 'other'].includes(groupOf(p));
+
+/** The categories that are a part of the shop of their own, in the order staff gave them. */
+export function ownCategories(products: Product[]): { slug: string; name: string }[] {
+  const found = new Map<string, { slug: string; name: string; order: number }>();
+  for (const p of products) if (p.category && !taken.has(p.category.slug) && groupOf(p) === p.category.slug) found.set(p.category.slug, { slug: p.category.slug, name: p.category.name_en, order: p.category.sort_order });
+  return [...found.values()].sort((a, b) => a.order - b.order);
 }
 
 export const onSale = (p: Pick<Product, 'compare_at_price' | 'price' | 'price_on_request'>) =>

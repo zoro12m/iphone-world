@@ -2,10 +2,10 @@
 import CurvedPhoto from '~/components/CurvedPhoto.astro';
 import Repair from '~/islands/Repair';
 import Page from '~/layouts/Page.astro';
-import { getCatalog } from '~/lib/catalog';
+import { getCatalog, pageCache } from '~/lib/catalog';
 import { publicAuth } from '~/lib/public-auth';
 const { repairPrices } = await getCatalog();
-Astro.cache.set({ maxAge: 60, swr: 600 });
+Astro.cache.set(pageCache);
 const steps = [
   ['Book it here', 'Pick the problem and the day that suits you.'],
   ['Bring the phone in', 'Back it up first, if it still turns on.'],

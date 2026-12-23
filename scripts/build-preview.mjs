@@ -13,7 +13,7 @@ const port = 4455;
 const base = `http://127.0.0.1:${port}`;
 const assets = '.cloudflare/output/v1/workers/default/assets';
 const sample = JSON.parse(await readFile('src/data/sample.json', 'utf8'));
-const names = ['shop', 'repair', 'trade-in', 'track', 'checkout', 'contact', 'credits', 'account'];
+const names = ['shop', 'repair', 'trade-in', 'track', 'checkout', 'contact', 'credits', 'privacy', 'account'];
 const pages = { '/': 'index.html', ...Object.fromEntries(names.map((n) => [`/${n}`, `${n}.html`])), ...Object.fromEntries(sample.products.map((p) => [`/shop/${p.slug}`, `product-${p.slug}.html`])), '/nothing-here': 'not-found.html' };
 
 /** Every page sits in one folder, so each address becomes a file beside the others. */
@@ -23,7 +23,7 @@ const link = (href) => {
   return pages[path] ? pages[path] + rest : href.replace(/^\//, '');
 };
 
-const run = (command, args) => spawn(command, args, { stdio: 'ignore', env: { ...process.env, LOCAL_SECRETS: '', ASTRO_PREVIEW_BACKGROUND: '0' }, detached: true });
+const run = (command, args) => spawn(command, args, { stdio: 'ignore', env: { ...process.env, LOCAL_SECRETS: '', SAMPLE_DATA: '1', ASTRO_PREVIEW_BACKGROUND: '0' }, detached: true });
 await new Promise((done, fail) => run('npx', ['astro', 'build']).on('exit', (code) => (code ? fail(new Error('The build failed. Run npm run build to see why.')) : done())));
 const server = run('npx', ['astro', 'preview', '--port', String(port), '--host', '127.0.0.1']);
 try {

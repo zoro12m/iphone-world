@@ -1,8 +1,12 @@
 import { defineMiddleware } from 'astro:middleware';
 import { env } from '~/lib/env';
+import { oldAddress } from '~/lib/old-links';
 
 /** Security headers for every page and API answer. Files in public/ get theirs from public/_headers. */
 export const onRequest = defineMiddleware(async ({ url }, next) => {
+  const now = oldAddress(url);
+  if (now) return new Response(null, { status: 308, headers: { Location: now } });
+
   const response = await next();
   const headers = response.headers;
   headers.set('X-Content-Type-Options', 'nosniff');

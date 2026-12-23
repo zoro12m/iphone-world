@@ -1,5 +1,7 @@
 import sample from '~/data/sample.json';
+import type { APIContext } from 'astro';
 import { photosFor } from './photos';
+import { forgetShop } from './shop';
 import { isConfigured, select } from './supabase';
 import type { Category, Product, RepairPrice, TradeInValue, Zone } from './types';
 
@@ -19,8 +21,15 @@ const COLUMNS =
 const FRESH_FOR = 30_000;
 let cached: { at: number; data: Catalog } | null = null;
 
-const withPhotos = (p: Product): Product => ({ ...p, images: photosFor(p) });
-const example: Catalog = { ...(sample as unknown as Omit<Catalog, 'isSample'>), products: (sample.products as unknown as Product[]).map(withPhotos), isSample: true };
+/** Every page that shows the catalogue is kept by Cloudflare for a minute, under one name, so staff changes can clear them all. */
+export const pageCache = { maxAge: 60, swr: 600, tags: ['shop'] };
+
+/** Gives each product its photos and its category, so a page never has to look them up. */
+const complete = (products: Product[], categories: Category[]) => {
+  const byId = new Map(categories.map((c) => [c.id, c]));
+  return products.map((p): Product => ({ ...p, images: photosFor(p), category: byId.get(p.category_id!) ?? null }));
+};
+const example: Catalog = { ...(sample as unknown as Omit<Catalog, 'isSample'>), products: complete(sample.products as unknown as Product[], sample.categories), isSample: true };
 
 async function load(): Promise<Catalog> {
   // Five small reads in parallel. No query runs once per product.
@@ -31,7 +40,7 @@ async function load(): Promise<Catalog> {
     select<RepairPrice>('repair_prices?select=model,service,price,minutes'),
     select<TradeInValue>('trade_in_values?select=model,storage,value&order=id'),
   ]);
-  return { products: products.map(withPhotos), categories, zones, repairPrices, tradeInValues, isSample: false };
+  return { products: complete(products, categories), categories, zones, repairPrices, tradeInValues, isSample: false };
 }
 
 /**
@@ -54,6 +63,13 @@ export async function getCatalog(): Promise<Catalog> {
 export const forgetCatalog = () => {
   cached = null;
 };
+
+/** After a change by staff: pages kept by Cloudflare are thrown away, so customers see it on their next visit. */
+export async function clearPages(ctx: APIContext) {
+  forgetCatalog();
+  forgetShop();
+  await ctx.cache.invalidate({ tags: pageCache.tags }).catch((error) => console.error(JSON.stringify({ event: 'cache_clear_failed', error: String(error) })));
+}
 
 export const isPreOwned = (p: Pick<Product, 'condition'>) => p.condition !== 'new';
 

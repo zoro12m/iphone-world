@@ -11,40 +11,47 @@ Updated 23 December 2026. Change this file in the same commit as the work it des
 - Checkout with cash on delivery or pick up, promo codes, delivery areas, and the truck button
 - Repair booking with estimates, trade-in requests, questions, back-in-stock reminders
 - Tracking by reference and phone number, customer accounts with the wave
-- Staff desk: orders, repairs, trade-ins, messages, products with photos, all prices
-- The live database has the tables for all of this since 23 December 2026
+- Staff desk with a new sign-in page and a dashboard: what needs doing, sales and profit, what sold most, what runs low
+- Stock: sell, receive, take back, write off or count, with a book of every piece in and out, and a list to download
+- Everything the old admin could do that the live shop uses: shop details, old prices, categories, promo codes, free delivery,
+  own password and staff accounts. Not carried over, because they were empty: banners, review pages, prices in pounds, the ad pixel
+- The switch is prepared: same Worker name, old links lead to the new pages, the secrets that are already there are used
+- A privacy page that says what the site keeps and why
+- The live database has the tables for the shop since 23 December 2026. The part for the dashboard and stock waits for the
+  owner's yes: see [launch.md](launch.md)
 - A working preview the owner can open before the site is online: `npm run preview:page -- <folder>` saves every page as
   plain files with example products. Its forms answer by themselves and send nothing
-- Tests: 14 for the database, 57 in the browser on desktop and phone, including an accessibility scan of every page
+- Tests: 23 for the database, 66 in the browser on desktop and phone, including an accessibility scan of every page and every
+  part of the staff desk
 
 ## Before opening
 
 Needs the owner:
 
-1. Reconnect Cloudflare with the account that owns the Worker `shop`. This site replaces `shop.iphoneworld.workers.dev`, as
+1. Say yes to the database change for the dashboard and stock. Without it the desk of the new site does not work
+2. Reconnect Cloudflare with the account that owns the Worker `shop`. This site replaces `shop.iphoneworld.workers.dev`, as
    the owner decided on 23 December. The connected account does not contain that Worker
-2. Connect the repository to Cloudflare and add the settings from [launch.md](launch.md)
-3. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
-4. A price per storage size. 512GB of the live iPhone 17 Pro Max now costs the same as 256GB, because it has no own price
-5. Real products, photos, repair prices and trade-in values, in the staff desk
-6. Fill in `src/config/shop.ts`: phone, WhatsApp, address, hours, social links
-7. Decide the warranty and return terms, so they can be written on the site. Nothing is promised there yet
-8. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
+3. Connect that Worker to this repository, as described in [launch.md](launch.md)
+4. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
+5. A price per storage size. 512GB of the live iPhone 17 Pro Max now costs the same as 256GB, because it has no own price
+6. Real products, photos, repair prices, trade-in values and what each product costs you, in the staff desk
+7. Phone, WhatsApp, address, hours and social links, under Settings in the staff desk
+8. Decide the warranty and return terms, so they can be written on the site. Nothing is promised there yet
+9. Read the privacy page once and say whether it is right
+10. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
 
 ## Next
 
 In this order:
 
-1. Staff desk: shop details, old prices, categories, promo codes, own password and staff accounts, so nothing the old admin
-   could do is lost
-2. The switch: same Worker name, old links redirected, the secrets that are already there reused
-3. Arabic, right to left. Mobile Zone, the leading shop in the city, already has it. Our layout uses direction-neutral
+1. Arabic, right to left. Mobile Zone, the leading shop in the city, already has it. Our layout uses direction-neutral
    spacing in most places; the text is not split out yet, and a native speaker should check the wording
-4. WhatsApp ordering next to the normal checkout. A WhatsApp link appears in the footer as soon as the number is in
-   `src/config/shop.ts`; sending the bag as a ready-made message is still to build
-5. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
-6. Card payments, once there is a payment provider that serves Lebanon
-7. Reviews from real customers, only after there are some
+2. WhatsApp ordering next to the normal checkout. A WhatsApp link appears in the footer as soon as the number is in
+   Settings; sending the bag as a ready-made message is still to build
+3. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
+4. Card payments, once there is a payment provider that serves Lebanon
+5. Reviews from real customers, only after there are some
+6. Stock for each colour and storage size. Today a product has one number for all of them
 
 ## The competition
 
@@ -65,7 +72,7 @@ The ten points from the owner's video, with the honest state of each.
 | Two people buying the last one | Done. 60 orders at the same moment for one phone sell exactly one |
 | Slow repeated queries | Done. Five reads load the whole catalogue, whatever its size |
 | Error tracking | Partly. Errors are logged in Cloudflare in a searchable form. Nobody is alerted yet |
-| Rate limits | Done. 10 orders or bookings and 40 lookups a minute per visitor |
+| Rate limits | Done. 10 orders or bookings and 40 lookups a minute per visitor, 300 requests for the staff desk |
 | Background jobs | Done. Shop notifications are sent after the reply and retried |
 | Spending alerts | Not needed on the free plans, which stop at their limit instead of charging |
 | Rollback | Cloudflare keeps earlier versions. Database changes only add things, so an older site version still works |

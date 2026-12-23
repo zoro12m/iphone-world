@@ -23,8 +23,11 @@ same commit as the work.
 - Never run migrations, change data or deploy to the live project without the owner's yes
 - Prices, stock and totals come from the database, never from the browser
 - Never select or return `cost_price` outside the staff desk
+- Stock changes only through `place_order`, `staff_set_order_status` and `staff_move_stock`, so the stock book stays complete.
+  Lines in `stock_movements` are never changed or deleted
 - Nothing in `public` is granted to `anon` or `authenticated`. The Worker uses the secret key
-- Do not invent facts about the shop: contact details, warranty, reviews, delivery times. Unknown stays `null` in `src/config/shop.ts`
+- Do not invent facts about the shop: contact details, warranty, reviews, delivery times. The owner types them under
+  Settings in the staff desk. Until then they stay `null` in `src/config/shop.ts`, and the site leaves them out
 - Product pictures: the shop's own photos, or pictures with a licence that allows a shop to use them, listed in
   `src/data/photos.json`. No 3D renders and no drawn phones
 - Guests can always buy, book and track without an account

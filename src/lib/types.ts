@@ -21,6 +21,8 @@ export interface Product {
   description_en: string;
   brand: string;
   category_id: number | null;
+  /** Added when the catalogue is read. */
+  category?: Category | null;
   price: number;
   compare_at_price: number | null;
   stock: number;

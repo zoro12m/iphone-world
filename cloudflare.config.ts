@@ -4,27 +4,41 @@ import { bindings, defineConfig, triggers } from 'cf/config';
 /**
  * Everything here fits the Workers Free plan.
  *
- * Secrets (Supabase, staff sign-in, Telegram) are listed in .dev.vars.example. They are added
- * in the Cloudflare dashboard, not declared here, because a declared secret is a required one
- * and the site must also be able to run without them, on sample data. Redeploying keeps them.
+ * The Worker is called "shop" because this site takes the place of the shop that already runs at
+ * shop.iphoneworld.workers.dev. The secrets that Worker has, SUPABASE_SECRET_KEY and AUTH_SECRET, are the ones this
+ * site needs, and a deploy keeps them.
+ *
+ * Secrets are listed in .dev.vars.example. They are added in the Cloudflare dashboard, not declared here, because a
+ * declared secret is a required one and the site must also be able to run without them, on sample data.
  * Locally, whatever is in .dev.vars is declared, so `npm run dev` can read it.
  */
 const localSecrets = () =>
   existsSync('.dev.vars') ? [...readFileSync('.dev.vars', 'utf8').matchAll(/^([A-Z_]+)=\S/gm)].map(([, name]) => name) : [];
 
+/** The shop's database. Both values are public: every customer's browser gets them to sign in. */
+const database = () => ({
+  SUPABASE_URL: bindings.text('https://lofgqytusxvlsazknhgp.supabase.co'),
+  SUPABASE_PUBLISHABLE_KEY: bindings.text('sb_publishable_u51ylrXLlHGWtaFGYs8CGw_74ayPGW7'),
+});
+
 export default defineConfig(({ mode }) => ({
   worker: {
-    name: 'iphone-world',
+    name: 'shop',
+    workersDev: true,
     entrypoint: './src/worker.ts',
     compatibilityDate: '2026-12-17',
     compatibilityFlags: ['global_fetch_strictly_public'],
     observability: { enabled: true },
     env: {
-      ...(mode === 'development' || process.env.LOCAL_SECRETS ? Object.fromEntries(localSecrets().map((name) => [name, bindings.secret()])) : {}),
+      ...(mode === 'development' || process.env.LOCAL_SECRETS
+        ? Object.fromEntries(localSecrets().map((name) => [name, bindings.secret()]))
+        : process.env.SAMPLE_DATA ? {} : database()),
       ASSETS: bindings.assets(),
       // Per visitor, per minute, in each Cloudflare location.
       LIMIT_WRITES: bindings.rateLimit({ namespace: '4101', simple: { limit: 10, period: 60 } }),
       LIMIT_LOOKUPS: bindings.rateLimit({ namespace: '4102', simple: { limit: 40, period: 60 } }),
+      // Everybody in the shop shares one address, and counting the shelves is quick work.
+      LIMIT_STAFF: bindings.rateLimit({ namespace: '4103', simple: { limit: 300, period: 60 } }),
     },
     // Retries unsent shop notifications. Its regular database activity also keeps the free
     // Supabase project from being paused after a week without traffic.

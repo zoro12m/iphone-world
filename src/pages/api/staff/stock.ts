@@ -1,0 +1,36 @@
+import { z } from 'zod';
+import { body, endpoint, field } from '~/lib/api';
+import { clearPages } from '~/lib/catalog';
+import { like, searchWords } from '~/lib/desk-rows';
+import { requireStaff } from '~/lib/staff';
+import { rpc, select } from '~/lib/supabase';
+
+/** The stock book, newest first: all of it, one product, or lines that mention some words (a supplier, an IMEI, an order). */
+export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
+  await requireStaff(ctx);
+  const product = Number(ctx.url.searchParams.get('product'));
+  const words = searchWords(ctx.url.searchParams.get('q') ?? '');
+  const only = Number.isInteger(product) && product > 0 ? `&product_id=eq.${product}` : '';
+  const about = words ? `&or=(product_name.ilike.${like(words)},note.ilike.${like(words)},ref.ilike.${like(words)},by_name.ilike.${like(words)})` : '';
+  return select(`stock_movements?select=id,product_id,product_name,change,stock_after,reason,unit_price,note,ref,by_name,created_at${only}${about}&order=created_at.desc,id.desc&limit=${only ? 40 : 100}`);
+});
+
+const price = z.number().min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.').nullable().default(null);
+const move = z.object({
+  key: field.key,
+  product_id: z.number().int(),
+  reason: z.enum(['received', 'sold', 'returned', 'damaged', 'counted']),
+  quantity: z.number('Enter how many.').int('Enter a whole number.').min(0, 'Enter how many.').max(10_000, 'That is too many.'),
+  unit_price: price,
+  unit_cost: price,
+  note: field.text(300),
+}).refine((m) => m.reason === 'counted' || m.quantity > 0, { path: ['quantity'], message: 'Enter how many.' });
+
+/** Pieces in or out. The database works out the new stock and writes the line in the book, both or neither. */
+export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
+  const staff = await requireStaff(ctx);
+  const m = await body(ctx.request, move);
+  const result = await rpc<{ stock: number }>('staff_move_stock', { p: { ...m, by: staff.name || `staff ${staff.id}` } });
+  await clearPages(ctx);
+  return result;
+});

@@ -1,25 +1,27 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { SendError } from '~/client/send';
 import { money } from '~/lib/money';
-import type { Color } from '~/lib/types';
-import type { DeskData, Save } from './Desk';
+import { runsLow, type DeskProduct, type Go, type Part } from './desk-types';
 import { Note, useSubmit } from './ui';
 
-export interface DeskProduct {
-  id: number; slug: string; name_en: string; description_en: string; category_id: number | null; price: number; cost_price: number | null;
-  stock: number; low_stock_threshold: number | null; active: boolean; featured: boolean; condition: 'new' | 'used' | 'refurbished';
-  storage_options: string[]; storage_prices: Record<string, number>; colors: Color[]; images: { url: string; color: string | null; model?: string | null }[];
-}
-type Draft = Omit<DeskProduct, 'id' | 'slug' | 'low_stock_threshold' | 'price' | 'cost_price' | 'stock' | 'storage_options' | 'storage_prices'> & {
-  id: number | null; price: string; cost_price: string; stock: string; sizes: { size: string; price: string }[];
+/** Numbers stay text while they are typed. */
+type Typed = 'price' | 'compare_at_price' | 'cost_price' | 'stock' | 'low_stock_threshold';
+type Draft = Omit<DeskProduct, 'id' | 'slug' | 'storage_options' | 'storage_prices' | 'compatible_models' | Typed> & Record<Typed, string> & {
+  id: number | null; sizes: { size: string; price: string }[]; fits: string;
 };
 
-const blank: Draft = { id: null, name_en: '', description_en: '', category_id: null, price: '', cost_price: '', stock: '1', active: true, featured: false, condition: 'new', sizes: [], colors: [], images: [] };
-const edit = (p: DeskProduct): Draft => ({
-  id: p.id, name_en: p.name_en, description_en: p.description_en, category_id: p.category_id, active: p.active, featured: p.featured, condition: p.condition, colors: p.colors, images: p.images,
-  price: String(Number(p.price)), cost_price: p.cost_price == null ? '' : String(Number(p.cost_price)), stock: String(p.stock),
-  sizes: p.storage_options.map((size) => ({ size, price: p.storage_prices[size] == null ? '' : String(p.storage_prices[size]) })),
-});
+const blank: Draft = {
+  id: null, name_en: '', description_en: '', brand: '', category_id: null, price: '', compare_at_price: '', cost_price: '', stock: '1', low_stock_threshold: '2',
+  active: true, featured: false, best_seller: false, preorder: false, price_on_request: false, condition: 'new', sizes: [], colors: [], images: [], specs: [], fits: '', photo: null,
+};
+const typed = (v: number | null) => (v == null ? '' : String(Number(v)));
+const edit = (p: DeskProduct): Draft => {
+  const { storage_options, storage_prices, compatible_models, slug: _slug, ...rest } = p;
+  return {
+    ...rest, price: typed(p.price), compare_at_price: typed(p.compare_at_price), cost_price: typed(p.cost_price), stock: String(p.stock), low_stock_threshold: String(p.low_stock_threshold),
+    sizes: storage_options.map((size) => ({ size, price: typed(storage_prices[size] ?? null) })), fits: compatible_models.join(', '),
+  };
+};
 
 /** Shrinks a phone photo to web size before it is sent, so uploads are quick and storage stays free. */
 async function shrink(file: File): Promise<Blob> {
@@ -40,43 +42,49 @@ async function upload(file: File): Promise<string> {
   return result.url;
 }
 
-export default function Products({ data, save }: { data: DeskData; save: Save }) {
+export default function Products({ data, save, go }: Part & { go: Go }) {
   const [text, setText] = useState('');
+  const [category, setCategory] = useState('');
   const [open, setOpen] = useState<Draft | null>(null);
-  const wanted = new Map<number, number>();
-  for (const a of data.alerts) wanted.set(a.product_id, (wanted.get(a.product_id) ?? 0) + 1);
-  const found = data.products.filter((p) => p.name_en.toLowerCase().includes(text.toLowerCase().trim()));
+  const found = data.products.filter((p) => p.name_en.toLowerCase().includes(text.toLowerCase().trim()) && (!category || String(p.category_id) === category));
+  const about = (p: DeskProduct) => [p.condition === 'used' && 'Pre-owned', p.condition === 'refurbished' && 'Refurbished', p.preorder && 'Pre-order', p.featured && 'On the home page', !p.active && 'Hidden from the shop'].filter(Boolean).join(', ');
   return (
     <>
       <div class="dk-find">
         <label class="field"><span class="sr">Find a product</span><input type="search" placeholder="Find a product" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} /></label>
+        {data.categories.length > 1 && <label class="field dk-short"><span class="sr">Category</span><select value={category} onChange={(e) => setCategory((e.target as HTMLSelectElement).value)}><option value="">Every category</option>{data.categories.map((c) => <option value={c.id} key={c.id}>{c.name_en}</option>)}</select></label>}
         <button class="btn lime" type="button" onClick={() => setOpen(blank)}>Add a product</button>
       </div>
       {!found.length && <p class="soft">{data.products.length ? 'Nothing matches that.' : 'No products yet. Add the first one.'}</p>}
       <ul class="dk-list dk-products">
         {found.map((p) => (
           <li key={p.id}><button type="button" onClick={() => setOpen(edit(p))}>
-            {p.images[0] ? <img src={p.images[0].url} alt="" loading="lazy" /> : <span class="dk-nopic">No photo</span>}
-            <span class="dk-title"><b>{p.name_en}</b><small>{[p.condition !== 'new' && 'Pre-owned', !p.active && 'Hidden from the shop', wanted.get(p.id) && `${wanted.get(p.id)} waiting for it`].filter(Boolean).join(', ')}</small></span>
-            <span class="dk-status" data-low={p.stock <= (p.low_stock_threshold ?? 2)}>{p.stock === 0 ? 'Sold out' : `${p.stock} in stock`}</span><strong class="num">{money(Number(p.price))}</strong>
+            {p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <span class="dk-nopic">No photo</span>}
+            <span class="dk-title"><b>{p.name_en}</b><small>{about(p)}</small></span>
+            <span class="dk-status" data-low={runsLow(p) || p.stock === 0}>{p.stock === 0 ? 'Sold out' : `${p.stock} in stock`}</span>
+            <strong class="num">{p.price_on_request ? 'On request' : money(Number(p.price))}{p.compare_at_price != null && <s>{money(Number(p.compare_at_price))}</s>}</strong>
           </button></li>
         ))}
       </ul>
-      {open && <Editor draft={open} data={data} save={save} onClose={() => setOpen(null)} />}
+      {open && <Editor key={open.id ?? 'new'} draft={open} data={data} save={save} go={go} onClose={() => setOpen(null)} onCopy={(d) => setOpen({ ...d, id: null, name_en: `${d.name_en} copy`, stock: '0', active: false })} />}
+      <Categories data={data} save={save} />
     </>
   );
 }
 
-function Editor({ draft, data, save, onClose }: { draft: Draft; data: DeskData; save: Save; onClose(): void }) {
+function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onClose(): void; onCopy(d: Draft): void; go: Go } & Part) {
   const [d, setD] = useState(draft);
   const [uploading, setUploading] = useState(0);
   const box = useRef<HTMLDialogElement>(null);
   const { busy, message, form, run } = useSubmit();
   useEffect(() => box.current?.showModal(), []);
   const set = (patch: Partial<Draft>) => setD((now) => ({ ...now, ...patch }));
-  const text = (key: 'name_en' | 'price' | 'cost_price' | 'stock') => ({ value: d[key], onInput: (e: Event) => set({ [key]: (e.target as HTMLInputElement).value }) });
+  const text = (key: Typed | 'name_en' | 'brand' | 'fits') => ({ value: d[key], onInput: (e: Event) => set({ [key]: (e.target as HTMLInputElement).value }) });
   const at = <T,>(list: T[], i: number, patch: Partial<T>) => list.map((x, n) => (n === i ? { ...x, ...patch } : x));
   const without = <T,>(list: T[], i: number) => list.filter((_, n) => n !== i);
+  const tick = (key: 'active' | 'featured' | 'best_seller' | 'preorder' | 'price_on_request', label: string) => <label class="dk-check"><input type="checkbox" checked={d[key]} onChange={() => set({ [key]: !d[key] })} />{label}</label>;
+  const changed = JSON.stringify(d) !== JSON.stringify(draft);
+  const leave = () => { if (!changed || confirm('Close without saving your changes?')) box.current?.close(); };
 
   const add = (files: FileList | null) => void run(async () => {
     for (const file of [...(files ?? [])]) {
@@ -93,40 +101,66 @@ function Editor({ draft, data, save, onClose }: { draft: Draft; data: DeskData; 
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     void run(async () => {
+      const number = (v: string, wrong: string, empty: number | null = null) => {
+        if (v.trim() === '' && empty === null) throw new SendError(wrong, 'form');
+        const n = v.trim() === '' ? empty! : Number(v);
+        if (!Number.isFinite(n) || n < 0) throw new SendError(wrong, 'form');
+        return n;
+      };
+      const optional = (v: string, wrong: string) => (v.trim() === '' ? null : number(v, wrong));
+      const whole = (v: string, wrong: string) => { const n = number(v, wrong); if (!Number.isInteger(n)) throw new SendError(wrong, 'form'); return n; };
       const sizes = d.sizes.filter((s) => s.size.trim());
       if (!d.name_en.trim()) throw new SendError('Enter a product name.', 'form');
-      if (d.price.trim() === '' || Number.isNaN(Number(d.price))) throw new SendError('Enter a price.', 'form');
-      if (!Number.isInteger(Number(d.stock))) throw new SendError('Enter how many you have in stock.', 'form');
-      await save({
-        type: 'product', id: d.id,
-        product: {
-          name_en: d.name_en, description_en: d.description_en, category_id: d.category_id, price: Number(d.price), cost_price: d.cost_price.trim() === '' ? null : Number(d.cost_price),
-          stock: Number(d.stock), active: d.active, featured: d.featured, condition: d.condition, storage_options: sizes.map((s) => s.size.trim()),
-          storage_prices: Object.fromEntries(sizes.filter((s) => s.price.trim() !== '').map((s) => [s.size.trim(), Number(s.price)])),
-          colors: d.colors.filter((c) => c.name.trim()), images: d.images,
-        },
-      });
+      if (new Set(sizes.map((s) => s.size.trim())).size < sizes.length) throw new SendError('Two storage sizes have the same name.', 'form');
+      const colors = d.colors.filter((c) => c.name.trim());
+      const product = {
+        name_en: d.name_en, description_en: d.description_en, brand: d.brand, category_id: d.category_id, condition: d.condition,
+        price: number(d.price, 'Enter a price.', d.price_on_request ? 0 : null), compare_at_price: optional(d.compare_at_price, 'Check the old price.'), cost_price: optional(d.cost_price, 'Check your cost.'),
+        low_stock_threshold: whole(d.low_stock_threshold, 'Enter when it counts as running low.'),
+        active: d.active, featured: d.featured, best_seller: d.best_seller, preorder: d.preorder, price_on_request: d.price_on_request,
+        storage_options: sizes.map((s) => s.size.trim()),
+        storage_prices: Object.fromEntries(sizes.filter((s) => s.price.trim() !== '').map((s) => [s.size.trim(), number(s.price, `Check the price for ${s.size}.`)])),
+        // A photo keeps its colour only while that colour is on the list.
+        colors, images: d.images.map((i) => ({ ...i, color: colors.some((c) => c.name === i.color) ? i.color : null })),
+        specs: d.specs.filter((s) => s.label.trim() && s.value.trim()), compatible_models: [...new Set(d.fits.split(',').map((m) => m.trim()).filter(Boolean))],
+        // Only a new product starts with a number here. Later every piece goes through Stock.
+        ...(d.id === null ? { stock: whole(d.stock, 'Enter how many you have in stock.') } : {}),
+      };
+      await save({ type: 'product', id: d.id, product });
       onClose();
     });
   };
+  const erase = () => {
+    if (!confirm(`Delete ${draft.name_en} for good? Old orders keep its name. To take it off the shop for a while, untick "Show in the shop" instead.`)) return;
+    void run(async () => { await save({ type: 'product_delete', id: d.id }); onClose(); });
+  };
 
   return (
-    <dialog class="dk-edit" ref={box} onClose={onClose} aria-label={d.id ? `Edit ${draft.name_en}` : 'Add a product'}>
+    <dialog class="dk-edit" ref={box} onClose={onClose} onCancel={(e) => { if (changed) { e.preventDefault(); leave(); } }} aria-label={d.id ? `Edit ${draft.name_en}` : 'Add a product'}>
       <form method="post" onSubmit={submit} ref={form} noValidate>
-        <header><h2>{d.id ? draft.name_en : 'Add a product'}</h2><button class="btn small quiet" type="button" onClick={() => box.current?.close()}>Close</button></header>
-        <label class="field"><span>Name</span><input {...text('name_en')} /></label>
+        <header><h2>{d.id ? draft.name_en : 'Add a product'}</h2><button class="btn small quiet" type="button" onClick={leave}>Close</button></header>
+        <label class="field"><span>Name</span><input {...text('name_en')} maxLength={120} /></label>
         <div class="dk-3">
           <label class="field"><span>Price in $</span><input type="number" min="0" step="any" inputMode="decimal" {...text('price')} /></label>
-          <label class="field"><span>In stock</span><input type="number" min="0" inputMode="numeric" {...text('stock')} /></label>
+          <label class="field"><span>Old price, if it is reduced</span><input type="number" min="0" step="any" inputMode="decimal" {...text('compare_at_price')} /></label>
           <label class="field"><span>Your cost (private)</span><input type="number" min="0" step="any" inputMode="decimal" {...text('cost_price')} /></label>
         </div>
         <div class="dk-3">
-          <label class="field"><span>Category</span><select value={d.category_id ?? ''} onChange={(e) => set({ category_id: Number((e.target as HTMLSelectElement).value) || null })}><option value="">None</option>{data.categories.map((c) => <option value={c.id} key={c.id}>{c.name_en}</option>)}</select></label>
+          {d.id === null
+            ? <label class="field"><span>In stock</span><input type="number" min="0" inputMode="numeric" {...text('stock')} /></label>
+            : <div class="field"><span>In stock</span><p class="dk-fixed"><b class="num">{data.products.find((p) => p.id === d.id)?.stock ?? d.stock}</b><button class="link" type="button" onClick={() => { box.current?.close(); go('Stock'); }}>Change it in Stock</button></p></div>}
+          <label class="field"><span>Running low at</span><input type="number" min="0" inputMode="numeric" {...text('low_stock_threshold')} /></label>
           <label class="field"><span>Condition</span><select value={d.condition} onChange={(e) => set({ condition: (e.target as HTMLSelectElement).value as Draft['condition'] })}><option value="new">New</option><option value="used">Pre-owned</option><option value="refurbished">Refurbished</option></select></label>
         </div>
-        <label class="field"><span>Short description</span><textarea value={d.description_en} onInput={(e) => set({ description_en: (e.target as HTMLTextAreaElement).value })} /></label>
+        <div class="dk-3">
+          <label class="field"><span>Category</span><select value={d.category_id ?? ''} onChange={(e) => set({ category_id: Number((e.target as HTMLSelectElement).value) || null })}><option value="">None</option>{data.categories.map((c) => <option value={c.id} key={c.id}>{c.name_en}</option>)}</select></label>
+          <label class="field"><span>Brand</span><input {...text('brand')} maxLength={60} placeholder="Apple" /></label>
+        </div>
+        <div class="dk-toggles">{tick('active', 'Show in the shop')}{tick('featured', 'Feature on the home page')}{tick('best_seller', 'Best seller')}{tick('preorder', 'Pre-order')}{tick('price_on_request', 'Price on request')}</div>
+        <label class="field"><span>Short description</span><textarea maxLength={2000} value={d.description_en} onInput={(e) => set({ description_en: (e.target as HTMLTextAreaElement).value })} /></label>
 
         <fieldset><legend class="label">Photos</legend>
+          {!d.images.length && d.photo && <p class="soft">The shop shows a picture of this model from a free photo library until you add your own.</p>}
           <ul class="dk-photos">
             {d.images.map((img, i) => (
               <li key={img.url}><img src={img.url} alt={`Photo ${i + 1}`} />
@@ -145,12 +179,39 @@ function Editor({ draft, data, save, onClose }: { draft: Draft; data: DeskData; 
           {d.colors.map((c, i) => <div class="dk-line" key={i}><input aria-label="Colour name" placeholder="Black" value={c.name} onInput={(e) => set({ colors: at(d.colors, i, { name: (e.target as HTMLInputElement).value }) })} /><input aria-label={`Shade of ${c.name || 'this colour'}`} type="color" value={c.hex} onInput={(e) => set({ colors: at(d.colors, i, { hex: (e.target as HTMLInputElement).value }) })} /><button class="link" type="button" onClick={() => set({ colors: without(d.colors, i) })}>Remove</button></div>)}
           <button class="btn small quiet" type="button" onClick={() => set({ colors: [...d.colors, { name: '', hex: '#1c1c1c' }] })}>Add a colour</button>
         </fieldset>
-        <div class="dk-toggles">
-          <label class="dk-check"><input type="checkbox" checked={d.active} onChange={() => set({ active: !d.active })} />Show in the shop</label>
-          <label class="dk-check"><input type="checkbox" checked={d.featured} onChange={() => set({ featured: !d.featured })} />Feature on the home page</label>
-        </div>
+        <fieldset><legend class="label">Details</legend>
+          {d.specs.map((s, i) => <div class="dk-line dk-spec" key={i}><input aria-label="Detail" placeholder="Battery health" value={s.label} onInput={(e) => set({ specs: at(d.specs, i, { label: (e.target as HTMLInputElement).value }) })} /><input aria-label={`Value of ${s.label || 'this detail'}`} placeholder="92%" value={s.value} onInput={(e) => set({ specs: at(d.specs, i, { value: (e.target as HTMLInputElement).value }) })} /><button class="link" type="button" onClick={() => set({ specs: without(d.specs, i) })}>Remove</button></div>)}
+          <button class="btn small quiet" type="button" onClick={() => set({ specs: [...d.specs, { label: '', value: '' }] })}>Add a detail</button>
+        </fieldset>
+        <label class="field"><span>Fits these phones (for cases and glass)</span><input {...text('fits')} placeholder="iPhone 17, iPhone 17 Pro" /><span class="hint">Put a comma between models.</span></label>
+        {d.id !== null && <p class="dk-links"><button class="btn small quiet" type="button" onClick={() => onCopy(d)}>Make a copy</button>{draft.active && <a class="btn small quiet" href={`/shop/${data.products.find((p) => p.id === d.id)?.slug}`} target="_blank" rel="noopener">See it in the shop</a>}<button class="link dk-bad" type="button" onClick={erase}>Delete this product</button></p>}
         <footer>{message && <Note>{message}</Note>}<button class="btn lime" disabled={busy || uploading > 0}>{busy ? 'Saving' : 'Save product'}</button></footer>
       </form>
     </dialog>
+  );
+}
+
+function Categories({ data, save }: Part) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const [name, setName] = useState('');
+  const change = async (patch: Record<string, unknown>) => {
+    try { await save(patch); setProblem(null); } catch (e) { setProblem((e as SendError).message); }
+  };
+  return (
+    <section class="dk-part"><h2>Categories</h2><p class="soft">Cases, chargers and phones sort themselves by name. A category of your own gets its own tab in the shop once a product is in it.</p>
+      {problem && <Note>{problem}</Note>}
+      <ul class="dk-cats">{data.categories.map((c) => {
+        const used = data.products.filter((p) => p.category_id === c.id).length;
+        return (
+          <li key={c.id}><input aria-label={`Name of ${c.name_en}`} defaultValue={c.name_en} maxLength={60} onBlur={(e) => { const v = (e.target as HTMLInputElement).value.trim(); if (v && v !== c.name_en) void change({ type: 'category', ...c, name_en: v }); }} />
+            <span class="soft">{used === 1 ? '1 product' : `${used} products`}</span>
+            <label class="dk-check"><input type="checkbox" checked={c.active} onChange={() => void change({ type: 'category', ...c, active: !c.active })} />Show</label>
+            <button class="link" type="button" aria-label={`Delete ${c.name_en}`} onClick={() => confirm(`Delete the category ${c.name_en}?${used ? ' Its products stay in the shop, without a category.' : ''}`) && void change({ type: 'category_delete', id: c.id })}>Delete</button></li>
+        );
+      })}</ul>
+      <form method="post" class="dk-addline" onSubmit={(e) => { e.preventDefault(); void change({ type: 'category', id: null, name_en: name, sort_order: Math.min(1000, Math.max(0, ...data.categories.map((c) => c.sort_order)) + 1), active: true }).then(() => setName('')); }}>
+        <label class="field"><span>New category</span><input value={name} maxLength={60} placeholder="Watches" onInput={(e) => setName((e.target as HTMLInputElement).value)} /></label><button class="btn small" disabled={name.trim().length < 2}>Add category</button>
+      </form>
+    </section>
   );
 }

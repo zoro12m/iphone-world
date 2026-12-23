@@ -1,7 +1,7 @@
 import { json } from '~/lib/api';
 import { getCatalog, isAvailable, isPreOwned } from '~/lib/catalog';
 import { repairName, repairs } from '~/config/services';
-import { groupOf, groups } from '~/lib/kind';
+import { groupName } from '~/lib/kind';
 import { money, priceLabel } from '~/lib/money';
 import { small } from '~/lib/photos';
 import type { APIRoute } from 'astro';
@@ -33,7 +33,7 @@ export const GET: APIRoute = async () => {
     ...[...products].sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a))).map((p): Answer => ({
       t: 'Products', n: p.name_en, h: `/shop/${p.slug}`, i: p.images[0] && small(p.images[0].url),
       d: isAvailable(p) ? `${isPreOwned(p) ? 'Pre-owned, ' : ''}${priceLabel(p)}` : 'Sold out for now',
-      k: [p.brand, groups.find((g) => g.slug === groupOf(p))!.name, isPreOwned(p) ? 'used second hand' : 'new', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' '),
+      k: [p.brand, groupName(p), isPreOwned(p) ? 'used second hand' : 'new', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' '),
     })),
     ...repairs.map((r): Answer => ({ t: 'Repairs', n: `${r.name} repair`, d: r.what, h: `/repair?fix=${r.slug}`, k: `fix service ${words[r.slug]}` })),
     ...repairPrices.map((r): Answer => ({
