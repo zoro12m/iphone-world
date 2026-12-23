@@ -1,0 +1,126 @@
+---
+import ProductCard from '~/components/ProductCard.astro';
+import Page from '~/layouts/Page.astro';
+import { artKind, isPhoneArt } from '~/lib/art';
+import { getCatalog, isAvailable, isPreOwned } from '~/lib/catalog';
+import { lowestPrice } from '~/lib/money';
+import type { Product } from '~/lib/types';
+
+Astro.cache.set({ maxAge: 60, swr: 600 });
+const { products, isSample } = await getCatalog();
+
+/** Groups come from what the product is, so they work with any category names in the database. */
+const group = (p: Product) => (!isPhoneArt(artKind(p.name_en)) ? 'accessories' : isPreOwned(p) ? 'pre-owned' : 'new');
+const tabs = [
+  ['all', 'Everything'],
+  ['new', 'New iPhones'],
+  ['pre-owned', 'Pre-owned'],
+  ['accessories', 'Accessories'],
+].filter(([slug]) => slug === 'all' || products.some((p) => group(p) === slug));
+const searchText = (p: Product) => [p.name_en, p.brand, ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' ').toLowerCase();
+---
+<Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases." sample={isSample}>
+  <div class="wrap shop" data-shop>
+    <h1>Shop</h1>
+    <div class="tools">
+      <div class="tabs" role="group" aria-label="Show">
+        {tabs.map(([slug, label], i) => <button type="button" data-tab={slug} aria-pressed={i === 0 ? 'true' : 'false'}>{label}</button>)}
+      </div>
+      <label class="search"><span class="sr">Search products</span><input type="search" placeholder="Search" data-search /></label>
+      <label class="sort field"><span class="sr">Sort by</span>
+        <select data-sort><option value="">Our order</option><option value="low">Lowest price</option><option value="high">Highest price</option></select>
+      </label>
+    </div>
+    <p class="sr" aria-live="polite" data-count></p>
+    <ul class="grid" data-grid>
+      {products.map((p, i) => (
+        <li data-group={group(p)} data-price={lowestPrice(p)} data-order={i} data-text={searchText(p)} data-stock={String(isAvailable(p))}>
+          <ProductCard product={p} eager={i < 4} />
+        </li>
+      ))}
+    </ul>
+    <div class="none" data-none hidden>
+      <h2>Nothing matches that</h2>
+      <p>Try a shorter word, or ask us about it.</p>
+      <button class="btn" type="button" data-reset>Show everything</button>
+      <a class="btn quiet" href="/#ask">Ask us</a>
+    </div>
+  </div>
+</Page>
+
+<style>
+  .shop { padding-block: clamp(36px, 5vw, 72px) var(--section); }
+  .tools { position: sticky; z-index: 10; top: var(--header); display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: clamp(20px, 3vw, 40px) calc(var(--gutter) * -1) 28px; padding: 12px var(--gutter); background: #fff; }
+  .tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-inline-end: auto; }
+  .tabs button { flex: none; min-height: 46px; padding: 0 20px; border: 0; border-radius: 23px; background: var(--mist); font-weight: 600; transition: background-color 180ms, color 180ms, transform 140ms var(--out); }
+  .tabs button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+  .tabs button:active { transform: scale(0.96); }
+  .search input { width: 210px; min-height: 46px; padding: 0 18px; border: 1.5px solid #8b918e; border-radius: 23px; background: #fff; }
+  .search input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px var(--lime); }
+  .sort select { min-height: 46px; padding-block: 8px; border-radius: 23px; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 44px 20px; }
+  .none { display: flex; flex-wrap: wrap; gap: 12px; padding-block: 60px; }
+  .none h2, .none p { flex-basis: 100%; }
+  @media (max-width: 1080px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 760px) {
+    .grid { grid-template-columns: 1fr 1fr; gap: 28px 12px; }
+    .tools { gap: 10px; padding-block: 10px; }
+    .tabs { flex-basis: 100%; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); }
+    .search { flex: 1; }
+    .search input { width: 100%; }
+  }
+</style>
+
+<script>
+  // Everything is already on the page, so filtering is instant and needs no request.
+  const root = document.querySelector<HTMLElement>('[data-shop]')!;
+  const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
+  const grid = $('[data-grid]');
+  const items = [...grid.children] as HTMLElement[];
+  const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-tab]')];
+  const search = $<HTMLInputElement>('[data-search]');
+  const sort = $('[data-sort]') as unknown as HTMLSelectElement;
+  const names = tabs.map((t) => t.dataset.tab!);
+  const params = new URLSearchParams(location.search);
+  let tab = names.includes(params.get('show') ?? '') ? params.get('show')! : 'all';
+  search.value = params.get('q') ?? '';
+  sort.value = params.get('sort') ?? '';
+
+  function apply() {
+    const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let n = 0;
+    for (const li of items) {
+      const on = (tab === 'all' || li.dataset.group === tab) && words.every((w) => li.dataset.text!.includes(w));
+      li.hidden = !on;
+      if (on) n++;
+    }
+    const by = ({ low: 1, high: -1 } as Record<string, number>)[sort.value];
+    [...items]
+      .sort(
+        (a, b) =>
+          Number(b.dataset.stock === 'true') - Number(a.dataset.stock === 'true') ||
+          (by ? by * (Number(a.dataset.price) - Number(b.dataset.price)) : Number(a.dataset.order) - Number(b.dataset.order)),
+      )
+      .forEach((li) => grid.appendChild(li));
+    tabs.forEach((t) => t.setAttribute('aria-pressed', String(t.dataset.tab === tab)));
+    $('[data-none]').hidden = n > 0;
+    $('[data-count]').textContent = `${n} products`;
+    const next = new URLSearchParams();
+    if (tab !== 'all') next.set('show', tab);
+    if (search.value) next.set('q', search.value);
+    if (sort.value) next.set('sort', sort.value);
+    const query = next.toString();
+    history.replaceState(history.state, '', location.pathname + (query ? `?${query}` : ''));
+  }
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const animate = () => {
+    if ('startViewTransition' in document && !still) document.startViewTransition(apply);
+    else apply();
+  };
+
+  tabs.forEach((t) => t.addEventListener('click', () => { tab = t.dataset.tab!; animate(); }));
+  sort.addEventListener('change', animate);
+  search.addEventListener('input', apply);
+  $('[data-reset]').addEventListener('click', () => { tab = 'all'; search.value = ''; animate(); });
+  apply();
+</script>

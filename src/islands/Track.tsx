@@ -1,0 +1,136 @@
+import { useEffect, useState } from 'preact/hooks';
+import { send } from '~/client/send';
+import { orderSteps, repairName, repairSteps, statusText, tradeInSteps } from '~/config/services';
+import { money } from '~/lib/money';
+import { Field, niceDate, Note, useSubmit, values } from './ui';
+import './track.css';
+
+export interface Found {
+  kind: 'order' | 'repair' | 'trade_in';
+  number: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+  history: { status: string; at: string }[];
+  total?: number;
+  payment_method?: string;
+  items?: { name: string; qty: number; storage: string | null; color: string | null }[];
+  model?: string;
+  storage?: string;
+  services?: string[];
+  estimate?: number | null;
+  quote?: number | null;
+  preferred_date?: string | null;
+  preferred_time?: string | null;
+  estimate_low?: number;
+  estimate_high?: number;
+  offer?: number | null;
+}
+
+const next: Record<string, string> = {
+  pending: 'We will call you to confirm the order.',
+  confirmed: 'We are getting it ready.',
+  out_for_delivery: 'It is on its way. Keep your phone near you and have the cash ready.',
+  delivered: 'It is yours. Contact us if anything is not right.',
+  booked: 'Bring the phone in on the day you chose. Back it up first if you can.',
+  received: 'We have your phone and will check it next.',
+  diagnosing: 'We are finding out exactly what is wrong.',
+  waiting_approval: 'We have a price for you. We start only after you say yes.',
+  repairing: 'We are working on it now.',
+  ready: 'It is fixed. Come and collect it.',
+  collected: 'All done. Contact us if the problem comes back.',
+  requested: 'We are preparing your offer.',
+  offered: 'We have an offer for you. Bring the phone in to accept it.',
+  accepted: 'Bring the phone in. Turn off Find My before you hand it over.',
+  completed: 'This trade-in is finished.',
+  cancelled: 'This was cancelled. Contact us if you did not expect that.',
+  declined: 'This trade-in was not taken further.',
+};
+
+/** Steps that only some customers pass through are left out until they happen. */
+function stepsFor(f: Found): string[] {
+  const seen = new Set(f.history.map((h) => h.status));
+  if (f.status === 'cancelled' || f.status === 'declined') return [...new Set([...f.history.map((h) => h.status), f.status])];
+  if (f.kind === 'order') return f.payment_method === 'pickup' ? orderSteps.filter((s) => s !== 'out_for_delivery' || seen.has(s)) : orderSteps;
+  if (f.kind === 'repair') return repairSteps.filter((s) => s !== 'waiting_approval' || seen.has(s) || f.status === s);
+  return tradeInSteps;
+}
+
+function Vehicle({ kind }: { kind: Found['kind'] }) {
+  if (kind !== 'order')
+    return <svg viewBox="0 0 34 60" class="vehicle phone" aria-hidden="true"><rect x="1.500" y="1.500" width="31" height="57" rx="8" fill="#1c1c1c" stroke="#fff" stroke-width="3" /><rect x="12" y="6" width="10" height="3.500" rx="1.750" fill="#5a5e5c" /><path d="M4 46C14 44 24 36 30 24v23a8 8 0 0 1-8 8H12a8 8 0 0 1-8-8Z" fill="#a7ca28" /></svg>;
+  return (
+    <svg viewBox="0 0 96 46" class="vehicle" aria-hidden="true">
+      <rect x="1" y="2" width="62" height="34" rx="4" fill="#1c1c1c" /><path d="M20 36C34 30 46 18 50 2" fill="none" stroke="#a7ca28" stroke-width="3" />
+      <path d="M65 9h13c3 0 5 1 7 4l5 8c4 1 5 3 5 6v9H65Z" fill="#a7ca28" /><path d="M70 13h8c2 0 3 0 4 2l4 7H70Z" fill="#1c1c1c" />
+      {[16, 32, 80].map((x) => <g key={x}><circle cx={x} cy="38" r="7" fill="#1c1c1c" stroke="#fff" stroke-width="2" /><circle cx={x} cy="38" r="2.500" fill="#d6dad8" /></g>)}
+    </svg>
+  );
+}
+
+export function Journey({ found: f }: { found: Found }) {
+  const steps = stepsFor(f);
+  const now = Math.max(0, steps.indexOf(f.status));
+  const stopped = f.status === 'cancelled' || f.status === 'declined';
+  const at = (s: string) => f.history.findLast((h) => h.status === s)?.at;
+  const [moved, setMoved] = useState(false);
+  useEffect(() => {
+    const t = setTimeout(() => setMoved(true), 120);
+    return () => clearTimeout(t);
+  }, []);
+  return (
+    <section class="journey" data-stopped={stopped} aria-label={`Progress of ${f.number}`}>
+      <p class="journey-ref num">{f.number}</p>
+      <h2>{statusText[f.status] ?? f.status}</h2>
+      <p class="journey-next">{next[f.status]}</p>
+      <ol class="road" style={{ '--n': steps.length, '--at': moved ? now : 0 }}>
+        <span class="road-done" aria-hidden="true" />
+        <span class="road-now" aria-hidden="true"><Vehicle kind={f.kind} /></span>
+        {steps.map((s, i) => (
+          <li key={s} data-done={i <= now} aria-current={i === now ? 'step' : undefined}>
+            <i aria-hidden="true" /><b>{statusText[s] ?? s}</b>{at(s) && <time dateTime={at(s)}>{niceDate(at(s)!)}</time>}
+          </li>
+        ))}
+      </ol>
+      <dl>
+        {f.items?.map((i) => <div key={i.name + i.storage + i.color}><dt>{i.qty > 1 ? `${i.qty} × ` : ''}{i.name}</dt><dd>{[i.storage, i.color].filter(Boolean).join(', ')}</dd></div>)}
+        {f.total != null && <div><dt>{f.payment_method === 'pickup' ? 'To pay at the shop' : 'To pay in cash'}</dt><dd class="num">{money(Number(f.total))}</dd></div>}
+        {f.model && <div><dt>Phone</dt><dd>{[f.model, f.storage].filter(Boolean).join(', ')}</dd></div>}
+        {f.services && <div><dt>Repair</dt><dd>{f.services.map(repairName).join(', ')}</dd></div>}
+        {f.kind === 'repair' && f.preferred_date && <div><dt>Your visit</dt><dd>{niceDate(f.preferred_date)}{f.preferred_time ? `, ${f.preferred_time.toLowerCase()}` : ''}</dd></div>}
+        {f.quote != null ? <div><dt>Price</dt><dd class="num">{money(Number(f.quote))}</dd></div> : f.estimate != null && <div><dt>Estimate</dt><dd class="num">{money(Number(f.estimate))}</dd></div>}
+        {f.offer != null ? <div><dt>Our offer</dt><dd class="num">{money(Number(f.offer))}</dd></div> : f.estimate_high != null && Number(f.estimate_high) > 0 && <div><dt>Estimate</dt><dd class="num">{money(Number(f.estimate_low))} to {money(Number(f.estimate_high))}</dd></div>}
+      </dl>
+    </section>
+  );
+}
+
+export default function Track() {
+  const [ref, setRef] = useState('');
+  const [found, setFound] = useState<Found | null>(null);
+  const { busy, message, fields, form, run } = useSubmit();
+  useEffect(() => setRef(new URLSearchParams(location.search).get('ref') ?? ''), []);
+
+  const look = (e: SubmitEvent) => {
+    e.preventDefault();
+    const v = values(form.current!);
+    void run(async () => {
+      setFound(null);
+      const result = await send<Found>('track', { number: v.number, phone: v.phone });
+      setFound(result);
+      history.replaceState(history.state, '', `/track?ref=${result.number}`);
+      requestAnimationFrame(() => document.querySelector('.journey')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+    });
+  };
+  return (
+    <div class="tr">
+      <form onSubmit={look} ref={form} noValidate>
+        <Field label="Reference" name="number" value={ref} onInput={(e) => setRef((e.target as HTMLInputElement).value)} placeholder="IW-7K2MQX" autocomplete="off" autocapitalize="characters" spellcheck={false} error={fields.number} required />
+        <Field label="Phone number you gave us" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />
+        <button class="btn" disabled={busy}>{busy ? 'Looking' : 'Find it'}</button>
+        {message && <Note>{message}</Note>}
+      </form>
+      <div aria-live="polite">{found && <Journey found={found} key={found.number + found.updated_at} />}</div>
+    </div>
+  );
+}

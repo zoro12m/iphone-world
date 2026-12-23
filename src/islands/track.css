@@ -1,0 +1,29 @@
+.tr { display: grid; gap: clamp(36px, 5vw, 72px); }
+.tr form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 16px; align-items: start; max-width: 940px; }
+.tr form .btn { margin-top: 32px; min-width: 150px; } .tr form .notice { grid-column: 1 / -1; }
+.tr input[name='number'] { text-transform: uppercase; } .tr input::placeholder { text-transform: none; color: #6d7370; }
+.journey { display: grid; gap: 14px; padding: clamp(24px, 4vw, 56px); border-radius: 32px; background: var(--mist); animation: journey-in 420ms var(--out); }
+@keyframes journey-in { from { opacity: 0; transform: translateY(16px); } }
+.journey-ref { font-weight: 620; color: var(--text-soft); } .journey-next { font-size: 1.1875rem; }
+.journey dl { display: grid; gap: 0; margin-top: 12px; max-width: 640px; }
+.journey dl > div { display: flex; justify-content: space-between; gap: 24px; padding-block: 12px; border-top: 1.5px solid #c9cecb; } .journey dt { font-weight: 600; } .journey dd { text-align: end; }
+/* One step is one column; the vehicle and the painted road share the same position. */
+.road { --p: calc((var(--at) + 0.5) / var(--n) * 100%); position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); margin-block: 40px 12px; padding-top: 74px; }
+.road::before, .road-done { content: ''; position: absolute; top: 56px; left: 0; right: 0; height: 12px; border-radius: 6px; background: #cdd2cf; }
+.road-done { background: var(--lime); clip-path: inset(0 calc(100% - var(--p)) 0 0 round 6px); transition: clip-path 1100ms var(--in-out); }
+.road-now { position: absolute; top: 0; left: 0; width: 100%; transform: translateX(var(--p)); transition: transform 1100ms var(--in-out); pointer-events: none; }
+.vehicle { width: 96px; height: 58px; transform: translateX(-50%); } .vehicle.phone { width: 34px; height: 60px; translate: 0 -2px; }
+.road li { position: relative; display: grid; gap: 2px; justify-items: center; text-align: center; padding: 14px 6px 0; line-height: 1.25; color: var(--text-soft); }
+.road li i { position: absolute; top: -17px; width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+.road li b { font-weight: 560; } .road li[data-done='true'] { color: var(--ink); } .road li[aria-current] b { font-weight: 720; } .road time { font-size: 0.9063rem; color: var(--text-soft); }
+[data-stopped='true'] .road-done { background: #9aa09d; } [data-stopped='true'] .vehicle { filter: grayscale(1); opacity: 0.6; }
+@media (max-width: 760px) {
+  .tr form { grid-template-columns: 1fr; } .tr form .btn { margin-top: 4px; }
+  .journey { border-radius: 24px; margin-inline: calc(var(--gutter) * -0.5); }
+  .road { grid-template-columns: 1fr; grid-auto-rows: 1fr; padding: 0 0 0 84px; margin-block: 20px 8px; }
+  .road::before, .road-done { inset: 0 auto 0 34px; width: 10px; height: auto; }
+  .road-done { clip-path: inset(0 0 calc(100% - var(--p)) 0 round 6px); }
+  .road-now { width: auto; height: 100%; transform: translateY(var(--p)); }
+  .vehicle { width: 76px; height: 40px; transform: translateY(-50%); } .vehicle.phone { width: 30px; height: 54px; margin-inline-start: 24px; translate: none; }
+  .road li { justify-items: start; text-align: start; padding: 14px 0; align-content: center; min-height: 72px; } .road li i { top: calc(50% - 4px); left: -49px; width: 8px; height: 8px; }
+}

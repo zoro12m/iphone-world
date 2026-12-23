@@ -1,0 +1,18 @@
+---
+import Repair from '~/islands/Repair';
+import Page from '~/layouts/Page.astro';
+import { getCatalog } from '~/lib/catalog';
+import { publicAuth } from '~/lib/public-auth';
+const { repairPrices, isSample } = await getCatalog();
+Astro.cache.set({ maxAge: 60, swr: 600 });
+---
+<Page title="Book a repair" description="Book an iPhone repair: screen, battery, camera, charging port, back glass and more." sample={isSample}>
+  <section class="top"><div class="wrap"><h1>Tell us what broke</h1><p>Pick the problem, choose a day, and bring it in. You approve the price before we open the phone.</p></div></section>
+  <section class="wrap book"><Repair client:load prices={repairPrices} auth={publicAuth()} /></section>
+</Page>
+<style>
+  .top { background: var(--lime); padding-block: clamp(40px, 6vw, 92px) clamp(36px, 5vw, 72px); }
+  .top p { font-size: 1.25rem; margin-top: 20px; max-width: 46ch; }
+  h1 { max-width: 11ch; }
+  .book { padding-block: clamp(40px, 6vw, 88px) var(--section); }
+</style>

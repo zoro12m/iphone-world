@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Stands in for a Supabase project during local tests: the real Data API (PostgREST) behind
 // /rest/v1, plus a small fake of the sign-in and storage endpoints the site uses.
+import { execFileSync } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
@@ -47,6 +48,8 @@ createServer(async (req, res) => {
     if (users.has(email)) return reply(422, { code: 422, error_code: 'user_already_exists', msg: 'User already registered' });
     const user = { id: randomUUID(), email, password, name: meta?.name };
     users.set(email, user);
+    // Real sign-ups land in auth.users, which orders and bookings point to.
+    execFileSync('psql', ['-h', '127.0.0.1', '-p', '54422', '-U', 'postgres', '-q', '-v', `id=${user.id}`, '-v', `email=${email}`], { input: "insert into auth.users (id, email) values (:'id', :'email');" });
     return reply(200, session(user));
   }
   if (url.pathname === '/auth/v1/token') {

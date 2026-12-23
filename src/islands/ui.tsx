@@ -17,7 +17,7 @@ export function Field({ label, error, hint, children, area, ...rest }: FieldProp
   return (
     <label class="field">
       <span>{label}</span>
-      {children ? <select {...(props as JSX.IntrinsicElements['select'])}>{children}</select> : area ? <textarea {...(props as JSX.IntrinsicElements['textarea'])} /> : <input {...props} />}
+      {children ? <select {...(props as JSX.IntrinsicElements['select'])}>{children}</select> : area ? <textarea {...(props as JSX.IntrinsicElements['textarea'])} /> : <input {...(props as JSX.IntrinsicElements['input'])} />}
       {(error || hint) && <span id={id} class={error ? 'error' : 'hint'}>{error ?? hint}</span>}
     </label>
   );

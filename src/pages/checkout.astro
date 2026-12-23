@@ -1,0 +1,11 @@
+---
+import Checkout from '~/islands/Checkout';
+import Page from '~/layouts/Page.astro';
+import { getCatalog } from '~/lib/catalog';
+import { publicAuth } from '~/lib/public-auth';
+const { zones, isSample } = await getCatalog();
+---
+<Page title="Your bag" description="Review your bag and place your order." noindex sample={isSample}>
+  <div class="wrap page"><Checkout client:load zones={zones} auth={publicAuth()} /></div>
+</Page>
+<style>.page { padding-block: clamp(32px, 4vw, 64px) var(--section); }</style>

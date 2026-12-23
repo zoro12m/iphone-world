@@ -55,6 +55,12 @@ export const insert = <T>(table: string, row: Record<string, unknown>) =>
 export const update = <T>(query: string, patch: Record<string, unknown>) =>
   call<T[]>(query, { method: 'PATCH', body: JSON.stringify(patch), headers: { Prefer: 'return=representation' } });
 
+/** Adds the row, or replaces the one with the same `on` columns. */
+export const upsert = (table: string, on: string, row: Record<string, unknown>) =>
+  call<null>(`${table}?on_conflict=${on}`, { method: 'POST', body: JSON.stringify(row), headers: { Prefer: 'resolution=merge-duplicates,return=minimal' } });
+
+export const remove = (query: string) => call<null>(query, { method: 'DELETE' });
+
 /** Puts a photo in the existing public "products" bucket and returns its URL. */
 export async function uploadPhoto(name: string, type: string, bytes: ArrayBuffer): Promise<string> {
   if (!isConfigured()) throw new DbError('not_configured', '', 503);

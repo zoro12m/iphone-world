@@ -1,0 +1,128 @@
+---
+import ProductArt from '~/components/ProductArt.astro';
+import ProductCard from '~/components/ProductCard.astro';
+import { whatsappLink } from '~/config/shop';
+import Buy from '~/islands/Buy';
+import Page from '~/layouts/Page.astro';
+import { artColor, artKind, isPhoneArt, phoneFront } from '~/lib/art';
+import { conditionLabel, getCatalog, isAvailable, isPreOwned } from '~/lib/catalog';
+import { lowestPrice } from '~/lib/money';
+
+const { products, zones, tradeInValues, isSample } = await getCatalog();
+const product = products.find((p) => p.slug === Astro.params.slug);
+if (!product) return Astro.rewrite('/404');
+Astro.cache.set({ maxAge: 60, swr: 600 });
+
+const phone = isPhoneArt(artKind(product.name_en));
+const photos = product.images;
+const related = products
+  .filter((p) => p.id !== product.id && isAvailable(p) && isPhoneArt(artKind(p.name_en)) === (phone && isPreOwned(product)))
+  .slice(0, 4);
+const facts = [
+  ...(isPreOwned(product) ? [{ label: 'Condition', value: conditionLabel(product.condition) }] : []),
+  ...product.specs,
+  ...(product.compatible_models.length && !phone ? [{ label: 'Fits', value: product.compatible_models.join(', ') }] : []),
+];
+const schema = {
+  '@context': 'https://schema.org', '@type': 'Product', name: product.name_en, description: product.description_en || undefined,
+  ...(product.brand && { brand: { '@type': 'Brand', name: product.brand } }),
+  ...(photos.length && { image: photos.map((i) => i.url) }),
+  ...(!product.price_on_request && {
+    offers: {
+      '@type': 'Offer', price: lowestPrice(product), priceCurrency: 'USD', url: new URL(Astro.url.pathname, Astro.site),
+      availability: `https://schema.org/${product.preorder ? 'PreOrder' : product.stock > 0 ? 'InStock' : 'OutOfStock'}`,
+      itemCondition: `https://schema.org/${isPreOwned(product) ? 'UsedCondition' : 'NewCondition'}`,
+    },
+  }),
+};
+const ask = whatsappLink(`Hello, I have a question about the ${product.name_en}`);
+const forIsland = {
+  slug: product.slug, name: product.name_en, price: Number(product.price), compareAt: product.compare_at_price, stock: product.stock,
+  preorder: product.preorder, priceOnRequest: product.price_on_request, storageOptions: product.storage_options,
+  storagePrices: product.storage_prices, colors: product.colors, image: photos[0]?.url ?? null, phone,
+};
+---
+<Page title={product.name_en} description={product.description_en || `${product.name_en} at iPhone World.`} sample={isSample} schema={isSample ? undefined : schema} image={photos[0]?.url}>
+  <div class="wrap product" style={`--c:${artColor(product)}`} data-product>
+    <div class="gallery">
+      {photos.length ? (
+        <div class="photos" data-photos>
+          {photos.map((img, i) => (
+            <figure data-photo data-color={img.color ?? ''} style={i === 0 ? `view-transition-name:p-${product.slug}` : undefined}>
+              <img src={img.url} alt={[product.name_en, img.color].filter(Boolean).join(', ')} loading={i ? 'lazy' : 'eager'} fetchpriority={i ? 'auto' : 'high'} />
+              {img.credit && <figcaption>{img.credit}</figcaption>}
+            </figure>
+          ))}
+        </div>
+      ) : (
+        <div class="drawn" style={`view-transition-name:p-${product.slug}`}>
+          {[0, 1].map((n) => (
+            <div class:list={['coat', { phone }]} data-coat aria-hidden={n ? 'true' : undefined}>
+              <div class="main"><ProductArt product={product} uid={`-p${n}`} eager /></div>
+              {phone && <div class="front" aria-hidden="true" set:html={phoneFront(`pf${n}`)} />}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+    <div class="side">
+      <h1>{product.name_en}</h1>
+      {product.description_en && <p class="about">{product.description_en}</p>}
+      <Buy client:load product={forIsland} />
+      <dl>
+        {facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}
+        <div><dt>Payment</dt><dd>Cash on delivery, or at the shop</dd></div>
+        {zones.length > 0 && <div><dt>Delivery</dt><dd>{zones.map((z) => <span>{z.name_en}: {z.eta_en.toLowerCase()}</span>)}</dd></div>}
+      </dl>
+      <p class="more">
+        {ask ? <a class="link" href={ask}>Ask about this on WhatsApp</a> : <a class="link" href="/#ask">Ask us about this</a>}
+        {phone && tradeInValues.length > 0 && <a class="link" href="/trade-in">Trade in your old iPhone</a>}
+      </p>
+    </div>
+  </div>
+  {related.length > 0 && (
+    <section class="related">
+      <div class="wrap">
+        <h2>{phone && isPreOwned(product) ? 'More pre-owned' : phone ? 'Goes well with it' : 'More accessories'}</h2>
+        <div class="grid">{related.map((p) => <ProductCard product={p} />)}</div>
+      </div>
+    </section>
+  )}
+</Page>
+
+<style>
+  .product { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(340px, 1fr); gap: clamp(28px, 5vw, 88px); padding-block: clamp(16px, 2.4vw, 32px) var(--section); align-items: start; }
+  .gallery { position: sticky; top: calc(var(--header) + 24px); }
+  .drawn { position: relative; height: min(76svh, 820px); border-radius: 32px; overflow: hidden; }
+  .coat { position: absolute; inset: 0; background: color-mix(in oklab, var(--c) 34%, white); }
+  .main { position: absolute; inset: 14% 18%; }
+  /* Both layers recolour together, so the drawing must not pin its own colour. */
+  .coat :global(.art) { --c: inherit !important; }
+  .coat.phone .main { inset: auto; left: 11%; top: 9%; height: 104%; aspect-ratio: 72 / 150; transform: rotate(6deg); filter: drop-shadow(0 30px 30px rgb(0 0 0 / 0.24)); }
+  .front { position: absolute; left: 51%; top: 20%; height: 104%; aspect-ratio: 72 / 150; transform: rotate(6deg); filter: drop-shadow(0 30px 30px rgb(0 0 0 / 0.24)); }
+  .front :global(svg) { width: 100%; height: 100%; }
+  .photos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .photos figure { position: relative; border-radius: 24px; overflow: hidden; background: var(--mist); }
+  .photos figure:first-child { grid-column: 1 / -1; }
+  .photos img { width: 100%; max-height: 74svh; object-fit: contain; }
+  figcaption { position: absolute; inset: auto 10px 10px auto; padding: 3px 10px; border-radius: 10px; background: rgb(255 255 255 / 0.9); font-size: 0.75rem; }
+  .side { display: grid; gap: 22px; padding-top: 10px; }
+  .side h1 { font-size: clamp(2.4rem, 4.2vw, 3.75rem); }
+  .about { font-size: 1.1875rem; }
+  dl > div { display: grid; grid-template-columns: 118px 1fr; gap: 18px; padding-block: 14px; border-top: 1.5px solid var(--line); }
+  dt { font-weight: 620; }
+  dd span { display: block; }
+  .more { display: flex; flex-wrap: wrap; gap: 10px 26px; }
+  .related { background: var(--mist); padding-block: clamp(56px, 7vw, 104px); }
+  .related h2 { margin-bottom: 36px; }
+  .related :global(.pic) { background: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px 20px; }
+  @media (max-width: 900px) {
+    .product { grid-template-columns: 1fr; padding-top: 0; }
+    .gallery { position: static; margin-inline: calc(var(--gutter) * -1); }
+    .drawn { height: 108vw; max-height: 560px; border-radius: 0 0 28px 28px; }
+    .photos { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 0; }
+    .photos figure { flex: 0 0 100%; scroll-snap-align: center; border-radius: 0; }
+    .grid { grid-template-columns: 1fr 1fr; gap: 28px 12px; }
+  }
+</style>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import { send, submissionKey } from '~/client/send';
 import { money } from '~/lib/money';
 import { batteries, conditions, estimate } from '~/lib/trade-in';
@@ -16,16 +16,24 @@ const key = submissionKey('trade-in');
 const OTHER = 'Another model';
 
 export default function TradeIn({ prices, short = false }: Props) {
-  const asked = typeof location === 'undefined' ? null : new URLSearchParams(location.search);
   const models = useMemo(() => [...new Set(prices.map((p) => p.model))], [prices]);
-  const [model, setModel] = useState(() => (asked && models.includes(asked.get('model') ?? '') ? asked.get('model')! : models[0] ?? OTHER));
+  const [model, setModel] = useState(models[0] ?? OTHER);
   const sizes = prices.filter((p) => p.model === model);
-  const [storage, setStorage] = useState(() => asked?.get('storage') ?? '');
+  const [storage, setStorage] = useState('');
   const size = sizes.find((s) => s.storage === storage) ?? sizes[0];
-  const [condition, setCondition] = useState<string>(() => (conditions.some((c) => c.slug === asked?.get('condition')) ? asked!.get('condition')! : 'good'));
+  const [condition, setCondition] = useState<string>('good');
   const [battery, setBattery] = useState('');
   const [sent, setSent] = useState<{ number: string } | null>(null);
   const { busy, message, fields, form, run } = useSubmit();
+
+  // Read the link after the first render, so it matches what the server sent.
+  useEffect(() => {
+    const asked = new URLSearchParams(location.search);
+    const wanted = asked.get('model');
+    if (wanted && models.includes(wanted)) setModel(wanted);
+    if (asked.get('storage')) setStorage(asked.get('storage')!);
+    if (conditions.some((c) => c.slug === asked.get('condition'))) setCondition(asked.get('condition')!);
+  }, []);
 
   const range = size ? estimate(Number(size.value), condition, battery) : { low: 0, high: 0 };
   const low = useCount(range.low);

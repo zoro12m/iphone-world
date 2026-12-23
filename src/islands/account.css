@@ -1,0 +1,26 @@
+.ac-off { display: grid; gap: 20px; justify-items: start; min-height: 46svh; align-content: center; }
+.door { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; max-width: 1080px; min-height: 620px; margin-inline: auto; border-radius: 36px; overflow: hidden; background: #fff; }
+.door form { grid-area: 1 / 1; display: grid; gap: 18px; align-content: center; padding: clamp(28px, 5vw, 72px); }
+.door form h1 { font-size: 2.75rem; margin-bottom: 10px; } .door form .btn { margin-top: 6px; } .door form .link { justify-self: center; }
+.door-wave { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; pointer-events: none; } .door-wave path { fill: var(--lime); }
+.door-side { grid-area: 1 / 2; position: relative; z-index: 2; display: grid; gap: 18px; align-content: center; justify-items: center; text-align: center; padding: 40px clamp(28px, 5vw, 72px); color: var(--moss); }
+.door-side p { font-size: 1.125rem; max-width: 26ch; } .door-side .door-hi { font-size: clamp(2.5rem, 4.6vw, 4rem); font-weight: 780; font-stretch: 114%; line-height: 0.96; letter-spacing: -0.035em; color: var(--ink); max-width: 7ch; text-wrap: balance; }
+.door[data-mode='up'] form { grid-column: 2; } .door[data-mode='up'] .door-side { grid-column: 1; }
+/* Leaving is quick; arriving follows the wave in, one field after another. */
+.door-side > *, .door form > * { transition: opacity 160ms, transform 200ms var(--out); animation: door-in 380ms var(--out) backwards; }
+.door form > :nth-child(1) { animation-delay: 120ms; } .door form > :nth-child(2) { animation-delay: 165ms; } .door form > :nth-child(3) { animation-delay: 210ms; } .door form > :nth-child(4) { animation-delay: 255ms; } .door form > :nth-child(n + 5) { animation-delay: 300ms; }
+.door-side > :nth-child(2) { animation-delay: 60ms; }
+.door[data-moving] :is(.door-side, form) > * { opacity: 0; transform: translateY(-8px); }
+@keyframes door-in { from { opacity: 0; transform: translateY(18px); } }
+.home { display: grid; gap: 32px; min-height: 50svh; align-content: start; }
+.home header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; } .home header p { margin-top: 10px; }
+.home-none, .home-err { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; } .home-none > :is(h2, p) { flex-basis: 100%; }
+.home li { border-top: 1.5px solid var(--line); animation: door-in 320ms var(--out) calc(var(--i) * 40ms) backwards; } .home li:last-child { border-bottom: 1.5px solid var(--line); }
+.home li a { display: grid; grid-template-columns: 1.4fr 1.3fr 1fr 110px; gap: 6px 24px; align-items: center; padding: 20px 8px; text-decoration: none; transition: background-color 160ms; } .home li b { font-weight: 660; font-size: 1.125rem; } .home li strong { text-align: end; font-weight: 640; } .home .state { font-weight: 580; }
+@media (hover: hover) { .home li a:hover { background: var(--mist); } }
+@media (max-width: 820px) {
+  .door { grid-template-columns: 1fr; grid-template-rows: 214px 1fr; min-height: 700px; border-radius: 26px; }
+  .door form, .door[data-mode='up'] form { grid-area: 2 / 1; align-content: start; padding: 42px 22px 28px; } .door form h1 { font-size: 2.125rem; margin-bottom: 4px; }
+  .door-side, .door[data-mode='up'] .door-side { grid-area: 1 / 1; padding: 18px 20px 30px; gap: 8px; } .door-side .door-hi { max-width: none; font-size: 2.25rem; } .door-side p { font-size: 1rem; max-width: 34ch; } .door-side .btn { min-height: 44px; }
+  .home li a { grid-template-columns: 1fr auto; } .home .state { grid-row: 1; grid-column: 2; }
+}
