@@ -4,6 +4,7 @@ import fontUrl from '@fontsource-variable/mona-sans/files/mona-sans-latin-standa
 import Footer from '~/components/Footer.astro';
 import Header from '~/components/Header.astro';
 import { shop } from '~/config/shop';
+import { isConfigured } from '~/lib/supabase';
 
 interface Props {
   title: string;
@@ -12,10 +13,9 @@ interface Props {
   noindex?: boolean;
   image?: string;
   schema?: Record<string, unknown>;
-  sample?: boolean;
   bare?: boolean;
 }
-const { title, description, noindex = false, image, schema, sample = false, bare = false } = Astro.props;
+const { title, description, noindex = false, image, schema, bare = false } = Astro.props;
 const fullTitle = title === shop.name ? `${shop.name}: ${shop.tagline}` : `${title} | ${shop.name}`;
 const site = Astro.site ?? Astro.url.origin;
 const canonical = new URL(Astro.url.pathname, site);
@@ -46,7 +46,7 @@ const share = new URL(image ?? '/share.png', site);
   <body>
     <a class="skip" href="#main">Skip to content</a>
     {!bare && <Header />}
-    {sample && <p class="sample">Preview with example products and prices. Orders are not sent anywhere yet.</p>}
+    {!isConfigured() && <p class="sample">Preview with example products and prices. Nothing you send here reaches the shop yet.</p>}
     <main id="main"><slot /></main>
     {!bare && <Footer />}
     <script>import '~/client/early';</script>

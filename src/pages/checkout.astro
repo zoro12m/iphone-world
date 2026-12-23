@@ -4,10 +4,10 @@ import Checkout from '~/islands/Checkout';
 import Page from '~/layouts/Page.astro';
 import { getCatalog, isAvailable } from '~/lib/catalog';
 import { publicAuth } from '~/lib/public-auth';
-const { products, zones, isSample } = await getCatalog();
+const { products, zones } = await getCatalog();
 const ideas = products.filter(isAvailable).sort((a, b) => Number(b.best_seller) - Number(a.best_seller) || Number(b.featured) - Number(a.featured)).slice(0, 4);
 ---
-<Page title="Your bag" description="Review your bag and place your order." noindex sample={isSample}>
+<Page title="Your bag" description="Review your bag and place your order." noindex>
   <div class="wrap page">
     <Checkout client:load zones={zones} auth={publicAuth()} />
     {ideas.length > 0 && (

@@ -178,12 +178,13 @@ button.link { background: none; border: 0; padding: 4px 0; text-decoration-line:
 /* ---------------------------------------------------------------- page moves */
 @view-transition { navigation: auto; }
 ::view-transition-old(root) { animation: page-out 160ms var(--out) both; }
-::view-transition-new(root) { animation: page-in 320ms var(--out) both; }
+::view-transition-new(root) { animation: page-in 280ms var(--out) both; }
 @keyframes page-out { to { opacity: 0; } }
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
 .site-header { view-transition-name: header; }
 .dock { view-transition-name: dock; }
-::view-transition-group(*) { animation-duration: 340ms; animation-timing-function: var(--out); }
+/* Kept short: the browser ignores taps until the move is over. */
+::view-transition-group(*) { animation-duration: 280ms; animation-timing-function: var(--out); }
 
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }

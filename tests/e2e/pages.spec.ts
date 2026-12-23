@@ -45,3 +45,12 @@ test('the hero stands still for people who asked for less motion', async ({ page
   await page.waitForTimeout(4000);
   expect(await place()).toBe(rest);
 });
+
+test('the answers are not left under the phone keyboard', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Only phones have a keyboard on the screen');
+  await page.goto('/');
+  await expect(page.locator('[data-asker] astro-island')).not.toHaveAttribute('ssr');
+  await page.locator('[data-asker] input').fill('15 pro');
+  await expect(page.locator('[data-asker]').getByRole('option').first()).toBeVisible();
+  await expect.poll(() => page.locator('[data-asker] input').evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThan(180);
+});

@@ -34,6 +34,7 @@
     "test": "vitest run tests/db",
     "db": "scripts/db-local.sh",
     "build:local": "LOCAL_SECRETS=1 astro build",
+    "preview:page": "node scripts/build-preview.mjs",
     "icons": "node scripts/build-icons.mjs",
     "test:e2e": "npm run db reset && playwright test",
     "deploy": "cf deploy"

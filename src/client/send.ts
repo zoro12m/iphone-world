@@ -24,12 +24,18 @@ export async function send<T>(path: string, data?: unknown, token?: string | nul
 /** Same key for every retry of the same form, so a retry can never create a second order. */
 export function submissionKey(name: string): { get(): string; done(): void } {
   const slot = `iw-key-${name}`;
+  let key: string | null = null;
+  // Where the browser refuses storage, the key lives as long as the page. Retries on the page still share it.
+  const stored = (work: () => string | null | void) => { try { return work() ?? null; } catch { return null; } };
   return {
     get() {
-      let key = sessionStorage.getItem(slot);
-      if (!key) sessionStorage.setItem(slot, (key = crypto.randomUUID()));
+      key ??= stored(() => sessionStorage.getItem(slot)) ?? crypto.randomUUID();
+      stored(() => sessionStorage.setItem(slot, key!));
       return key;
     },
-    done: () => sessionStorage.removeItem(slot),
+    done() {
+      key = null;
+      stored(() => sessionStorage.removeItem(slot));
+    },
   };
 }

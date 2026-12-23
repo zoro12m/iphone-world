@@ -49,7 +49,7 @@ const forIsland = {
 };
 const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
 ---
-<Page title={product.name_en} description={product.description_en || `${product.name_en} at iPhone World.`} sample={isSample} schema={isSample ? undefined : schema} image={photos[0]?.url}>
+<Page title={product.name_en} description={product.description_en || `${product.name_en} at iPhone World.`} schema={isSample ? undefined : schema} image={photos[0]?.url}>
   <div class="wrap">
     <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/">Home</a></li><li><a href="/shop">Shop</a></li><li><a href={`/shop?show=${group.slug}`}>{group.name}</a></li></ol></nav>
     <div class="product">

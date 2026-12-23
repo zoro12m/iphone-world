@@ -50,6 +50,12 @@ export default function Finder({ big = false, hint = 'Ask for a phone, a repair 
   };
 
   const show = open && text.trim().length > 0 && all.length > 0;
+  // On a phone the keyboard covers the lower half of the screen, so the box moves up to make room for the answers.
+  useEffect(() => {
+    const list = show && big && box.current?.querySelector('[role=listbox]');
+    if (list && list.getBoundingClientRect().bottom > (visualViewport?.height ?? innerHeight))
+      box.current!.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, [show]);
   // Kept in the order they were found, each heading once.
   const headings = [...new Set(found.map((a) => a.t))];
   return (

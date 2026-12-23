@@ -8,7 +8,7 @@ import { lowestPrice, money } from '~/lib/money';
 import type { Product } from '~/lib/types';
 
 Astro.cache.set({ maxAge: 60, swr: 600 });
-const { products, isSample } = await getCatalog();
+const { products } = await getCatalog();
 
 /** Every address that opens a part of the shop. Those without products are left out. */
 const accessory = (p: Product) => !['new', 'pre-owned'].includes(groupOf(p));
@@ -22,7 +22,7 @@ const sizes = [...new Set(products.filter((p) => !accessory(p)).flatMap((p) => p
 const top = Math.ceil(Math.max(0, ...products.filter((p) => !p.price_on_request).map(lowestPrice)) / 50) * 50;
 const searchText = (p: Product) => [p.name_en, p.brand, groups.find((g) => g.slug === groupOf(p))!.name, isPreOwned(p) ? 'used' : '', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' ').toLowerCase();
 ---
-<Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases." sample={isSample}>
+<Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases.">
   <div class="wrap shop" data-shop>
     <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/">Home</a></li><li><span aria-current="page" data-title>Shop</span></li></ol></nav>
     <div class="title"><h1 data-title>Shop</h1><p class="soft" aria-live="polite" data-count>{products.length} products</p></div>

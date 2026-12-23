@@ -2,10 +2,10 @@
 import TradeIn from '~/islands/TradeIn';
 import Page from '~/layouts/Page.astro';
 import { getCatalog } from '~/lib/catalog';
-const { tradeInValues, isSample } = await getCatalog();
+const { tradeInValues } = await getCatalog();
 Astro.cache.set({ maxAge: 60, swr: 600 });
 ---
-<Page title="Trade in your iPhone" description="See what your old iPhone is worth and ask for an offer." sample={isSample}>
+<Page title="Trade in your iPhone" description="See what your old iPhone is worth and ask for an offer.">
   <section class="top">
     <div class="wrap">
       <div><h1>What is your iPhone worth?</h1><p>Answer four questions, then bring the phone in. We check it in front of you and agree the price.</p></div>

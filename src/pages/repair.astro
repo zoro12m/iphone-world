@@ -4,7 +4,7 @@ import Repair from '~/islands/Repair';
 import Page from '~/layouts/Page.astro';
 import { getCatalog } from '~/lib/catalog';
 import { publicAuth } from '~/lib/public-auth';
-const { repairPrices, isSample } = await getCatalog();
+const { repairPrices } = await getCatalog();
 Astro.cache.set({ maxAge: 60, swr: 600 });
 const steps = [
   ['Book it here', 'Pick the problem and the day that suits you.'],
@@ -13,7 +13,7 @@ const steps = [
   ['Follow it online', 'See when it is ready with your reference.'],
 ];
 ---
-<Page title="Book a repair" description="Book an iPhone repair: screen, battery, camera, charging port, back glass and more." sample={isSample}>
+<Page title="Book a repair" description="Book an iPhone repair: screen, battery, camera, charging port, back glass and more.">
   <section class="top">
     <div class="wrap"><h1>Tell us what broke</h1><p>Pick the problem, choose a day, and bring it in. You approve the price before we open the phone.</p></div>
     <div class="pic"><CurvedPhoto file="site-repair" alt="Hands repairing an open iPhone on a workbench" eager /></div>

@@ -43,7 +43,7 @@ const schema = {
   ...(shop.address && { address: shop.address.join(', ') }),
 };
 ---
-<Page title={shop.name} description="Buy new and pre-owned iPhones, book a repair or trade in your old iPhone at iPhone World." sample={catalog.isSample} schema={schema}>
+<Page title={shop.name} description="Buy new and pre-owned iPhones, book a repair or trade in your old iPhone at iPhone World." schema={schema}>
   <Hero />
 
   <section class="wrap tiles-section" aria-labelledby="browse">

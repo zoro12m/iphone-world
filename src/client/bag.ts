@@ -13,7 +13,7 @@ function read(): BagLine[] {
   }
 }
 
-let lines: BagLine[] = typeof localStorage === 'undefined' ? [] : read();
+let lines: BagLine[] = read();
 
 function save(next: BagLine[]) {
   lines = next;

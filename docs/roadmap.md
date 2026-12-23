@@ -13,7 +13,9 @@ Updated 23 December 2026. Change this file in the same commit as the work it des
 - Tracking by reference and phone number, customer accounts with the wave
 - Staff desk: orders, repairs, trade-ins, messages, products with photos, all prices
 - The live database has the tables for all of this since 23 December 2026
-- Tests: 14 for the database, 56 in the browser on desktop and phone, including an accessibility scan of every page
+- A working preview the owner can open before the site is online: `npm run preview:page -- <folder>` saves every page as
+  plain files with example products. Its forms answer by themselves and send nothing
+- Tests: 14 for the database, 57 in the browser on desktop and phone, including an accessibility scan of every page
 
 ## Before opening
 
