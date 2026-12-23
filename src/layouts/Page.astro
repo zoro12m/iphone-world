@@ -17,8 +17,9 @@ interface Props {
 }
 const { title, description, noindex = false, image, schema, sample = false, bare = false } = Astro.props;
 const fullTitle = title === shop.name ? `${shop.name}: ${shop.tagline}` : `${title} | ${shop.name}`;
-const canonical = new URL(Astro.url.pathname, Astro.site);
-const share = new URL(image ?? '/share.png', Astro.site);
+const site = Astro.site ?? Astro.url.origin;
+const canonical = new URL(Astro.url.pathname, site);
+const share = new URL(image ?? '/share.png', site);
 ---
 <!doctype html>
 <html lang="en">
@@ -40,7 +41,6 @@ const share = new URL(image ?? '/share.png', Astro.site);
     <meta property="og:image" content={share} />
     <meta name="twitter:card" content="summary_large_image" />
     {schema && <script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />}
-    <script is:inline>document.documentElement.classList.add('js');</script>
     <slot name="head" />
   </head>
   <body>

@@ -8,7 +8,7 @@
 .ti-offer .field input { color: var(--text); }
 .ti-offer .field .error { color: #ffb4ab; }
 .ti-label { font-weight: 560; }
-.ti-price { font-size: clamp(2.75rem, 5.2vw, 4.5rem); font-weight: 800; font-stretch: 108%; letter-spacing: -0.045em; line-height: 0.95; color: var(--lime-bright); }
+.ti-price { font-variant-numeric: normal; font-size: clamp(2.75rem, 5.2vw, 4.5rem); font-weight: 800; font-stretch: 108%; letter-spacing: -0.045em; line-height: 0.95; color: var(--lime-bright); }
 .ti-price.words { font-size: 2.5rem; letter-spacing: -0.03em; }
 .ti-price span { font-size: 0.38em; font-weight: 560; letter-spacing: 0; color: #fff; }
 .ti-small { color: #c4c9c6; font-size: 0.9688rem; }

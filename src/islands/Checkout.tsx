@@ -24,7 +24,7 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
   const [how, setHow] = useState<'cod' | 'pickup'>('cod');
   const [zone, setZone] = useState<number | null>(zones.length === 1 ? zones[0].id : null);
   const [code, setCode] = useState('');
-  const [codeNote, setCodeNote] = useState<string | null>(null);
+  const [codeNote, setCodeNote] = useState<{ text: string; good: boolean } | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [bagNote, setBagNote] = useState<string | null>(null);
   const [phase, setPhase] = useState<TruckPhase>('ready');
@@ -50,12 +50,13 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
       if (id !== latest.current) return;
       setQuote(q);
       setBagNote(q.lines.find((l) => !l.available) ? `${q.lines.find((l) => !l.available)!.name} is sold out in that quantity. Change it to continue.` : null);
-      setCodeNote(q.promo_code ? `${q.promo_code} applied.` : null);
+      // A refused code stays explained after the bag is priced again without it.
+      setCodeNote((now) => (q.promo_code ? { text: `${q.promo_code} applied.`, good: true } : now?.good ? null : now));
     } catch (e) {
       if (id !== latest.current) return;
       const err = e as SendError;
       if (err.code?.startsWith('promo')) {
-        setCodeNote(err.message);
+        setCodeNote({ text: err.message, good: false });
         setCode('');
         if (promo) void refresh('');
       } else {
@@ -205,7 +206,7 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
           <div><dt>{how === 'pickup' ? 'Pick up' : 'Delivery'}</dt><dd class="num">{how === 'cod' && zones.length > 0 && !zone ? 'Choose an area' : money(quote ? Number(quote.delivery_fee) : fee)}</dd></div>
           <div class="sum"><dt>You pay in cash</dt><dd class="num">{money(total)}</dd></div>
         </dl>
-        <Promo onApply={(c) => (c === code ? void refresh(c) : setCode(c))} note={codeNote} good={Boolean(quote?.promo_code)} />
+        <Promo onApply={(c) => (c === code ? void refresh(c) : setCode(c))} note={codeNote} />
         {message && phase === 'ready' && <Note>{message}</Note>}
         <Truck phase={phase} label="Place order" price={money(total)} disabled={Boolean(bagNote)} number={receipt?.number} eta={receipt?.eta ?? undefined} onGone={gone} />
         <p class="soft">No account and no card needed. You pay when you get it.</p>
@@ -214,7 +215,7 @@ export default function Checkout({ zones, auth }: { zones: Zone[]; auth: AuthCon
   );
 }
 
-function Promo({ onApply, note, good }: { onApply(code: string): void; note: string | null; good: boolean }) {
+function Promo({ onApply, note }: { onApply(code: string): void; note: { text: string; good: boolean } | null }) {
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   if (!open) return <button class="link" type="button" onClick={() => setOpen(true)}>I have a promo code</button>;
@@ -223,7 +224,7 @@ function Promo({ onApply, note, good }: { onApply(code: string): void; note: str
     <div class="promo">
       <label class="field"><span>Promo code</span><input ref={input} autocapitalize="characters" onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } }} /></label>
       <button class="btn small quiet" type="button" onClick={apply}>Apply</button>
-      {note && <p class={good ? 'ok' : 'error'} role="status">{note}</p>}
+      {note && <p class={note.good ? 'ok' : 'error'} role="status">{note.text}</p>}
     </div>
   );
 }

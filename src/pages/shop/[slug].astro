@@ -29,7 +29,7 @@ const schema = {
   ...(photos.length && { image: photos.map((i) => i.url) }),
   ...(!product.price_on_request && {
     offers: {
-      '@type': 'Offer', price: lowestPrice(product), priceCurrency: 'USD', url: new URL(Astro.url.pathname, Astro.site),
+      '@type': 'Offer', price: lowestPrice(product), priceCurrency: 'USD', url: new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin),
       availability: `https://schema.org/${product.preorder ? 'PreOrder' : product.stock > 0 ? 'InStock' : 'OutOfStock'}`,
       itemCondition: `https://schema.org/${isPreOwned(product) ? 'UsedCondition' : 'NewCondition'}`,
     },

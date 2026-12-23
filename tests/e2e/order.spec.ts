@@ -1,0 +1,91 @@
+import { addPhone, choose, expect, fillCheckout, phoneNumber, test } from './helpers';
+
+test('buy a phone, watch it leave, then track it', async ({ page }) => {
+  const phone = phoneNumber();
+  await addPhone(page);
+  await page.goto('/shop/clear-case');
+  await page.locator('.add').click();
+  await page.goto('/checkout');
+  await expect(page.locator('.lines li')).toHaveCount(2);
+  await page.getByRole('button', { name: 'One more Clear case' }).click();
+  await expect(page.locator('.sum dd')).toHaveText('$1,057');
+
+  // Everything that is missing shows at once.
+  await page.locator('.cargo').click();
+  await expect(page.locator('.co .error')).toHaveCount(5);
+  await expect(page.getByLabel('Full name')).toHaveAttribute('aria-invalid', 'true');
+
+  await fillCheckout(page, phone);
+  await expect(page.locator('.sum dd')).toHaveText('$1,060');
+  await page.locator('.cargo').click();
+  await expect(page.locator('.truck')).toHaveAttribute('data-phase', 'loading');
+  await expect(page.locator('.truck')).toHaveAttribute('data-phase', 'leaving');
+  await expect(page.getByRole('heading', { name: 'We have your order' })).toBeVisible();
+  const number = (await page.locator('.slip-no').textContent())!;
+  expect(number).toMatch(/^IW-[A-Z0-9]{6}$/);
+
+  await page.getByRole('link', { name: 'Track this order' }).click();
+  await page.getByLabel('Phone number you gave us').fill(`+961 ${phone}`);
+  await page.getByRole('button', { name: 'Find it' }).click();
+  await expect(page.locator('.journey h2')).toHaveText('Order received');
+  await expect(page.locator('.journey')).toContainText('$1,060');
+  await page.goto('/checkout');
+  await expect(page.getByRole('heading', { name: 'Your bag is empty' })).toBeVisible();
+});
+
+test('a lost reply never makes a second order', async ({ page, request }) => {
+  const phone = phoneNumber();
+  await addPhone(page, 'iphone-17e', '256GB');
+  await page.goto('/checkout');
+  await fillCheckout(page, phone);
+  const numbers: string[] = [];
+  let first = true;
+  await page.route('**/api/orders', async (route) => {
+    const reply = await route.fetch();
+    numbers.push((await reply.json()).number);
+    // The shop received the order, but the customer's connection dropped before the answer.
+    if (first) { first = false; return route.abort(); }
+    return route.fulfill({ response: reply });
+  });
+  await page.locator('.cargo').click();
+  await expect(page.locator('.notice.bad')).toContainText('No connection');
+  await expect(page.locator('.truck')).toHaveAttribute('data-phase', 'ready');
+  await page.locator('.cargo').click();
+  await expect(page.getByRole('heading', { name: 'We have your order' })).toBeVisible();
+  expect(numbers).toHaveLength(2);
+  expect(numbers[0]).toBe(numbers[1]);
+  expect((await request.post('/api/track', { data: { number: numbers[0], phone } })).status()).toBe(200);
+});
+
+test('prices come from the server, not from the browser', async ({ page }) => {
+  await addPhone(page, 'iphone-17', '256GB');
+  await page.evaluate(() => {
+    const bag = JSON.parse(localStorage.getItem('iw-bag')!);
+    bag[0].price = 1;
+    localStorage.setItem('iw-bag', JSON.stringify(bag));
+  });
+  await page.goto('/checkout');
+  await expect(page.locator('.sum dd')).toHaveText('$799');
+});
+
+test('promo codes', async ({ page }) => {
+  await addPhone(page, 'iphone-17', '256GB');
+  await page.goto('/checkout');
+  await choose(page, 'I will pick it up');
+  await page.getByRole('button', { name: 'I have a promo code' }).click();
+  await page.getByLabel('Promo code').fill('nope');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.locator('.promo .error')).toContainText('not valid');
+  await page.getByLabel('Promo code').fill('test10');
+  await page.getByRole('button', { name: 'Apply' }).click();
+  await expect(page.locator('.promo .ok')).toContainText('TEST10 applied');
+  await expect(page.locator('.sum dd')).toHaveText('$719.10');
+});
+
+test('a sold-out product offers a reminder instead of a button', async ({ page }) => {
+  await page.goto('/shop/iphone-13-pre-owned');
+  await expect(page.locator('.add')).toHaveCount(0);
+  await page.getByLabel('Phone number').fill(phoneNumber());
+  await page.getByRole('button', { name: 'Tell me when it is back' }).click();
+  await expect(page.locator('.notice.good')).toContainText('We will message you');
+});

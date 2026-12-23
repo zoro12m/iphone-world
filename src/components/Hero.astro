@@ -110,17 +110,17 @@ const crackPath = cracks.join('');
   .doors a:active { background: var(--lime-wash); }
   @media (hover: hover) and (pointer: fine) { .doors a:hover::before { clip-path: circle(160% at 0% 130%); } }
 
-  @media (prefers-reduced-motion: no-preference) {
-    :global(.js) .hero { height: calc(100svh - var(--header) - var(--dock)); min-height: 540px; max-height: 1080px; }
-    :global(.js) .layer { position: absolute; inset: 0; display: block; padding: 0; }
-    :global(.js) .big { position: absolute; inset: auto 0 clamp(108px, 14.5svh, 138px); display: block !important; }
-    :global(.js) .big[data-question]:not([data-on='true']) { visibility: hidden; }
-    :global(.js) .answer { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); will-change: clip-path; }
-    :global(.js) .doors { position: absolute; inset: auto 0 clamp(26px, 4svh, 40px); padding: 0; pointer-events: none; }
-    :global(.js) .doors a { pointer-events: auto; }
-    :global(.js) .rope { display: block; position: absolute; z-index: 2; inset: 0 auto auto 0; width: 0; height: 0; opacity: 0; will-change: transform; }
-    :global(.js) .hero[data-ready] .rope { opacity: 1; transition: opacity 200ms; }
-    :global(.js) .toggle { position: absolute; z-index: 4; inset: auto max(16px, calc(var(--gutter) - 12px)) clamp(26px, 4svh, 40px) auto; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: #fff; color: var(--ink); transition: transform 140ms var(--out); }
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .hero { height: calc(100svh - var(--header) - var(--dock)); min-height: 540px; max-height: 1080px; }
+    .layer { position: absolute; inset: 0; display: block; padding: 0; }
+    .big { position: absolute; inset: auto 0 clamp(108px, 14.5svh, 138px); display: block !important; }
+    .big[data-question]:not([data-on='true']) { visibility: hidden; }
+    .answer { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); will-change: clip-path; }
+    .doors { position: absolute; inset: auto 0 clamp(26px, 4svh, 40px); padding: 0; pointer-events: none; }
+    .doors a { pointer-events: auto; }
+    .rope { display: block; position: absolute; z-index: 2; inset: 0 auto auto 0; width: 0; height: 0; opacity: 0; will-change: transform; }
+    .hero[data-ready] .rope { opacity: 1; transition: opacity 200ms; }
+    .toggle { position: absolute; z-index: 4; inset: auto max(16px, calc(var(--gutter) - 12px)) clamp(26px, 4svh, 40px) auto; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: #fff; color: var(--ink); transition: transform 140ms var(--out); }
     .toggle:active { transform: scale(0.94); }
   }
   .toggle .off, .toggle[aria-pressed='true'] .on { display: none; }
@@ -169,9 +169,11 @@ const crackPath = cracks.join('');
     .doors a:nth-child(2) { border-radius: 0 27px 27px 0; padding-inline-end: 20px; }
     .doors a:first-child { border-radius: 27px 0 0 27px; padding-inline-start: 20px; }
     .doors a:last-child { display: none; }
-    :global(.js) .big { bottom: 104px; }
-    :global(.js) .doors { bottom: 24px; justify-content: flex-start; padding-inline-start: var(--gutter); }
-    :global(.js) .toggle { bottom: 27px; }
+    @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+      .big { bottom: 104px; }
+      .doors { bottom: 24px; justify-content: flex-start; padding-inline-start: var(--gutter); }
+      .toggle { bottom: 27px; }
+    }
   }
 </style>
 
