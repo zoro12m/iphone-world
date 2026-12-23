@@ -1,0 +1,38 @@
+---
+import ProductArt from './ProductArt.astro';
+import { artColor } from '~/lib/art';
+import { conditionLabel, isAvailable, isPreOwned } from '~/lib/catalog';
+import { money, priceLabel } from '~/lib/money';
+import type { Product } from '~/lib/types';
+
+interface Props { product: Product; eager?: boolean }
+const { product: p, eager } = Astro.props;
+const note = !isAvailable(p) ? 'Sold out for now' : p.preorder ? 'Pre-order' : p.stock <= 2 && !isPreOwned(p) ? 'Last few' : null;
+---
+<a class="p-card" href={`/shop/${p.slug}`} style={`--c:${artColor(p)}`}>
+  <span class="pic" style={`view-transition-name:p-${p.slug}`}><ProductArt product={p} eager={eager} uid="-c" /></span>
+  <span class="row"><strong>{p.name_en}</strong><span class="num price">{priceLabel(p)}{p.compare_at_price ? <s>{money(p.compare_at_price)}</s> : null}</span></span>
+  <span class="row soft">
+    <span>{isPreOwned(p) ? [conditionLabel(p.condition), p.storage_options[0], p.colors[0]?.name].filter(Boolean).join(', ') : p.colors.length > 1 ? `${p.colors.length} colours` : (p.specs[0]?.value ?? '')}</span>
+    {note && <span class="flag">{note}</span>}
+  </span>
+</a>
+<style>
+  .p-card { display: grid; gap: 4px; text-decoration: none; border-radius: 20px; }
+  .pic { display: grid; place-items: center; aspect-ratio: 1 / 1.06; margin-bottom: 12px; border-radius: 20px; overflow: hidden; background: color-mix(in oklab, var(--c) 20%, var(--mist)); }
+  .pic :global(.art) { transition: transform 320ms var(--out); }
+  .pic :global(.art.phone) { width: 74%; height: 92%; align-self: end; transform: translateY(17%); }
+  .pic :global(.art.thing) { width: 66%; height: 66%; }
+  .pic :global(.photo) { transition: transform 320ms var(--out); }
+  .row { display: flex; justify-content: space-between; gap: 14px; line-height: 1.35; }
+  strong { font-size: 1.125rem; font-weight: 660; }
+  .price { font-weight: 600; text-align: end; }
+  .price s { display: block; font-weight: 420; color: var(--text-soft); }
+  .flag { color: var(--ink); font-weight: 580; white-space: nowrap; }
+  .p-card:active .pic { transform: scale(0.985); transition: transform 140ms var(--out); }
+  @media (hover: hover) and (pointer: fine) {
+    .p-card:hover .pic :global(.art.phone) { transform: translateY(9%); }
+    .p-card:hover .pic :global(.art.thing), .p-card:hover .pic :global(.photo) { transform: scale(1.05); }
+  }
+  @media (max-width: 560px) { .row { flex-direction: column; gap: 0; } .price { text-align: start; } strong { font-size: 1.0313rem; } .pic { border-radius: 16px; } }
+</style>

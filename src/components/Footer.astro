@@ -1,0 +1,51 @@
+---
+import Logo from './Logo.astro';
+import { shop, whatsappLink } from '~/config/shop';
+
+const whatsapp = whatsappLink('Hello iPhone World');
+const socials = [['Instagram', shop.instagram], ['Facebook', shop.facebook], ['TikTok', shop.tiktok]].filter((s): s is [string, string] => Boolean(s[1]));
+---
+<footer class="footer">
+  <svg class="curve" viewBox="0 0 1440 520" preserveAspectRatio="none" aria-hidden="true"><path d="M-20 90C360 420 960 420 1460 -40" /><path d="M900 560C1080 420 1240 400 1460 470" /></svg>
+  <div class="wrap">
+    <div class="links">
+      <nav aria-label="Shop links">
+        <a href="/shop">All products</a>
+        <a href="/shop?show=pre-owned">Pre-owned iPhones</a>
+        <a href="/checkout">Your bag</a>
+      </nav>
+      <nav aria-label="Service links">
+        <a href="/repair">Book a repair</a>
+        <a href="/trade-in">Trade in your iPhone</a>
+        <a href="/track">Track an order or repair</a>
+      </nav>
+      <address>
+        {shop.address?.map((line) => <span>{line}</span>)}
+        {shop.phone && <a href={`tel:${shop.phone.replace(/[^+\d]/g, '')}`}>{shop.phone}</a>}
+        {whatsapp && <a href={whatsapp}>WhatsApp</a>}
+        {shop.email && <a href={`mailto:${shop.email}`}>{shop.email}</a>}
+        {shop.hours?.map(([days, time]) => <span>{days}: {time}</span>)}
+        {socials.map(([name, url]) => <a href={url} rel="noopener">{name}</a>)}
+        <a href="/#ask">Ask us a question</a>
+      </address>
+    </div>
+    <a class="mark" href="/" aria-label={`${shop.name}, home`}><Logo /></a>
+    <p class="legal">{shop.name} is an independent shop. It is not affiliated with, sponsored by or approved by Apple Inc. iPhone, AirPods and MagSafe are trademarks of Apple Inc.</p>
+  </div>
+</footer>
+
+<style>
+  .footer { position: relative; overflow: clip; background: var(--ink); color: #fff; padding-block: clamp(56px, 7vw, 104px) calc(40px + var(--dock)); --focus: var(--lime); }
+  .curve { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--lime); stroke-width: 1.4; opacity: 0.55; pointer-events: none; }
+  .curve path { vector-effect: non-scaling-stroke; }
+  .wrap { position: relative; }
+  .links { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 32px clamp(40px, 8vw, 140px); }
+  nav, address { display: grid; align-content: start; font-style: normal; }
+  nav a, address a, address span { display: flex; align-items: center; min-height: 44px; }
+  .links a { text-decoration: none; font-weight: 520; }
+  @media (hover: hover) { .links a:hover { color: var(--lime); } }
+  .mark { display: block; margin-block: clamp(40px, 7vw, 96px) 28px; }
+  .mark :global(.logo) { width: 100%; height: auto; }
+  .legal { color: #b4b9b6; font-size: 0.9375rem; max-width: 74ch; }
+  @media (max-width: 760px) { .links { grid-template-columns: 1fr 1fr; gap: 20px 28px; } address { grid-column: 1 / -1; } }
+</style>

@@ -1,0 +1,101 @@
+---
+import Icon from './Icon.astro';
+import Logo from './Logo.astro';
+import { shop } from '~/config/shop';
+
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const at = (href: string) => (path === href || (href !== '/' && path.startsWith(`${href}/`)) ? 'page' : undefined);
+const nav = [
+  ['/shop', 'Shop'],
+  ['/repair', 'Repairs'],
+  ['/trade-in', 'Trade in'],
+  ['/track', 'Track'],
+];
+---
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="brand" href="/" aria-label={`${shop.name}, home`}><Logo /></a>
+    <nav class="main-nav" aria-label="Main">
+      {nav.map(([href, label]) => <a href={href} aria-current={at(href)}>{label}</a>)}
+    </nav>
+    <div class="tools">
+      <a class="tool phone-only" href="/track" aria-label="Track an order or repair" aria-current={at('/track')}><Icon name="track" /></a>
+      <a class="tool" href="/account" aria-label="Your account" aria-current={at('/account')}><Icon name="user" /></a>
+      <a class="tool wide-only" href="/checkout" aria-label="Your bag" data-bag-link><Icon name="bag" /><span class="count" data-bag-count hidden></span></a>
+    </div>
+  </div>
+</header>
+
+<nav class="dock" aria-label="Quick links">
+  <a href="/" aria-current={at('/')}><Icon name="home" /><span>Home</span></a>
+  <a href="/shop" aria-current={at('/shop')}><Icon name="shop" /><span>Shop</span></a>
+  <a href="/repair" aria-current={at('/repair')}><Icon name="repair" /><span>Repairs</span></a>
+  <a href="/trade-in" aria-current={at('/trade-in')}><Icon name="trade" /><span>Trade in</span></a>
+  <a href="/checkout" aria-current={at('/checkout')} data-bag-link><Icon name="bag" /><span>Bag</span><span class="count" data-bag-count hidden></span></a>
+</nav>
+
+<style>
+  .site-header { position: sticky; top: 0; z-index: 40; background: var(--ink); color: #fff; --focus: var(--lime); }
+  .bar { height: var(--header); display: flex; align-items: center; gap: clamp(20px, 4vw, 56px); }
+  .brand { display: block; flex: none; padding: 6px 0; }
+  .brand :global(.logo) { height: 46px; width: auto; }
+  .brand :global(.logo-leaf) { transform-origin: 53% 20%; transition: transform 420ms var(--out); }
+  .main-nav { display: flex; gap: 4px; margin-inline-start: auto; }
+  .main-nav a { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 16px; font-weight: 540; text-decoration: none; }
+  .main-nav a::after { content: ''; position: absolute; inset: auto 16px 5px; height: 6px; border-bottom: 2.5px solid var(--lime); border-radius: 0 0 50% 50% / 0 0 100% 100%; clip-path: inset(0 100% 0 0); transition: clip-path 260ms var(--out); }
+  .main-nav a[aria-current]::after { clip-path: inset(0); }
+  @media (hover: hover) and (pointer: fine) {
+    .main-nav a:hover::after { clip-path: inset(0); }
+    .brand:hover :global(.logo-leaf) { transform: rotate(-16deg); }
+  }
+  .tools { display: flex; gap: 2px; margin-inline-end: -10px; }
+  .tool { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; transition: transform 140ms var(--out); }
+  .tool:active { transform: scale(0.92); }
+  .tool[aria-current] { color: var(--lime); }
+  .count { position: absolute; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--lime); color: var(--moss); font-size: 0.75rem; font-weight: 720; line-height: 1; font-variant-numeric: tabular-nums; }
+  .tool .count { inset: 2px 0 auto auto; }
+  .count:global(.pop) { animation: pop 340ms var(--out); }
+  @keyframes pop { 40% { transform: scale(1.4); } }
+  .phone-only, .dock { display: none; }
+
+  @media (max-width: 760px) {
+    .main-nav, .wide-only { display: none; }
+    .phone-only { display: grid; }
+    .brand { margin-inline-end: auto; }
+    .brand :global(.logo) { height: 38px; }
+    .dock {
+      position: fixed; z-index: 41; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr);
+      height: var(--dock); padding: 4px 6px env(safe-area-inset-bottom);
+      background: rgb(255 255 255 / 0.93); backdrop-filter: blur(18px) saturate(1.6); border-top: 1px solid var(--line);
+    }
+    .dock a { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; border-radius: 12px; color: var(--text-soft); font-size: 0.75rem; font-weight: 580; text-decoration: none; transition: transform 140ms var(--out); -webkit-tap-highlight-color: transparent; }
+    .dock a:active { transform: scale(0.93); }
+    .dock a[aria-current] { color: var(--ink); }
+    .dock a[aria-current]::before { content: ''; position: absolute; z-index: -1; top: 5px; width: 50px; height: 32px; border-radius: 16px; background: var(--lime); }
+    .dock .count { top: 3px; left: calc(50% + 5px); box-shadow: 0 0 0 2px #fff; background: var(--ink); color: #fff; }
+  }
+</style>
+
+<script>
+  import { bagCount, onBag } from '~/client/bag';
+
+  const counts = document.querySelectorAll<HTMLElement>('[data-bag-count]');
+  const links = document.querySelectorAll<HTMLElement>('[data-bag-link]');
+  let previous = bagCount();
+  const show = () => {
+    const n = bagCount();
+    counts.forEach((el) => {
+      el.hidden = n === 0;
+      el.textContent = String(n);
+      if (n > previous) {
+        el.classList.remove('pop');
+        void el.offsetWidth;
+        el.classList.add('pop');
+      }
+    });
+    links.forEach((el) => el.setAttribute('aria-label', n === 1 ? 'Your bag, 1 item' : `Your bag, ${n} items`));
+    previous = n;
+  };
+  show();
+  onBag(show);
+</script>

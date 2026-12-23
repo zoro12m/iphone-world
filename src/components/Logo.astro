@@ -1,0 +1,13 @@
+---
+import { logo } from '~/config/logo';
+/** `word` leaves out the small WORLD line, for tight spaces. */
+interface Props { word?: boolean; class?: string }
+const { word = false, class: cls } = Astro.props;
+---
+<svg class:list={['logo', cls]} viewBox={word ? '14 8 848 206' : logo.viewBox} aria-hidden="true" focusable="false">
+  <path fill="currentColor" fill-rule="evenodd" d={logo.letters} />
+  <path class="logo-body" fill="currentColor" d={logo.body} />
+  <path class="logo-crescent" fill="var(--lime)" d={logo.crescent} />
+  <path class="logo-leaf" fill="var(--lime)" d={logo.leaf} />
+  {!word && <path fill="none" stroke="currentColor" stroke-width="8.6" stroke-linejoin="round" d={logo.world} />}
+</svg>

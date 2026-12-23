@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers';
+import { env } from './env';
 import type { APIContext } from 'astro';
 import { z } from 'zod';
 import { DbError } from './supabase';

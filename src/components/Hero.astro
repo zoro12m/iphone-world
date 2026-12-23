@@ -1,0 +1,182 @@
+---
+import Icon from './Icon.astro';
+
+/** Headlines word by word. "/" breaks the line on a wide screen, "|" on a phone. */
+const parse = (text: string) => text.split(/(?<=[/|])(?![/|])/).map((chunk) => ({ words: chunk.replace(/[/|]/g, ''), wide: /\//.test(chunk), phone: /[|]/.test(chunk) }));
+const questions = ['Need |the /best |iPhone?', 'Cracked /|screen?', 'Battery /|dying?', 'Time to /|trade in?', 'Need |expert /|help?'];
+const answer = 'Ask |iPhone /|World.';
+
+// Crack lines: a fixed random seed, so the break always looks the same.
+let seed = 11;
+const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const hit = [71, 62];
+const cracks: string[] = [];
+const rays: [number, number][][] = [];
+for (let i = 0; i < 15; i++) {
+  const angle = (i / 15) * Math.PI * 2 + (rnd() - 0.5) * 0.3;
+  let [x, y] = hit;
+  const ray: [number, number][] = [[x, y]];
+  let a = angle;
+  for (let s = 0; s < 8; s++) {
+    a += (rnd() - 0.5) * 0.5;
+    const len = 7 + s * 5 * (0.6 + rnd());
+    x += Math.cos(a) * len;
+    y += Math.sin(a) * len;
+    ray.push([x, y]);
+  }
+  rays.push(ray);
+  cracks.push(`M${ray.map((p) => p.map((n) => n.toFixed(1)).join(' ')).join('L')}`);
+}
+for (const ring of [1, 2, 3, 4]) {
+  rays.forEach((ray, i) => {
+    if (rnd() < 0.3) return;
+    const next = rays[(i + 1) % rays.length];
+    cracks.push(`M${ray[ring].map((n) => n.toFixed(1)).join(' ')}L${next[ring + (rnd() > 0.7 ? 1 : 0)].map((n) => n.toFixed(1)).join(' ')}`);
+  });
+}
+const crackPath = cracks.join('');
+---
+<section class="hero" data-hero style="--focus:var(--ink)">
+  <h1 class="sr">Need the best iPhone? Ask iPhone World.</h1>
+
+  <div class="layer question" aria-hidden="true">
+    {questions.map((text, i) => (
+      <p class="big" data-question data-on={String(i === 0)}>
+        {parse(text).map((c) => <><span class="part">{c.words}</span>{c.wide && <br class="wide" />}{c.phone && <br class="phone-br" />}</>)}
+      </p>
+    ))}
+  </div>
+  <div class="layer answer" aria-hidden="true" data-answer>
+    <p class="big">{parse(answer).map((c) => <><span class="part">{c.words}</span>{c.wide && <br class="wide" />}{c.phone && <br class="phone-br" />}</>)}</p>
+  </div>
+
+  <div class="rope" data-rope aria-hidden="true">
+    <span class="cable" data-cable></span>
+    <div class="phone" data-phone>
+      <div class="screen">
+        <div class="scene" data-scene data-on="true">
+          <div class="before wall-old"><b class="clock">9:41</b><i class="note"><strong>Storage almost full</strong>Delete photos to take more</i><i class="note"><strong>Update failed</strong>This iPhone is too old</i></div>
+          <div class="after wall-new"><b class="clock">9:41</b><i class="note"><strong>iPhone World</strong>Welcome to your new iPhone</i></div>
+        </div>
+        <div class="scene" data-scene>
+          <div class="before wall-new dim"><b class="clock">9:41</b><svg viewBox="0 0 100 213" preserveAspectRatio="none"><path d={crackPath} class="crack-dark" /><path d={crackPath} class="crack" /><circle cx={hit[0]} cy={hit[1]} r="4.5" class="hit" /></svg></div>
+          <div class="after wall-new"><b class="clock">9:41</b></div>
+        </div>
+        <div class="scene" data-scene>
+          <div class="before black"><span class="battery low"></span><em>1%</em></div>
+          <div class="after black"><span class="battery full"></span><em>100%</em></div>
+        </div>
+        <div class="scene" data-scene>
+          <div class="before wall-old"><b class="clock">9:41</b><i class="note"><strong>Buyer</strong>Is it still available?</i><i class="note"><strong>Buyer</strong>Last price?</i><i class="note"><strong>Buyer</strong>Can you go lower?</i></div>
+          <div class="after wall-new"><b class="clock">9:41</b><i class="note"><strong>iPhone World</strong>Your trade-in estimate is ready</i></div>
+        </div>
+        <div class="scene" data-scene>
+          <div class="before wall-old"><b class="clock">9:41</b><i class="note"><strong>Backup failed</strong>Try again later</i><i class="note"><strong>No sound on calls</strong>Restart did not help</i></div>
+          <div class="after wall-new"><b class="clock">9:41</b><i class="note"><strong>iPhone World</strong>We can look at that for you</i></div>
+        </div>
+      </div>
+      <span class="island"></span>
+    </div>
+  </div>
+
+  <div class="doors">
+    <a href="/shop">Shop iPhones</a>
+    <a href="/repair">Book a repair</a>
+    <a href="/trade-in">Value my old iPhone</a>
+  </div>
+  <button class="toggle" type="button" data-toggle aria-pressed="false" aria-label="Pause the animation"><span class="on"><Icon name="pause" size={20} /></span><span class="off"><Icon name="play" size={20} /></span></button>
+</section>
+
+<style>
+  .hero { position: relative; overflow: clip; isolation: isolate; background: var(--ink); user-select: none; -webkit-user-select: none; }
+  .big { max-width: none; width: 100%; text-align: center; text-transform: uppercase; font-weight: 860; font-stretch: 116%; font-size: min(10.4vw, 18.5svh); line-height: 0.88; letter-spacing: -0.045em; }
+  .part { white-space: pre; }
+  .phone-br { display: none; }
+  .question { background: var(--lime); color: var(--ink); }
+  .answer { background: var(--ink); color: #fff; }
+
+  /* Without motion: the question above, the answer below, both always readable. */
+  .layer { display: grid; align-content: center; padding: clamp(36px, 6vw, 80px) var(--gutter); }
+  .big[data-question]:not([data-on='true']) { display: none; }
+  .rope, .toggle { display: none; }
+  .doors { position: relative; z-index: 3; padding: 0 0 clamp(28px, 4vw, 52px); }
+
+  .doors { display: flex; justify-content: center; }
+  .doors a { position: relative; isolation: isolate; overflow: hidden; display: grid; place-items: center; min-height: 58px; padding: 0 30px; background: #fff; color: var(--ink); font-weight: 640; text-decoration: none; transition: transform 140ms var(--out); }
+  .doors a:first-child { border-radius: 29px 0 0 29px; padding-inline-start: 34px; }
+  .doors a:last-child { border-radius: 0 29px 29px 0; padding-inline-end: 34px; }
+  .doors a + a { border-inline-start: 1.5px solid var(--line); }
+  .doors a::before { content: ''; position: absolute; z-index: -1; inset: 0; background: var(--lime-bright); clip-path: circle(0% at 0% 130%); transition: clip-path 280ms var(--out); }
+  .doors a:active { background: var(--lime-wash); }
+  @media (hover: hover) and (pointer: fine) { .doors a:hover::before { clip-path: circle(160% at 0% 130%); } }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :global(.js) .hero { height: calc(100svh - var(--header) - var(--dock)); min-height: 540px; max-height: 1080px; }
+    :global(.js) .layer { position: absolute; inset: 0; display: block; padding: 0; }
+    :global(.js) .big { position: absolute; inset: auto 0 clamp(108px, 14.5svh, 138px); display: block !important; }
+    :global(.js) .big[data-question]:not([data-on='true']) { visibility: hidden; }
+    :global(.js) .answer { clip-path: polygon(0 0, 0 0, 0 100%, 0 100%); will-change: clip-path; }
+    :global(.js) .doors { position: absolute; inset: auto 0 clamp(26px, 4svh, 40px); padding: 0; pointer-events: none; }
+    :global(.js) .doors a { pointer-events: auto; }
+    :global(.js) .rope { display: block; position: absolute; z-index: 2; inset: 0 auto auto 0; width: 0; height: 0; opacity: 0; will-change: transform; }
+    :global(.js) .hero[data-ready] .rope { opacity: 1; transition: opacity 200ms; }
+    :global(.js) .toggle { position: absolute; z-index: 4; inset: auto max(16px, calc(var(--gutter) - 12px)) clamp(26px, 4svh, 40px) auto; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: #fff; color: var(--ink); transition: transform 140ms var(--out); }
+    .toggle:active { transform: scale(0.94); }
+  }
+  .toggle .off, .toggle[aria-pressed='true'] .on { display: none; }
+  .toggle[aria-pressed='true'] .off { display: block; }
+
+  .cable { position: absolute; left: -2.5px; top: 0; width: 5px; background: linear-gradient(90deg, #c9cdca, #fff 45%, #dfe2e0); border-radius: 3px; }
+  .phone {
+    --w: calc(var(--h) * 0.478);
+    position: absolute; top: var(--len); left: calc(var(--w) / -2); width: var(--w); height: var(--h);
+    transform-origin: 50% 12%; container-type: inline-size; touch-action: pan-y; cursor: grab;
+    border-radius: calc(var(--w) * 0.172); padding: calc(var(--w) * 0.034);
+    background: #08090a;
+    box-shadow: 0 0 0 calc(var(--w) * 0.012) #55585b, 0 0 0 calc(var(--w) * 0.022) #8d9194, 0 calc(var(--w) * 0.18) calc(var(--w) * 0.32) rgb(0 0 0 / 0.34);
+  }
+  .phone[data-held] { cursor: grabbing; }
+  .screen { position: relative; height: 100%; border-radius: calc(var(--w) * 0.142); overflow: hidden; background: #000; }
+  .island { position: absolute; top: 5cqw; left: 50%; width: 26cqw; height: 7.6cqw; margin-left: -13cqw; border-radius: 4cqw; background: #000; }
+  .scene, .before, .after { position: absolute; inset: 0; }
+  .scene:not([data-on='true']) { visibility: hidden; }
+  .before, .after { display: flex; flex-direction: column; align-items: center; gap: 2.4cqw; padding: 21cqw 5cqw 0; color: #fff; }
+  .after { clip-path: inset(0 calc(100% - var(--solved, 0%)) 0 0); }
+  .clock { font-size: 27cqw; font-weight: 640; line-height: 1; letter-spacing: -0.04em; margin-bottom: 26cqw; }
+  .note { display: block; width: 100%; padding: 3.4cqw 4.4cqw; border-radius: 6cqw; background: rgb(255 255 255 / 0.86); color: #1c1c1c; font-style: normal; font-size: 5.9cqw; line-height: 1.25; letter-spacing: -0.01em; }
+  .note strong { display: block; font-weight: 680; }
+  .wall-old { background: linear-gradient(170deg, #a3a19a, #75736e); }
+  .wall-old .clock { opacity: 0.85; }
+  .wall-new { background: radial-gradient(130% 62% at 108% 104%, #1a1f07 0 60%, transparent 60.6%), radial-gradient(150% 80% at 112% 108%, #5f7a10 0 62%, transparent 62.6%), radial-gradient(170% 100% at 116% 112%, #9ec129 0 64%, transparent 64.6%), linear-gradient(#e2ee75, #c7e03a); color: #1a1f07; }
+  .dim { filter: saturate(0.45) brightness(0.72); }
+  .before svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .crack, .crack-dark { fill: none; stroke: #fff; stroke-width: 0.75; stroke-linejoin: bevel; }
+  .crack-dark { stroke: #000; stroke-width: 1.5; opacity: 0.55; transform: translate(0.5px, 0.6px); }
+  .hit { fill: #000; fill-opacity: 0.55; stroke: #fff; stroke-width: 0.6; }
+  .black { background: #000; justify-content: center; padding-top: 0; gap: 7cqw; }
+  .black em { font-style: normal; font-size: 13cqw; font-weight: 640; letter-spacing: -0.02em; }
+  .battery { position: relative; width: 44cqw; height: 21cqw; border: 1.6cqw solid #fff; border-radius: 6cqw; }
+  .battery::before { content: ''; position: absolute; inset: 1.8cqw auto 1.8cqw 1.8cqw; border-radius: 2.6cqw; }
+  .battery::after { content: ''; position: absolute; inset: 30% -4.4cqw 30% auto; width: 2.2cqw; border-radius: 0 2cqw 2cqw 0; background: #fff; }
+  .low::before { width: 4cqw; background: #ff3b2f; }
+  .full::before { right: 1.8cqw; background: var(--lime-bright); }
+
+  @media (max-width: 760px) {
+    .big { font-stretch: 100%; font-size: min(19.4vw, 12.6svh); line-height: 0.87; }
+    .wide { display: none; }
+    .phone-br { display: inline; }
+    .doors a { min-height: 52px; padding: 0 15px; font-size: 0.9688rem; }
+    .doors a:nth-child(2) { border-radius: 0 27px 27px 0; padding-inline-end: 20px; }
+    .doors a:first-child { border-radius: 27px 0 0 27px; padding-inline-start: 20px; }
+    .doors a:last-child { display: none; }
+    :global(.js) .big { bottom: 104px; }
+    :global(.js) .doors { bottom: 24px; justify-content: flex-start; padding-inline-start: var(--gutter); }
+    :global(.js) .toggle { bottom: 27px; }
+  }
+</style>
+
+<script>
+  import { pendulum } from '~/client/pendulum';
+  const hero = document.querySelector<HTMLElement>('[data-hero]');
+  if (hero && !matchMedia('(prefers-reduced-motion: reduce)').matches) pendulum(hero);
+</script>

@@ -1,0 +1,158 @@
+---
+import Exploded from '~/components/Exploded.astro';
+import Featured from '~/components/Featured.astro';
+import Hero from '~/components/Hero.astro';
+import LineUp from '~/components/LineUp.astro';
+import ProductArt from '~/components/ProductArt.astro';
+import ProductCard from '~/components/ProductCard.astro';
+import { shop, whatsappLink } from '~/config/shop';
+import Ask from '~/islands/Ask';
+import TradeIn from '~/islands/TradeIn';
+import Page from '~/layouts/Page.astro';
+import { artKind, isPhoneArt } from '~/lib/art';
+import { conditionLabel, getCatalog, isAvailable, isPreOwned } from '~/lib/catalog';
+import { money, priceLabel } from '~/lib/money';
+
+Astro.cache.set({ maxAge: 60, swr: 600 });
+const catalog = await getCatalog();
+const isPhone = (name: string) => isPhoneArt(artKind(name));
+const phones = catalog.products.filter((p) => isPhone(p.name_en) && !isPreOwned(p));
+const featured = phones.find((p) => p.featured && isAvailable(p)) ?? phones.find(isAvailable) ?? phones[0];
+const owned = catalog.products.filter((p) => isPreOwned(p) && isAvailable(p)).slice(0, 6);
+const extras = catalog.products.filter((p) => !isPhone(p.name_en)).sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a))).slice(0, 5);
+const whatsapp = whatsappLink('Hello iPhone World, I have a question');
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'MobilePhoneStore',
+  name: shop.name,
+  url: Astro.site,
+  ...(shop.phone && { telephone: shop.phone }),
+  ...(shop.address && { address: shop.address.join(', ') }),
+};
+---
+<Page title={shop.name} description="Buy new and pre-owned iPhones, book a repair or trade in your old iPhone at iPhone World." sample={catalog.isSample} schema={schema}>
+  <Hero />
+  {featured && <Featured product={featured} />}
+  {phones.length > 2 && <LineUp products={phones} />}
+  <Exploded />
+
+  {catalog.tradeInValues.length > 0 && (
+    <section class="trade on-lime">
+      <div class="wrap">
+        <h2>Your old iPhone pays for part of the new one</h2>
+        <TradeIn client:visible prices={catalog.tradeInValues} short />
+      </div>
+    </section>
+  )}
+
+  {owned.length > 0 && (
+    <section class="owned">
+      <div class="wrap">
+        <div class="owned-head">
+          <h2>Pre-owned iPhones</h2>
+          <p class="soft">Ask for photos and the battery reading of the exact phone before you buy.</p>
+        </div>
+        <ul class="board">
+          {owned.map((p) => (
+            <li>
+              <a href={`/shop/${p.slug}`}>
+                <span class="thumb"><ProductArt product={p} uid="-o" sizes="96px" /></span>
+                <strong>{p.name_en}</strong>
+                <span class="meta">{[p.storage_options[0], p.colors[0]?.name].filter(Boolean).join(', ')}</span>
+                <span class="state">{conditionLabel(p.condition)}</span>
+                <span class="num cost">{priceLabel(p)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  {extras.length > 0 && (
+    <section class="extras">
+      <div class="wrap">
+        <div class="extras-head"><h2>What goes with it</h2><a class="btn paper" href="/shop?show=accessories">See all accessories</a></div>
+        <div class="mosaic">{extras.map((p) => <ProductCard product={p} />)}</div>
+      </div>
+    </section>
+  )}
+
+  <section class="get">
+    <div class="wrap get-grid">
+      <h2>Pay when it is in your hands</h2>
+      <div>
+        <p class="lead">Order on this site, then pay cash when it reaches your door, or pick it up at the shop. No card needed.</p>
+        <dl>
+          {catalog.zones.map((z) => <div><dt>{z.name_en}</dt><dd><span class="num">{z.fee ? money(z.fee) : 'Free'}</span><span>{z.eta_en}</span></dd></div>)}
+          <div><dt>Pick up at the shop</dt><dd><span class="num">Free</span><span>We message you when it is ready</span></dd></div>
+        </dl>
+        <a class="link" href="/track">Track an order</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="ask" id="ask">
+    <div class="wrap ask-grid">
+      <div>
+        <h2>Ask iPhone World</h2>
+        <p>Not sure which model, which case or which repair? Write to us.</p>
+        {whatsapp && <a class="btn line" href={whatsapp}>Open WhatsApp</a>}
+      </div>
+      <Ask client:visible />
+    </div>
+  </section>
+</Page>
+
+<style>
+  .trade { background: var(--lime); color: var(--ink); padding-block: var(--section); }
+  .trade h2 { max-width: 17ch; margin-bottom: clamp(36px, 5vw, 72px); }
+
+  .owned { padding-block: var(--section); }
+  .owned-head { display: grid; grid-template-columns: 1.3fr 1fr; gap: 20px 60px; align-items: end; margin-bottom: clamp(32px, 4vw, 56px); }
+  .board a { position: relative; isolation: isolate; display: grid; grid-template-columns: 76px 1.5fr 1.4fr 0.8fr auto; align-items: center; gap: 24px; min-height: 112px; padding: 10px 0; border-top: 1.5px solid var(--ink); text-decoration: none; }
+  .board li:last-child a { border-bottom: 1.5px solid var(--ink); }
+  .board a::before { content: ''; position: absolute; z-index: -1; inset: 0 calc(var(--gutter) * -1); background: var(--lime-wash); clip-path: inset(0 0 100% 0); transition: clip-path 240ms var(--out); }
+  .thumb { height: 92px; display: grid; }
+  .thumb :global(.photo) { border-radius: 10px; }
+  .board strong { font-size: clamp(1.375rem, 2.4vw, 2rem); font-weight: 720; font-stretch: 110%; letter-spacing: -0.02em; line-height: 1.1; }
+  .meta, .state { color: var(--text-soft); }
+  .cost { font-size: 1.375rem; font-weight: 680; }
+  @media (hover: hover) and (pointer: fine) { .board a:hover::before { clip-path: inset(0); } }
+
+  .extras { background: var(--mist); padding-block: var(--section); }
+  .extras-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; margin-bottom: clamp(32px, 4vw, 56px); }
+  .mosaic { display: grid; grid-template-columns: repeat(4, 1fr); gap: 36px 20px; }
+  .mosaic :global(.pic) { background: #fff; }
+  .mosaic :global(.p-card:first-child) { grid-column: span 2; grid-row: span 2; grid-template-rows: 1fr auto auto; }
+  .mosaic :global(.p-card:first-child .pic) { aspect-ratio: auto; height: 100%; }
+
+  .get { padding-block: var(--section); }
+  .get-grid { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 6vw, 110px); }
+  .get h2 { max-width: 9ch; }
+  .lead { font-size: 1.25rem; line-height: 1.45; }
+  dl { margin-block: 32px 24px; }
+  dl > div { display: grid; grid-template-columns: 1.2fr 1.6fr; gap: 20px; padding-block: 17px; border-top: 1.5px solid var(--line); }
+  dt { font-weight: 640; }
+  dd { display: flex; justify-content: space-between; gap: 20px; }
+  dd span:last-child { color: var(--text-soft); text-align: end; }
+
+  .ask { background: var(--graphite); color: #fff; padding-block: var(--section); --focus: var(--lime); }
+  .ask-grid { display: grid; grid-template-columns: 1fr 1.15fr; gap: clamp(32px, 6vw, 110px); align-items: start; }
+  .ask-grid > div:first-child { display: grid; gap: 20px; justify-items: start; }
+  .ask p { font-size: 1.1875rem; }
+
+  @media (max-width: 860px) {
+    .owned-head, .get-grid, .ask-grid { grid-template-columns: 1fr; }
+    .board a { grid-template-columns: 62px 1fr auto; gap: 0 16px; min-height: 100px; }
+    .thumb { grid-row: span 2; height: 80px; }
+    .meta { grid-column: 2; grid-row: 2; }
+    .state { display: none; }
+    .cost { grid-row: span 2; }
+    .mosaic { grid-template-columns: 1fr 1fr; gap: 28px 14px; }
+    .mosaic :global(.p-card:first-child) { grid-row: auto; }
+    .mosaic :global(.p-card:first-child .pic) { aspect-ratio: 1.5; }
+    dl > div { grid-template-columns: 1fr; gap: 2px; }
+  }
+</style>

@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers';
+import { env } from './env';
 import { isConfigured, rpc } from './supabase';
 
 interface Notification {

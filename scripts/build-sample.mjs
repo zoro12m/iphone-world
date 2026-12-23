@@ -56,7 +56,7 @@ const extra = (slug, name_en, price, brand, description_en, more = {}) =>
   product({ slug, name_en, price, brand, description_en, category_id: 3, stock: 14, ...more });
 
 const products = [
-  phone('iphone-18-pro-max', 'iPhone 18 Pro Max', 1299, pro18, sizes(1299, [['256GB', 0], ['512GB', 200], ['1TB', 600], ['2TB', 1200]]), '6.9 inch', 'The biggest screen and the longest battery life in the line-up.', { best_seller: true }),
+  phone('iphone-18-pro-max', 'iPhone 18 Pro Max', 1299, [pro18[1], pro18[2], pro18[0], pro18[3]], sizes(1299, [['256GB', 0], ['512GB', 200], ['1TB', 600], ['2TB', 1200]]), '6.9 inch', 'The biggest screen and the longest battery life in the line-up.', { best_seller: true }),
   phone('iphone-18-pro', 'iPhone 18 Pro', 1199, pro18, sizes(1199, [['256GB', 0], ['512GB', 200], ['1TB', 600], ['2TB', 1200]]), '6.3 inch', 'Everything the Pro Max does, in a size that fits one hand.', { featured: true }),
   phone('iphone-air', 'iPhone Air', 999, air, sizes(999, [['256GB', 0], ['512GB', 200], ['1TB', 400]]), '6.5 inch', 'The thin one. A large screen that hardly weighs down a pocket.'),
   phone('iphone-17', 'iPhone 17', 799, base17, sizes(799, [['256GB', 0], ['512GB', 200]]), '6.3 inch', 'The one most people should buy.', { best_seller: true }),

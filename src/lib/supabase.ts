@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers';
+import { env } from './env';
 
 /**
  * A thin client for Supabase's Data API. It runs only in the Worker, with the secret key.

@@ -1,4 +1,4 @@
-# Copy to .dev.vars for local work. In production: npx wrangler secret put NAME
+# Copy to .dev.vars for local work. In production: the Cloudflare dashboard, Worker > Settings > Variables and Secrets
 # Without the two Supabase values the site runs on sample data and shows a notice.
 
 SUPABASE_URL=https://YOUR-PROJECT.supabase.co

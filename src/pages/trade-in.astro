@@ -1,0 +1,32 @@
+---
+import TradeIn from '~/islands/TradeIn';
+import Page from '~/layouts/Page.astro';
+import { getCatalog } from '~/lib/catalog';
+const { tradeInValues, isSample } = await getCatalog();
+Astro.cache.set({ maxAge: 60, swr: 600 });
+---
+<Page title="Trade in your iPhone" description="See what your old iPhone is worth and ask for an offer." sample={isSample}>
+  <section class="page on-lime">
+    <div class="wrap">
+      <h1>What is your iPhone worth?</h1>
+      <p>Answer four questions, then bring the phone in. We check it in front of you and agree the price.</p>
+      <TradeIn client:load prices={tradeInValues} />
+    </div>
+  </section>
+  <section class="wrap before">
+    <h2>Before you hand it over</h2>
+    <ul>
+      <li><h3>Back it up</h3><p>In Settings, tap your name, then iCloud, then iCloud Backup.</p></li>
+      <li><h3>Turn off Find My</h3><p>In Settings, tap your name, then Find My. We cannot take a phone that is still locked to an account.</p></li>
+      <li><h3>Erase it last</h3><p>In Settings, General, Transfer or Reset iPhone. If you want help moving your data, bring both phones.</p></li>
+    </ul>
+  </section>
+</Page>
+<style>
+  .page { background: var(--lime); color: var(--ink); padding-block: clamp(40px, 6vw, 88px) var(--section); }
+  h1 { max-width: 12ch; }
+  .page .wrap > p { font-size: 1.25rem; margin: 22px 0 clamp(36px, 5vw, 72px); max-width: 44ch; }
+  .before { padding-block: var(--section); display: grid; grid-template-columns: 1fr 1.4fr; gap: 32px 80px; }
+  li { padding-block: 22px; border-top: 1.5px solid var(--line); display: grid; gap: 6px; }
+  @media (max-width: 860px) { .before { grid-template-columns: 1fr; } }
+</style>

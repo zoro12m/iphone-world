@@ -1,0 +1,18 @@
+---
+import Page from '~/layouts/Page.astro';
+---
+<Page title="Page not found" description="This page does not exist." noindex>
+  <section class="lost">
+    <div class="wrap">
+      <h1>This page is not in stock</h1>
+      <p>The link may be old, or the product may be gone.</p>
+      <div><a class="btn" href="/shop">Browse the shop</a> <a class="btn line" href="/track">Track an order</a></div>
+    </div>
+  </section>
+</Page>
+<style>
+  .lost { background: var(--lime); min-height: 72svh; display: grid; align-items: center; padding-block: 80px; }
+  .wrap { display: grid; gap: 24px; justify-items: start; }
+  h1 { max-width: 11ch; } p { font-size: 1.25rem; }
+  .wrap > div { display: flex; flex-wrap: wrap; gap: 10px; }
+</style>

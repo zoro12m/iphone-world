@@ -25,16 +25,16 @@
    },
    "colors": [
     {
-     "name": "Burgundy",
-     "hex": "#5d2434"
-    },
-    {
      "name": "Glacier",
      "hex": "#b6cbd8"
     },
     {
      "name": "Silver",
      "hex": "#e2e3e3"
+    },
+    {
+     "name": "Burgundy",
+     "hex": "#5d2434"
     },
     {
      "name": "Black",

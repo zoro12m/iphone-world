@@ -1,0 +1,58 @@
+---
+import ProductArt from './ProductArt.astro';
+import { isAvailable } from '~/lib/catalog';
+import { priceLabel } from '~/lib/money';
+import type { Product } from '~/lib/types';
+
+/** The phones stand on one shelf, drawn to the size of their screens, so sizes compare at a glance. */
+interface Props { products: Product[] }
+const { products } = Astro.props;
+const inches = (p: Product) => Number.parseFloat(p.specs.find((s) => /display/i.test(s.label))?.value ?? '') || 6.1;
+---
+<section class="lineup" aria-labelledby="lineup-title">
+  <div class="wrap head">
+    <h2 id="lineup-title">Find the size that fits your hand</h2>
+    <a class="btn quiet" href="/shop">See every iPhone</a>
+  </div>
+  <ul class="shelf">
+    {products.map((p) => (
+      <li>
+        <a href={`/shop/${p.slug}`}>
+          <span class="stand" style={`--k:${(inches(p) / 6.9).toFixed(3)}`}><ProductArt product={p} uid="-l" drawing /></span>
+          <strong>{p.name_en}</strong>
+          <span class="size">{inches(p)} inch screen</span>
+          <span class="num price">{priceLabel(p)}</span>
+          {!isAvailable(p) && <span class="soft">Sold out for now</span>}
+          <span class="dots">{p.colors.map((c) => <i style={`background:${c.hex}`} title={c.name}></i>)}</span>
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .lineup { padding-block: var(--section) clamp(56px, 7vw, 104px); }
+  .head { display: flex; align-items: end; justify-content: space-between; gap: 24px 48px; flex-wrap: wrap; }
+  h2 { max-width: 13ch; }
+  .shelf { display: flex; gap: clamp(10px, 2vw, 34px); margin-top: clamp(36px, 5vw, 72px); padding: 10px var(--gutter) 18px; overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); scrollbar-width: thin; scrollbar-color: #a5aaa7 transparent; }
+  .shelf::before, .shelf::after { content: ''; margin: auto; }
+  li { flex: none; width: clamp(160px, 14.6vw, 216px); scroll-snap-align: start; }
+  li a { display: grid; justify-items: center; text-align: center; text-decoration: none; border-radius: 16px; }
+  .stand { position: relative; display: flex; align-items: flex-end; justify-content: center; width: 100%; height: clamp(270px, 25vw, 376px); border-bottom: 3px solid var(--ink); }
+  .stand :global(.art) { height: calc(100% * var(--k)); transform-origin: 50% 100%; transition: transform 300ms var(--out); }
+  strong { margin-top: 18px; font-size: 1.1875rem; font-weight: 680; }
+  .size { color: var(--text-soft); }
+  .price { margin-top: 6px; font-weight: 600; }
+  .dots { display: flex; gap: 5px; margin-top: 10px; }
+  .dots i { width: 15px; height: 15px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); }
+  @media (hover: hover) and (pointer: fine) { li a:hover :global(.art) { transform: translateY(-3px) rotate(-3deg) scale(1.03); } }
+  /* Each phone stands up as the shelf comes into view. */
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .stand :global(svg) { animation: stand-up linear both; animation-timeline: view(); animation-range: entry 0% cover 34%; transform-origin: 50% 100%; }
+      li:nth-child(even) .stand :global(svg) { animation-range: entry 6% cover 40%; }
+      li:nth-child(3n) .stand :global(svg) { animation-range: entry 10% cover 46%; }
+    }
+  }
+  @keyframes stand-up { from { transform: translateY(62%) rotate(9deg); } }
+</style>

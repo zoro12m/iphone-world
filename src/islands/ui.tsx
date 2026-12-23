@@ -1,0 +1,82 @@
+import type { ComponentChildren, JSX } from 'preact';
+import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { SendError } from '~/client/send';
+
+type FieldProps = {
+  label: string;
+  error?: string;
+  hint?: string;
+  children?: ComponentChildren;
+  area?: boolean;
+} & Omit<JSX.IntrinsicElements['input'], 'children' | 'label'>;
+
+/** A labelled input, select (when it has children) or textarea, with its error read out by screen readers. */
+export function Field({ label, error, hint, children, area, ...rest }: FieldProps) {
+  const id = useId();
+  const props = { ...rest, 'aria-invalid': error ? ('true' as const) : undefined, 'aria-describedby': error || hint ? id : undefined };
+  return (
+    <label class="field">
+      <span>{label}</span>
+      {children ? <select {...(props as JSX.IntrinsicElements['select'])}>{children}</select> : area ? <textarea {...(props as JSX.IntrinsicElements['textarea'])} /> : <input {...props} />}
+      {(error || hint) && <span id={id} class={error ? 'error' : 'hint'}>{error ?? hint}</span>}
+    </label>
+  );
+}
+
+export const Note = ({ children }: { children: ComponentChildren }) => <p class="notice bad" role="alert">{children}</p>;
+
+/** Counts from the old number to the new one, so a price change is noticed. */
+export function useCount(target: number, ms = 420): number {
+  const [shown, setShown] = useState(target);
+  const from = useRef(target);
+  useEffect(() => {
+    if (from.current === target) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      from.current = target;
+      setShown(target);
+      return;
+    }
+    const start = performance.now();
+    const base = from.current;
+    let frame = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / ms);
+      const value = Math.round(base + (target - base) * (1 - (1 - t) ** 4));
+      from.current = value;
+      setShown(value);
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [target]);
+  return shown;
+}
+
+interface FormState {
+  busy: boolean;
+  message: string | null;
+  fields: Record<string, string>;
+}
+
+/** Runs a submit, keeps the errors, and moves focus to the first field that needs attention. */
+export function useSubmit() {
+  const [state, set] = useState<FormState>({ busy: false, message: null, fields: {} });
+  const form = useRef<HTMLFormElement>(null);
+  const run = async (work: () => Promise<void>) => {
+    if (state.busy) return;
+    set({ busy: true, message: null, fields: {} });
+    try {
+      await work();
+      set({ busy: false, message: null, fields: {} });
+    } catch (error) {
+      const e = error instanceof SendError ? error : new SendError('Something went wrong. Try again.', 'unknown');
+      if (!(error instanceof SendError)) console.error(error);
+      set({ busy: false, message: Object.keys(e.fields).length > 1 ? 'Check the fields marked in red.' : e.message, fields: e.fields });
+      requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
+    }
+  };
+  return { ...state, form, run };
+}
+
+export const values = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>;
+export const niceDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00` : iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
