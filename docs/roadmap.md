@@ -25,10 +25,21 @@ Needs the owner:
 
 ## Next
 
-- Arabic, right to left. The layout already uses direction-neutral spacing in most places; the text is not split out yet
-- Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
-- Card payments, once there is a payment provider that serves Lebanon
-- Reviews from real customers, only after there are some
+In this order:
+
+1. Arabic, right to left. Mobile Zone, the leading shop in the city, already has it. Our layout uses direction-neutral
+   spacing in most places; the text is not split out yet, and a native speaker should check the wording
+2. WhatsApp ordering next to the normal checkout. A WhatsApp link appears in the footer as soon as the number is in
+   `src/config/shop.ts`; sending the bag as a ready-made message is still to build
+3. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
+4. Card payments, once there is a payment provider that serves Lebanon
+5. Reviews from real customers, only after there are some
+
+## The competition
+
+Seen on 23 December 2026 at mobilezone-leb.com. It sells cases and accessories and has a sale page, a product quiz, order
+tracking, a preorder for a new model, WhatsApp ordering and Arabic. Its home page and menu show no repairs, no trade-in and
+no pre-owned phones. Those are the reasons to choose iPhone World, so they stay in the main menu and in the hero.
 
 ## Ready for 1,000 users?
 
