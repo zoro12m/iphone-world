@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-24)
 
 ## Corpus Check
-- 148 files · ~88,902 words
+- 148 files · ~88,928 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 5, .example 1, .webmanifest 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `722c506c`
+- Built from commit: `1705e55b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -44,7 +44,7 @@
 - catalog.ts
 - Note
 - DeskStock.tsx
-- 20261224150000_stock_per_colour_and_size.sql
+- 20261224101238_stock_per_colour_and_size.sql
 - pages/index.astro
 - Editor
 - photos.ts
@@ -82,20 +82,20 @@
 6. `public.products` - 26 edges
 7. `values()` - 25 edges
 8. `ApiError` - 24 edges
-9. `body()` - 24 edges
-10. `Field()` - 24 edges
+9. `Field()` - 24 edges
+10. `body()` - 24 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Catalogue` --references--> `getCatalog()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
-- `Dashboard()` --indirect_call--> `runsLow()`  [INFERRED]
-  src/islands/DeskDashboard.tsx → src/islands/desk-types.ts
 - `submit()` --calls--> `SendError`  [EXTRACTED]
   src/islands/DeskProducts.tsx → src/client/send.ts
 - `submit()` --calls--> `SendError`  [EXTRACTED]
   src/islands/DeskStock.tsx → src/client/send.ts
-- `Desk()` --indirect_call--> `runsLow()`  [INFERRED]
-  src/islands/Desk.tsx → src/islands/desk-types.ts
+- `Dashboard()` --indirect_call--> `runsLow()`  [INFERRED]
+  src/islands/DeskDashboard.tsx → src/islands/desk-types.ts
+- `Repairs()` --indirect_call--> `repairName()`  [INFERRED]
+  src/islands/DeskWork.tsx → src/config/services.ts
 
 ## Import Cycles
 - 2-file cycle: `src/islands/Desk.tsx -> src/islands/DeskLogin.tsx -> src/islands/Desk.tsx`
@@ -214,7 +214,7 @@ Nodes (20): Ask(), StockAlert(), Account(), submit(), Details(), submit(), Passw
 Cohesion: 0.15
 Nodes (15): looseName(), Movement, keyOf(), Move(), submit(), Reason, reasons, views (+7 more)
 
-### Community 30 - "20261224150000_stock_per_colour_and_size.sql"
+### Community 30 - "20261224101238_stock_per_colour_and_size.sql"
 Cohesion: 0.22
 Nodes (6): public.change_stock(), public.log_stock(), public.price_order(), public.product_stock, public.staff_move_stock(), stock_movements_key_idx
 
@@ -331,16 +331,16 @@ Nodes (5): Props, DeskProduct, Range, Color, Piece
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `getCatalog()` connect `desk.ts` to `bag.ts`, `How it works`, `pages/index.astro`, `shop/index.astro`, `catalog.ts`, `pages/index.astro`, `[slug].astro`, `fit.ts`, `money.ts`?**
-  _High betweenness centrality (0.096) - this node is a cross-community bridge._
+  _High betweenness centrality (0.100) - this node is a cross-community bridge._
 - **What connects `astro/tsconfigs/strict`, `JWT_SECRET` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `bag.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.06168831168831169 - nodes in this community are weakly interconnected._
-- **Why does `Catalogue` connect `How it works` to `desk.ts`?**
-  _High betweenness centrality (0.088) - this node is a cross-community bridge._
+- **Why does `How it works` connect `How it works` to `launch.md`?**
+  _High betweenness centrality (0.089) - this node is a cross-community bridge._
 - **Should `build-sample.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.12554112554112554 - nodes in this community are weakly interconnected._
-- **Why does `How it works` connect `How it works` to `launch.md`?**
+- **Why does `Catalogue` connect `How it works` to `desk.ts`?**
   _High betweenness centrality (0.088) - this node is a cross-community bridge._
 - **Should `How it works` be split into smaller, more focused modules?**
   _Cohesion score 0.125 - nodes in this community are weakly interconnected._

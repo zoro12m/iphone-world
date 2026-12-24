@@ -486,9 +486,9 @@
     "semantic_hash": ""
   },
   "tests/db/store.test.ts": {
-    "mtime": 1798106900.3640983,
-    "seen": 1798106904.3059142,
-    "ast_hash": "94395c60575591dacbb166e3db2eb27b",
+    "mtime": 1798106918.846065,
+    "seen": 1798107222.7775993,
+    "ast_hash": "98c7a55b893466dcf9d3890d4555773a",
     "semantic_hash": ""
   },
   "tests/e2e/helpers.ts": {
@@ -510,9 +510,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/services.spec.ts": {
-    "mtime": 1798101160.0110173,
-    "seen": 1798101594.256544,
-    "ast_hash": "7687c541600a2d95ee047b297bd2a9bf",
+    "mtime": 1798107314.9455492,
+    "seen": 1798107387.7882195,
+    "ast_hash": "eb1a591e5c18f65a040954490d2d1135",
     "semantic_hash": ""
   },
   "tests/e2e/staff.spec.ts": {
@@ -552,15 +552,15 @@
     "semantic_hash": ""
   },
   "docs/launch.md": {
-    "mtime": 1798106891.3890722,
-    "seen": 1798106904.3059442,
-    "ast_hash": "49be9095a3e13a62905065576e289b94",
+    "mtime": 1798107203.0435698,
+    "seen": 1798107222.7776148,
+    "ast_hash": "f589c720bdc42574ee3f516259730e15",
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798106891.388336,
-    "seen": 1798106904.3059468,
-    "ast_hash": "4cf4dfd148e5ac2483c80c566af37edd",
+    "mtime": 1798107314.9458525,
+    "seen": 1798107387.7882388,
+    "ast_hash": "94329d03746a1306a084e61cfecee4f8",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -648,9 +648,9 @@
     "semantic_hash": ""
   },
   "src/islands/Finder.tsx": {
-    "mtime": 1798100127.720196,
-    "seen": 1798101594.2564447,
-    "ast_hash": "bb5cea3b5c143eac6e296db94ac0bd58",
+    "mtime": 1798107314.94518,
+    "seen": 1798107387.7880683,
+    "ast_hash": "3b8c276b846c00173c55b247f4075541",
     "semantic_hash": ""
   },
   "src/islands/finder.css": {
@@ -1314,9 +1314,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798106891.3897948,
-    "seen": 1798106904.305949,
-    "ast_hash": "178ded145826c994c3792b44c65d6a5c",
+    "mtime": 1798107314.9461467,
+    "seen": 1798107387.7882407,
+    "ast_hash": "b49847403afc1d506655c1ad80249504",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {
@@ -1331,9 +1331,9 @@
     "ast_hash": "8f7a6c1782ab78317a9e61fc18b57de2",
     "semantic_hash": ""
   },
-  "supabase/migrations/20261224150000_stock_per_colour_and_size.sql": {
+  "supabase/migrations/20261224101238_stock_per_colour_and_size.sql": {
     "mtime": 1798106465.1700184,
-    "seen": 1798106904.3059113,
+    "seen": 1798107222.7775972,
     "ast_hash": "731b69fda97e5279d44378ee75369995",
     "semantic_hash": ""
   }
