@@ -60,7 +60,8 @@ Then:
 
 1. In Cloudflare, open Workers & Pages, choose Create, then import this repository. The project name must be the `name` in
    `cloudflare.config.ts`, which is `new`
-2. Choose the branch that holds this site as the production branch, and turn off builds for other branches
+2. Cloudflare builds the branch `main`, so the finished site has to be there first. Turn off builds for other branches. The file
+   `.node-version` makes Cloudflare build with the version of Node that was tested
 3. Build command `npm run build`, deploy command `npx cf deploy --prebuilt`
 4. Under Settings, Variables and Secrets, add these. A deploy keeps them:
 
