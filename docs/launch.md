@@ -5,11 +5,12 @@ Do these in order. Nothing here costs money.
 ## 1. Database
 
 The site has its own free Supabase project, `iphone-world` in Frankfurt, made on 24 December 2026 because the owner asked for a new
-one. All six files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The fifth
-added the sale with a last day and the sixth the stock for each colour and size, both with the owner's yes. After the sixth, all 20
-tables, 30 functions, indexes and rules were compared with the tested copy and were identical, and nothing was open to the public.
+one. All seven files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The fifth
+added the sale with a last day, the sixth the stock for each colour and size, and the seventh what came out of the owner's review, all
+with the owner's yes. After the seventh, all 21
+tables, 33 functions, indexes and rules were compared with the tested copy and were identical, and nothing was open to the public.
 After the first four, a trial order, a sale over the counter and a staff sign-in worked. The trial was undone, so the database is
-empty. Since the sixth, no order was tried there yet: that is the full trial order together with the owner.
+empty. Since then, no order was tried there yet: that is the full trial order together with the owner.
 
 The old project `iPhone-world-store` holds one product, one staff login and no orders, and the old shop still uses it. On 23 December,
 before there was a new project, `checkout_repairs_trade_ins` was added to it with the owner's yes. The old shop does not use that part,
@@ -21,18 +22,19 @@ line and run it. The password needs at least 8 characters, and only a hash of it
 
 ```sql
 insert into public.admins (email, name, role, password_hash)
-values ('you@example.com', 'Your name', 'owner', public.hash_password('your password'));
+values ('you@example.com', 'Your name', 'owner', public.hash_password('your password'))
+returning name, role, 'login made' as result;
 ```
+
+The answer has to be one line with "login made". Without it there is no login, and the site says that the email and password do not
+match. Check that the project at the top is `iphone-world` and not the old one, and that the quotes are still there. This login is
+only for `/admin`: the one for supabase.com does not work there. After five wrong tries, wait 15 minutes.
 
 Clear the line from the editor afterwards, so the password is not saved with your queries. Everyone else on the team is added in
 the staff desk, under Settings.
 
-**One file is not applied yet:** `20261224140000_money_fit_and_visits.sql`, the seventh. The code reads its new columns, so apply it
-before the Worker gets its secret key. It needs the owner's yes. It only adds: columns on `products`, `orders` and
-`trade_in_requests`, the table `site_counts`, one repair status, and newer versions of existing functions. Afterwards rename the file
-to the version Supabase recorded, and compare the live database with the tested copy like after the sixth.
-
-For the next database change, add a new file. Never edit one that is already live:
+For the next database change, add a new file, and put it in the live database **before** the code that needs it goes online. Never edit
+one that is already live:
 
 ```bash
 npx supabase link --project-ref liwflkbcewmiqbkusrqt

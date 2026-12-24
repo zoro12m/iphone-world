@@ -47,6 +47,7 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
     nobody touched for two days, products that still miss something, and what visitors looked for and did not find
   - Customer accounts are a switch in Settings, off until emails arrive
   - Google gets every size and colour with its own price, stock and link. More than 500 products are found everywhere
+  - Its database change is live since the same day, with the owner's yes, and identical to the tested copy
   - A phone picked from a list before the page has finished loading is no longer forgotten. The repair page fits a 320 px screen
 - Tests: 63 for the database and the rules behind the shop, 111 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
@@ -55,20 +56,18 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 
 Needs the owner:
 
-1. Say yes to the seventh database change, `money_fit_and_visits`. Without it the site cannot read the live database
-2. Make the owner's sign-in in the new database, with the line in [launch.md](launch.md)
-3. Add `SUPABASE_SECRET_KEY` to the Worker `new`, as described in [launch.md](launch.md). The test site is online at
-   `new.iphoneworld.workers.dev` and shows example products until then
-4. Say "switch" when the shop is filled and tried. Then this site takes over `shop.iphoneworld.workers.dev`
-5. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
-6. Real products with photos, a price per storage size and what each costs you, in the staff desk. The new database starts empty,
+1. Make the owner's sign-in in the new database, with the line in [launch.md](launch.md). The secret key is connected
+   since 24 December 2026, so the test site shows the live database, which is still empty
+2. Say "switch" when the shop is filled and tried. Then this site takes over `shop.iphoneworld.workers.dev`
+3. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
+4. Real products with photos, a price per storage size and what each costs you, in the staff desk. The new database starts empty,
    so the iPhone 17 Pro Max from the old shop has to be added again
-7. Repair prices and trade-in values. Until then customers see "After a check" and "We will price it for you"
-8. Phone, WhatsApp, address, hours, social links and the line "Cash on delivery all over Lebanon", under Settings in the staff
+5. Repair prices and trade-in values. Until then customers see "After a check" and "We will price it for you"
+6. Phone, WhatsApp, address, hours, social links and the line "Cash on delivery all over Lebanon", under Settings in the staff
    desk. The WhatsApp buttons appear as soon as the number is there
-9. Decide the warranty and return terms and type them under Settings, What you promise. Nothing is promised until then
-10. Read the privacy page once and say whether it is right
-11. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
+7. Decide the warranty and return terms and type them under Settings, What you promise. Nothing is promised until then
+8. Read the privacy page once and say whether it is right
+9. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
 
 ## Next
 

@@ -159,9 +159,10 @@ test('a search without an answer and a visit to the bag are counted once, withou
   await page.goto('/shop/usb-c-cable');
   await addToBag(page);
   await page.goto('/checkout');
+  // Reloading at once would take the page away before it tells this test what it sent.
+  await expect.poll(() => sent.filter((s) => s.includes('"bag"')).length).toBe(1);
   await page.reload();
   await expect(page.locator('.lines li')).toHaveCount(1);
-  await expect.poll(() => sent.filter((s) => s.includes('"bag"')).length).toBe(1);
   await page.waitForTimeout(300);
   expect(sent.filter((s) => s.includes('"bag"'))).toHaveLength(1);
 });

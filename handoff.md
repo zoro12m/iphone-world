@@ -24,10 +24,10 @@ What the owner decided, and what stays true:
 
 | What | State on 24 December 2026 |
 | --- | --- |
-| Test site, https://new.iphoneworld.workers.dev | **Online.** Shows example products and refuses orders, because the database key is missing |
+| Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Empty: 6 of 7 migrations, 0 products, 0 orders, **0 staff logins**. **The seventh waits for the owner's yes** |
-| Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`. **`SUPABASE_SECRET_KEY` is missing** |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 7 migrations. Empty: 0 products, 0 orders, **0 staff logins** |
+| Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET` and, since 24 December, `SUPABASE_SECRET_KEY` |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Tests | 63 database and unit tests and 111 browser tests pass, 1 is skipped on purpose, no type errors |
 
@@ -82,7 +82,8 @@ What the owner decided, and what stays true:
 - Stock for each colour and storage size, in the database, the shop and the staff desk, because the owner chose it.
   With the owner's yes, the live database has it too, and it is identical to the tested copy
 - Worked through the review the owner sent (31 pages). What was done is in [docs/roadmap.md](docs/roadmap.md), what was left out and
-  why is under Next there. It asks for Arabic, which stays out. Its migration is `20261224140000_money_fit_and_visits.sql`
+  why is under Next there. It asks for Arabic, which stays out. Its migration is `money_fit_and_visits`, live with
+  the owner's yes and identical to the tested copy
 
 ## 5. What failed, and why
 
@@ -106,6 +107,9 @@ Do not try these again in the same way.
 | **FAILED** | Reading the old account after reconnecting Cloudflare, twice | Error 403. The connection had no permission for Workers | Remove the connector, add it again and allow Workers |
 | **FAILED** | The Cloudflare plugin's own server | The network rules of the cloud session block it | The Cloudflare connector from claude.ai |
 | **FAILED** | Connecting the Worker to GitHub at first | Error 8000012, "repository no longer exists". It really means Cloudflare has no access to it | The owner added `iphone-world` under GitHub, Installed GitHub Apps |
+| **FAILED** | Putting code online that needs a database change which is not live yet | The owner added the key first, and most pages gave error 500 until the change was in | First the database, then the code |
+| **FAILED** | Applying a migration while the owner is away | Supabase asks the owner to confirm, and gives up after about four minutes. Nothing is changed then | Tell the owner before sending it |
+| **FAILED** | Trying a sign-in on the test site to see its answer | It is on the live database now, and wrote a line in `staff_login_attempts` for `nobody@example.test`. It is harmless | Try things on the local copy |
 | **FAILED** | Cloudflare's default for version addresses | Every version got its own public address, without the "keep out of Google" mark | `previewUrls: false` |
 
 ### Code
@@ -130,25 +134,10 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**First the database.** The code on the test site already reads columns that only the seventh migration adds. While the key is missing that
-does no harm, because the site shows the example products. Ask the owner for a yes, apply
-`supabase/migrations/20261224140000_money_fit_and_visits.sql` to `iphone-world`, rename the file to the version Supabase recorded, compare
-with the tested copy and run the security check.
+**The owner makes the admin login.** The line to run is in [docs/launch.md](docs/launch.md), step 1. On 24 December the owner tried to sign in
+and was refused, because the table `admins` in `iphone-world` was empty. The database log shows no failed try either, so the line never ran there. Never ask for the password or the key in the chat.
 
-**Then the owner does two things.** Never ask for the password or the key in the chat.
-
-1. Make the admin login: the line to run is in [docs/launch.md](docs/launch.md), step 1
-2. In Cloudflare, open the Worker `new`, Settings, Variables and Secrets, and add the secret `SUPABASE_SECRET_KEY` with the secret
-   key of the project `iphone-world`. Not in the Worker `shop`
-
-**Then check both.** The login: `select count(*) from public.admins` in `iphone-world` gives 1. The key: this prints 0, a minute
-after it was added. It prints 1 as long as the example products are showing.
-
-```bash
-curl -s https://new.iphoneworld.workers.dev/ | grep -c "Preview with example products"
-```
-
-The shop is then empty. That is right, because the new database is empty.
+**Then check it:** `select count(*) from public.admins` in `iphone-world` gives 1.
 
 **After that, in this order:**
 

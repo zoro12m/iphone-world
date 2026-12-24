@@ -552,15 +552,15 @@
     "semantic_hash": ""
   },
   "docs/launch.md": {
-    "mtime": 1798110986.5786006,
-    "seen": 1798111111.8012502,
-    "ast_hash": "7fb56fc837fda89df44b5b12b8bff1f7",
+    "mtime": 1798113243.4782102,
+    "seen": 1798113257.6678405,
+    "ast_hash": "743d2c9b1d4727db3c5a6e49fed038a8",
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798110986.6015837,
-    "seen": 1798111111.8012514,
-    "ast_hash": "68ccf5a4e688e8409c5f7dc5c37ac077",
+    "mtime": 1798113243.4794087,
+    "seen": 1798113257.6678426,
+    "ast_hash": "a9739448cfee9be6311a18c8295f9b3e",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -1314,9 +1314,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798110986.5792599,
-    "seen": 1798111111.8012526,
-    "ast_hash": "4e28f777a592f5759b5e40c9a5670dbc",
+    "mtime": 1798113243.4798844,
+    "seen": 1798113257.6678443,
+    "ast_hash": "8988689e312adc6d54567dcf928c477f",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {
@@ -1415,12 +1415,6 @@
     "ast_hash": "7044fed28a9e5846e55e0d56b31a3963",
     "semantic_hash": ""
   },
-  "supabase/migrations/20261224140000_money_fit_and_visits.sql": {
-    "mtime": 1798109701.085728,
-    "seen": 1798111111.8012276,
-    "ast_hash": "1de42645668384b41be5763af090ee15",
-    "semantic_hash": ""
-  },
   "tests/e2e/desk.spec.ts": {
     "mtime": 1798110515.1211627,
     "seen": 1798111111.8012302,
@@ -1428,9 +1422,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/shop.spec.ts": {
-    "mtime": 1798110515.1214416,
-    "seen": 1798111111.8012362,
-    "ast_hash": "218a2fb14d407438e0867c9625377f31",
+    "mtime": 1798113418.7464945,
+    "seen": 1798113572.7328944,
+    "ast_hash": "78cc3471422b73d008c739e4e4a2901c",
     "semantic_hash": ""
   },
   "tests/unit/choice.test.ts": {
@@ -1443,6 +1437,12 @@
     "mtime": 1798109311.8310857,
     "seen": 1798111111.8012443,
     "ast_hash": "6cc0c2cfd15ba52ad6b1de936a6f91d7",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261224115259_money_fit_and_visits.sql": {
+    "mtime": 1798109701.085728,
+    "seen": 1798113257.6678033,
+    "ast_hash": "1de42645668384b41be5763af090ee15",
     "semantic_hash": ""
   }
 }
