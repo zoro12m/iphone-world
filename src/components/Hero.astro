@@ -20,7 +20,7 @@ const words = lines.flatMap((line) => line.map((word, i) => ({ word, last: i ===
       <h1>{words.map(({ word, last }, i) => <><span class="word"><span style={`--i:${i}`}>{word}</span></span>{' '}{last && i < words.length - 1 && <br />}</>)}</h1>
       <p>iPhones, accessories, repairs and trade-ins, with help from people who know them.</p>
       <div class="go">
-        <a class="btn" href="/shop">Browse the <span class="long">whole </span>shop</a>
+        <a class="btn" href="/shop"><span>Browse the <span class="long">whole </span>shop</span></a>
         {whatsapp
           ? <a class="btn line" href={whatsapp} target="_blank" rel="noopener" data-chat-here><Icon name="whatsapp" size={20} /><span><span class="long">Message us on </span>WhatsApp</span></a>
           : <a class="btn line" href="/repair">Book a repair</a>}
