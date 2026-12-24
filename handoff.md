@@ -142,7 +142,8 @@ The shop is then empty. That is right, because the new database is empty.
 5. Arabic, right to left: [docs/roadmap.md](docs/roadmap.md), under Next
 
 **To test on a fresh machine**, two things are missing from Git: the program PostgREST and the file `.dev.vars`. Postgres 16 has to
-be installed. In a cloud session it is. This brings both back, with values that only work locally:
+be installed. In a cloud session it is. This brings both back, with values that only work locally. These commands were tried on
+24 December 2026 in an empty folder, and all tests passed:
 
 ```bash
 mkdir -p ~/.local/bin
@@ -167,3 +168,7 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:e2e -- --trace off
 ```
 
 The local staff login is `owner@example.test` with `local-password`.
+
+The browser tests print `cache_clear_failed`. That is normal on a local machine, which has no Cloudflare page cache to clear. On the
+live site it has **not been tried yet**: after the owner saves the first product, check that it shows in the shop at once, and that
+the logs of the Worker `new` do not have this message. If they do, changes show after about a minute instead.
