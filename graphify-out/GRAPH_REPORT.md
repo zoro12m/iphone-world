@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-24)
 
 ## Corpus Check
-- 145 files · ~79,699 words
+- 145 files · ~79,665 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 5, .example 1, .webmanifest 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `8ddf9898`
+- Built from commit: `e96d550b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -92,10 +92,10 @@
   src/islands/DeskProducts.tsx → src/client/send.ts
 - `Desk()` --indirect_call--> `runsLow()`  [INFERRED]
   src/islands/Desk.tsx → src/islands/desk-types.ts
-- `others` --calls--> `isAvailable()`  [EXTRACTED]
-  src/pages/shop/[slug].astro → src/lib/catalog.ts
-- `oldShopLink()` --indirect_call--> `groupOf()`  [INFERRED]
-  src/lib/old-links.ts → src/lib/kind.ts
+- `from()` --calls--> `money()`  [EXTRACTED]
+  src/pages/index.astro → src/lib/money.ts
+- `submit()` --calls--> `values()`  [EXTRACTED]
+  src/islands/TradeIn.tsx → src/islands/ui.tsx
 
 ## Import Cycles
 - 2-file cycle: `src/islands/Desk.tsx -> src/islands/DeskLogin.tsx -> src/islands/Desk.tsx`

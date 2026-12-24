@@ -54,17 +54,13 @@ Needs the owner:
 
 In this order:
 
-1. Arabic, right to left. Mobile Zone, the leading shop in the city, already has it, but half translated. To do it better:
-   one typeface family that has both scripts, the logo always left to right, a name in both languages required for each product,
-   and a native speaker who checks the wording. Our layout uses direction-neutral spacing in most places; the text is not split
-   out yet
-2. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
-3. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
-4. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
-5. Reviews from real customers, only after there are some
-6. Stock for each colour and storage size. Today a product has one number for all of them
-7. A dark look with its own design, and saved items. The old shop has both
-8. A short guide of three questions that ends with three products, for people who do not know what they need
+1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
+2. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
+3. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
+4. Reviews from real customers, only after there are some
+5. Stock for each colour and storage size. Today a product has one number for all of them
+6. A dark look with its own design, and saved items. The old shop has both
+7. A short guide of three questions that ends with three products, for people who do not know what they need
 
 ## The competition
 
@@ -74,7 +70,7 @@ no pre-owned phones. Those are the reasons to choose iPhone World, so they stay 
 
 What we took from it: search in the header, category tiles, photos everywhere, old prices and savings, stock on the card, add
 to bag without opening the product, a short list of reasons to buy, a contact page. What we left out: its counters and reviews
-that cannot be checked, and the pop-up on arrival.
+that cannot be checked, the pop-up on arrival, and Arabic: the owner wants the site in English only.
 
 The owner's own comparison of 24 December 2026 found more. Weak there and settled here: stars without reviews, a buy button that
 scrolls away on phones, search without suggestions, tracking with only a phone number, pale button text, no product title or photo

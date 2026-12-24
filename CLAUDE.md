@@ -22,6 +22,7 @@ same commit as the work.
 
 ## Rules
 
+- The site is in English only. The owner does not want an Arabic version
 - Free plans only, for Cloudflare and Supabase. Say so before adding anything that could cost money
 - Never run migrations, change data or deploy to the live project without the owner's yes
 - Prices, stock and totals come from the database, never from the browser

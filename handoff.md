@@ -12,6 +12,7 @@ support questions. It should lead in its city, ahead of Mobile Zone (`mobilezone
 What the owner decided, and what stays true:
 
 - Free plans only, for Cloudflare and Supabase
+- English only. No Arabic version: the owner said so on 24 December 2026
 - Real photos only. No 3D renders and no drawn phones
 - The home page follows the owner's first shop: "Everything your iPhone needs." and "Which iPhone do you have?"
 - From Mobile Zone we take ideas, never the logo, photos, text or exact colours
@@ -29,7 +30,6 @@ What the owner decided, and what stays true:
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`. **`SUPABASE_SECRET_KEY` is missing** |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Tests | 27 database tests and 76 browser tests pass, 1 is skipped on purpose, no type errors |
-| Arabic | Not started. It is the next big step |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -139,7 +139,7 @@ The shop is then empty. That is right, because the new database is empty.
 2. Try one full order together. It writes to the live database, so ask the owner first
 3. Set the address for customer sign-in: [docs/launch.md](docs/launch.md), step 3
 4. When the owner says "switch", follow the four steps in [docs/launch.md](docs/launch.md), step 2
-5. Arabic, right to left: [docs/roadmap.md](docs/roadmap.md), under Next
+5. What comes after that is in [docs/roadmap.md](docs/roadmap.md), under Next. Ask the owner which one first
 
 **To test on a fresh machine**, two things are missing from Git: the program PostgREST and the file `.dev.vars`. Postgres 16 has to
 be installed. In a cloud session it is. This brings both back, with values that only work locally. These commands were tried on
