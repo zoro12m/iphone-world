@@ -1,9 +1,9 @@
 # Graph Report - iphone-world  (2026-12-24)
 
 ## Corpus Check
-- 144 files · ~77,793 words
+- 144 files · ~77,809 words
 - Verdict: corpus is large enough that graph structure adds value.
-- Unclassified: 7 file(s) not represented in the graph (top: (none) 4, .example 1, .webmanifest 1)
+- Unclassified: 8 file(s) not represented in the graph (top: (none) 5, .example 1, .webmanifest 1)
 
 ## Summary
 - 947 nodes · 2366 edges · 52 communities (48 shown, 4 thin omitted)
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `247bb214`
+- Built from commit: `962f43fd`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
