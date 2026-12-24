@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-24)
 
 ## Corpus Check
-- 144 files · ~77,703 words
+- 144 files · ~77,725 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 4, .example 1, .webmanifest 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f01a184b`
+- Built from commit: `58d777e2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -75,19 +75,19 @@
 7. `ApiError` - 24 edges
 8. `body()` - 24 edges
 9. `Field()` - 24 edges
-10. `Checkout()` - 21 edges
+10. `SendError` - 21 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Catalogue` --references--> `getCatalog()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
 - `submit()` --calls--> `SendError`  [EXTRACTED]
   src/islands/DeskProducts.tsx → src/client/send.ts
-- `submit()` --calls--> `values()`  [EXTRACTED]
-  src/islands/DeskSettings.tsx → src/islands/ui.tsx
-- `submit()` --calls--> `values()`  [EXTRACTED]
-  src/islands/DeskSettings.tsx → src/islands/ui.tsx
-- `oldShopLink()` --indirect_call--> `groupOf()`  [INFERRED]
-  src/lib/old-links.ts → src/lib/kind.ts
+- `submit()` --calls--> `SendError`  [EXTRACTED]
+  src/islands/DeskStock.tsx → src/client/send.ts
+- `Desk()` --indirect_call--> `runsLow()`  [INFERRED]
+  src/islands/Desk.tsx → src/islands/desk-types.ts
+- `delivery()` --calls--> `money()`  [EXTRACTED]
+  src/islands/DeskWork.tsx → src/lib/money.ts
 
 ## Import Cycles
 - 2-file cycle: `src/islands/Desk.tsx -> src/islands/DeskLogin.tsx -> src/islands/Desk.tsx`
