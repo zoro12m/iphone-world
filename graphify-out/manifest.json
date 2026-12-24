@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798101240.3643951,
-    "seen": 1798101594.256551,
-    "ast_hash": "cc142f52b27cc778499a381d4e73ee17",
+    "mtime": 1798104951.7030554,
+    "seen": 1798105083.5472932,
+    "ast_hash": "b66a487b8bad59298f860e4ada456572",
     "semantic_hash": ""
   },
   "README.md": {
@@ -552,15 +552,15 @@
     "semantic_hash": ""
   },
   "docs/launch.md": {
-    "mtime": 1798104387.1695418,
-    "seen": 1798104388.750051,
-    "ast_hash": "c9c513c33d92ac27cfcdbcc591c62f05",
+    "mtime": 1798104951.7025244,
+    "seen": 1798105083.5472975,
+    "ast_hash": "a285a2667089fbf056de1164fe157a14",
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798104387.1701224,
-    "seen": 1798104388.7500525,
-    "ast_hash": "4fec93afec3e3487d9f9d1ff9da56550",
+    "mtime": 1798104951.7027597,
+    "seen": 1798105083.5472987,
+    "ast_hash": "af9f489cbdbd7e7552e5ea7c13ff307c",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -1311,6 +1311,12 @@
     "mtime": 1798100769.4892387,
     "seen": 1798102356.0164957,
     "ast_hash": "6cde1803068ba7efc229b7e64b069f21",
+    "semantic_hash": ""
+  },
+  "handoff.md": {
+    "mtime": 1798105082.0026197,
+    "seen": 1798105083.5473003,
+    "ast_hash": "7e0ce2be641368667467a7f024bbbe5a",
     "semantic_hash": ""
   }
 }

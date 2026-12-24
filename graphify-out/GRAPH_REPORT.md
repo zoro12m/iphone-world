@@ -1,22 +1,22 @@
 # Graph Report - iphone-world  (2026-12-24)
 
 ## Corpus Check
-- 144 files · ~77,893 words
+- 145 files · ~79,699 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 5, .example 1, .webmanifest 1)
 
 ## Summary
-- 947 nodes · 2366 edges · 52 communities (48 shown, 4 thin omitted)
+- 959 nodes · 2380 edges · 60 communities (56 shown, 4 thin omitted)
 - Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 20 edges (avg confidence: 0.85)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a58380fe`
+- Built from commit: `8ddf9898`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
-- supabase.ts
+- staff.ts
 - dependencies
 - bag.ts
 - build-sample.mjs
@@ -42,9 +42,9 @@
 - DeskWork.tsx
 - shop/index.astro
 - catalog.ts
-- desk-types.ts
+- TradeIn.tsx
 - DeskStock.tsx
-- FitsRow.astro
+- api.ts
 - pages/index.astro
 - Editor
 - photos.ts
@@ -52,18 +52,26 @@
 - fit.ts
 - pendulum
 - public.products
-- TradeIn.tsx
-- PhonePicker.astro
+- rpc
+- Header.astro
 - 20261224055737_baseline.sql
 - public.price_order
-- send
+- Note
 - build-preview.mjs
 - build-icons.mjs
 - public.staff_login
 - store.test.ts
-- Desk
+- desk.ts
 - public.order_items
 - public.settings
+- stock.ts
+- middleware.ts
+- Handoff
+- Roadmap
+- ui.tsx
+- launch.md
+- Putting it online
+- repair.astro
 
 ## God Nodes (most connected - your core abstractions)
 1. `Note()` - 41 edges
@@ -82,29 +90,29 @@
   docs/how-it-works.md → src/lib/catalog.ts
 - `submit()` --calls--> `SendError`  [EXTRACTED]
   src/islands/DeskProducts.tsx → src/client/send.ts
-- `submit()` --calls--> `SendError`  [EXTRACTED]
-  src/islands/DeskStock.tsx → src/client/send.ts
 - `Desk()` --indirect_call--> `runsLow()`  [INFERRED]
   src/islands/Desk.tsx → src/islands/desk-types.ts
-- `delivery()` --calls--> `money()`  [EXTRACTED]
-  src/islands/DeskWork.tsx → src/lib/money.ts
+- `others` --calls--> `isAvailable()`  [EXTRACTED]
+  src/pages/shop/[slug].astro → src/lib/catalog.ts
+- `oldShopLink()` --indirect_call--> `groupOf()`  [INFERRED]
+  src/lib/old-links.ts → src/lib/kind.ts
 
 ## Import Cycles
 - 2-file cycle: `src/islands/Desk.tsx -> src/islands/DeskLogin.tsx -> src/islands/Desk.tsx`
 
-## Communities (52 total, 4 thin omitted)
+## Communities (60 total, 4 thin omitted)
 
-### Community 0 - "supabase.ts"
-Cohesion: 0.05
-Nodes (88): zod, ApiError, body(), endpoint(), field, json(), Limiter, messages (+80 more)
+### Community 0 - "staff.ts"
+Cohesion: 0.15
+Nodes (19): ApiError, encoder, endSession(), fromBase64(), requireOwner(), requireStaff(), refuse(), signingKey() (+11 more)
 
 ### Community 1 - "dependencies"
-Cohesion: 0.15
-Nodes (12): dependencies, astro@^7.5.3, @astrojs/cloudflare@^15.0.0, @astrojs/preact@^6.1.7, @fontsource-variable/mona-sans@^5.3.1, preact@^11.3.0, @supabase/auth-js@^2.121.0, zod@^4.6.7 (+4 more)
+Cohesion: 0.18
+Nodes (11): dependencies, astro@^7.5.3, @astrojs/cloudflare@^15.0.0, @astrojs/preact@^6.1.7, @fontsource-variable/mona-sans@^5.3.1, preact@^11.3.0, @supabase/auth-js@^2.121.0, zod@^4.6.7 (+3 more)
 
 ### Community 2 - "bag.ts"
-Cohesion: 0.08
-Nodes (36): @supabase/auth-js, accessToken(), authClient(), AuthConfig, addToBag(), bagLines(), clearBag(), lineKey() (+28 more)
+Cohesion: 0.09
+Nodes (30): AuthConfig, addToBag(), bagLines(), clearBag(), lineKey(), lines, listeners, onBag() (+22 more)
 
 ### Community 3 - "build-sample.mjs"
 Cohesion: 0.13
@@ -115,24 +123,24 @@ Cohesion: 0.17
 Nodes (12): scripts, build, build:local, check, db, deploy, dev, icons (+4 more)
 
 ### Community 5 - "How it works"
-Cohesion: 0.05
-Nodes (34): Finding things, How it works, Motion, Notifications, Old links, Orders, Orders by WhatsApp, Pages and islands (+26 more)
+Cohesion: 0.12
+Nodes (16): Catalogue, Finding things, How it works, Motion, Notifications, Old links, Orders, Orders by WhatsApp (+8 more)
 
 ### Community 6 - "Track.tsx"
-Cohesion: 0.11
-Nodes (23): orderSteps, repairModels, repairName(), repairs, RepairSlug, tradeInSteps, visitTimes, Promo (+15 more)
+Cohesion: 0.13
+Nodes (21): orderSteps, repairModels, repairName(), repairs, RepairSlug, repairSteps, statusText, tradeInSteps (+13 more)
 
 ### Community 7 - "DeskProducts.tsx"
 Cohesion: 0.23
-Nodes (9): Go, blank, Categories(), Draft, edit(), Products(), Typed, typed() (+1 more)
+Nodes (9): blank, Categories(), Draft, edit(), Products(), shrink(), Typed, typed() (+1 more)
 
 ### Community 8 - "api/find.ts"
-Cohesion: 0.21
-Nodes (11): filler, find(), meaning(), split(), answers(), Finder(), load(), submit() (+3 more)
+Cohesion: 0.23
+Nodes (10): filler, find(), meaning(), split(), answers(), Finder(), load(), submit() (+2 more)
 
 ### Community 9 - "money"
 Cohesion: 0.12
-Nodes (28): Buy(), pick(), showColor(), StockAlert(), Mark(), Login(), AddLine(), Cell() (+20 more)
+Nodes (26): Member, Part, submit(), AddLine(), Cell(), blur(), num(), Prices() (+18 more)
 
 ### Community 10 - "package.json"
 Cohesion: 0.12
@@ -143,16 +151,16 @@ Cohesion: 0.12
 Nodes (22): notifications_due_idx, public.book_repair(), public.claim_notifications(), public.my_activity(), public.new_reference(), public.notifications, public.repair_bookings, public.repair_prices (+14 more)
 
 ### Community 12 - "ProductCard.astro"
-Cohesion: 0.13
-Nodes (20): Props, fits, Props, sale, clock, items, Props, saved() (+12 more)
+Cohesion: 0.17
+Nodes (13): fits, Props, sale, clock, items, Props, saved(), section (+5 more)
 
 ### Community 13 - "Account.tsx"
-Cohesion: 0.16
-Nodes (14): SendError, statusText, Activity, Door(), flip(), submit(), explain(), kinds (+6 more)
+Cohesion: 0.14
+Nodes (19): @supabase/auth-js, accessToken(), authClient(), SendError, Account(), Activity, Door(), flip() (+11 more)
 
 ### Community 14 - "Desk.tsx"
-Cohesion: 0.16
-Nodes (14): IconName, icons, areas, Area, fresh, nameOf(), runsLow(), Save (+6 more)
+Cohesion: 0.11
+Nodes (24): areas, readHash(), Alert, Area, closed, Customer, DeskCategory, DeskData (+16 more)
 
 ### Community 15 - "@playwright/test"
 Cohesion: 0.50
@@ -167,8 +175,8 @@ Cohesion: 0.19
 Nodes (12): @axe-core/playwright@^4.14.1, @axe-core/playwright, addPhone(), choose(), fillCheckout(), owner, phoneNumber(), signIn() (+4 more)
 
 ### Community 19 - "pages/index.astro"
-Cohesion: 0.05
-Nodes (41): bagCount(), waiting, curves, columns, reach, { shop }, socials, whatsapp (+33 more)
+Cohesion: 0.06
+Nodes (31): waiting, curves, columns, reach, { shop }, socials, whatsapp, here (+23 more)
 
 ### Community 20 - "build-preview.mjs"
 Cohesion: 0.27
@@ -187,48 +195,48 @@ Cohesion: 0.60
 Nodes (5): as_pg(), JWT_SECRET, db-local.sh script, start(), stop()
 
 ### Community 24 - "DeskWork.tsx"
-Cohesion: 0.18
-Nodes (14): repairSteps, Booking, closed, Order, Person, Trade, List(), nextStep (+6 more)
+Cohesion: 0.22
+Nodes (13): Booking, Order, Person, Trade, List(), nextStep, OrderNote(), Orders() (+5 more)
 
 ### Community 25 - "shop/index.astro"
-Cohesion: 0.09
-Nodes (25): isPreOwned(), groupName(), GET(), accessories, animate(), apply(), made(), suits() (+17 more)
+Cohesion: 0.11
+Nodes (17): accessories, asked, fits, grid, inStock, items, max, moved (+9 more)
 
 ### Community 26 - "catalog.ts"
-Cohesion: 0.14
-Nodes (16): Catalogue, DeskData, Catalog, complete(), example, getCatalog(), load(), pageCache (+8 more)
+Cohesion: 0.17
+Nodes (15): astro, Props, Catalog, complete(), example, getCatalog(), load(), pageCache (+7 more)
 
-### Community 28 - "desk-types.ts"
-Cohesion: 0.13
-Nodes (18): Props, Alert, DeskCategory, DeskProduct, DeskZone, Member, Message, Part (+10 more)
+### Community 28 - "TradeIn.tsx"
+Cohesion: 0.15
+Nodes (14): preact, Buy(), pick(), Props, showColor(), StockAlert(), DeskProduct, key (+6 more)
 
 ### Community 29 - "DeskStock.tsx"
-Cohesion: 0.12
-Nodes (18): Movement, Book(), download(), Move(), submit(), Reason, reasons, Stock() (+10 more)
+Cohesion: 0.17
+Nodes (14): Movement, nameOf(), Book(), download(), Move(), Reason, reasons, Stock() (+6 more)
 
-### Community 30 - "FitsRow.astro"
-Cohesion: 0.13
-Nodes (20): markFits(), linkFor(), listeners, model, myPhone(), onPhone(), setPhone(), cards (+12 more)
+### Community 30 - "api.ts"
+Cohesion: 0.18
+Nodes (19): zod, body(), endpoint(), field, Limiter, messages, forgetCatalog(), insert() (+11 more)
 
 ### Community 31 - "pages/index.astro"
-Cohesion: 0.16
-Nodes (13): Props, points, groupOf(), groups, ownCategories(), from(), pick(), rank() (+5 more)
+Cohesion: 0.15
+Nodes (17): Props, Grouped, groupOf(), groups, isPhone(), Kind, kindOf(), ownCategories() (+9 more)
 
 ### Community 32 - "Editor"
-Cohesion: 0.20
-Nodes (3): Editor(), submit(), text()
+Cohesion: 0.18
+Nodes (4): Editor(), add(), submit(), text()
 
 ### Community 33 - "photos.ts"
-Cohesion: 0.24
-Nodes (7): byModel, LibraryPhoto, photoCredits(), small(), srcset(), ProductImage, photos
+Cohesion: 0.16
+Nodes (15): json(), isPreOwned(), groupName(), lowestPrice(), priceLabel(), byModel, LibraryPhoto, photoCredits() (+7 more)
 
 ### Community 34 - "[slug].astro"
-Cohesion: 0.14
-Nodes (12): accessories, credits, facts, fit, fits, forIsland, gallery, group (+4 more)
+Cohesion: 0.13
+Nodes (13): accessories, credits, facts, fit, fits, forIsland, gallery, group (+5 more)
 
 ### Community 36 - "fit.ts"
-Cohesion: 0.23
-Nodes (12): families, familyOf(), fitsList(), fitsText(), iphones, modelOf(), isAccessory(), moved (+4 more)
+Cohesion: 0.14
+Nodes (21): cards, first, perModel, places, Props, rank(), ranked, row (+13 more)
 
 ### Community 37 - "pendulum"
 Cohesion: 0.21
@@ -238,13 +246,13 @@ Nodes (10): pendulum(), paint(), release(), run(), show(), step(), still(), tick
 Cohesion: 0.23
 Nodes (12): products_active_idx, products_slug_idx, public.products, public.stock_alerts, products_log_stock_insert, products_log_stock_update, public.log_stock(), public.staff_move_stock() (+4 more)
 
-### Community 39 - "TradeIn.tsx"
-Cohesion: 0.20
-Nodes (9): submissionKey(), stored(), key, Props, batteries, batteryFactor, Condition, conditions (+1 more)
+### Community 39 - "rpc"
+Cohesion: 0.14
+Nodes (19): deliverNotifications(), Notification, notifySoon(), customerId(), rpc(), batteries, batteryFactor, Condition (+11 more)
 
-### Community 40 - "PhonePicker.astro"
-Cohesion: 0.15
-Nodes (12): centre(), chosen, curves, families, forget, go, groups, models (+4 more)
+### Community 40 - "Header.astro"
+Cohesion: 0.07
+Nodes (33): bagCount(), markFits(), linkFor(), listeners, model, myPhone(), onPhone(), setPhone() (+25 more)
 
 ### Community 41 - "20261224055737_baseline.sql"
 Cohesion: 0.19
@@ -254,9 +262,9 @@ Nodes (13): categories_slug_idx, orders_created_idx, orders_number_idx, orders_p
 Cohesion: 0.24
 Nodes (8): promo_codes_code_idx, public.delivery_zones, public.promo_codes, public.place_order(), public.price_order(), public.public_history(), public.place_order(), public.price_order()
 
-### Community 43 - "send"
-Cohesion: 0.24
-Nodes (7): preact, send(), Ask(), submit(), Customer, Customers(), submit()
+### Community 43 - "Note"
+Cohesion: 0.22
+Nodes (13): send(), Ask(), submit(), Desk(), leave(), load(), out(), save() (+5 more)
 
 ### Community 44 - "build-preview.mjs"
 Cohesion: 0.20
@@ -274,9 +282,9 @@ Nodes (6): public.admins, public.staff_login(), public.staff_login_attempts, pub
 Cohesion: 0.29
 Nodes (3): pool, raw(), rpc()
 
-### Community 48 - "Desk"
-Cohesion: 0.48
-Nodes (6): Desk(), leave(), load(), out(), save(), readHash()
+### Community 48 - "desk.ts"
+Cohesion: 0.18
+Nodes (19): call(), DbError, headers(), isConfigured(), remove(), update(), uploadPhoto(), upsert() (+11 more)
 
 ### Community 49 - "public.order_items"
 Cohesion: 0.40
@@ -286,25 +294,57 @@ Nodes (5): order_items_order_idx, public.order_items, order_items_product_idx, p
 Cohesion: 0.50
 Nodes (3): public.settings, public.end_sale(), public.staff_set_sale()
 
+### Community 52 - "stock.ts"
+Cohesion: 0.32
+Nodes (11): like(), openAndRecent(), searchWords(), work, Work, select(), GET, GET (+3 more)
+
+### Community 53 - "middleware.ts"
+Cohesion: 0.22
+Nodes (8): clearPages(), env, RateLimiter, oldAddress(), saleIsOver(), endSale(), onRequest, POST
+
+### Community 54 - "Handoff"
+Cohesion: 0.18
+Nodes (11): 1. The goal, 2. Where things stand, 3. Files involved, 4. What changed, 5. What failed, and why, 6. Next step, Code, Decisions and design (+3 more)
+
+### Community 55 - "Roadmap"
+Cohesion: 0.22
+Nodes (9): Before opening, Done, Free plan limits, Next, Photos, Ready for 1,000 users?, Roadmap, The competition (+1 more)
+
+### Community 56 - "ui.tsx"
+Cohesion: 0.31
+Nodes (6): IconName, icons, errorOf, FieldProps, FormState, fullNumber()
+
+### Community 57 - "launch.md"
+Cohesion: 0.32
+Nodes (3): Change the usual things, iPhone World, Run it
+
+### Community 58 - "Putting it online"
+Cohesion: 0.29
+Nodes (7): 1. Database, 2. Website, 3. Customer sign-in, 4. Shop details, 5. Own domain, 6. Try it as a customer, Putting it online
+
+### Community 59 - "repair.astro"
+Cohesion: 0.38
+Nodes (3): Props, publicAuth(), steps
+
 ## Knowledge Gaps
 - **2 isolated node(s):** `astro/tsconfigs/strict`, `JWT_SECRET`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 342 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 350 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `getCatalog()` connect `catalog.ts` to `supabase.ts`, `api/find.ts`, `pages/index.astro`, `shop/index.astro`, `pages/index.astro`, `[slug].astro`, `fit.ts`?**
-  _High betweenness centrality (0.078) - this node is a cross-community bridge._
+- **Why does `getCatalog()` connect `catalog.ts` to `How it works`, `shop/index.astro`, `api.ts`, `pages/index.astro`, `photos.ts`, `[slug].astro`, `fit.ts`, `rpc`, `desk.ts`, `middleware.ts`, `repair.astro`?**
+  _High betweenness centrality (0.107) - this node is a cross-community bridge._
 - **What connects `astro/tsconfigs/strict`, `JWT_SECRET` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
-- **Should `supabase.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.05403447776329132 - nodes in this community are weakly interconnected._
-- **Why does `preact` connect `send` to `dependencies`, `bag.ts`, `Track.tsx`, `DeskProducts.tsx`, `api/find.ts`, `money`, `package.json`, `Account.tsx`, `Desk.tsx`, `DeskWork.tsx`, `desk-types.ts`, `DeskStock.tsx`, `TradeIn.tsx`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
 - **Should `bag.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.07801418439716312 - nodes in this community are weakly interconnected._
-- **Why does `Catalogue` connect `catalog.ts` to `How it works`?**
-  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+  _Cohesion score 0.08536585365853659 - nodes in this community are weakly interconnected._
+- **Why does `Catalogue` connect `How it works` to `catalog.ts`?**
+  _High betweenness centrality (0.097) - this node is a cross-community bridge._
 - **Should `build-sample.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.13157894736842105 - nodes in this community are weakly interconnected._
+- **Why does `How it works` connect `How it works` to `launch.md`?**
+  _High betweenness centrality (0.096) - this node is a cross-community bridge._
+- **Should `How it works` be split into smaller, more focused modules?**
+  _Cohesion score 0.125 - nodes in this community are weakly interconnected._
