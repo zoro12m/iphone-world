@@ -1,6 +1,8 @@
 /* Stands in for the shop's server in the saved preview. It knows the example prices and sends nothing anywhere. */
 {
   const facts = /* facts */ null;
+  // The real shop page leaves the swinging phones out for someone who already filters.
+  if (/[?&](show|q|size|max|stock|sort|fits)=/.test(location.search)) document.write('<style>[data-swing-hero] { display: none; }</style>');
   const real = window.fetch.bind(window);
   const cents = (n) => Math.round(n * 100) / 100;
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
