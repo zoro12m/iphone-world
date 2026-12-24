@@ -156,9 +156,9 @@
     "semantic_hash": ""
   },
   "src/islands/Desk.tsx": {
-    "mtime": 1798067995.5081642,
-    "seen": 1798068909.8687394,
-    "ast_hash": "acc2350940116a6e27b41cb42e09aa8d",
+    "mtime": 1798094142.8701198,
+    "seen": 1798094594.3734446,
+    "ast_hash": "3a9f5f57fe69759dbf0b0fbb6ee19768",
     "semantic_hash": ""
   },
   "src/islands/DeskPrices.tsx": {
@@ -222,9 +222,9 @@
     "semantic_hash": ""
   },
   "src/islands/desk.css": {
-    "mtime": 1798068842.1765504,
-    "seen": 1798068909.8687592,
-    "ast_hash": "717c61c5bc1a2437cd6df4ece49eef88",
+    "mtime": 1798094277.2923574,
+    "seen": 1798094594.373468,
+    "ast_hash": "43162d84b31b4164c21b3238bf1e26d2",
     "semantic_hash": ""
   },
   "src/islands/repair.css": {
@@ -486,9 +486,9 @@
     "semantic_hash": ""
   },
   "tests/db/store.test.ts": {
-    "mtime": 1798092385.8206666,
-    "seen": 1798092462.4357762,
-    "ast_hash": "0eecf17ecc96a35ed378f32ced276c84",
+    "mtime": 1798094407.3544407,
+    "seen": 1798094594.3735554,
+    "ast_hash": "98de79614dd20d1c329491f54a975047",
     "semantic_hash": ""
   },
   "tests/e2e/helpers.ts": {
@@ -516,9 +516,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/staff.spec.ts": {
-    "mtime": 1798092292.781481,
-    "seen": 1798092462.4357831,
-    "ast_hash": "419d713f3502dc7f712e9a922f6a216c",
+    "mtime": 1798094207.7373292,
+    "seen": 1798094594.3735628,
+    "ast_hash": "6e41085d15861106538c31877c6cec21",
     "semantic_hash": ""
   },
   "tests/support/gateway.mjs": {
@@ -534,9 +534,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798092292.796189,
-    "seen": 1798092462.435788,
-    "ast_hash": "11aee6451e82fa0414487890539786e3",
+    "mtime": 1798094583.0196593,
+    "seen": 1798094594.3735678,
+    "ast_hash": "59a0c4b9661f2f497f8c6602069b9dcd",
     "semantic_hash": ""
   },
   "README.md": {
@@ -546,9 +546,9 @@
     "semantic_hash": ""
   },
   "docs/how-it-works.md": {
-    "mtime": 1798092457.2326367,
-    "seen": 1798092462.4357903,
-    "ast_hash": "8b5b0439289006d039916103b67f7d8e",
+    "mtime": 1798094142.8704772,
+    "seen": 1798094594.37357,
+    "ast_hash": "ce8b0819ee5802e40cbdbf0faef09c54",
     "semantic_hash": ""
   },
   "docs/launch.md": {
@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798093721.0961752,
-    "seen": 1798093722.7589245,
-    "ast_hash": "be6c45dd680c781d6fa081230e4ad1b8",
+    "mtime": 1798094583.0191586,
+    "seen": 1798094594.3735726,
+    "ast_hash": "8798cf94405f474b63c0a9d21d8b941a",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -1116,9 +1116,9 @@
     "semantic_hash": ""
   },
   "scripts/build-preview.mjs": {
-    "mtime": 1798068355.214472,
-    "seen": 1798068909.8687031,
-    "ast_hash": "01d61a4533a1648edd769548ee189271",
+    "mtime": 1798094509.194471,
+    "seen": 1798094594.3734024,
+    "ast_hash": "2016b0436d96808701865803c839e568",
     "semantic_hash": ""
   },
   "scripts/preview-answers.js": {

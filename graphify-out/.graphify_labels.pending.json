@@ -11,7 +11,7 @@
   "9": "TradeIn.tsx",
   "10": "package.json",
   "11": "20261224055924_checkout_repairs_trade_ins.sql",
-  "12": "ui.tsx",
+  "12": "kind.ts",
   "13": "Account.tsx",
   "14": "Desk.tsx",
   "15": "@playwright/test",
@@ -35,5 +35,5 @@
   "33": "photos.ts",
   "34": "[slug].astro",
   "35": "20261224055751_store_access_and_photos.sql",
-  "36": "kind.ts"
+  "36": "old-links.ts"
 }
