@@ -40,3 +40,13 @@ export async function fillCheckout(page: Page, phone: string) {
   await page.getByLabel('Full name').fill('Test Person');
   await page.getByLabel('Phone number').fill(phone);
 }
+
+/** The owner of the local shop. */
+const owner = { email: 'owner@example.test', password: 'local-password' };
+export async function signIn(page: Page, who = owner) {
+  await page.goto('/admin');
+  await page.getByLabel('Email').fill(who.email);
+  await page.getByLabel('Password', { exact: true }).fill(who.password);
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+}

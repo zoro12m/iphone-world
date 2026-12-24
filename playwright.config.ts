@@ -17,8 +17,10 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: `http://127.0.0.1:${port}`, trace: 'retain-on-failure', launchOptions, actionTimeout: 6_000 },
   projects: [
-    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } } },
+    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } }, testIgnore: /empty\.spec/ },
     { name: 'phone', use: { ...devices['iPhone 15'], defaultBrowserType: 'chromium', launchOptions }, testMatch: /(pages|order)\.spec/ },
+    // Takes every product off the shelf, so it waits for the others.
+    { name: 'empty shop', use: { viewport: { width: 1440, height: 900 } }, testMatch: /empty\.spec/, dependencies: ['desktop', 'phone'] },
   ],
   webServer: [
     { command: 'node tests/support/gateway.mjs', port: 54420, reuseExistingServer: true },

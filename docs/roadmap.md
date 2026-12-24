@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 23 December 2026. Change this file in the same commit as the work it describes.
+Updated 24 December 2026. Change this file in the same commit as the work it describes.
 
 ## Done
 
@@ -15,26 +15,28 @@ Updated 23 December 2026. Change this file in the same commit as the work it des
 - Stock: sell, receive, take back, write off or count, with a book of every piece in and out, and a list to download
 - Everything the old admin could do that the live shop uses: shop details, old prices, categories, promo codes, free delivery,
   own password and staff accounts. Not carried over, because they were empty: banners, review pages, prices in pounds, the ad pixel
-- The switch is prepared: same Worker name, old links lead to the new pages, the secrets that are already there are used
+- The switch is prepared: same Worker name as the old shop, and old links lead to the new pages
 - A privacy page that says what the site keeps and why
-- The live database has the tables for the shop since 23 December 2026. The part for the dashboard and stock waits for the
-  owner's yes: see [launch.md](launch.md)
+- A new free database of its own since 24 December 2026, because the owner asked for one: the Supabase project `iphone-world`,
+  complete, checked and empty. The old project was left as it was: see [launch.md](launch.md)
+- Pages that make sense while the shop is still empty: no lonely category tile, and a shop page that says there is nothing yet
 - A working preview the owner can open before the site is online: `npm run preview:page -- <folder>` saves every page as
   plain files with example products. Its forms answer by themselves and send nothing
-- Tests: 23 for the database, 66 in the browser on desktop and phone, including an accessibility scan of every page and every
+- Tests: 23 for the database, 68 in the browser on desktop and phone, including an accessibility scan of every page and every
   part of the staff desk
 
 ## Before opening
 
 Needs the owner:
 
-1. Say yes to the database change for the dashboard and stock. Without it the desk of the new site does not work
-2. Reconnect Cloudflare with the account that owns the Worker `shop`. This site replaces `shop.iphoneworld.workers.dev`, as
-   the owner decided on 23 December. The connected account does not contain that Worker
-3. Connect that Worker to this repository, as described in [launch.md](launch.md)
+1. Make the owner's sign-in in the new database, with the line in [launch.md](launch.md)
+2. Choose the address: a new one in the connected Cloudflare account, which is empty, or the old `shop.iphoneworld.workers.dev`,
+   which needs the account that owns it
+3. Connect Cloudflare to this repository and add the two secrets, as described in [launch.md](launch.md)
 4. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
-5. A price per storage size. 512GB of the live iPhone 17 Pro Max now costs the same as 256GB, because it has no own price
-6. Real products, photos, repair prices, trade-in values and what each product costs you, in the staff desk
+5. Real products with photos, a price per storage size and what each costs you, in the staff desk. The new database starts empty,
+   so the iPhone 17 Pro Max from the old shop has to be added again
+6. Repair prices and trade-in values. Until then customers see "After a check" and "We will price it for you"
 7. Phone, WhatsApp, address, hours and social links, under Settings in the staff desk
 8. Decide the warranty and return terms, so they can be written on the site. Nothing is promised there yet
 9. Read the privacy page once and say whether it is right

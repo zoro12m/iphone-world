@@ -76,7 +76,7 @@ export default function Dashboard({ data, go }: Part & { go: Go }) {
           {sales?.top.length ? <ol class="dk-rank">{sales.top.map((t) => <li key={t.name}><span>{t.name}</span><small class="num">{t.quantity} sold</small><b class="num">{money(Number(t.sales))}</b></li>)}</ol> : <p class="soft">Nothing sold in this period yet.</p>}
         </section>
         <section><h2>Running low</h2>
-          {low.length ? <ul class="dk-rank">{low.slice(0, 6).map((p) => <li key={p.id}><span>{nameOf(p)}</span><b class="num" data-low>{p.stock === 0 ? 'Sold out' : `${p.stock} left`}</b></li>)}</ul> : <p class="soft">Everything is well stocked.</p>}
+          {low.length ? <ul class="dk-rank">{low.slice(0, 6).map((p) => <li key={p.id}><span>{nameOf(p)}</span><b class="num" data-low>{p.stock === 0 ? 'Sold out' : `${p.stock} left`}</b></li>)}</ul> : <p class="soft">{data.products.length ? 'Everything is well stocked.' : 'No products yet.'}</p>}
           {low.length > 0 && <button class="link" type="button" onClick={() => go('Stock', 'low')}>Restock</button>}
         </section>
       </div>

@@ -1,6 +1,4 @@
--- The tables that already exist in the iPhone-world-store project.
--- Every statement is "if not exists", so on that project this file changes nothing;
--- on a fresh project it creates the same starting point.
+-- The starting tables of the shop, the same as in the old shop's database, so products can be moved between them.
 
 create table if not exists public.admins (
   id serial primary key,
@@ -187,3 +185,17 @@ create table if not exists public.settings (
   value jsonb not null,
   updated_at timestamptz not null default now()
 );
+
+-- Closed from the first moment. A new Supabase project gives visitors rights to every new table until the next migration
+-- takes them away. The Worker's secret key is not held back by row level security.
+do $$
+declare t text;
+begin
+  foreach t in array array['admins', 'categories', 'products', 'delivery_zones', 'promo_codes', 'orders', 'order_items',
+    'messages', 'stock_alerts', 'banners', 'testimonials', 'settings'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
+    execute format('grant select, insert, update, delete on public.%I to service_role', t);
+  end loop;
+end $$;
+grant usage on all sequences in schema public to service_role;

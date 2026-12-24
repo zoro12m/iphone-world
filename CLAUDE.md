@@ -50,4 +50,6 @@ npm run test:e2e
 
 In a cloud session, start the browser tests with `CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:e2e -- --trace off`.
 
+Run `npm test` and the browser tests one after the other. They share one local database, and `npm test` deletes its orders.
+
 Browser tests run against the production build, which can differ from `npm run dev`. Check animations there too.

@@ -31,7 +31,8 @@ beforeAll(async () => {
   await pool.query('select 1');
 });
 afterAll(() => pool.end());
-beforeEach(() => pool.query('delete from orders; delete from notifications; delete from staff_login_attempts; delete from stock_movements; update promo_codes set used_count = 0'));
+// The browser tests use the same database, so everything they may have left behind goes as well.
+beforeEach(() => pool.query("delete from orders; delete from repair_bookings; delete from trade_in_requests; delete from notifications; delete from staff_login_attempts; delete from stock_movements; delete from settings where key = 'freeDeliveryOver'; update promo_codes set used_count = 0"));
 
 describe('checkout', () => {
   it('sells the last phone once when 60 people order at the same moment', async () => {
@@ -187,7 +188,8 @@ describe('staff accounts', () => {
     expect((await login('rana@example.test', 'next-password')).session).toBe(2);
     for (let i = 0; i < 5; i++) await change('wrong-password', 'other-password');
     expect((await change('next-password', 'other-password')).locked).toBe(true);
-  });
+    // About 19 password checks, each slow on purpose.
+  }, 20_000);
 });
 
 describe('shop settings and sales', () => {

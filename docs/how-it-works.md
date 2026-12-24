@@ -48,7 +48,7 @@ of 300 requests a minute, because everybody in the shop shares one internet addr
 
 Two triggers on `products` write a line in `stock_movements` whenever the stock changes, whoever changed it. The functions that
 change stock say why: an online order, a cancelled order, or what staff chose in the desk. A change without a reason, such as one
-made by the old shop, is written as an edit or an order. Lines can be added but never changed or removed.
+typed straight into the database, is written as an edit. Lines can be added but never changed or removed.
 
 `staff_sales` adds up online orders that were not cancelled, sales at the counter less returns, and collected repairs. Days begin at
 midnight in Lebanon. Profit counts only products whose cost is known.

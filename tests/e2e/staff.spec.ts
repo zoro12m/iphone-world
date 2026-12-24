@@ -1,15 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, phoneNumber, test } from './helpers';
+import { expect, phoneNumber, signIn, test } from './helpers';
 
-const owner = { email: 'owner@example.test', password: 'local-password' };
-async function signIn(page: Page, who = owner) {
-  await page.goto('/admin');
-  await page.getByLabel('Email').fill(who.email);
-  await page.getByLabel('Password', { exact: true }).fill(who.password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
-}
 const open = (page: Page, area: string) => page.locator('.dk-side nav').getByRole('link', { name: area }).click();
 /** A product of its own, so tests that sell never touch each other's stock. */
 async function newProduct(page: Page, over: object = {}) {

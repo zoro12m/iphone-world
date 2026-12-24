@@ -18,7 +18,7 @@ const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).repl
 const fromBase64 = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 function signingKey() {
-  // The old shop at this address signed its staff in with AUTH_SECRET. It is still there, so it is used until a new one is set.
+  // The old shop signed its staff in with AUTH_SECRET. If this site takes over that Worker, the secret is already there.
   const secret = env.STAFF_SESSION_SECRET ?? env.AUTH_SECRET;
   if (!secret || secret.length < 32) throw new ApiError(503, 'staff_not_set_up', 'Staff sign-in is not set up yet. Add STAFF_SESSION_SECRET.');
   return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);

@@ -28,8 +28,8 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
 <Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases.">
   <div class="wrap shop" data-shop>
     <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/">Home</a></li><li><span aria-current="page" data-title>Shop</span></li></ol></nav>
-    <div class="title"><h1 data-title>Shop</h1><p class="soft" aria-live="polite" data-count>{products.length} products</p></div>
-    <div class="grid">
+    <div class="title"><h1 data-title>Shop</h1><p class="soft" aria-live="polite" data-count hidden={!products.length}>{products.length} products</p></div>
+    <div class:list={['grid', { bare: !products.length }]}>
       <details class="side" open>
         <summary><Icon name="filter" size={20} />Filters</summary>
         <div class="filters">
@@ -65,9 +65,15 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
           ))}
         </ul>
         <div class="none" data-none hidden>
-          <h2>Nothing matches that</h2>
-          <p>Try a shorter word or fewer filters, or ask us to find it for you.</p>
-          <div><button class="btn" type="button" data-everything>Show everything</button><a class="btn quiet" href="/contact">Ask us</a></div>
+          {products.length ? (
+            <h2>Nothing matches that</h2>
+            <p>Try a shorter word or fewer filters, or ask us to find it for you.</p>
+            <div><button class="btn" type="button" data-everything>Show everything</button><a class="btn quiet" href="/contact">Ask us</a></div>
+          ) : (
+            <h2>No products here yet</h2>
+            <p>Tell us which phone or accessory you are looking for, and we will answer on the number you leave.</p>
+            <div><a class="btn" href="/contact">Ask us</a><a class="btn quiet" href="/repair">Book a repair</a></div>
+          )}
         </div>
       </div>
     </div>
@@ -99,6 +105,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   .search input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px var(--lime); }
   .sort select { min-height: 46px; padding-block: 8px; font-size: 1rem; }
   .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .grid.bare { grid-template-columns: minmax(0, 1fr); } .bare .side, .bare .tools { display: none; }
   .none { display: grid; gap: 12px; justify-items: start; padding-block: 40px; }
   .none > div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
   @media (max-width: 1040px) { .grid { grid-template-columns: 200px minmax(0, 1fr); gap: 28px; } .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -190,6 +197,6 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   search.addEventListener('input', apply);
   max?.addEventListener('input', apply);
   $('[data-reset]').addEventListener('click', () => { clear(); animate(); });
-  $('[data-everything]').addEventListener('click', () => { clear(); search.value = ''; animate(); });
+  root.querySelector('[data-everything]')?.addEventListener('click', () => { clear(); search.value = ''; animate(); });
   apply();
 </script>

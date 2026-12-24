@@ -4,9 +4,9 @@ import { bindings, defineConfig, triggers } from 'cf/config';
 /**
  * Everything here fits the Workers Free plan.
  *
- * The Worker is called "shop" because this site takes the place of the shop that already runs at
- * shop.iphoneworld.workers.dev. The secrets that Worker has, SUPABASE_SECRET_KEY and AUTH_SECRET, are the ones this
- * site needs, and a deploy keeps them.
+ * The Worker is called "shop", like the old shop at shop.iphoneworld.workers.dev, so it can take that address over.
+ * This site has its own database. The SUPABASE_SECRET_KEY of the old Worker belongs to the old database and does not
+ * open this one: see docs/launch.md.
  *
  * Secrets are listed in .dev.vars.example. They are added in the Cloudflare dashboard, not declared here, because a
  * declared secret is a required one and the site must also be able to run without them, on sample data.
@@ -15,10 +15,10 @@ import { bindings, defineConfig, triggers } from 'cf/config';
 const localSecrets = () =>
   existsSync('.dev.vars') ? [...readFileSync('.dev.vars', 'utf8').matchAll(/^([A-Z_]+)=\S/gm)].map(([, name]) => name) : [];
 
-/** The shop's database. Both values are public: every customer's browser gets them to sign in. */
+/** The Supabase project `iphone-world`. Both values are public: every customer's browser gets them to sign in. */
 const database = () => ({
-  SUPABASE_URL: bindings.text('https://lofgqytusxvlsazknhgp.supabase.co'),
-  SUPABASE_PUBLISHABLE_KEY: bindings.text('sb_publishable_u51ylrXLlHGWtaFGYs8CGw_74ayPGW7'),
+  SUPABASE_URL: bindings.text('https://liwflkbcewmiqbkusrqt.supabase.co'),
+  SUPABASE_PUBLISHABLE_KEY: bindings.text('sb_publishable_SIVPWTXfbs8riMHLez8tKA_hli1-t-8'),
 });
 
 export default defineConfig(({ mode }) => ({

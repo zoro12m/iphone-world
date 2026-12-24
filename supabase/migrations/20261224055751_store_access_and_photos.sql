@@ -1,5 +1,4 @@
--- Already applied to the iPhone-world-store project under this version number.
--- Kept here so the local history matches. The role check lets it run on a fresh project too.
+-- Kept so the history matches the old shop's database. The role check lets it run on a fresh project too.
 do $$
 begin
   if exists (select 1 from pg_roles where rolname = 'store_runtime') then
