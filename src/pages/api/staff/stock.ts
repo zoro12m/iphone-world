@@ -11,8 +11,8 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   const product = Number(ctx.url.searchParams.get('product'));
   const words = searchWords(ctx.url.searchParams.get('q') ?? '');
   const only = Number.isInteger(product) && product > 0 ? `&product_id=eq.${product}` : '';
-  const about = words ? `&or=(product_name.ilike.${like(words)},note.ilike.${like(words)},ref.ilike.${like(words)},by_name.ilike.${like(words)})` : '';
-  return select(`stock_movements?select=id,product_id,product_name,change,stock_after,reason,unit_price,note,ref,by_name,created_at${only}${about}&order=created_at.desc,id.desc&limit=${only ? 40 : 100}`);
+  const about = words ? `&or=(product_name.ilike.${like(words)},storage.ilike.${like(words)},color.ilike.${like(words)},note.ilike.${like(words)},ref.ilike.${like(words)},by_name.ilike.${like(words)})` : '';
+  return select(`stock_movements?select=id,product_id,product_name,storage,color,change,stock_after,reason,unit_price,note,ref,by_name,created_at${only}${about}&order=created_at.desc,id.desc&limit=${only ? 40 : 100}`);
 });
 
 const price = z.number().min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.').nullable().default(null);
@@ -20,11 +20,15 @@ const move = z.object({
   key: field.key,
   product_id: z.number().int(),
   reason: z.enum(['received', 'sold', 'returned', 'damaged', 'counted']),
-  quantity: z.number('Enter how many.').int('Enter a whole number.').min(0, 'Enter how many.').max(10_000, 'That is too many.'),
+  /** Which ones, and how many of each. A product without sizes and colours has one, without a name. */
+  pieces: z.array(z.object({
+    storage: z.string().max(40).default(''), color: z.string().max(60).default(''),
+    quantity: z.number('Enter how many.').int('Enter a whole number.').min(0, 'Enter how many.').max(10_000, 'That is too many.'),
+  })).min(1, 'Enter how many.').max(200),
   unit_price: price,
   unit_cost: price,
   note: field.text(300),
-}).refine((m) => m.reason === 'counted' || m.quantity > 0, { path: ['quantity'], message: 'Enter how many.' });
+}).refine((m) => m.reason === 'counted' || m.pieces.every((x) => x.quantity > 0), { path: ['pieces'], message: 'Enter how many.' });
 
 /** Pieces in or out. The database works out the new stock and writes the line in the book, both or neither. */
 export const POST = endpoint('LIMIT_STAFF', async (ctx) => {

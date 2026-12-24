@@ -16,12 +16,12 @@ part, from `DeskLogin` to `DeskSettings`. The bag lives in the customer's browse
 ## Orders
 
 `Checkout` asks `/api/quote` for prices and sends `/api/orders`. The database function `place_order` does everything in one
-transaction: it locks the products, checks stock, works out the price itself, takes the stock and writes the order and the
+transaction: it locks the products, checks the stock of the chosen colour and size, works out the price itself, takes the stock and writes the order and the
 shop's notification. Each form has a key, so a retry after a lost connection returns the same order instead of a second one.
 
 ## Catalogue
 
-`getCatalog` reads five small tables in parallel and keeps them for 30 seconds in the Worker. Public pages are also kept at
+`getCatalog` reads six small tables in parallel and keeps them for 30 seconds in the Worker. Public pages are also kept at
 Cloudflare for 60 seconds. If Supabase is down, customers get the last good copy. Without Supabase settings the site uses
 `src/data/sample.json` and says so on the page.
 
@@ -59,7 +59,7 @@ Only an owner can add or change staff accounts.
 | --- | --- |
 | Dashboard | What needs doing now, sales next to the period before, 30 days as bars, what sold most, what runs low, what is still missing |
 | Orders, Repairs, Trade-ins, Messages | The work, newest first. Search also finds finished work of any age. Orders can be printed |
-| Stock | What is on the shelf and what it is worth. Sell, receive, take back, write off or count. Everything in and out below it |
+| Stock | What is on the shelf and what it is worth. Sell, receive, take back, write off or count, for each colour and size. Everything in and out below it |
 | Products | Everything about a product, with photos, copy and delete, and the categories |
 | Prices | Repairs, trade-in values, delivery areas, free delivery, the sale and its last day, promo codes |
 | Customers | One line per phone number, from orders, repairs and trade-ins |
@@ -71,7 +71,19 @@ of 300 requests a minute, because everybody in the shop shares one internet addr
 
 ## The stock book
 
-Two triggers on `products` write a line in `stock_movements` whenever the stock changes, whoever changed it. The functions that
+`product_stock` holds one number for each colour in each storage size. A product without them has one row with empty names.
+`products.stock` is always the sum of its rows. `src/lib/pieces.ts` is the one place that lists them:
+
+- **On the list**: every colour in every size the product has now. Only these are offered in the shop
+- **Not on the list**: pieces whose colour or size was taken off, or was never known. They count in the desk, where staff can sell
+  them or count them, and the shop leaves them out. Counting them to 0 and the right one up puts them back in the shop
+
+`change_stock` is the only function that moves pieces. `place_order`, `staff_set_order_status` and `staff_move_stock` go through it.
+A new product gets its first pieces from `staff_save_product`, and after that this function never changes a number. When a colour or
+size gets another name in the desk, it moves the pieces and the people who wait for them along. A reminder keeps the colour and size,
+so the desk says somebody can be told only when that one is back.
+
+Triggers write a line in `stock_movements` whenever the stock changes, whoever changed it, with the colour and size. The functions that
 change stock say why: an online order, a cancelled order, or what staff chose in the desk. A change without a reason, such as one
 typed straight into the database, is written as an edit. Lines can be added but never changed or removed.
 

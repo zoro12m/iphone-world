@@ -2,7 +2,8 @@ import { useEffect, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { money } from '~/lib/money';
-import { fresh, nameOf, runsLow, type Area, type Go, type Part, type Sales } from './desk-types';
+import { unlisted } from '~/lib/pieces';
+import { fresh, isBack, nameOf, runsLow, type Area, type Go, type Part, type Sales } from './desk-types';
 import { Ico, niceDate, Note } from './ui';
 
 const spans = [[1, 'Today', 'yesterday'], [7, '7 days', 'the 7 days before'], [30, '30 days', 'the 30 days before']] as const;
@@ -20,7 +21,7 @@ export default function Dashboard({ data, go }: Part & { go: Go }) {
   }, [days, data]);
 
   const low = data.products.filter(runsLow).sort((a, b) => a.stock - b.stock);
-  const back = data.alerts.filter((a) => (data.products.find((p) => p.id === a.product_id)?.stock ?? 0) > 0);
+  const back = data.alerts.filter((a) => isBack(data.products, a));
   const isNew = (rows: { status: string }[]) => rows.filter((r) => fresh.has(r.status)).length;
   const todo = ([
     ['bag', isNew(data.orders), 'new order to confirm', 'new orders to confirm', 'Orders'],
@@ -42,8 +43,9 @@ export default function Dashboard({ data, go }: Part & { go: Go }) {
     [!shown.length, 'Your first product', 'Products'],
     [shown.some((p) => !p.images.length), `Your own photos for ${count(shown.filter((p) => !p.images.length).length, 'product', 'products')}`, 'Products'],
     [shown.some((p) => p.storage_options.some((o) => p.storage_prices[o] == null)), 'A price for every storage size', 'Products'],
+    [data.products.some((p) => p.active && unlisted(p).length), 'Pieces the shop cannot sell, because their colour or size is not on the list', 'Stock', 'loose'],
     [data.products.some((p) => p.cost_price == null), `What ${count(data.products.filter((p) => p.cost_price == null).length, 'product', 'products')} cost you, to know your profit`, 'Products'],
-  ] as [boolean, string, Area][]).filter(([yes]) => yes);
+  ] as [boolean, string, Area, string?][]).filter(([yes]) => yes);
 
   const now = sales?.totals.now;
   const span = spans.find(([d]) => d === days)!;
@@ -83,7 +85,7 @@ export default function Dashboard({ data, go }: Part & { go: Go }) {
 
       {missing.length > 0 && (
         <section class="dk-missing"><h2>Still to fill in</h2><p>The site leaves these out until you add them.</p>
-          <ul>{missing.map(([, text, area]) => <li key={text}><button class="link" type="button" onClick={() => go(area)}>{text}</button></li>)}</ul>
+          <ul>{missing.map(([, text, area, show]) => <li key={text}><button class="link" type="button" onClick={() => go(area, show)}>{text}</button></li>)}</ul>
         </section>
       )}
     </>

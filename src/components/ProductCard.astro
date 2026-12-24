@@ -16,6 +16,9 @@ const sale = onSale(p);
 const flag = !isAvailable(p) ? 'Sold out' : p.preorder ? 'Pre-order' : sale ? `Save ${money(Number(p.compare_at_price) - Number(p.price))}` : isPreOwned(p) ? conditionLabel(p.condition) : null;
 const about = isPreOwned(p) || p.storage_options.length === 1 ? [p.storage_options[0], p.colors[0]?.name].filter(Boolean).join(', ') : p.storage_options.length > 1 ? `${p.storage_options[0]} to ${p.storage_options.at(-1)}` : (p.specs[0]?.value ?? p.description_en);
 const stock = !isAvailable(p) ? 'Tell me when it is back' : p.preorder ? 'Order before it arrives' : p.stock === 1 ? 'Last one' : p.stock === 2 ? 'Two left' : 'In stock';
+// The colours somebody can have today. All of them when it is sold out or not here yet.
+const inStock = p.colors.filter((c) => p.pieces.some((x) => x.color === c.name && x.stock > 0));
+const dots = isAvailable(p) && !p.preorder ? inStock : p.colors;
 // One size and one colour at most: nothing to choose, so it can go straight into the bag.
 const direct = isAvailable(p) && p.storage_options.length <= 1 && p.colors.length <= 1;
 const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_options[0] ? (p.storage_prices[p.storage_options[0]] ?? p.price) : p.price), priceOnRequest: p.price_on_request, image: p.images[0] ? small(p.images[0].url) : null, storage: p.storage_options[0] ?? null, color: p.colors[0]?.name ?? null, hex: p.colors[0]?.hex ?? null, qty: 1 };
@@ -28,7 +31,7 @@ const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_
   </div>
   <Title class="name"><a href={`/shop/${p.slug}`}>{p.name_en}</a></Title>
   <p class="about">{about}</p>
-  {p.colors.length > 1 && <p class="dots"><span class="sr">{p.colors.length} colours</span>{p.colors.map((c) => <i style={`background:${c.hex}`} title={c.name}></i>)}</p>}
+  {p.colors.length > 1 && <p class="dots"><span class="sr">{dots.length === 1 ? '1 colour' : `${dots.length} colours`}</span>{dots.map((c) => <i style={`background:${c.hex}`} title={c.name}></i>)}</p>}
   <p class="price num"><strong>{priceLabel(p)}</strong>{sale && <s><span class="sr">Before: </span>{money(Number(p.compare_at_price))}</s>}</p>
   <p class:list={['stock', { few: isAvailable(p) && !p.preorder && p.stock <= 2, out: !isAvailable(p) }]}>{stock}</p>
   {line

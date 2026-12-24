@@ -19,6 +19,8 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 - Tracking by reference and phone number, customer accounts with the wave
 - Staff desk with a new sign-in page and a dashboard: what needs doing, sales and profit, what sold most, what runs low
 - Stock: sell, receive, take back, write off or count, with a book of every piece in and out, and a list to download
+- Stock for each colour and storage size, since 24 December 2026. The shop marks what is gone, offers what is there instead, and
+  remembers which one somebody waits for. The live database still needs this change: see [launch.md](launch.md)
 - Everything the old admin could do that the live shop uses: shop details, old prices, categories, promo codes, free delivery,
   own password and staff accounts. Not carried over, because they were empty: banners, review pages, prices in pounds, the ad pixel
 - The switch is prepared: a deploy goes to a test address and can never replace the old shop, and old links lead to the new pages
@@ -29,14 +31,15 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 - A working preview the owner can open before the site is online: `npm run preview:page -- <folder>` saves every page as
   plain files with example products. Its forms answer by themselves and send nothing
 - New work shows in the staff desk as soon as someone opens a part or comes back to the page, not only once a minute
-- Tests: 27 for the database, 76 in the browser on desktop and phone, including an accessibility scan of every page and every
+- Tests: 36 for the database, 82 in the browser on desktop and phone, including an accessibility scan of every page and every
   part of the staff desk
 
 ## Before opening
 
 Needs the owner:
 
-1. Make the owner's sign-in in the new database, with the line in [launch.md](launch.md)
+1. Say yes to the stock change in the new database. It has to be there before the key: see [launch.md](launch.md), step 1.
+   Then make the owner's sign-in, with the line written there
 2. Add `SUPABASE_SECRET_KEY` to the Worker `new`, as described in [launch.md](launch.md). The test site is online at
    `new.iphoneworld.workers.dev` and shows example products until then
 3. Say "switch" when the shop is filled and tried. Then this site takes over `shop.iphoneworld.workers.dev`
@@ -58,9 +61,8 @@ In this order:
 2. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
 3. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
 4. Reviews from real customers, only after there are some
-5. Stock for each colour and storage size. Today a product has one number for all of them
-6. A dark look with its own design, and saved items. The old shop has both
-7. A short guide of three questions that ends with three products, for people who do not know what they need
+5. A dark look with its own design, and saved items. The old shop has both
+6. A short guide of three questions that ends with three products, for people who do not know what they need
 
 ## The competition
 

@@ -26,10 +26,10 @@ What the owner decided, and what stays true:
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online.** Shows example products and refuses orders, because the database key is missing |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Ready and empty: 5 migrations, 0 products, 0 orders, **0 staff logins** |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Empty: 5 migrations, **the sixth, `stock_per_colour_and_size`, waits for the owner's yes**, 0 products, 0 orders, **0 staff logins** |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`. **`SUPABASE_SECRET_KEY` is missing** |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
-| Tests | 27 database tests and 76 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 36 database tests and 82 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -48,6 +48,7 @@ What the owner decided, and what stays true:
 | `src/components/Sale.astro` | Sale with a countdown |
 | `src/lib/supabase.ts`, `src/lib/catalog.ts` | Talking to the database, and the example products when there is no key |
 | `src/lib/staff.ts` | Staff sign-in |
+| `src/lib/pieces.ts`, `src/islands/Pieces.tsx` | Which colours and sizes there are and how many of each, for the shop and for the desk |
 | `src/lib/fit.ts`, `src/client/phone.ts` | What fits which iPhone, and remembering the visitor's answer |
 | `src/config/shop.ts` | Contact details, `null` until the owner types them in the staff desk |
 | `src/data/photos.json` | Licensed photos with source and licence |
@@ -73,6 +74,8 @@ What the owner decided, and what stays true:
 - Put the test site online: made the Worker `new`, connected it to GitHub, turned off extra public addresses
 - Made `STAFF_SESSION_SECRET` at random, seen by nobody
 - Fixed the spacing in the button "Browse the whole shop"
+- Stock for each colour and storage size, in the database, the shop and the staff desk, because the owner chose it. Tested here,
+  not yet in the live database
 
 ## 5. What failed, and why
 
@@ -118,7 +121,12 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**The owner does two things.** Never ask for the password or the key in the chat.
+**First the database change.** The site that is online expects `supabase/migrations/20261224150000_stock_per_colour_and_size.sql`,
+and the live database does not have it. Ask the owner for a yes, apply it to `iphone-world`, rename the file to the version Supabase
+recorded, and correct this file and [docs/launch.md](docs/launch.md). It has to be there **before** the key is added. Until then the
+site shows example products and does not read the database, so nothing is broken while it waits.
+
+**Then the owner does two things.** Never ask for the password or the key in the chat.
 
 1. Make the admin login: the line to run is in [docs/launch.md](docs/launch.md), step 1
 2. In Cloudflare, open the Worker `new`, Settings, Variables and Secrets, and add the secret `SUPABASE_SECRET_KEY` with the secret

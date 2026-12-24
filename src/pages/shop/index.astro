@@ -8,6 +8,7 @@ import { families, fitsList } from '~/lib/fit';
 import { groupName, groupOf, groups, isAccessory, onSale, ownCategories } from '~/lib/kind';
 import { lowestPrice, money } from '~/lib/money';
 import { oldShopLink } from '~/lib/old-links';
+import { sizesNow } from '~/lib/pieces';
 import type { Product } from '~/lib/types';
 
 const { products } = await getCatalog();
@@ -73,7 +74,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
         </div>
         <ul class="cards" data-grid>
           {products.map((p, i) => (
-            <li data-in={tabs.filter((t) => t.test(p)).map((t) => t.slug).join(' ')} data-price={lowestPrice(p)} data-order={i} data-text={searchText(p)} data-stock={String(isAvailable(p))} data-sizes={p.storage_options.join('|')} data-fit={fitsList(p)}>
+            <li data-in={tabs.filter((t) => t.test(p)).map((t) => t.slug).join(' ')} data-price={lowestPrice(p)} data-order={i} data-text={searchText(p)} data-stock={String(isAvailable(p))} data-sizes={p.storage_options.join('|')} data-sizes-now={sizesNow(p).join('|')} data-fit={fitsList(p)}>
               <ProductCard product={p} eager={i < 3} level="h2" />
             </li>
           ))}
@@ -216,7 +217,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     for (const li of items) {
       const d = li.dataset;
       const on = d.in!.split(' ').includes(show.value) && words.every((w) => d.text!.includes(w)) && Number(d.price) <= limit
-        && (!inStock.checked || d.stock === 'true') && (!picked.length || picked.some((s) => d.sizes!.split('|').includes(s))) && suits(d.fit);
+        && (!inStock.checked || d.stock === 'true') && (!picked.length || picked.some((s) => (inStock.checked ? d.sizesNow : d.sizes)!.split('|').includes(s))) && suits(d.fit);
       li.hidden = !on;
       if (on) n++;
     }

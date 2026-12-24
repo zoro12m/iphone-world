@@ -3,7 +3,8 @@ import { addToBag } from '~/client/bag';
 import { whatsappLink } from '~/config/shop';
 import { send } from '~/client/send';
 import { money } from '~/lib/money';
-import type { Color } from '~/lib/types';
+import { pieceName } from '~/lib/pieces';
+import type { Color, Piece } from '~/lib/types';
 import { Field, Ico, Note, useCount, useSubmit, values } from './ui';
 import './buy.css';
 
@@ -12,8 +13,10 @@ interface Props {
   whatsapp: string | null;
   url: string;
   product: {
-    slug: string; name: string; price: number; compareAt: number | null; stock: number; preorder: boolean; priceOnRequest: boolean;
+    slug: string; name: string; price: number; compareAt: number | null; preorder: boolean; priceOnRequest: boolean;
     storageOptions: string[]; storagePrices: Record<string, number>; colors: Color[]; images: { url: string; color: string | null }[];
+    /** Every colour in every size, with how many there are. */
+    pieces: Piece[];
   };
 }
 
@@ -21,31 +24,51 @@ interface Props {
 const showColor = (name: string) => document.dispatchEvent(new CustomEvent('iw:colour', { detail: name }));
 
 export default function Buy({ product: p, whatsapp, url }: Props) {
-  const [color, setColor] = useState(p.colors[0] ?? null);
-  const [storage, setStorage] = useState(p.storageOptions[0] ?? null);
-  const [qty, setQty] = useState(1);
+  const colorNamed = (name: string) => p.colors.find((c) => c.name === name) ?? null;
+  // Opens on something that can be bought today.
+  const first = p.pieces.find((x) => x.stock > 0) ?? p.pieces[0];
+  const [color, setColor] = useState(() => (p.preorder ? p.colors[0] ?? null : colorNamed(first.color)));
+  const [storage, setStorage] = useState(() => (p.preorder ? p.storageOptions[0] : first.storage) || null);
+  const [wanted, setQty] = useState(1);
   const [added, setAdded] = useState(false);
   const [away, setAway] = useState(false);
   const timer = useRef(0);
   const go = useRef<HTMLDivElement>(null);
   const price = storage ? Number(p.storagePrices[storage] ?? p.price) : p.price;
   const shown = useCount(price);
-  const available = p.preorder || p.stock > 0;
-  const most = p.preorder ? 10 : Math.min(10, p.stock);
+  /** How many there are of a colour and size. Nobody counts what is still to come. */
+  const left = (size: string | null, name: string | undefined) => (p.preorder ? 10 : p.pieces.find((x) => x.storage === (size ?? '') && x.color === (name ?? ''))?.stock ?? 0);
+  const here = left(storage, color?.name);
+  const available = here > 0;
+  const most = Math.min(10, here);
+  const qty = Math.max(1, Math.min(wanted, most));
+  const others = p.pieces.filter((x) => x.stock > 0);
+  // When this one is gone: the same colour in another size first, then the same size in another colour.
+  const near = (x: Piece) => (x.color === (color?.name ?? '') ? 0 : x.storage === (storage ?? '') ? 1 : 2);
+  const instead = available ? [] : [...others].sort((a, b) => near(a) - near(b)).slice(0, 3);
 
   const pick = (c: Color) => {
     setColor(c);
     showColor(c.name);
   };
   useEffect(() => {
-    const found = p.colors.find((c) => c.name === new URLSearchParams(location.search).get('colour'));
-    if (found) pick(found);
-    if (!go.current) return;
+    const found = colorNamed(new URLSearchParams(location.search).get('colour') ?? '');
+    if (!found) {
+      // The page itself always starts with the first photo.
+      if (color && color !== p.colors[0]) showColor(color.name);
+      return;
+    }
+    pick(found);
+    const size = p.pieces.find((x) => x.color === found.name && x.stock > 0)?.storage;
+    if (size && !left(storage, found.name)) setStorage(size);
+  }, []);
+  useEffect(() => {
+    if (!go.current) return setAway(false);
     // On a phone, the price and the button stay in reach once the real ones have scrolled away.
     const seen = new IntersectionObserver(([e]) => setAway(!e.isIntersecting), { rootMargin: '0px 0px 100000px 0px' });
     seen.observe(go.current);
     return () => seen.disconnect();
-  }, []);
+  }, [available]);
 
   const add = () => {
     addToBag({ slug: p.slug, name: p.name, price, priceOnRequest: p.priceOnRequest, image: p.images.find((i) => i.color === color?.name)?.url ?? p.images[0]?.url ?? null, storage, color: color?.name ?? null, hex: color?.hex ?? null, qty });
@@ -58,7 +81,7 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
   const asks = !available ? 'when will you have this again?' : p.priceOnRequest ? 'what does this cost today?' : 'I would like to order:';
   const which = [`${qty > 1 ? `${qty} x ` : ''}${p.name}`, storage, color?.name, available && !p.priceOnRequest && money(price * qty)].filter(Boolean).join(', ');
   const chat = whatsappLink({ whatsapp }, `Hello iPhone World, ${asks}\n${which}\n${url}${color && p.colors.length > 1 ? `?${new URLSearchParams({ colour: color.name })}` : ''}`);
-  const stock = !available ? 'Sold out for now' : p.preorder ? 'On pre-order' : p.stock === 1 ? 'In stock, last one' : p.stock === 2 ? 'In stock, two left' : 'In stock';
+  const stock = !available ? 'Sold out for now' : p.preorder ? 'On pre-order' : here === 1 ? 'In stock, last one' : here === 2 ? 'In stock, two left' : 'In stock';
 
   return (
     <div class="buy">
@@ -68,14 +91,14 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
           <span class="sr" aria-live="polite">{label}</span>
           {!p.priceOnRequest && p.compareAt && p.compareAt > price ? <s><span class="sr">Before: </span>{money(Number(p.compareAt))}</s> : null}
         </p>
-        <p class={`buy-stock ${!available ? 'out' : !p.preorder && p.stock <= 2 ? 'few' : ''}`}>{stock}</p>
+        <p class={`buy-stock ${!available ? 'out' : !p.preorder && here <= 2 ? 'few' : ''}`}>{stock}</p>
       </div>
       {p.colors.length > 0 && (
         <fieldset>
           <legend><b>Colour</b> {color?.name}</legend>
           <div class="swatches">
             {p.colors.map((c) => (
-              <label class="swatch" style={{ '--c': c.hex }} key={c.name}><input type="radio" name="colour" checked={color?.name === c.name} onChange={() => pick(c)} /><span /><span class="sr">{c.name}</span></label>
+              <label class="swatch" style={{ '--c': c.hex }} key={c.name} data-gone={(others.length > 0 && !left(storage, c.name)) || undefined}><input type="radio" name="colour" checked={color?.name === c.name} onChange={() => pick(c)} /><span /><span class="sr">{c.name}{others.length > 0 && !left(storage, c.name) && ', sold out'}</span></label>
             ))}
           </div>
         </fieldset>
@@ -86,7 +109,9 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
           <div class="choices">
             {p.storageOptions.map((s) => {
               const extra = Number(p.storagePrices[s] ?? p.price);
-              return <label class="choice" key={s}><input type="radio" name="storage" checked={storage === s} onChange={() => setStorage(s)} /><span>{s}{!p.priceOnRequest && p.storageOptions.length > 1 && <small class="num">{money(extra)}</small>}</span></label>;
+              // On a product that is gone altogether, saying it on every size as well would only be noise.
+              const gone = others.length > 0 && !left(s, color?.name);
+              return <label class="choice" key={s} data-gone={gone || undefined}><input type="radio" name="storage" checked={storage === s} onChange={() => setStorage(s)} /><span>{s}{gone ? <small>Sold out</small> : !p.priceOnRequest && p.storageOptions.length > 1 && <small class="num">{money(extra)}</small>}</span></label>;
             })}
           </div>
         </fieldset>
@@ -106,7 +131,17 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
           </button>
           <a class="btn now" href="/checkout" onClick={() => !added && add()}>Buy now</a>
         </div>
-      ) : <StockAlert slug={p.slug} />}
+      ) : (
+        <>
+          {instead.length > 0 && (
+            <div class="buy-instead">
+              <p>We have it now in</p>
+              <div>{instead.map((x) => <button class="btn small quiet" type="button" key={pieceName(x)} onClick={() => { const c = colorNamed(x.color); if (c) pick(c); setStorage(x.storage || null); }}>{pieceName(x)}</button>)}</div>
+            </div>
+          )}
+          <StockAlert key={`${storage}|${color?.name}`} slug={p.slug} storage={storage} color={color?.name ?? null} one={others.length > 0} />
+        </>
+      )}
       {chat && <a class="btn line buy-chat" href={chat} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />{!available ? 'Ask on WhatsApp' : p.priceOnRequest ? 'Ask the price on WhatsApp' : 'Order on WhatsApp'}</a>}
       {available && (
         <div class="buy-bar" data-on={away} inert={!away}>
@@ -119,7 +154,8 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
   );
 }
 
-function StockAlert({ slug }: { slug: string }) {
+/** `one`: only this size and colour is gone, not the whole product. */
+function StockAlert({ slug, storage, color, one }: { slug: string; storage: string | null; color: string | null; one: boolean }) {
   const [done, setDone] = useState(false);
   const { busy, message, fields, form, run } = useSubmit();
   if (done) return <p class="notice good" role="status">Saved. We will message you when it is back.</p>;
@@ -127,9 +163,9 @@ function StockAlert({ slug }: { slug: string }) {
     <form method="post" class="buy-alert" ref={form} noValidate onSubmit={(e) => {
       e.preventDefault();
       const { phone } = values(e.currentTarget as HTMLFormElement);
-      void run(async () => { await send('stock-alerts', { slug, phone }); setDone(true); });
+      void run(async () => { await send('stock-alerts', { slug, phone, storage: storage ?? '', color: color ?? '' }); setDone(true); });
     }}>
-      <p><b>Sold out for now.</b> Leave your number and we will message you when it is back.</p>
+      <p><b>{one ? `${pieceName({ storage: storage ?? '', color: color ?? '' })} is sold out.` : 'Sold out for now.'}</b> Leave your number and we will message you when it is back.</p>
       <Field label="Phone number" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />
       {message && !fields.phone && <Note>{message}</Note>}
       <button class="btn wide" disabled={busy}>{busy ? 'Saving' : 'Tell me when it is back'}</button>

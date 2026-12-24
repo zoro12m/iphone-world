@@ -5,7 +5,6 @@
    "description_en": "Titanium frame, three cameras and a button just for the camera.",
    "brand": "Apple",
    "compare_at_price": null,
-   "stock": 6,
    "featured": true,
    "best_seller": true,
    "preorder": false,
@@ -43,14 +42,31 @@
    "slug": "iphone-16-pro",
    "name_en": "iPhone 16 Pro",
    "price": 899,
-   "category_id": 1
+   "category_id": 1,
+   "stock": 7,
+   "pieces": [
+    {
+     "storage": "128GB",
+     "color": "Natural titanium",
+     "stock": 3
+    },
+    {
+     "storage": "256GB",
+     "color": "Natural titanium",
+     "stock": 3
+    },
+    {
+     "storage": "512GB",
+     "color": "Natural titanium",
+     "stock": 1
+    }
+   ]
   },
   {
    "id": 2,
    "description_en": "The first titanium iPhone. Light, quick and easy to hold.",
    "brand": "Apple",
    "compare_at_price": null,
-   "stock": 6,
    "featured": false,
    "best_seller": true,
    "preorder": false,
@@ -94,14 +110,46 @@
    "slug": "iphone-15-pro",
    "name_en": "iPhone 15 Pro",
    "price": 799,
-   "category_id": 1
+   "category_id": 1,
+   "stock": 9,
+   "pieces": [
+    {
+     "storage": "256GB",
+     "color": "Blue titanium",
+     "stock": 2
+    },
+    {
+     "storage": "256GB",
+     "color": "Black titanium",
+     "stock": 2
+    },
+    {
+     "storage": "256GB",
+     "color": "Natural titanium",
+     "stock": 1
+    },
+    {
+     "storage": "512GB",
+     "color": "Blue titanium",
+     "stock": 3
+    },
+    {
+     "storage": "512GB",
+     "color": "Black titanium",
+     "stock": 1
+    },
+    {
+     "storage": "512GB",
+     "color": "Natural titanium",
+     "stock": 0
+    }
+   ]
   },
   {
    "id": 3,
    "description_en": "A bright screen that stays on, and a strong main camera.",
    "brand": "Apple",
    "compare_at_price": 699,
-   "stock": 2,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -141,14 +189,36 @@
    "slug": "iphone-14-pro",
    "name_en": "iPhone 14 Pro",
    "price": 649,
-   "category_id": 1
+   "category_id": 1,
+   "stock": 2,
+   "pieces": [
+    {
+     "storage": "128GB",
+     "color": "Deep purple",
+     "stock": 1
+    },
+    {
+     "storage": "128GB",
+     "color": "Space black",
+     "stock": 0
+    },
+    {
+     "storage": "256GB",
+     "color": "Deep purple",
+     "stock": 0
+    },
+    {
+     "storage": "256GB",
+     "color": "Space black",
+     "stock": 1
+    }
+   ]
   },
   {
    "id": 4,
    "description_en": "The lowest price for a new iPhone here.",
    "brand": "Apple",
    "compare_at_price": null,
-   "stock": 6,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -182,14 +252,21 @@
    "slug": "iphone-12",
    "name_en": "iPhone 12",
    "price": 329,
-   "category_id": 1
+   "category_id": 1,
+   "stock": 6,
+   "pieces": [
+    {
+     "storage": "128GB",
+     "color": "Black",
+     "stock": 6
+    }
+   ]
   },
   {
    "id": 5,
    "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
    "brand": "Apple",
    "compare_at_price": null,
-   "stock": 2,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -223,14 +300,21 @@
    "slug": "iphone-15-pro-pre-owned",
    "name_en": "iPhone 15 Pro",
    "price": 589,
-   "category_id": 2
+   "category_id": 2,
+   "stock": 2,
+   "pieces": [
+    {
+     "storage": "256GB",
+     "color": "Black titanium",
+     "stock": 2
+    }
+   ]
   },
   {
    "id": 6,
    "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
    "brand": "Apple",
    "compare_at_price": null,
-   "stock": 1,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -264,14 +348,21 @@
    "slug": "iphone-13-pro-pre-owned",
    "name_en": "iPhone 13 Pro",
    "price": 379,
-   "category_id": 2
+   "category_id": 2,
+   "stock": 1,
+   "pieces": [
+    {
+     "storage": "256GB",
+     "color": "Sierra blue",
+     "stock": 1
+    }
+   ]
   },
   {
    "id": 7,
    "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
    "brand": "Apple",
    "compare_at_price": null,
-   "stock": 3,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -305,14 +396,21 @@
    "slug": "iphone-13-pro-silver-pre-owned",
    "name_en": "iPhone 13 Pro",
    "price": 359,
-   "category_id": 2
+   "category_id": 2,
+   "stock": 3,
+   "pieces": [
+    {
+     "storage": "128GB",
+     "color": "Silver",
+     "stock": 3
+    }
+   ]
   },
   {
    "id": 8,
    "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
    "brand": "Apple",
    "compare_at_price": null,
-   "stock": 1,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -346,14 +444,21 @@
    "slug": "iphone-12-pro-pre-owned",
    "name_en": "iPhone 12 Pro",
    "price": 289,
-   "category_id": 2
+   "category_id": 2,
+   "stock": 1,
+   "pieces": [
+    {
+     "storage": "128GB",
+     "color": "Pacific blue",
+     "stock": 1
+    }
+   ]
   },
   {
    "id": 9,
    "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
    "brand": "Apple",
    "compare_at_price": null,
-   "stock": 3,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -387,14 +492,21 @@
    "slug": "iphone-11-pre-owned",
    "name_en": "iPhone 11",
    "price": 189,
-   "category_id": 2
+   "category_id": 2,
+   "stock": 3,
+   "pieces": [
+    {
+     "storage": "128GB",
+     "color": "White",
+     "stock": 3
+    }
+   ]
   },
   {
    "id": 10,
    "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
    "brand": "Apple",
    "compare_at_price": null,
-   "stock": 0,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -428,14 +540,21 @@
    "slug": "iphone-11-yellow-pre-owned",
    "name_en": "iPhone 11",
    "price": 189,
-   "category_id": 2
+   "category_id": 2,
+   "stock": 0,
+   "pieces": [
+    {
+     "storage": "64GB",
+     "color": "Yellow",
+     "stock": 0
+    }
+   ]
   },
   {
    "id": 11,
    "description_en": "Noise cancelling earbuds in a charging case.",
    "brand": "Apple",
    "compare_at_price": 219,
-   "stock": 14,
    "featured": false,
    "best_seller": true,
    "preorder": false,
@@ -451,14 +570,21 @@
    "slug": "airpods-pro",
    "name_en": "AirPods Pro",
    "price": 189,
-   "category_id": 3
+   "category_id": 3,
+   "stock": 14,
+   "pieces": [
+    {
+     "storage": "",
+     "color": "",
+     "stock": 14
+    }
+   ]
   },
   {
    "id": 12,
    "description_en": "Open-fit earbuds without silicone tips.",
    "brand": "Apple",
    "compare_at_price": null,
-   "stock": 14,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -474,14 +600,21 @@
    "slug": "airpods-2",
    "name_en": "AirPods (2nd generation)",
    "price": 99,
-   "category_id": 3
+   "category_id": 3,
+   "stock": 14,
+   "pieces": [
+    {
+     "storage": "",
+     "color": "",
+     "stock": 14
+    }
+   ]
   },
   {
    "id": 13,
    "description_en": "Snaps to the back of iPhone 12 and later.",
    "brand": "Apple",
    "compare_at_price": null,
-   "stock": 14,
    "featured": false,
    "best_seller": true,
    "preorder": false,
@@ -525,14 +658,21 @@
    "slug": "magsafe-charger",
    "name_en": "MagSafe charger",
    "price": 39,
-   "category_id": 3
+   "category_id": 3,
+   "stock": 14,
+   "pieces": [
+    {
+     "storage": "",
+     "color": "",
+     "stock": 14
+    }
+   ]
   },
   {
    "id": 14,
    "description_en": "Put the phone down and it charges.",
    "brand": "",
    "compare_at_price": null,
-   "stock": 14,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -548,14 +688,21 @@
    "slug": "wireless-charging-pad",
    "name_en": "Wireless charging pad",
    "price": 19,
-   "category_id": 3
+   "category_id": 3,
+   "stock": 14,
+   "pieces": [
+    {
+     "storage": "",
+     "color": "",
+     "stock": 14
+    }
+   ]
   },
   {
    "id": 15,
    "description_en": "Wall adapter. Cable sold separately.",
    "brand": "",
    "compare_at_price": null,
-   "stock": 14,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -571,14 +718,21 @@
    "slug": "usb-c-power-adapter",
    "name_en": "USB-C power adapter",
    "price": 25,
-   "category_id": 3
+   "category_id": 3,
+   "stock": 14,
+   "pieces": [
+    {
+     "storage": "",
+     "color": "",
+     "stock": 14
+    }
+   ]
   },
   {
    "id": 16,
    "description_en": "One metre. Charges iPhone 15 and later.",
    "brand": "",
    "compare_at_price": null,
-   "stock": 14,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -611,14 +765,21 @@
    "slug": "usb-c-cable",
    "name_en": "USB-C to USB-C cable",
    "price": 15,
-   "category_id": 3
+   "category_id": 3,
+   "stock": 14,
+   "pieces": [
+    {
+     "storage": "",
+     "color": "",
+     "stock": 14
+    }
+   ]
   },
   {
    "id": 17,
    "description_en": "A raised pattern that is easy to grip.",
    "brand": "",
    "compare_at_price": null,
-   "stock": 14,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -636,14 +797,21 @@
    "slug": "snake-texture-case",
    "name_en": "Snake-texture case",
    "price": 29,
-   "category_id": 3
+   "category_id": 3,
+   "stock": 14,
+   "pieces": [
+    {
+     "storage": "",
+     "color": "",
+     "stock": 14
+    }
+   ]
   },
   {
    "id": 18,
    "description_en": "Thin and stiff, with a woven look.",
    "brand": "",
    "compare_at_price": null,
-   "stock": 14,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -661,14 +829,21 @@
    "slug": "carbon-weave-case",
    "name_en": "Carbon-weave case",
    "price": 35,
-   "category_id": 3
+   "category_id": 3,
+   "stock": 14,
+   "pieces": [
+    {
+     "storage": "",
+     "color": "",
+     "stock": 14
+    }
+   ]
   },
   {
    "id": 19,
    "description_en": "A portable speaker for the kitchen or the beach.",
    "brand": "JBL",
    "compare_at_price": 139,
-   "stock": 14,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -684,14 +859,21 @@
    "slug": "jbl-speaker",
    "name_en": "JBL Bluetooth speaker",
    "price": 119,
-   "category_id": 3
+   "category_id": 3,
+   "stock": 14,
+   "pieces": [
+    {
+     "storage": "",
+     "color": "",
+     "stock": 14
+    }
+   ]
   },
   {
    "id": 20,
    "description_en": "Wireless, with soft pads that cover the ear.",
    "brand": "",
    "compare_at_price": 99,
-   "stock": 1,
    "featured": false,
    "best_seller": false,
    "preorder": false,
@@ -707,7 +889,15 @@
    "slug": "over-ear-headphones",
    "name_en": "Over-ear headphones",
    "price": 89,
-   "category_id": 3
+   "category_id": 3,
+   "stock": 1,
+   "pieces": [
+    {
+     "storage": "",
+     "color": "",
+     "stock": 1
+    }
+   ]
   }
  ],
  "categories": [

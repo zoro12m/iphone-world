@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { addPhone, choose, expect, fillCheckout, phoneNumber, test } from './helpers';
 
 test('buy a phone, watch it leave, then track it', async ({ page }) => {
@@ -149,4 +150,51 @@ test('delivery never looks free when no delivery areas are set', async ({ page }
   await expect(total).not.toContainText('$0');
   await choose(page, 'I will pick it up');
   await expect(total).toContainText('You pay in cash');
+});
+
+test('a colour that is gone in one size says so, and shows what is there', async ({ page, isMobile }) => {
+  await page.goto('/shop/iphone-15-pro');
+  await page.locator('.swatch').nth(2).click();
+  const big = page.locator('.choice', { hasText: '512GB' });
+  await expect(big).toContainText('Sold out');
+  await expect(page.locator('.buy-stock')).toHaveText('In stock, last one');
+  // There is only one, so there is nothing to add up.
+  await expect(page.getByRole('button', { name: 'One more' })).toHaveCount(0);
+
+  await big.click();
+  await expect(page.locator('.add')).toHaveCount(0);
+  await expect(page.locator('.buy-alert')).toContainText('512GB, Natural titanium is sold out.');
+  expect((await new AxeBuilder({ page }).include('.buy').analyze()).violations).toEqual([]);
+  const sent = page.waitForRequest('**/api/stock-alerts');
+  await page.getByLabel('Phone number').fill(phoneNumber());
+  await page.getByRole('button', { name: 'Tell me when it is back' }).click();
+  expect((await sent).postDataJSON()).toMatchObject({ storage: '512GB', color: 'Natural titanium' });
+  await expect(page.locator('.notice.good')).toContainText('We will message you');
+
+  await page.getByRole('button', { name: '512GB, Blue titanium' }).click();
+  await expect(page.locator('.buy-price')).toContainText('$999');
+  await expect(page.locator('[data-photo][data-on=true]')).toHaveAttribute('data-color', 'Blue titanium');
+  await expect(page.locator('.add')).toBeVisible();
+
+  // The list of the shop knows it too: nobody finds a size there that is not in stock.
+  if (isMobile) return;
+  await page.goto('/shop?stock=1');
+  await page.locator('.choice', { hasText: '512GB' }).click();
+  await expect(page.locator('[data-grid] > li:visible')).toHaveCount(2);
+});
+
+test('a bag with more than there is asks to take fewer before anything is ordered', async ({ page }) => {
+  await page.goto('/shop/iphone-15-pro');
+  await page.locator('.swatch').nth(2).click();
+  await page.locator('.add').click();
+  await page.evaluate(() => {
+    const bag = JSON.parse(localStorage.getItem('iw-bag')!);
+    bag[0].qty = 3;
+    localStorage.setItem('iw-bag', JSON.stringify(bag));
+  });
+  await page.goto('/checkout');
+  await expect(page.getByText('We have only 1 of iPhone 15 Pro, 256GB, Natural titanium. Take fewer to continue.')).toBeVisible();
+  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: /^One less/ }).click();
+  await expect(page.getByText('We have only 1 of')).toHaveCount(0);
+  await expect(page.locator('.sum dd')).toHaveText('$799');
 });

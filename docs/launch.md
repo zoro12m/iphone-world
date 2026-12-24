@@ -5,7 +5,7 @@ Do these in order. Nothing here costs money.
 ## 1. Database
 
 The site has its own free Supabase project, `iphone-world` in Frankfurt, made on 24 December 2026 because the owner asked for a new
-one. All five files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The fifth
+one. The first five files in `supabase/migrations` are applied to it, and their names carry the versions Supabase recorded. The fifth
 added the sale with a last day, with the owner's yes, and all 26 functions are the same as in the tested copy. After the first four
 its 19 tables, 24 functions, indexes and rules were compared with the tested copy and were identical, nothing was open to the
 public, and a trial order, a sale over the counter and a staff sign-in worked. The trial was undone, so the database is empty.
@@ -14,6 +14,10 @@ The old project `iPhone-world-store` holds one product, one staff login and no o
 before there was a new project, `checkout_repairs_trade_ins` was added to it with the owner's yes. The old shop does not use that part,
 and nothing was changed there since.
 The free plan allows two projects, and both are now in use.
+
+**One change is waiting for the owner's yes: `stock_per_colour_and_size`.** The site that is online now expects it, so apply it
+**before** the key is added in step 2. Without it, the products cannot be read. The database is empty, so there is nothing to
+convert. Afterwards rename the file to the version Supabase recorded, and correct this paragraph.
 
 **Make the owner's sign-in once.** In Supabase, open the project `iphone-world`, then SQL Editor, put your own details in this
 line and run it. The password needs at least 8 characters, and only a hash of it is kept:

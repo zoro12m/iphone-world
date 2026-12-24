@@ -25,12 +25,23 @@ const order = (over: object = {}) => ({
   items: [{ slug: 'iphone-15-pro', qty: 1, storage: '256GB', color: 'Blue titanium' }], ...over,
 });
 const stock = async (slug: string) => (await pool.query('select stock from products where slug = $1', [slug])).rows[0].stock as number;
-const setStock = (slug: string, n: number) => pool.query('update products set stock = $2 where slug = $1', [slug, n]);
+/** Puts pieces of one size and colour on the shelf, and nothing else of that product. */
+async function setStock(slug: string, n: number, storage = slug === 'iphone-15-pro' ? '256GB' : '', color = slug === 'iphone-15-pro' ? 'Blue titanium' : '') {
+  await pool.query('delete from product_stock where product_id = (select id from products where slug = $1)', [slug]);
+  await pool.query('insert into product_stock (product_id, storage, color, stock) select id, $2, $3, $4 from products where slug = $1', [slug, storage, color, n]);
+  await pool.query('update products set stock = $2 where slug = $1', [slug, n]);
+}
+/** What is on the shelf of each size and colour, without the empty places. */
+const shelf = async (slug: string) => Object.fromEntries((await pool.query("select concat_ws(' ', nullif(s.storage, ''), nullif(s.color, '')) as name, s.stock from product_stock s join products p on p.id = s.product_id where p.slug = $1 and s.stock > 0 order by 1", [slug])).rows.map((r) => [r.name, r.stock])) as Record<string, number>;
 
 beforeAll(async () => {
   await pool.query('select 1');
 });
 afterAll(() => pool.end());
+// Whatever a test did, the stock of a product is the sum of its sizes and colours.
+afterEach(async () => {
+  expect((await pool.query('select slug, stock from products p where stock <> (select coalesce(sum(s.stock), 0) from product_stock s where s.product_id = p.id)')).rows).toEqual([]);
+});
 // The browser tests use the same database, so everything they may have left behind goes as well.
 beforeEach(() => pool.query("delete from orders; delete from repair_bookings; delete from trade_in_requests; delete from notifications; delete from staff_login_attempts; delete from stock_movements; delete from settings where key = 'freeDeliveryOver'; update promo_codes set used_count = 0"));
 
@@ -64,7 +75,7 @@ describe('checkout', () => {
   });
 
   it('ignores prices sent by the browser and charges for the chosen storage', async () => {
-    await setStock('iphone-15-pro', 5);
+    await setStock('iphone-15-pro', 5, '512GB');
     const { data } = await rpc('place_order', { p: order({ total: 1, items: [{ slug: 'iphone-15-pro', qty: 2, storage: '512GB', color: 'Blue titanium', unit_price: 1 }] }) });
     expect(data.total).toBe(999 * 2 + 3);
   });
@@ -138,12 +149,12 @@ describe('staff sign-in', () => {
 
 describe('who can reach the data', () => {
   it('gives nothing to a visitor without the secret key', async () => {
-    for (const table of ['products', 'orders', 'admins', 'repair_bookings', 'trade_in_requests', 'notifications', 'staff_login_attempts', 'stock_movements', 'settings']) {
+    for (const table of ['products', 'orders', 'admins', 'repair_bookings', 'trade_in_requests', 'notifications', 'staff_login_attempts', 'stock_movements', 'product_stock', 'settings']) {
       expect((await raw(table, undefined, null)).status, table).toBe(401);
     }
     for (const fn of ['place_order', 'price_order', 'book_repair']) expect((await raw(`rpc/${fn}`, { p: {} }, null)).status, fn).toBeGreaterThanOrEqual(401);
     expect((await raw('rpc/staff_login', { p_email: 'a', p_password: 'b' }, null)).status).toBe(401);
-    for (const [fn, args] of [['staff_move_stock', { p: {} }], ['staff_save_account', { p_by: 1, p: {} }], ['staff_change_password', { p_id: 1, p_current: 'a', p_new: 'b' }], ['staff_sales', { p_days: 7 }], ['staff_customers', {}], ['hash_password', { p_password: 'long-enough' }]] as const)
+    for (const [fn, args] of [['staff_move_stock', { p: {} }], ['staff_save_product', { p_id: null, p: {}, p_by: 'x' }], ['change_stock', { p_id: 1, p_storage: '', p_color: '', p_change: 1, p_about: {} }], ['staff_save_account', { p_by: 1, p: {} }], ['staff_change_password', { p_id: 1, p_current: 'a', p_new: 'b' }], ['staff_sales', { p_days: 7 }], ['staff_customers', {}], ['hash_password', { p_password: 'long-enough' }]] as const)
       expect((await raw(`rpc/${fn}`, args, null)).status, fn).toBe(401);
   });
 });
@@ -230,7 +241,7 @@ describe('shop settings and sales', () => {
 
 describe('stock book', () => {
   const id = async (slug: string) => (await pool.query('select id from products where slug = $1', [slug])).rows[0].id as number;
-  const move = async (reason: string, quantity: number, over: object = {}) => rpc('staff_move_stock', { p: { product_id: await id('usb-c-cable'), reason, quantity, by: 'Rana', key: randomUUID(), ...over } });
+  const move = async (reason: string, quantity: number, over: object = {}) => rpc('staff_move_stock', { p: { product_id: await id('usb-c-cable'), reason, pieces: [{ quantity }], by: 'Rana', key: randomUUID(), ...over } });
   const book = async () => (await pool.query('select change, stock_after, reason, unit_price::float, ref, by_name, note from stock_movements order by id')).rows;
   beforeEach(async () => {
     await setStock('usb-c-cable', 10);
@@ -284,6 +295,135 @@ describe('stock book', () => {
       await other.query('rollback');
       other.release();
     }
+  });
+});
+
+describe('stock for each colour and size', () => {
+  const phone = 'iphone-15-pro';
+  const id = async (slug = phone) => (await pool.query('select id from products where slug = $1', [slug])).rows[0].id as number;
+  const item = (storage: string, color: string, qty = 1) => ({ slug: phone, qty, storage, color });
+  const move = async (reason: string, pieces: object[], over: object = {}) => rpc('staff_move_stock', { p: { product_id: await id(), reason, pieces, by: 'Rana', key: randomUUID(), ...over } });
+  const book = async () => (await pool.query('select storage, color, change, stock_after as left, reason, unit_price::float as price from stock_movements order by id')).rows;
+  const fields = async () => {
+    const { id: _id, slug: _slug, stock: _stock, ...rest } = (await pool.query('select id, slug, name_en, description_en, brand, category_id, price::float, compare_at_price::float, cost_price::float, stock, low_stock_threshold, active, featured, best_seller, preorder, price_on_request, condition, storage_options, storage_prices, colors, images, specs, compatible_models from products where slug = $1', [phone])).rows[0];
+    return rest;
+  };
+  const save = async (over: object) => rpc('staff_save_product', { p_id: await id(), p: { ...before, ...over }, p_by: 'Rana' });
+  const hex = (...names: string[]) => names.map((name) => ({ name, hex: '#112233' }));
+  let before: Awaited<ReturnType<typeof fields>>;
+  beforeAll(async () => { before = await fields(); });
+  beforeEach(async () => {
+    await setStock(phone, 3, '256GB', 'Black titanium');
+    await pool.query('delete from stock_movements');
+  });
+  afterEach(async () => {
+    await save({});
+    await pool.query("delete from products where slug like 'test-%'");
+  });
+
+  it('sells only the colour and size that is there', async () => {
+    const quote = (await rpc('price_order', { p: order({ items: [item('256GB', 'Black titanium', 4), item('256GB', 'Blue titanium'), item('512GB', 'Black titanium')] }) })).data;
+    expect(quote.lines.map((l: { left: number; available: boolean }) => [l.left, l.available])).toEqual([[3, false], [0, false], [0, false]]);
+    const blue = (await rpc('place_order', { p: order({ items: [item('256GB', 'Blue titanium')] }) })).data;
+    expect(blue).toMatchObject({ message: 'out_of_stock', details: 'iPhone 15 Pro, 256GB, Blue titanium' });
+    expect((await rpc('place_order', { p: order({ items: [item('256GB', 'Black titanium', 2)] }) })).ok).toBe(true);
+    expect(await shelf(phone)).toEqual({ '256GB Black titanium': 1 });
+    expect(await book()).toEqual([{ storage: '256GB', color: 'Black titanium', change: -2, left: 1, reason: 'order', price: null }]);
+  });
+
+  it('sells the last blue one once, while the black ones go on selling', async () => {
+    await pool.query("insert into product_stock values ($1, '256GB', 'Blue titanium', 1) on conflict (product_id, storage, color) do update set stock = 1", [await id()]);
+    await pool.query('update products set stock = 4 where slug = $1', [phone]);
+    const results = await Promise.all(Array.from({ length: 40 }, (_, i) => rpc('place_order', { p: order({ items: [item('256GB', i % 2 ? 'Blue titanium' : 'Black titanium')] }) })));
+    expect(results.filter((r, i) => i % 2 && r.ok)).toHaveLength(1);
+    expect(results.filter((r, i) => !(i % 2) && r.ok)).toHaveLength(3);
+    expect(results.every((r) => r.ok || r.data.message === 'out_of_stock')).toBe(true);
+    expect(await shelf(phone)).toEqual({});
+  });
+
+  it('gives a cancelled piece back to its own colour and size, also when that colour left the list', async () => {
+    const { number } = (await rpc('place_order', { p: order({ items: [item('256GB', 'Black titanium', 2)] }) })).data;
+    await save({ colors: hex('Blue titanium', 'Natural titanium') });
+    await rpc('staff_set_order_status', { p_number: number, p_status: 'cancelled', p_by: 'Rana' });
+    expect(await shelf(phone)).toEqual({ '256GB Black titanium': 3 });
+    // It is on the shelf, and not for sale on the site.
+    expect((await rpc('price_order', { p: order({ items: [item('256GB', 'Black titanium')] }) })).data.message).toBe('choose_color');
+    expect((await move('sold', [{ storage: '256GB', color: 'Black titanium', quantity: 1 }])).data.stock).toBe(2);
+  });
+
+  it('writes a delivery of several colours down at once, all of it or nothing, and a retry only once', async () => {
+    const delivery = [{ storage: '256GB', color: 'Blue titanium', quantity: 2 }, { storage: '512GB', color: 'Natural titanium', quantity: 1 }];
+    const wrong = await move('received', [...delivery, { storage: '512GB', color: 'Pink', quantity: 1 }]);
+    expect(wrong.data.message).toBe('choose_piece');
+    expect((await move('received', [...delivery, { storage: '512GB', quantity: 1 }])).data.message).toBe('choose_piece');
+    expect(await shelf(phone)).toEqual({ '256GB Black titanium': 3 });
+    const key = randomUUID();
+    await Promise.all(Array.from({ length: 6 }, () => move('received', delivery, { key, unit_cost: 610 })));
+    expect(await shelf(phone)).toEqual({ '256GB Black titanium': 3, '256GB Blue titanium': 2, '512GB Natural titanium': 1 });
+    expect((await book()).map((l) => [l.storage, l.color, l.change, l.left])).toEqual([['256GB', 'Blue titanium', 2, 2], ['512GB', 'Natural titanium', 1, 1]]);
+    expect(await stock(phone)).toBe(6);
+  });
+
+  it('counts only what was counted, and sells at the price of that size', async () => {
+    await move('counted', [{ storage: '256GB', color: 'Black titanium', quantity: 1 }, { storage: '512GB', color: 'Blue titanium', quantity: 2 }]);
+    expect(await shelf(phone)).toEqual({ '256GB Black titanium': 1, '512GB Blue titanium': 2 });
+    expect((await move('sold', [{ storage: '512GB', color: 'Blue titanium', quantity: 3 }])).data).toMatchObject({ message: 'not_that_many', details: '2' });
+    await move('sold', [{ storage: '512GB', color: 'Blue titanium', quantity: 1 }]);
+    await move('counted', [{ storage: '256GB', color: 'Black titanium', quantity: 1 }]);
+    await move('counted', [{ storage: '256GB', color: 'Black titanium', quantity: 1 }, { storage: '512GB', color: 'Blue titanium', quantity: 1 }]);
+    expect((await book()).slice(2)).toEqual([
+      { storage: '512GB', color: 'Blue titanium', change: -1, left: 1, reason: 'sold', price: 999 },
+      { storage: '256GB', color: 'Black titanium', change: 0, left: 1, reason: 'counted', price: null },
+      { storage: null, color: null, change: 0, left: 2, reason: 'counted', price: null },
+    ]);
+  });
+
+  it('keeps the pieces when a colour or size gets another name, even when two names change places', async () => {
+    await move('received', [{ storage: '256GB', color: 'Blue titanium', quantity: 1 }]);
+    await save({ colors: hex('Black titanium', 'Blue titanium', 'Natural titanium'), renamed: { sizes: {}, colors: { 'Blue titanium': 'Black titanium', 'Black titanium': 'Blue titanium' } } });
+    expect(await shelf(phone)).toEqual({ '256GB Black titanium': 1, '256GB Blue titanium': 3 });
+    await save({ storage_options: ['256 GB', '512GB'], renamed: { sizes: { '256GB': '256 GB' }, colors: {} } });
+    expect(await shelf(phone)).toEqual({ '256 GB Black titanium': 1, '256 GB Blue titanium': 3 });
+    expect((await book()).filter((l) => l.reason !== 'received')).toEqual([]);
+    await save({ renamed: { sizes: { '256 GB': '256GB' }, colors: {} } });
+  });
+
+  it('takes whoever waits for a colour along to its new name', async () => {
+    const waiting = async () => (await pool.query("select storage, color from public.stock_alerts where phone = '70999123'")).rows;
+    await pool.query("insert into public.stock_alerts (product_id, phone, storage, color) select id, '70999123', '256GB', 'Blue titanium' from public.products where slug = $1", [phone]);
+    try {
+      await save({ colors: hex('Navy titanium', 'Black titanium', 'Natural titanium'), renamed: { sizes: {}, colors: { 'Blue titanium': 'Navy titanium' } } });
+      expect(await waiting()).toEqual([{ storage: '256GB', color: 'Navy titanium' }]);
+    } finally {
+      await save({ renamed: { sizes: {}, colors: { 'Navy titanium': 'Blue titanium' } } });
+      await pool.query("delete from public.stock_alerts where phone = '70999123'");
+    }
+  });
+
+  it('never guesses which ones they are: pieces without a colour wait to be counted', async () => {
+    await save({ storage_options: [], storage_prices: {}, colors: [] });
+    expect(await shelf(phone)).toEqual({ '': 3 });
+    expect((await rpc('price_order', { p: order({ items: [{ slug: phone, qty: 1, storage: '256GB', color: 'Black titanium' }] }) })).data.lines[0]).toMatchObject({ storage: null, color: null, left: 3, available: true });
+    // One size: that is what they are. Three colours: nobody knows.
+    await save({ storage_options: ['256GB'] });
+    expect(await shelf(phone)).toEqual({ '256GB': 3 });
+    expect((await rpc('price_order', { p: order() })).data.lines[0]).toMatchObject({ left: 0, available: false });
+    await move('counted', [{ storage: '256GB', color: '', quantity: 0 }, { storage: '256GB', color: 'Blue titanium', quantity: 2 }, { storage: '256GB', color: 'Black titanium', quantity: 1 }]);
+    expect(await shelf(phone)).toEqual({ '256GB Black titanium': 1, '256GB Blue titanium': 2 });
+    expect((await rpc('price_order', { p: order() })).data.lines[0]).toMatchObject({ left: 2, available: true });
+  });
+
+  it('adds a product with a number for each, and changes one without touching its stock', async () => {
+    const fresh = { ...before, slug: 'test-phone', name_en: 'Test phone', cost_price: 500, pieces: [{ storage: '256GB', color: 'Blue titanium', quantity: 2 }, { storage: '512GB', color: 'Blue titanium', quantity: 0 }, { storage: '512GB', color: 'Black titanium', quantity: 1 }] };
+    const made = await rpc('staff_save_product', { p_id: null, p: fresh, p_by: 'Rana' });
+    expect(made.data).toBeGreaterThan(0);
+    expect(await shelf('test-phone')).toEqual({ '256GB Blue titanium': 2, '512GB Black titanium': 1 });
+    expect((await pool.query("select reason, change, by_name, unit_cost::float as cost from stock_movements where product_name = 'Test phone' order by id")).rows).toEqual([{ reason: 'added', change: 2, by_name: 'Rana', cost: 500 }, { reason: 'added', change: 1, by_name: 'Rana', cost: 500 }]);
+    await rpc('staff_save_product', { p_id: made.data, p: { ...fresh, name_en: 'Test phone two', stock: 500, pieces: [{ storage: '256GB', color: 'Blue titanium', quantity: 90 }] }, p_by: 'Rana' });
+    expect((await pool.query("select name_en, stock, slug from products where id = $1", [made.data])).rows).toEqual([{ name_en: 'Test phone two', stock: 3, slug: 'test-phone' }]);
+    expect((await rpc('staff_save_product', { p_id: null, p: { ...fresh, slug: 'test-other', pieces: [{ storage: '1TB', color: 'Blue titanium', quantity: 1 }] }, p_by: 'x' })).data.message).toBe('choose_piece');
+    expect((await pool.query("select 1 from products where slug = 'test-other'")).rowCount).toBe(0);
+    expect((await rpc('staff_save_product', { p_id: 987654, p: fresh, p_by: 'x' })).data.message).toBe('not_found');
   });
 });
 

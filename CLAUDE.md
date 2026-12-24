@@ -27,7 +27,9 @@ same commit as the work.
 - Never run migrations, change data or deploy to the live project without the owner's yes
 - Prices, stock and totals come from the database, never from the browser
 - Never select or return `cost_price` outside the staff desk
-- Stock changes only through `place_order`, `staff_set_order_status` and `staff_move_stock`, so the stock book stays complete.
+- Stock is counted for each colour and storage size in `product_stock`. `products.stock` is their sum, never typed by hand
+- Stock changes only through `place_order`, `staff_set_order_status` and `staff_move_stock`, which all use `change_stock`, and through
+  `staff_save_product` for the first pieces of a new product. So the stock book stays complete.
   Lines in `stock_movements` are never changed or deleted
 - Nothing in `public` is granted to `anon` or `authenticated`. The Worker uses the secret key
 - A countdown is only for a sale that really ends: `end_sale` puts the old prices back

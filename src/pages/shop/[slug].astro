@@ -55,7 +55,7 @@ const schema = {
 };
 const address = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin).href;
 const forIsland = {
-  slug: product.slug, name: product.name_en, price: Number(product.price), compareAt: product.compare_at_price, stock: product.stock,
+  slug: product.slug, name: product.name_en, price: Number(product.price), compareAt: product.compare_at_price, pieces: product.pieces,
   preorder: product.preorder, priceOnRequest: product.price_on_request, storageOptions: product.storage_options,
   storagePrices: product.storage_prices, colors: product.colors, images: photos.map((i) => ({ url: small(i.url), color: i.color })),
 };

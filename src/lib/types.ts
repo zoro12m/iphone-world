@@ -3,6 +3,13 @@ export interface Color {
   hex: string;
 }
 
+/** How many there are of one size in one colour. An empty text means the product has no size or no colour. */
+export interface Piece {
+  storage: string;
+  color: string;
+  stock: number;
+}
+
 export interface ProductImage {
   url: string;
   color: string | null;
@@ -25,7 +32,9 @@ export interface Product {
   category?: Category | null;
   price: number;
   compare_at_price: number | null;
+  /** All pieces together. The site counts only those it can sell: a size and colour on the product's list. */
   stock: number;
+  pieces: Piece[];
   featured: boolean;
   best_seller: boolean;
   preorder: boolean;
@@ -80,7 +89,7 @@ export interface BagLine {
 }
 
 export interface Quote {
-  lines: { slug: string; name: string; qty: number; storage: string | null; color: string | null; unit_price: number; available: boolean; price_on_request: boolean }[];
+  lines: { slug: string; name: string; qty: number; storage: string | null; color: string | null; unit_price: number; left: number | null; available: boolean; price_on_request: boolean }[];
   subtotal: number;
   discount: number;
   delivery_fee: number;

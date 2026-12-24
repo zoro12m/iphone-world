@@ -41,7 +41,7 @@ try {
     a.h = link(a.h);
     if (a.i) a.i = a.i.replace(/^\//, '');
   }
-  const facts = { answers, zones: sample.zones, repairPrices: sample.repairPrices, products: sample.products.map(({ slug, name_en, price, storage_prices, stock }) => ({ slug, name: name_en, price, prices: storage_prices, stock })) };
+  const facts = { answers, zones: sample.zones, repairPrices: sample.repairPrices, products: sample.products.map(({ slug, name_en, price, storage_prices, pieces }) => ({ slug, name: name_en, price, prices: storage_prices, pieces })) };
   const answer = (await readFile('scripts/preview-answers.js', 'utf8')).replace('/* facts */ null', () => JSON.stringify(facts));
   await writeFile(join(out, 'preview-answers.js'), answer);
 

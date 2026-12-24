@@ -19,9 +19,9 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     openAndRecent('repairs'),
     openAndRecent('tradeIns'),
     select('messages?select=id,name,phone,body,read,created_at&order=created_at.desc&limit=100'),
-    select<Product>('products?select=id,slug,name_en,description_en,brand,category_id,price,compare_at_price,cost_price,stock,low_stock_threshold,active,featured,best_seller,preorder,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models&order=sort_order,id&limit=500'),
+    select<Product>('products?select=id,slug,name_en,description_en,brand,category_id,price,compare_at_price,cost_price,stock,low_stock_threshold,active,featured,best_seller,preorder,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models,pieces:product_stock(storage,color,stock)&order=sort_order,id&limit=500'),
     select('categories?select=id,slug,name_en,sort_order,active&order=sort_order,id'),
-    select('stock_alerts?select=id,product_id,phone,created_at&notified=is.false&order=created_at&limit=200'),
+    select('stock_alerts?select=id,product_id,phone,storage,color,created_at&notified=is.false&order=created_at&limit=200'),
     select('repair_prices?select=model,service,price,minutes&order=id'),
     select('trade_in_values?select=model,storage,value&order=id'),
     select('delivery_zones?select=id,name_en,fee,eta_en,active&order=sort_order,id'),
@@ -47,8 +47,10 @@ const product = z.object({
   price: amount,
   compare_at_price: amount.nullable(),
   cost_price: amount.nullable(),
-  // Only for a new product. After that every piece goes through the stock book: see stock.ts.
-  stock: z.number().int().min(0, 'Stock cannot be negative.').max(100_000).optional(),
+  // How many of each, only for a new product. After that every piece goes through the stock book: see stock.ts.
+  pieces: z.array(z.object({ storage: z.string().max(20).default(''), color: z.string().max(40).default(''), quantity: z.number().int().min(0, 'Stock cannot be negative.').max(100_000) })).max(200).default([]),
+  // The old name and the new one, so the pieces on the shelf go along.
+  renamed: z.object({ sizes: z.record(z.string(), z.string()), colors: z.record(z.string(), z.string()) }).default({ sizes: {}, colors: {} }),
   low_stock_threshold: z.number().int().min(0).max(1000),
   active: z.boolean(),
   featured: z.boolean(),
@@ -204,11 +206,7 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       await remove(`categories?id=eq.${c.id}`);
       break;
     case 'product':
-      if (c.id === null) await insert('products', { ...c.product, slug: await newSlug('products', c.product.name_en) });
-      else {
-        const { stock: _stock, ...rest } = c.product;
-        await edit(`products?id=eq.${c.id}`, { ...rest, updated_at: new Date().toISOString() });
-      }
+      await rpc('staff_save_product', { p_id: c.id, p: c.id === null ? { ...c.product, slug: await newSlug('products', c.product.name_en) } : c.product, p_by: by });
       break;
     case 'product_delete':
       await remove(`products?id=eq.${c.id}`);

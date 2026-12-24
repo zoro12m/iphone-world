@@ -6,7 +6,7 @@ const open = (page: Page, area: string) => page.locator('.dk-side nav').getByRol
 /** A product of its own, so tests that sell never touch each other's stock. */
 async function newProduct(page: Page, over: object = {}) {
   const name = `Test case ${crypto.randomUUID().slice(0, 8)}`;
-  const product = { name_en: name, description_en: '', brand: '', category_id: null, price: 20, compare_at_price: null, cost_price: 12, stock: 5, low_stock_threshold: 1, active: true, featured: false, best_seller: false, preorder: false, price_on_request: false, condition: 'new', storage_options: [], storage_prices: {}, colors: [], images: [], specs: [], compatible_models: [], ...over };
+  const product = { name_en: name, description_en: '', brand: '', category_id: null, price: 20, compare_at_price: null, cost_price: 12, pieces: [{ quantity: 5 }], low_stock_threshold: 1, active: true, featured: false, best_seller: false, preorder: false, price_on_request: false, condition: 'new', storage_options: [], storage_prices: {}, colors: [], images: [], specs: [], compatible_models: [], ...over };
   expect((await page.request.post('/api/staff/desk', { data: { type: 'product', id: null, product } })).ok()).toBe(true);
   const { products } = await (await page.request.get('/api/staff/desk')).json();
   return { ...products.find((p: { name_en: string }) => p.name_en === name), product } as { id: number; slug: string; name_en: string; stock: number; product: object };
@@ -112,13 +112,13 @@ test('every piece in or out is in the stock book, and the shop follows', async (
   await expect(row.locator('.dk-count')).toHaveText('11in stock');
 
   // The IMEI finds the sale again, with who sold it.
-  await page.getByPlaceholder('Product, IMEI, supplier or order').fill('490154203237518');
+  await page.getByPlaceholder('Product, colour, IMEI, supplier or order').fill('490154203237518');
   await expect(page.locator('.dk-book tbody tr')).toHaveCount(1);
   await expect(page.locator('.dk-book tbody tr')).toContainText('Sold at the counter');
   await expect(page.locator('.dk-book tbody tr')).toContainText('Test owner');
 
   // Saving the product from an editor that was opened earlier never brings old stock back.
-  const stale = await page.request.post('/api/staff/desk', { data: { type: 'product', id: p.id, product: { ...p.product, stock: 500 } } });
+  const stale = await page.request.post('/api/staff/desk', { data: { type: 'product', id: p.id, product: { ...p.product, stock: 500, pieces: [{ quantity: 500 }] } } });
   expect(stale.ok()).toBe(true);
   const { products } = await (await page.request.get('/api/staff/desk')).json();
   expect(products.find((x: { id: number }) => x.id === p.id).stock).toBe(11);
@@ -128,6 +128,121 @@ test('every piece in or out is in the stock book, and the shop follows', async (
   await expect(page.locator('.dk-figures')).toContainText('At the counter');
   await expect.poll(async () => Number((await page.locator('.dk-figures li', { hasText: 'At the counter' }).locator('b').textContent())!.replace(/[^\d.]/g, ''))).toBeGreaterThanOrEqual(72);
   await expect(page.locator('.dk-chart .sr td').last()).toContainText('$');
+});
+
+test('each colour and size is counted on its own, and whoever waits for one hears about that one', async ({ page, request }) => {
+  await signIn(page);
+  const p = await newProduct(page, { storage_options: ['128GB', '256GB'], storage_prices: { '256GB': 30 }, colors: [{ name: 'Black', hex: '#1c1c1c' }, { name: 'Blue', hex: '#4a5a78' }], pieces: [{ storage: '128GB', color: 'Black', quantity: 1 }] });
+  expect(p.stock).toBe(1);
+  const phone = phoneNumber();
+  expect((await request.post('/api/stock-alerts', { data: { slug: p.slug, phone, storage: '256GB', color: 'Blue' } })).ok()).toBe(true);
+  await page.reload();
+  await open(page, 'Stock');
+  const row = page.locator('.dk-stock > li', { hasText: p.name_en });
+  const move = page.locator('.dk-move');
+  const waits = page.locator('.dk-people li', { hasText: `${p.name_en}, 256GB, Blue` });
+  await expect(row.locator('.dk-shelf li')).toHaveText(['Black128GB 1256GB 0', 'Blue128GB 0256GB 0']);
+  // A black one in stock is no news for somebody who waits for a blue one.
+  await expect(waits).toHaveCount(1);
+  await expect(waits.getByRole('link', { name: /message/i })).toHaveCount(0);
+
+  // One delivery with two of them.
+  await row.getByRole('button', { name: /^Receive/ }).click();
+  await move.getByRole('button', { name: 'Save' }).click();
+  await expect(move.locator('.error')).toHaveText('Enter how many came in.');
+  await move.getByLabel('256GB, Blue').fill('2');
+  await move.getByLabel('128GB, Blue').fill('1');
+  await expect(move.locator('.dk-after')).toContainText('1 becomes 4');
+  expect((await new AxeBuilder({ page }).include('.dk-move').analyze()).violations).toEqual([]);
+  await move.getByRole('button', { name: 'Save' }).click();
+  await expect(move).toHaveCount(0);
+  await expect(row.locator('.dk-shelf li')).toHaveText(['Black128GB 1256GB 0', 'Blue128GB 1256GB 2']);
+  await expect(waits.locator('a[href*="wa.me"]')).toHaveAttribute('href', /256GB%2C%20Blue/);
+
+  // A sale has to say which one, and knows its price and how many there are.
+  await row.getByRole('button', { name: /^Sell/ }).click();
+  await move.getByRole('button', { name: 'Save' }).click();
+  await expect(move.locator('.error')).toHaveText('Choose which one.');
+  await expect(move.getByLabel('256GB, Black')).toHaveCount(0);
+  await move.getByLabel('256GB, Blue').check();
+  await expect(move.getByLabel('Price for one, in $')).toHaveValue('30');
+  await move.getByLabel('How many did you sell?').fill('3');
+  await move.getByRole('button', { name: 'Save' }).click();
+  await expect(move.locator('.error')).toHaveText('You only have 2 in stock.');
+  await move.getByLabel('How many did you sell?').fill('1');
+  await expect(move.locator('.dk-after')).toHaveText('256GB, Blue: 2 becomes 1');
+  await move.getByRole('button', { name: 'Save' }).click();
+  await expect(move).toHaveCount(0);
+
+  // A count only changes what was filled in.
+  await row.getByRole('button', { name: /^Other/ }).click();
+  await move.getByLabel('128GB, Black').fill('0');
+  await move.getByRole('button', { name: 'Save' }).click();
+  await expect(move).toHaveCount(0);
+  await expect(row.locator('.dk-shelf li')).toHaveText(['Black128GB 0256GB 0', 'Blue128GB 1256GB 1']);
+  await expect(row.locator('.dk-count')).toContainText('2');
+
+  await page.getByPlaceholder('Product, colour, IMEI, supplier or order').fill(p.name_en);
+  await expect(page.locator('.dk-book tbody tr')).toHaveCount(5);
+  await expect(page.locator('.dk-book tbody tr').first()).toContainText('128GB, Black');
+  await expect(page.locator('.dk-book tbody tr').nth(1)).toContainText('256GB, Blue');
+
+  // The shop opens on a blue one now.
+  await page.goto(`/shop/${p.slug}`);
+  await expect(page.locator('.buy legend').first()).toContainText('Blue');
+  await expect(page.locator('.swatch').first()).toHaveAttribute('data-gone', 'true');
+});
+
+test('colours are counted when a product is added, and keep their pieces under a new name', async ({ page, request }) => {
+  await signIn(page);
+  await open(page, 'Products');
+  const name = `Test phone ${crypto.randomUUID().slice(0, 8)}`;
+  const edit = page.locator('.dk-edit');
+  await page.getByRole('button', { name: 'Add a product' }).click();
+  await edit.getByLabel('Name', { exact: true }).fill(name);
+  await edit.getByLabel('Price in $').fill('500');
+  for (const [i, colour] of ['Black', 'Blue'].entries()) {
+    await edit.getByRole('button', { name: 'Add a colour' }).click();
+    await edit.getByLabel('Colour name').nth(i).fill(colour);
+  }
+  await edit.getByLabel('Black', { exact: true }).fill('2');
+  await edit.getByLabel('Blue', { exact: true }).fill('3');
+  await expect(edit.locator('.dk-fixed')).toContainText('5');
+  await edit.getByRole('button', { name: 'Save product' }).click();
+  await expect(edit).toHaveCount(0);
+
+  const pieces = async () => {
+    const { products } = await (await page.request.get('/api/staff/desk')).json();
+    const p = products.find((x: { name_en: string }) => x.name_en === name);
+    return p && { id: p.id, slug: p.slug, stock: p.stock, blue: p.pieces.find((x: { color: string }) => x.color === 'Blue')?.stock ?? 0, navy: p.pieces.find((x: { color: string }) => x.color === 'Navy')?.stock ?? 0 };
+  };
+  expect(await pieces()).toMatchObject({ stock: 5, blue: 3, navy: 0 });
+
+  const row = page.locator('.dk-products button', { hasText: name });
+  await row.click();
+  await edit.getByLabel('Colour name').nth(1).fill('Navy');
+  await expect(edit.getByText('not of a size and colour on this list')).toHaveCount(0);
+  await edit.getByRole('button', { name: 'Save product' }).click();
+  await expect(edit).toHaveCount(0);
+  expect(await pieces()).toMatchObject({ stock: 5, blue: 0, navy: 3 });
+
+  // A colour that leaves the list leaves its pieces on the shelf, and the shop stops selling them.
+  await row.click();
+  await edit.getByLabel('Colour name').nth(1).locator('..').getByRole('button').click();
+  await expect(edit.getByText('3 pieces in stock are not of a size and colour on this list')).toBeVisible();
+  await edit.getByLabel('Colour name').nth(0).fill('Black');
+  await edit.getByRole('button', { name: 'Save product' }).click();
+  await expect(edit).toHaveCount(0);
+  const now = (await pieces())!;
+  expect(now).toMatchObject({ stock: 5, navy: 3 });
+  await open(page, 'Stock');
+  await expect(page.locator('.dk-stock > li', { hasText: name }).locator('[data-loose]')).toHaveText('Navy, not in the shop 3');
+  await page.goto(`/shop/${now.slug}`);
+  await expect(page.locator('.buy-stock')).toHaveText('In stock, two left');
+
+  expect((await page.request.post('/api/staff/desk', { data: { type: 'product_delete', id: now.id } })).ok()).toBe(true);
+  expect(await pieces()).toBeUndefined();
+  expect((await request.get(`/shop/${now.slug}`)).status()).toBe(404);
 });
 
 test('shop details typed in Settings show on the site', async ({ page, request }) => {

@@ -18,7 +18,8 @@
   const quote = ({ items, payment_method, zone_id, promo_code }) => {
     const lines = items.flatMap((i) => {
       const p = facts.products.find((x) => x.slug === i.slug);
-      return p ? [{ ...i, name: p.name, unit_price: Number(p.prices[i.storage] ?? p.price), available: p.stock >= i.qty, price_on_request: false }] : [];
+      const left = p?.pieces.find((x) => x.storage === (i.storage ?? '') && x.color === (i.color ?? ''))?.stock ?? 0;
+      return p ? [{ ...i, name: p.name, unit_price: Number(p.prices[i.storage] ?? p.price), left, available: left >= i.qty, price_on_request: false }] : [];
     });
     const subtotal = cents(lines.reduce((n, l) => n + l.unit_price * l.qty, 0));
     const zone = payment_method === 'cod' ? facts.zones.find((z) => z.id === zone_id) : null;

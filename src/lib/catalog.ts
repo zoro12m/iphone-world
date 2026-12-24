@@ -1,6 +1,7 @@
 import sample from '~/data/sample.json';
 import type { APIContext } from 'astro';
 import { photosFor } from './photos';
+import { count, listed } from './pieces';
 import { forgetShop } from './shop';
 import { isConfigured, select } from './supabase';
 import type { Category, Product, RepairPrice, TradeInValue, Zone } from './types';
@@ -16,7 +17,7 @@ export interface Catalog {
 }
 
 const COLUMNS =
-  'id,slug,name_en,description_en,brand,category_id,price,compare_at_price,stock,featured,best_seller,preorder,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models,sort_order';
+  'id,slug,name_en,description_en,brand,category_id,price,compare_at_price,stock,featured,best_seller,preorder,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models,sort_order,pieces:product_stock(storage,color,stock)';
 
 const FRESH_FOR = 30_000;
 let cached: { at: number; data: Catalog } | null = null;
@@ -25,10 +26,13 @@ let reading: Promise<Catalog> | null = null;
 /** Every page that shows the catalogue is kept by Cloudflare for a minute, under one name, so staff changes can clear them all. */
 export const pageCache = { maxAge: 60, swr: 600, tags: ['shop'] };
 
-/** Gives each product its photos and its category, so a page never has to look them up. */
+/** Gives each product its photos, its category and what can be sold of it, so a page never has to look them up. */
 const complete = (products: Product[], categories: Category[]) => {
   const byId = new Map(categories.map((c) => [c.id, c]));
-  return products.map((p): Product => ({ ...p, images: photosFor(p), category: byId.get(p.category_id!) ?? null }));
+  return products.map((p): Product => {
+    const pieces = listed(p);
+    return { ...p, pieces, stock: count(pieces), images: photosFor(p), category: byId.get(p.category_id!) ?? null };
+  });
 };
 const example: Catalog = { ...(sample as unknown as Omit<Catalog, 'isSample'>), products: complete(sample.products as unknown as Product[], sample.categories), isSample: true };
 

@@ -52,7 +52,9 @@ export default function Checkout({ zones, freeOver, auth, whatsapp, site, extras
       const q = await send<Quote>('quote', { items, payment_method: how, zone_id: zone, promo_code: promo });
       if (id !== latest.current) return;
       setQuote(q);
-      setBagNote(q.lines.find((l) => !l.available) ? `${q.lines.find((l) => !l.available)!.name} is sold out in that quantity. Change it to continue.` : null);
+      const short = q.lines.find((l) => !l.available);
+      const what = short && [short.name, short.storage, short.color].filter(Boolean).join(', ');
+      setBagNote(short ? (short.left ? `We have only ${short.left} of ${what}. Take fewer to continue.` : `${what} is sold out. Remove it to continue.`) : null);
       // A refused code stays explained after the bag is priced again without it.
       setCodeNote((now) => (q.promo_code ? { text: `${q.promo_code} applied.`, good: true } : now?.good ? null : now));
     } catch (e) {
@@ -127,6 +129,8 @@ export default function Checkout({ zones, freeOver, auth, whatsapp, site, extras
         setPhase('ready');
         // Nothing was ordered, so the next try is a new order with the corrected details.
         if (error instanceof SendError && !['offline', 'server_error', 'unreachable'].includes(error.code)) key.done();
+        // Someone was quicker. Ask again, so the bag says how many are left.
+        if (error instanceof SendError && error.code === 'out_of_stock') void refresh();
         throw error;
       }
     });
@@ -184,7 +188,7 @@ export default function Checkout({ zones, freeOver, auth, whatsapp, site, extras
                     <svg viewBox="0 0 24 24"><path d={l.qty === 1 ? 'M7 7l10 10M17 7 7 17' : 'M6 12h12'} /></svg>
                   </button>
                   <span class="num" aria-live="polite"><span class="sr">Quantity </span>{l.qty}</span>
-                  <button type="button" aria-label={`One more ${l.name}`} disabled={l.qty >= 10} onClick={() => setQty(k, l.qty + 1)}><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
+                  <button type="button" aria-label={`One more ${l.name}`} disabled={l.qty >= Math.min(10, q?.left ?? 10)} onClick={() => setQty(k, l.qty + 1)}><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
                 </div>
                 <strong class="num">{l.priceOnRequest ? 'Ask' : money(unit * l.qty)}</strong>
               </li>

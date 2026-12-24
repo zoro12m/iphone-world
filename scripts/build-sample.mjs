@@ -18,13 +18,21 @@ const categories = [
   ['accessories', 'Accessories'],
 ].map(([slug, name_en], i) => ({ id: i + 1, slug, name_en, sort_order: i }));
 
+/** How many of each: one row per size, one number per colour. A single number is for a product with nothing to choose. */
+const shelf = (count, storage_options, colors) =>
+  (storage_options.length ? storage_options : ['']).flatMap((storage, s) =>
+    (colors.length ? colors : [{ name: '' }]).map(({ name }, c) => ({ storage, color: name, stock: typeof count === 'number' ? count : count[s][c] })));
+
 let id = 0;
-const product = (p) => ({
+const product = ({ count = 6, ...p }) => {
+  const pieces = shelf(count, Object.keys(p.storage_prices ?? {}), p.colors ?? []);
+  return { ...plain(p), stock: pieces.reduce((n, x) => n + x.stock, 0), pieces };
+};
+const plain = (p) => ({
   id: ++id,
   description_en: '',
   brand: 'Apple',
   compare_at_price: null,
-  stock: 6,
   featured: false,
   best_seller: false,
   preorder: false,
@@ -43,9 +51,9 @@ const product = (p) => ({
 const phone = (slug, name_en, price, colors, sizes_, display, description_en, { port = 'USB-C and MagSafe', ...more } = {}) =>
   product({ slug, name_en, price, colors, storage_prices: sizes_, specs: specs(display, port), description_en, category_id: 1, ...more });
 
-const used = (slug, name_en, price, color, storage, display, port, stock) =>
+const used = (slug, name_en, price, color, storage, display, port, count) =>
   product({
-    slug, name_en, price, category_id: 2, condition: 'used', stock, colors: [color], storage_prices: { [storage]: price },
+    slug, name_en, price, category_id: 2, condition: 'used', count, colors: [color], storage_prices: { [storage]: price },
     specs: specs(display, port), description_en: 'Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.',
   });
 
@@ -53,13 +61,13 @@ const used = (slug, name_en, price, color, storage, display, port, stock) =>
 const since = (n) => repairModels.filter((m) => m === 'iPhone Air' || Number(/^iPhone (\d+)/.exec(m)?.[1]) >= n);
 
 const extra = (slug, name_en, price, brand, description_en, more = {}) =>
-  product({ slug, name_en, price, brand, description_en, category_id: 3, stock: 14, ...more });
+  product({ slug, name_en, price, brand, description_en, category_id: 3, count: 14, ...more });
 
 // Only products with a licensed photo in src/data/photos.json, so the preview never shows an empty tile.
 const products = [
-  phone('iphone-16-pro', 'iPhone 16 Pro', 899, [c('Natural titanium', '#c2bcb2')], sizes(899, [['128GB', 0], ['256GB', 100], ['512GB', 300]]), '6.3 inch', 'Titanium frame, three cameras and a button just for the camera.', { featured: true, best_seller: true }),
-  phone('iphone-15-pro', 'iPhone 15 Pro', 799, [c('Blue titanium', '#4b5a78'), c('Black titanium', '#3b3a3c'), c('Natural titanium', '#b8b2a7')], sizes(799, [['256GB', 0], ['512GB', 200]]), '6.1 inch', 'The first titanium iPhone. Light, quick and easy to hold.', { best_seller: true }),
-  phone('iphone-14-pro', 'iPhone 14 Pro', 649, [c('Deep purple', '#594f63'), c('Space black', '#403e3d')], sizes(649, [['128GB', 0], ['256GB', 80]]), '6.1 inch', 'A bright screen that stays on, and a strong main camera.', { stock: 2, port: 'Lightning and MagSafe', compare_at_price: 699 }),
+  phone('iphone-16-pro', 'iPhone 16 Pro', 899, [c('Natural titanium', '#c2bcb2')], sizes(899, [['128GB', 0], ['256GB', 100], ['512GB', 300]]), '6.3 inch', 'Titanium frame, three cameras and a button just for the camera.', { featured: true, best_seller: true, count: [[3], [3], [1]] }),
+  phone('iphone-15-pro', 'iPhone 15 Pro', 799, [c('Blue titanium', '#4b5a78'), c('Black titanium', '#3b3a3c'), c('Natural titanium', '#b8b2a7')], sizes(799, [['256GB', 0], ['512GB', 200]]), '6.1 inch', 'The first titanium iPhone. Light, quick and easy to hold.', { best_seller: true, count: [[2, 2, 1], [3, 1, 0]] }),
+  phone('iphone-14-pro', 'iPhone 14 Pro', 649, [c('Deep purple', '#594f63'), c('Space black', '#403e3d')], sizes(649, [['128GB', 0], ['256GB', 80]]), '6.1 inch', 'A bright screen that stays on, and a strong main camera.', { count: [[1, 0], [0, 1]], port: 'Lightning and MagSafe', compare_at_price: 699 }),
   phone('iphone-12', 'iPhone 12', 329, [c('Black', '#23262b')], sizes(329, [['128GB', 0]]), '6.1 inch', 'The lowest price for a new iPhone here.', { port: 'Lightning and MagSafe' }),
 
   used('iphone-15-pro-pre-owned', 'iPhone 15 Pro', 589, c('Black titanium', '#3b3a3c'), '256GB', '6.1 inch', 'USB-C and MagSafe', 2),
@@ -78,7 +86,7 @@ const products = [
   extra('snake-texture-case', 'Snake-texture case', 29, '', 'A raised pattern that is easy to grip.', { compatible_models: ['iPhone 11 Pro Max'] }),
   extra('carbon-weave-case', 'Carbon-weave case', 35, '', 'Thin and stiff, with a woven look.', { compatible_models: ['iPhone 11 Pro'] }),
   extra('jbl-speaker', 'JBL Bluetooth speaker', 119, 'JBL', 'A portable speaker for the kitchen or the beach.', { compare_at_price: 139 }),
-  extra('over-ear-headphones', 'Over-ear headphones', 89, '', 'Wireless, with soft pads that cover the ear.', { stock: 1, compare_at_price: 99 }),
+  extra('over-ear-headphones', 'Over-ear headphones', 89, '', 'Wireless, with soft pads that cover the ear.', { count: 1, compare_at_price: 99 }),
 ];
 
 const zones = [
@@ -123,7 +131,8 @@ writeFileSync(
   [
     '-- Generated by scripts/build-sample.mjs. Example data for local testing. Do not run it on the live project.\n',
     rows('categories', categories),
-    rows('products', products),
+    rows('products', products.map(({ pieces: _pieces, ...p }) => p)),
+    rows('product_stock', products.flatMap((p) => p.pieces.map((x) => ({ product_id: p.id, ...x })))),
     rows('delivery_zones', zones.map((z, i) => ({ ...z, sort_order: i }))),
     rows('repair_prices', repairPrices),
     rows('trade_in_values', tradeInValues),
