@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/components/Hero.astro": {
-    "mtime": 1798101431.1949835,
-    "seen": 1798101594.2564075,
-    "ast_hash": "abb1bff8883eb18d190e63c08168d17e",
+    "mtime": 1798104541.7517955,
+    "seen": 1798104634.8534122,
+    "ast_hash": "d41dcd2a4142c50d87b0fe85fca8d5d6",
     "semantic_hash": ""
   },
   "src/components/Icon.astro": {
