@@ -10,7 +10,9 @@ added the sale with a last day, with the owner's yes, and all 26 functions are t
 its 19 tables, 24 functions, indexes and rules were compared with the tested copy and were identical, nothing was open to the
 public, and a trial order, a sale over the counter and a staff sign-in worked. The trial was undone, so the database is empty.
 
-The old project `iPhone-world-store` was not changed. It holds one product and no orders, and the old shop still uses it.
+The old project `iPhone-world-store` holds one product, one staff login and no orders, and the old shop still uses it. On 23 December,
+before there was a new project, `checkout_repairs_trade_ins` was added to it with the owner's yes. The old shop does not use that part,
+and nothing was changed there since.
 The free plan allows two projects, and both are now in use.
 
 **Make the owner's sign-in once.** In Supabase, open the project `iphone-world`, then SQL Editor, put your own details in this

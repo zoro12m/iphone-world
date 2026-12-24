@@ -24,7 +24,7 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 - The switch is prepared: a deploy goes to a test address and can never replace the old shop, and old links lead to the new pages
 - A privacy page that says what the site keeps and why
 - A new free database of its own since 24 December 2026, because the owner asked for one: the Supabase project `iphone-world`,
-  complete, checked and empty. The old project was left as it was: see [launch.md](launch.md)
+  complete, checked and empty. The old project still serves the old shop: see [launch.md](launch.md)
 - Pages that make sense while the shop is still empty: no lonely category tile, and a shop page that says there is nothing yet
 - A working preview the owner can open before the site is online: `npm run preview:page -- <folder>` saves every page as
   plain files with example products. Its forms answer by themselves and send nothing

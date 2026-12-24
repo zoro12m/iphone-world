@@ -2,6 +2,9 @@
 
 ## Start here
 
+Read [handoff.md](handoff.md) first: the goal, where things stand, what already failed and why, and the next step.
+Update it when one of these changes.
+
 This project keeps a graph of its code and notes, made with [graphify](https://pypi.org/project/graphifyy/).
 Ask it before reading files one by one, and refresh it after changing them.
 
