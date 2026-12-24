@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "cloudflare.config.ts": {
-    "mtime": 1798102272.643922,
-    "seen": 1798102356.0163364,
-    "ast_hash": "25708c6dbc5524cc634e0b5c0b4a19b4",
+    "mtime": 1798104369.9692466,
+    "seen": 1798104388.7498512,
+    "ast_hash": "b071340f0240ad88218917b6b041974a",
     "semantic_hash": ""
   },
   "package.json": {
@@ -552,15 +552,15 @@
     "semantic_hash": ""
   },
   "docs/launch.md": {
-    "mtime": 1798104122.9443505,
-    "seen": 1798104124.8155673,
-    "ast_hash": "0e2d25a757b8934286515b88d3f1ed75",
+    "mtime": 1798104387.1695418,
+    "seen": 1798104388.750051,
+    "ast_hash": "c9c513c33d92ac27cfcdbcc591c62f05",
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798104122.94546,
-    "seen": 1798104124.8155692,
-    "ast_hash": "be33331f3847f2ea81c5fa9cd5c215ee",
+    "mtime": 1798104387.1701224,
+    "seen": 1798104388.7500525,
+    "ast_hash": "4fec93afec3e3487d9f9d1ff9da56550",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
