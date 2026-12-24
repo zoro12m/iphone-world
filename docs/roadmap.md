@@ -30,8 +30,8 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 Needs the owner:
 
 1. Make the owner's sign-in in the new database, with the line in [launch.md](launch.md)
-2. Choose the address: a new one in the connected Cloudflare account, which is empty, or the old `shop.iphoneworld.workers.dev`,
-   which needs the account that owns it
+2. Choose the address: `shop.iphoneworld.workers.dev`, by putting this site in the old shop's Cloudflare account, or
+   `shop.iphoneworld-lb.workers.dev` in the connected one, which needs its email address confirmed first
 3. Connect Cloudflare to this repository and add the two secrets, as described in [launch.md](launch.md)
 4. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
 5. Real products with photos, a price per storage size and what each costs you, in the staff desk. The new database starts empty,

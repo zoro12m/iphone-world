@@ -35,13 +35,21 @@ npx supabase db push --dry-run
 
 ## 2. Website
 
-Two ways. Both are free.
+Cloudflare's free address always has two names in it: `<Worker>.<account name>.workers.dev`. The account name is unique in the
+whole of Cloudflare, and `iphoneworld` belongs to the old shop's account. Switching the old Worker off, or deleting it, does not
+free that name. Two ways, both free:
 
-- **A new address, in the connected Cloudflare account.** It is empty, so nothing can break, and the old shop stays online until
-  the owner turns it off. Cloudflare asks once for a name for the free address, which becomes `shop.<name>.workers.dev`
-- **The old address, `shop.iphoneworld.workers.dev`.** Use the Worker `shop` in the account that owns it, and do not create a
-  second one. Its `SUPABASE_SECRET_KEY` belongs to the old database: replace it right before the first deploy. The old shop stops
-  working at that moment, so do both in one go
+- **Keep the name: `shop.iphoneworld.workers.dev`.** Put this site in the old shop's account, into its Worker `shop`, and do not
+  create a second one. Customers keep their link and nobody else can get hold of the name. The Worker's `SUPABASE_SECRET_KEY`
+  belongs to the old database: replace it right before the first deploy. The old shop stops working at that moment, so do both in
+  one go, and finish its open orders first: they stay in the old database
+- **A new address: `shop.iphoneworld-lb.workers.dev`.** The connected Cloudflare account holds the name `iphoneworld-lb` since
+  24 December 2026 and is otherwise empty. The old shop stays online until the owner turns it off. Cloudflare refuses the first
+  Worker until the account's email address is confirmed: My Profile, Email Address, Send verification email
+
+Moving the name `iphoneworld` from one account to the other means renaming the old account first: Workers & Pages, then Change next
+to Your subdomain. Every old link breaks at once, and Cloudflare does not say when, or whether, another account can have the
+name afterwards. Not recommended.
 
 Then:
 

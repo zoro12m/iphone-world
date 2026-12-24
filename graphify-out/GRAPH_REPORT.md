@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-24)
 
 ## Corpus Check
-- 135 files · ~68,076 words
+- 135 files · ~68,205 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 4, .example 1, .webmanifest 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `081c0f04`
+- Built from commit: `55a0deed`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -66,14 +66,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `Catalogue` --references--> `getCatalog()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
-- `from()` --calls--> `money()`  [EXTRACTED]
-  src/pages/index.astro → src/lib/money.ts
-- `public.repair_bookings` --references--> `auth.users`  [EXTRACTED]
-  supabase/migrations/20261224055924_checkout_repairs_trade_ins.sql → tests/support/supabase-shim.sql
-- `public.trade_in_requests` --references--> `auth.users`  [EXTRACTED]
-  supabase/migrations/20261224055924_checkout_repairs_trade_ins.sql → tests/support/supabase-shim.sql
 - `submit()` --calls--> `SendError`  [EXTRACTED]
   src/islands/DeskProducts.tsx → src/client/send.ts
+- `submit()` --calls--> `SendError`  [EXTRACTED]
+  src/islands/DeskStock.tsx → src/client/send.ts
+- `GET()` --calls--> `getCatalog()`  [EXTRACTED]
+  src/pages/sitemap.xml.ts → src/lib/catalog.ts
+- `leave()` --calls--> `send()`  [EXTRACTED]
+  src/islands/Desk.tsx → src/client/send.ts
 
 ## Import Cycles
 - 2-file cycle: `src/islands/Desk.tsx -> src/islands/DeskLogin.tsx -> src/islands/Desk.tsx`
