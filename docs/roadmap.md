@@ -21,7 +21,7 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 - Stock: sell, receive, take back, write off or count, with a book of every piece in and out, and a list to download
 - Everything the old admin could do that the live shop uses: shop details, old prices, categories, promo codes, free delivery,
   own password and staff accounts. Not carried over, because they were empty: banners, review pages, prices in pounds, the ad pixel
-- The switch is prepared: same Worker name as the old shop, and old links lead to the new pages
+- The switch is prepared: a deploy goes to a test address and can never replace the old shop, and old links lead to the new pages
 - A privacy page that says what the site keeps and why
 - A new free database of its own since 24 December 2026, because the owner asked for one: the Supabase project `iphone-world`,
   complete, checked and empty. The old project was left as it was: see [launch.md](launch.md)
@@ -37,20 +37,18 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 Needs the owner:
 
 1. Make the owner's sign-in in the new database, with the line in [launch.md](launch.md)
-2. Choose the address: `shop.iphoneworld.workers.dev`, by putting this site in the old shop's Cloudflare account, or
-   `shop.iphoneworld-lb.workers.dev` in the connected one, which needs its email address confirmed first
+2. Connect the old shop's Cloudflare account. The site goes online next to the old shop first, at `new.iphoneworld.workers.dev`,
+   and takes over `shop.iphoneworld.workers.dev` when the owner says so. Without that account: `iphoneworld-lb.workers.dev`
 3. Connect Cloudflare to this repository and add the two secrets, as described in [launch.md](launch.md)
 4. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
 5. Real products with photos, a price per storage size and what each costs you, in the staff desk. The new database starts empty,
    so the iPhone 17 Pro Max from the old shop has to be added again
-6. Apply the fifth database change, `20261224090000_sale_with_an_end.sql`, to the new database. It only adds two functions, and
-   the sale in the staff desk needs them. Waits for the owner's yes
-7. Repair prices and trade-in values. Until then customers see "After a check" and "We will price it for you"
-8. Phone, WhatsApp, address, hours, social links and the line "Cash on delivery all over Lebanon", under Settings in the staff
+6. Repair prices and trade-in values. Until then customers see "After a check" and "We will price it for you"
+7. Phone, WhatsApp, address, hours, social links and the line "Cash on delivery all over Lebanon", under Settings in the staff
    desk. The WhatsApp buttons appear as soon as the number is there
-9. Decide the warranty and return terms, so they can be written on the site. Nothing is promised there yet
-10. Read the privacy page once and say whether it is right
-11. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
+8. Decide the warranty and return terms, so they can be written on the site. Nothing is promised there yet
+9. Read the privacy page once and say whether it is right
+10. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
 
 ## Next
 

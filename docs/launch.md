@@ -5,9 +5,8 @@ Do these in order. Nothing here costs money.
 ## 1. Database
 
 The site has its own free Supabase project, `iphone-world` in Frankfurt, made on 24 December 2026 because the owner asked for a new
-one. The first four files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The
-fifth, `20261224090000_sale_with_an_end.sql`, is not yet: it waits for the owner's yes, and until then the sale in the staff desk
-cannot be started. After the first four
+one. All five files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The fifth
+added the sale with a last day, with the owner's yes, and all 26 functions are the same as in the tested copy. After the first four
 its 19 tables, 24 functions, indexes and rules were compared with the tested copy and were identical, nothing was open to the
 public, and a trial order, a sale over the counter and a staff sign-in worked. The trial was undone, so the database is empty.
 
@@ -41,10 +40,14 @@ Cloudflare's free address always has two names in it: `<Worker>.<account name>.w
 whole of Cloudflare, and `iphoneworld` belongs to the old shop's account. Switching the old Worker off, or deleting it, does not
 free that name. Two ways, both free:
 
-- **Keep the name: `shop.iphoneworld.workers.dev`.** Put this site in the old shop's account, into its Worker `shop`, and do not
-  create a second one. Customers keep their link and nobody else can get hold of the name. The Worker's `SUPABASE_SECRET_KEY`
-  belongs to the old database: replace it right before the first deploy. The old shop stops working at that moment, so do both in
-  one go, and finish its open orders first: they stay in the old database
+- **Keep the name: `shop.iphoneworld.workers.dev`.** Put this site in the old shop's account. First next to the old shop, as the
+  Worker `new` at `new.iphoneworld.workers.dev`: the new database is empty, so the owner signs in there, adds products and tries
+  everything while the old shop stays open. Google is asked to leave that address out. Then the switch, on the owner's word:
+  1. Finish the open orders of the old shop. They stay in the old database
+  2. In the Worker `shop`, replace `SUPABASE_SECRET_KEY` with the one of `iphone-world` and disconnect the old repository. The old
+     shop stops working at that moment, so do the rest in one go
+  3. Change `name` in `cloudflare.config.ts` from `new` to `shop`, connect this repository to the Worker `shop`, and deploy
+  4. Try an order at the old address, then remove the Worker `new`
 - **A new address: `shop.iphoneworld-lb.workers.dev`.** The connected Cloudflare account holds the name `iphoneworld-lb` since
   24 December 2026 and is otherwise empty. The old shop stays online until the owner turns it off. Cloudflare refuses the first
   Worker until the account's email address is confirmed: My Profile, Email Address, Send verification email
@@ -55,8 +58,8 @@ name afterwards. Not recommended.
 
 Then:
 
-1. In Cloudflare, open Workers & Pages. For a new address choose Create, then import this repository. For the old address open the
-   Worker `shop`, then Settings, then Build, disconnect the old repository and connect this one
+1. In Cloudflare, open Workers & Pages, choose Create, then import this repository. The project name must be the `name` in
+   `cloudflare.config.ts`, which is `new`
 2. Choose the branch that holds this site as the production branch, and turn off builds for other branches
 3. Build command `npm run build`, deploy command `npx cf deploy --prebuilt`
 4. Under Settings, Variables and Secrets, add these. A deploy keeps them:

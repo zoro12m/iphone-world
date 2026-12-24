@@ -4,7 +4,8 @@ import { bindings, defineConfig, triggers } from 'cf/config';
 /**
  * Everything here fits the Workers Free plan.
  *
- * The Worker is called "shop", like the old shop at shop.iphoneworld.workers.dev, so it can take that address over.
+ * The Worker is called "new", so a deploy can never replace the old shop, which is the Worker "shop" in the owner's Cloudflare
+ * account. This site takes over shop.iphoneworld.workers.dev when the name here becomes "shop". Only on the owner's word.
  * This site has its own database. The SUPABASE_SECRET_KEY of the old Worker belongs to the old database and does not
  * open this one: see docs/launch.md.
  *
@@ -23,7 +24,7 @@ const database = () => ({
 
 export default defineConfig(({ mode }) => ({
   worker: {
-    name: 'shop',
+    name: 'new',
     workersDev: true,
     entrypoint: './src/worker.ts',
     compatibilityDate: '2026-12-17',

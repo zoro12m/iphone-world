@@ -17,7 +17,9 @@ interface Props {
   schema?: Record<string, unknown>;
   bare?: boolean;
 }
-const { title, description, noindex = false, image, schema, bare = false } = Astro.props;
+const { title, description, image, schema, bare = false } = Astro.props;
+// The test address is for the owner, not for Google.
+const noindex = Astro.props.noindex || Astro.url.hostname.startsWith('new.');
 const shop = await getShop();
 // Not at the checkout, where it would sit on top of the order.
 const chat = bare || Astro.url.pathname.startsWith('/checkout') ? null : whatsappLink(shop, 'Hello iPhone World, I have a question');
