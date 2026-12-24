@@ -18,10 +18,18 @@ export default function Finder() {
   const [open, setOpen] = useState(false);
   const [at, setAt] = useState(-1);
   const box = useRef<HTMLFormElement>(null);
+  const input = useRef<HTMLInputElement>(null);
   const found = useMemo(() => find(all, text), [all, text]);
   const load = () => void answers().then(setAll);
 
   useEffect(() => {
+    // On a slow connection people type before this has loaded. Their words are in the box already, so they get their answers too.
+    const early = input.current?.value;
+    if (early) {
+      load();
+      setText(early);
+      setOpen(document.activeElement === input.current);
+    }
     const away = (e: Event) => { if (!box.current?.contains(e.target as Node)) setOpen(false); };
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
@@ -56,7 +64,7 @@ export default function Finder() {
     <form class="finder" action="/shop" role="search" ref={box} onSubmit={submit} onFocusOut={(e) => { if (!box.current?.contains(e.relatedTarget as Node)) setOpen(false); }}>
       <svg class="finder-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500" /><path d="m15.500 15.500 5 5" /></svg>
       <input
-        type="search" name="q" placeholder="Ask for a phone, a repair or a price" aria-label="Ask iPhone World" autocomplete="off" enterkeyhint="search" value={text}
+        ref={input} type="search" name="q" placeholder="Ask for a phone, a repair or a price" aria-label="Ask iPhone World" autocomplete="off" enterkeyhint="search" value={text}
         role="combobox" list={undefined} aria-expanded={show} aria-controls={`${id}-list`} aria-autocomplete="list" aria-activedescendant={show && at >= 0 ? `${id}-${at}` : undefined}
         onFocus={() => { load(); setOpen(true); }} onKeyDown={key}
         onInput={(e) => { load(); setText((e.target as HTMLInputElement).value); setAt(-1); setOpen(true); }}

@@ -65,6 +65,19 @@ test('the search box finds phones, repairs and trade-ins, with a mouse or a keyb
   await expect(page.getByRole('heading', { name: 'iPhone 16 Pro', level: 1 })).toBeVisible();
 });
 
+test('words typed before the search box has loaded get their answers too', async ({ page }) => {
+  // Holds back every script, like a slow connection does.
+  let release = () => {};
+  const slow = new Promise<void>((done) => { release = done; });
+  await page.route(/_astro\/.*\.js/, async (route) => { await slow; await route.continue(); });
+  await page.goto('/', { waitUntil: 'commit' });
+  const box = page.locator('.look').getByRole('combobox');
+  await box.fill('how much for a broken screen 14');
+  release();
+  await expect(page.locator('.look').getByRole('option').first()).toContainText('iPhone 14 screen repair');
+  await expect(box).toHaveValue('how much for a broken screen 14');
+});
+
 test('the shop opens with the swinging phones only for people who come to look around', async ({ page }) => {
   await page.goto('/shop');
   await expect(page.locator('[data-swing-hero]')).toBeVisible();
