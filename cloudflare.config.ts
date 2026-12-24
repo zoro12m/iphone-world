@@ -26,6 +26,8 @@ export default defineConfig(({ mode }) => ({
   worker: {
     name: 'new',
     workersDev: true,
+    // Otherwise every version gets a public address of its own, which Google could find.
+    previewUrls: false,
     entrypoint: './src/worker.ts',
     compatibilityDate: '2026-12-17',
     compatibilityFlags: ['global_fetch_strictly_public'],

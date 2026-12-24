@@ -37,10 +37,9 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 Needs the owner:
 
 1. Make the owner's sign-in in the new database, with the line in [launch.md](launch.md)
-2. The old shop's Cloudflare account is connected, and the empty Worker `new` is made there. The site goes online next to the old
-   shop first, at `new.iphoneworld.workers.dev`,
-   and takes over `shop.iphoneworld.workers.dev` when the owner says so. Without that account: `iphoneworld-lb.workers.dev`
-3. Give Cloudflare access to this repository on GitHub, connect it and add the two secrets, as described in [launch.md](launch.md)
+2. Add `SUPABASE_SECRET_KEY` to the Worker `new`, as described in [launch.md](launch.md). The test site is online at
+   `new.iphoneworld.workers.dev` and shows example products until then
+3. Say "switch" when the shop is filled and tried. Then this site takes over `shop.iphoneworld.workers.dev`
 4. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
 5. Real products with photos, a price per storage size and what each costs you, in the staff desk. The new database starts empty,
    so the iPhone 17 Pro Max from the old shop has to be added again

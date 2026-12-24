@@ -58,13 +58,17 @@ name afterwards. Not recommended.
 
 Then:
 
-1. The Worker `new` was made on 24 December 2026 in the old shop's account, with the owner's yes. It is empty until the first build
-2. On GitHub, under Settings, Applications, Installed GitHub Apps, open Cloudflare Workers and Pages, and add `iphone-world` under
-   Repository access. Keep the old repository in the list. Only the owner can do this, and Cloudflare cannot connect before it
-3. Connect the Worker `new` to this repository: branch `claude/charming-noether-s1we56`, build command `npm run build`, deploy
-   command `npx cf deploy --prebuilt`, builds for other branches off. Every push to that branch then updates the test site. The
-   file `.node-version` makes Cloudflare build with the version of Node that was tested
-4. Under Settings, Variables and Secrets, add these. A deploy keeps them:
+The test site is online since 24 December 2026 at `new.iphoneworld.workers.dev`, in the old shop's account and with the owner's yes.
+How it is set up, for the switch or a new account:
+
+1. On GitHub, under Settings, Applications, Installed GitHub Apps, Cloudflare Workers and Pages has access to `iphone-world`.
+   Only the owner can give it
+2. The Worker is connected to this repository: branch `claude/charming-noether-s1we56`, build command `npm run build`, deploy
+   command `npx cf deploy --prebuilt`, builds for other branches off. **Every push to that branch puts it online**, so test
+   first. The file `.node-version` makes Cloudflare build with the version of Node that was tested
+3. The Worker's name has to be the `name` in `cloudflare.config.ts`. Extra addresses for each version are off
+4. Under Settings, Variables and Secrets, the Worker needs these. A deploy keeps them. `STAFF_SESSION_SECRET` is set on `new`, made
+   at random and seen by nobody. `SUPABASE_SECRET_KEY` is for the owner to add:
 
 | Name | What it is |
 | --- | --- |
