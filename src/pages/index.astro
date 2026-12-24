@@ -116,8 +116,7 @@ const schema = {
       <Reach />
       <QuickHelp />
     </div>
-    <div class="wide"><Ask client:media="(min-width: 761px)" /></div>
-    <a class="btn narrow" href="/contact">Send us a question</a>
+    <div><Ask client:media="(min-width: 761px)" /></div>
   </section>
 </Page>
 
@@ -166,12 +165,14 @@ const schema = {
     .contact { grid-template-columns: 1fr; }
   }
   @media (max-width: 760px) {
-    .contact > .wide, .trade .wide { display: none; }
+    /* A short page: the footer and the row at the bottom of the screen already go to contact, and the repair page has every problem. */
+    .contact, .trade .wide, .row .head p, .fixes li:nth-child(n + 5) { display: none; }
     .narrow { display: flex; }
-    /* The footer and the row at the bottom of the screen already go to these, and the repair page has every problem. */
-    .contact :global(.quick), .contact :global(.ways), .row .head p, .fixes li:nth-child(n + 5) { display: none; }
-    .repair-photo :global(.curved) { height: 200px; min-height: 0; }
-    .tiles { grid-template-columns: repeat(3, 1fr); gap: 18px 10px; }
+    .repair-photo :global(.curved) { height: 170px; min-height: 0; }
+    /* One row to swipe through, like the products. */
+    .tiles { display: flex; justify-content: start; gap: 12px; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); scrollbar-width: none; overscroll-behavior-x: contain; }
+    .tiles::-webkit-scrollbar { display: none; }
+    .tiles li { flex: 0 0 clamp(96px, 28.5vw, 150px); scroll-snap-align: start; }
     .tiles a { gap: 8px; font-size: 0.9375rem; }
     .tile { border-radius: 14px; }
     .fixes { gap: 0 16px; }

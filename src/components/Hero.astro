@@ -9,18 +9,20 @@ import { getShop } from '~/lib/shop';
 interface Props { accessories: boolean }
 const { accessories } = Astro.props;
 const whatsapp = whatsappLink(await getShop(), 'Hello iPhone World, I have a question');
-const words = 'Everything your iPhone needs.'.split(' ');
+// The lines are fixed. Otherwise the headline takes two lines until its wide typeface arrives, and then pushes the page down.
+const lines = [['Everything'], ['your', 'iPhone'], ['needs.']];
+const words = lines.flatMap((line) => line.map((word, i) => ({ word, last: i === line.length - 1 })));
 ---
 <section class="hero" data-hero>
   <Curves />
   <div class="wrap grid">
     <div class="say">
-      <h1>{words.map((w, i) => <><span class="word"><span style={`--i:${i}`}>{w}</span></span>{' '}</>)}</h1>
+      <h1>{words.map(({ word, last }, i) => <><span class="word"><span style={`--i:${i}`}>{word}</span></span>{' '}{last && i < words.length - 1 && <br />}</>)}</h1>
       <p>iPhones, accessories, repairs and trade-ins, with help from people who know them.</p>
       <div class="go">
-        <a class="btn" href="/shop">Browse the whole shop</a>
+        <a class="btn" href="/shop">Browse the <span class="long">whole </span>shop</a>
         {whatsapp
-          ? <a class="btn line" href={whatsapp} target="_blank" rel="noopener" data-chat-here><Icon name="whatsapp" size={20} />Message us on WhatsApp</a>
+          ? <a class="btn line" href={whatsapp} target="_blank" rel="noopener" data-chat-here><Icon name="whatsapp" size={20} /><span><span class="long">Message us on </span>WhatsApp</span></a>
           : <a class="btn line" href="/repair">Book a repair</a>}
       </div>
     </div>
@@ -37,7 +39,7 @@ const words = 'Everything your iPhone needs.'.split(' ');
 <style>
   .hero { position: relative; overflow: clip; background: var(--mist); }
   .grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: center; padding-block: clamp(40px, 5.4vw, 84px); }
-  h1 { max-width: 11ch; font-size: clamp(2.45rem, 5.5vw, 5.1rem); line-height: 1; letter-spacing: -0.025em; text-wrap: wrap; }
+  h1 { white-space: nowrap; font-size: clamp(2.45rem, 5.5vw, 5.1rem); line-height: 1; letter-spacing: -0.025em; }
   .say > p { max-width: 42ch; margin-top: clamp(16px, 1.8vw, 24px); color: var(--text-soft); font-size: clamp(1.0625rem, 1.3vw, 1.1875rem); }
   .go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(22px, 2.4vw, 34px); }
 
@@ -54,4 +56,5 @@ const words = 'Everything your iPhone needs.'.split(' ');
     h1 { font-size: clamp(2.45rem, 11.4vw, 4.4rem); }
     .go .btn { flex: 1 1 auto; }
   }
+  @media (max-width: 560px) { .long { display: none; } .go .btn { padding-inline: 16px; } }
 </style>

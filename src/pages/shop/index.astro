@@ -151,7 +151,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     .tick { min-height: 44px; }
     /* Older iPhones do not know sheets. There the filters open in the page, below the button. */
     .side { display: none; position: static; max-height: none; padding: 16px; margin-bottom: 14px; border-radius: 16px; background: var(--mist); }
-    .side[data-open] { display: block; }
+    .side[data-shown] { display: block; }
     @supports selector(:popover-open) {
       .side { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 84svh; margin: 0; padding: 22px var(--gutter) 0; border-radius: 24px 24px 0 0; overflow: hidden auto; overscroll-behavior: contain; background: #fff; transform: translateY(100%); transition: transform 280ms var(--drawer), display 280ms allow-discrete, overlay 280ms allow-discrete; }
       .side:popover-open { display: block; transform: none; }
@@ -162,6 +162,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
       .see { position: sticky; bottom: 0; display: block; margin: 16px calc(var(--gutter) * -1) 0; padding: 12px var(--gutter) calc(14px + env(safe-area-inset-bottom)); max-width: none; background: #fff; box-shadow: 0 -1px 0 var(--line); }
     }
   }
+  @media (max-width: 350px) { .open :global(svg), .mine :global(svg) { display: none; } .mine select { padding-inline-start: 12px; } }
   @media (max-width: 760px) and (prefers-reduced-motion: reduce) { .side, .side::backdrop { transition: none; } }
 </style>
 
@@ -194,7 +195,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   if (fits && asked && [...fits.options].some((o) => o.value === asked)) fits.value = asked;
   if (max && params.has('max')) max.value = params.get('max')!;
   const open = $('[data-open]'), side = $('[data-side]');
-  if (!('popover' in HTMLElement.prototype)) open.addEventListener('click', () => side.toggleAttribute('data-open'));
+  if (!('popover' in HTMLElement.prototype)) open.addEventListener('click', () => side.toggleAttribute('data-shown'));
   // The search line may be under the header. Whoever goes there gets it back in view.
   search.addEventListener('focus', () => {
     const hidden = search.getBoundingClientRect().top < document.querySelector('.site-header')!.getBoundingClientRect().bottom;

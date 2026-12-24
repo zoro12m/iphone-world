@@ -54,5 +54,5 @@ const columns = [
   .hours { white-space: pre-line; padding-block: 8px; }
   .legal { max-width: none; margin-top: clamp(28px, 3vw, 44px); padding-top: 20px; border-top: 1px solid var(--graphite-line); color: #a9afac; font-size: 0.875rem; }
   @media (max-width: 1040px) { .top { grid-template-columns: repeat(3, auto); grid-auto-flow: row; } .about { grid-column: 1 / -1; } }
-  @media (max-width: 760px) { .top { grid-template-columns: 1fr 1fr; gap: 24px 20px; } nav a, address a, address > span { min-height: 44px; } }
+  @media (max-width: 760px) { .about p:not(.socials) { display: none; } .mark :global(.logo) { height: 48px; } .top { grid-template-columns: 1fr 1fr; gap: 24px 20px; } nav a, address a, address > span { min-height: 44px; } }
 </style>
