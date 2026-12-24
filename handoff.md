@@ -29,7 +29,7 @@ What the owner decided, and what stays true:
 | New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 7 migrations. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. **It has a temporary password until they change it** |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET` and, since 24 December, `SUPABASE_SECRET_KEY` |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
-| Tests | 63 database and unit tests and 111 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 63 database and unit tests and 116 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -43,6 +43,7 @@ What the owner decided, and what stays true:
 | `src/worker.ts`, `src/middleware.ts` | Entry of the site, the job every 15 minutes, old links, the end of a sale |
 | `src/pages/`, `src/pages/api/` | Pages and the server side of every form |
 | `src/islands/` | Interactive parts: bag, checkout, repairs, tracking, account. `Desk*.tsx` is the staff desk at `/admin` |
+| `src/islands/Desk.tsx`, `desk-parts.tsx`, `DeskSearch.tsx`, `desk.css` | The frame of the desk with its addresses, what its parts share, the search over everything, and its look |
 | `src/components/Hero.astro`, `PhonePicker.astro` | First screen of the home page |
 | `src/components/SwingHero.astro`, `src/client/pendulum.ts` | The swinging iPhones on the shop page |
 | `src/components/Sale.astro` | Sale with a countdown |
@@ -84,6 +85,8 @@ What the owner decided, and what stays true:
 - Worked through the review the owner sent (31 pages). What was done is in [docs/roadmap.md](docs/roadmap.md), what was left out and
   why is under Next there. It asks for Arabic, which stays out. Its migration is `money_fit_and_visits`, live with
   the owner's yes and identical to the tested copy
+- Redesigned the staff desk at `/admin`, because the owner asked for it to be "super professional". They mean the desk of this site. The
+  dashboard at `shop.iphoneworld.workers.dev/admin` belongs to the old shop and stays as it is. It needed no database change
 
 ## 5. What failed, and why
 
@@ -119,6 +122,7 @@ Do not try these again in the same way.
 | **FAILED** | Judging the animation with `npm run dev` only | In the production build the phone had no size and nothing moved | Always check the production build |
 | **FAILED** | `scroll-padding-top` for the fixed header | The page jumped while typing in the search box | `scroll-margin-top` on things inside `main` |
 | **FAILED** | Letting the headline wrap by itself | It went from 2 to 3 lines when the font arrived, and the page moved | Fixed lines with `<br />` |
+| **FAILED** | `onCancel` on a window with a file field in it | Closing the file picker sends `cancel` too, and it bubbles up to the window | Compare `e.target` with the window itself |
 | **FAILED** | Text and a `<span>` directly inside `.btn` | The button's gap also goes between the words | One `<span>` around the whole text |
 
 ### Testing

@@ -2,28 +2,44 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { logo } from '~/config/logo';
-import { fresh, runsLow, type Area, type DeskData, type Go, type Save } from './desk-types';
+import { ask, Asker, Said, unsaved } from './desk-parts';
+import { fresh, isRef, linkTo, runsLow, type Area, type DeskData, type Go, type Place, type Save } from './desk-types';
 import Customers from './DeskCustomers';
 import Dashboard from './DeskDashboard';
 import Login from './DeskLogin';
 import Prices from './DeskPrices';
 import Products from './DeskProducts';
+import Search from './DeskSearch';
 import Settings from './DeskSettings';
 import Stock from './DeskStock';
 import { Messages, Orders, Repairs, TradeIns } from './DeskWork';
 import { Ico, Note } from './ui';
 import './desk.css';
 
-const areas: [Area, IconName][] = [
-  ['Dashboard', 'chart'], ['Orders', 'bag'], ['Repairs', 'repair'], ['Trade-ins', 'trade'], ['Messages', 'chat'],
-  ['Stock', 'box'], ['Products', 'shop'], ['Prices', 'tag'], ['Customers', 'people'], ['Settings', 'settings'],
+/** The menu: the day, the work for customers, the goods, and how it is all set up. */
+const menuParts: [Area, IconName][][] = [
+  [['Dashboard', 'chart']],
+  [['Orders', 'bag'], ['Repairs', 'repair'], ['Trade-ins', 'trade'], ['Messages', 'chat'], ['Customers', 'people']],
+  [['Stock', 'box'], ['Products', 'shop'], ['Prices', 'tag']],
+  [['Settings', 'settings']],
 ];
-/** "#Stock/low" opens Stock and shows what runs low. The address keeps it, so the back button works. */
-const readHash = (): { area: Area; show: string } => {
-  const [area, show = ''] = decodeURIComponent(location.hash.slice(1)).split('/');
-  return { area: areas.find(([a]) => a === area)?.[0] ?? 'Dashboard', show };
+const areas = menuParts.flat();
+/** What a thumb reaches on a phone. The rest is under Menu. */
+const dock: Area[] = ['Dashboard', 'Orders', 'Repairs', 'Stock'];
+
+let moves = 0;
+/** What somebody typed and did not save yet. */
+const typed = () => document.querySelectorAll<HTMLElement>('.dk [data-dirty]');
+/** "#Stock/low" opens Stock and shows what runs low, "#Orders/IW-ABC234" opens that order. The address keeps it, so the back button works. */
+const readHash = (): Place => {
+  const [area, show = '', pick = ''] = location.hash.slice(1).split('/').map((part) => { try { return decodeURIComponent(part); } catch { return ''; } });
+  const known = areas.find(([a]) => a === area)?.[0] ?? 'Dashboard';
+  return { area: known, ...(isRef(show) && !pick ? { show: '', pick: show } : { show, pick }), n: ++moves };
 };
-const go: Go = (area, show) => { location.hash = show ? `${area}/${show}` : area; };
+const go: Go = (area, show, pick) => {
+  const to = linkTo(area, show, pick);
+  if (location.hash === to) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = to;
+};
 
 export const Mark = () => (
   <svg class="dk-mark" viewBox={logo.viewBox} role="img" aria-label="iPhone World">
@@ -36,7 +52,10 @@ export default function Desk() {
   const [data, setData] = useState<DeskData | null>(null);
   const [state, setState] = useState<'loading' | 'out' | 'in'>('loading');
   const [problem, setProblem] = useState<string | null>(null);
-  const [{ area, show }, setPlace] = useState<{ area: Area; show: string }>({ area: 'Dashboard', show: '' });
+  const [place, setPlace] = useState<Place>({ area: 'Dashboard', show: '', pick: '', n: 0 });
+  const { area } = place;
+  const [searching, setSearching] = useState(false);
+  const fresher = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
@@ -67,20 +86,54 @@ export default function Desk() {
   const out = () => { signedIn.current = false; setState('out'); };
   useEffect(() => {
     void load();
-    setPlace(readHash());
-    const moved = () => {
-      setPlace(readHash());
+    let here = readHash();
+    let address = location.hash;
+    let undone: (() => void) | null = null;
+    setPlace(here);
+    // Every place somebody has been to carries a mark, so a new move and the back button can be told apart.
+    const mark = () => { if (!history.state) history.replaceState({ seen: true }, ''); };
+    mark();
+    const moved = async () => {
+      if (undone) { undone(); undone = null; return; }
+      const to = location.hash;
+      if (to !== address && typed().length) {
+        // Returns to where the text is, until somebody says it can go.
+        if (history.state) history.pushState({ seen: true }, '', address || location.pathname);
+        else await new Promise<void>((done) => { undone = done; history.back(); });
+        if (!(await ask(unsaved))) return;
+        typed().forEach((x) => x.removeAttribute('data-dirty'));
+        location.hash = to;
+        return;
+      }
+      address = to;
+      mark();
+      const next = readHash();
+      const away = next.area !== here.area;
+      here = next;
+      setPlace(next);
       menu.current?.close();
+      // Another tab or another order in the same list leaves the page where it is.
+      if (!away) return;
       scrollTo({ top: 0, behavior: 'instant' });
       title.current?.focus({ preventScroll: true });
       look();
     };
     // Looks for new work when a part is opened, when someone comes back to the page, and once a minute.
     const look = () => void load(true);
+    const shut = (e: BeforeUnloadEvent) => { if (typed().length) e.preventDefault(); };
+    const key = (e: KeyboardEvent) => {
+      const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]');
+      if (!(e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) && !(e.key === '/' && !typing)) return;
+      if (!signedIn.current || document.querySelector('dialog[open]')) return;
+      e.preventDefault();
+      setSearching(true);
+    };
     addEventListener('hashchange', moved);
+    addEventListener('keydown', key);
+    addEventListener('beforeunload', shut);
     document.addEventListener('visibilitychange', look);
     const timer = setInterval(look, 60_000);
-    return () => { clearInterval(timer); removeEventListener('hashchange', moved); document.removeEventListener('visibilitychange', look); };
+    return () => { clearInterval(timer); removeEventListener('hashchange', moved); removeEventListener('keydown', key); removeEventListener('beforeunload', shut); document.removeEventListener('visibilitychange', look); };
   }, []);
 
   const counts: Partial<Record<Area, number>> = data ? {
@@ -114,42 +167,60 @@ export default function Desk() {
   if (state === 'out') return <Login onIn={() => { setState('loading'); void load(); }} />;
   if (!data) return <div class="dk-wait">{problem ? <><Note>{problem}</Note><button class="btn" type="button" onClick={() => load()}>Try again</button></> : <><Mark /><p role="status">Opening the desk</p></>}</div>;
 
+  const name = data.staff.name || 'Staff';
+  const badge = (a: Area) => <>
+    {(counts[a] ?? 0) > 0 && <b class="num">{counts[a]}<span class="sr"> new</span></b>}
+    {a === 'Stock' && low > 0 && <b class="num" data-low>{low}<span class="sr"> running low</span></b>}
+  </>;
   const links = (
     <>
-      <nav aria-label="Desk">
-        {areas.map(([a, icon]) => (
-          <a key={a} href={`#${a}`} aria-current={a === area ? 'page' : undefined}><Ico name={icon} /><span>{a}</span>
-            {(counts[a] ?? 0) > 0 && <b class="num">{counts[a]}<span class="sr"> new</span></b>}
-            {a === 'Stock' && low > 0 && <b class="num" data-low>{low}<span class="sr"> running low</span></b>}
-          </a>
-        ))}
-      </nav>
-      <div class="dk-me"><span><b>{data.staff.name || 'Staff'}</b><small>{data.staff.role === 'owner' ? 'Owner' : 'Staff'}</small></span>
+      <nav aria-label="Desk">{menuParts.map((part) => (
+        <ul key={part[0][0]}>{part.map(([a, icon]) => <li key={a}><a href={`#${a}`} aria-current={a === area ? 'page' : undefined}><Ico name={icon} size={20} /><span>{a}</span>{badge(a)}</a></li>)}</ul>
+      ))}</nav>
+      <div class="dk-me"><i aria-hidden="true">{name.trim().slice(0, 1).toUpperCase()}</i><span><b>{name}</b><small>{data.staff.role === 'owner' ? 'Owner' : 'Staff'}</small></span>
         <a href="/" target="_blank" rel="noopener">See the shop</a><button type="button" onClick={leave}>Sign out</button></div>
     </>
   );
-  const part = { data, save };
+  const start = (a: Area, pick = '') => () => { (fresher.current as HTMLElement & { hidePopover?(): void })?.hidePopover?.(); go(a, '', pick); };
+  const part = { data, save, go, place };
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <div class="dk">
-      <aside class="dk-side"><Mark />{links}</aside>
-      <header class="dk-top"><button type="button" aria-label={waiting ? `Menu, ${waiting} new` : 'Menu'} onClick={() => menu.current?.showModal()}><Ico name="menu" size={26} />{waiting > 0 && <i />}</button><Mark /></header>
+      <header class="dk-top">
+        <a class="dk-home" href="#Dashboard" aria-label="iPhone World desk, dashboard"><Mark /></a>
+        <button class="dk-find-all" type="button" aria-label="Search everything" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}><Ico name="search" size={20} /><span>Search orders, customers and products</span><kbd aria-hidden="true">{/Mac|iP/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd></button>
+        <button class="btn lime dk-new" type="button" {...{ popovertarget: 'dk-new' }}><Ico name="plus" size={20} /><span>New</span></button>
+        <div class="dk-pop" id="dk-new" ref={fresher} {...{ popover: 'auto' }}>
+          <button type="button" onClick={start('Orders', 'add')}><Ico name="bag" /><span><b>Order</b><small>Somebody ordered by chat or by phone</small></span></button>
+          <button type="button" onClick={start('Stock')}><Ico name="box" /><span><b>Sale or delivery of goods</b><small>Sold at the counter, or new pieces</small></span></button>
+          <button type="button" onClick={start('Products', 'add')}><Ico name="shop" /><span><b>Product</b><small>Something new for the shop</small></span></button>
+        </div>
+      </header>
+      <aside class="dk-side">{links}</aside>
+      <nav class="dk-dock" aria-label="Quick menu">
+        {dock.map((a) => <a key={a} href={`#${a}`} aria-current={a === area ? 'page' : undefined}><Ico name={areas.find(([x]) => x === a)![1]} size={24} /><span>{a}</span>{badge(a)}</a>)}
+        <button type="button" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}><Ico name="menu" size={24} /><span>Menu</span></button>
+      </nav>
       <dialog class="dk-menu" ref={menu} aria-label="Menu" onClick={(e) => { if (e.target === menu.current || (e.target as HTMLElement).closest('a')) menu.current?.close(); }}>
         <div><button class="dk-x" type="button" aria-label="Close the menu" onClick={() => menu.current?.close()}><Ico name="close" size={26} /></button>{links}</div>
       </dialog>
-      <div class="dk-main" key={area}>
-        <h1 ref={title} tabIndex={-1}>{area}</h1>
+      <div class="dk-main" key={area} data-area={area}>
+        <header class="dk-head"><h1 ref={title} tabIndex={-1}>{area}</h1>{area === 'Dashboard' && <p>{today}</p>}</header>
         {problem && <Note>{problem}</Note>}
-        {area === 'Dashboard' && <Dashboard {...part} go={go} />}
-        {area === 'Orders' && <Orders {...part} show={show} go={go} />}
-        {area === 'Repairs' && <Repairs {...part} show={show} />}
-        {area === 'Trade-ins' && <TradeIns {...part} show={show} />}
+        {area === 'Dashboard' && <Dashboard {...part} />}
+        {area === 'Orders' && <Orders {...part} />}
+        {area === 'Repairs' && <Repairs {...part} />}
+        {area === 'Trade-ins' && <TradeIns {...part} />}
         {area === 'Messages' && <Messages {...part} />}
-        {area === 'Stock' && <Stock {...part} show={show} go={go} />}
-        {area === 'Products' && <Products {...part} show={show} go={go} />}
+        {area === 'Stock' && <Stock {...part} />}
+        {area === 'Products' && <Products {...part} />}
         {area === 'Prices' && <Prices {...part} />}
-        {area === 'Customers' && <Customers go={go} />}
+        {area === 'Customers' && <Customers {...part} />}
         {area === 'Settings' && <Settings {...part} />}
       </div>
+      {searching && <Search data={data} go={go} onClose={() => setSearching(false)} />}
+      <Asker />
+      <Said />
     </div>
   );
 }

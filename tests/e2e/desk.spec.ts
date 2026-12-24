@@ -3,6 +3,8 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import { addToBag, choose, expect, newProduct, phoneNumber, rest, restHeaders, signIn, test } from './helpers';
 
 const open = (page: Page, area: string) => page.locator('.dk-side nav').getByRole('link', { name: area }).click();
+/** The order, repair or trade-in that is open next to the list. */
+const pane = (page: Page) => page.locator('.dk-pane');
 const track = async (request: APIRequestContext, number: string, phone: string) => (await request.post('/api/track', { data: { number, phone } })).json();
 const stockOf = async (request: APIRequestContext, id: number) => (await (await request.get('/api/staff/desk')).json()).products.find((p: { id: number }) => p.id === id).stock as number;
 const inThreeDays = () => new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
@@ -30,11 +32,11 @@ test('a price is agreed on in the desk, and until then nothing says what the who
   await page.reload();
   await open(page, 'Orders');
   const row = page.locator('.dk-list > li', { hasText: number });
-  await expect(row.locator('summary strong')).toHaveText('Price to agree');
-  await row.locator('summary').click();
-  await row.getByLabel(`Price for ${p.name_en}, in $`).fill('45');
-  await row.getByRole('button', { name: 'Agreed' }).click();
-  await expect(row.locator('summary strong')).toHaveText('$60');
+  await expect(row.locator('strong')).toHaveText('Price to agree');
+  await row.getByRole('link').click();
+  await pane(page).getByLabel(`Price for ${p.name_en}, in $`).fill('45');
+  await pane(page).getByRole('button', { name: 'Agreed' }).click();
+  await expect(row.locator('strong')).toHaveText('$60');
   expect(await track(request, number, phone)).toMatchObject({ total: 60, has_price_on_request: false });
 });
 
@@ -53,13 +55,14 @@ test('asking for a visit is not a visit yet: staff confirm the day and the time'
   await open(page, 'Repairs');
   const row = (number: string) => page.locator('.dk-list > li', { hasText: number });
   await expect(row(one.number).locator('.dk-status')).toHaveText('Visit requested');
-  await row(one.number).locator('summary').click();
-  await row(one.number).getByLabel('Time').fill('10:30');
-  await row(one.number).getByRole('button', { name: 'Confirm the visit' }).click();
+  await row(one.number).getByRole('link').click();
+  await pane(page).getByLabel('Time').fill('10:30');
+  await pane(page).getByRole('button', { name: 'Confirm the visit' }).click();
   await expect(row(one.number).locator('.dk-status')).toHaveText('Visit confirmed');
   // Whoever confirms the next one sees that somebody already comes at half past ten.
-  await row(two.number).locator('summary').click();
-  await expect(row(two.number)).toContainText('10:30');
+  await row(two.number).getByRole('link').click();
+  await expect(pane(page).getByRole('heading', { level: 2 })).toHaveText(two.number);
+  await expect(pane(page).locator('.dk-act')).toContainText('10:30');
   expect(await track(request, two.number, two.phone)).toMatchObject({ status: 'booked' });
 
   await page.goto('/track');
@@ -98,13 +101,21 @@ test('an order from a chat is written down once, takes its pieces once, and give
   const row = page.locator('.dk-list > li', { hasText: p.name_en });
   await expect(row).toHaveCount(1);
   await expect(row.locator('.dk-status')).toHaveText('Confirmed');
-  await row.locator('summary').click();
-  await expect(row).toContainText('Written down by staff');
   await expect(row).toContainText(/IW-[A-Z0-9]{6}/);
-  page.on('dialog', (d) => void d.accept());
-  await row.getByLabel('Status').selectOption('cancelled');
-  await row.getByRole('button', { name: 'Save changes' }).click();
-  await expect.poll(() => stockOf(page.request, p.id)).toBe(5);
+  await row.getByRole('link').click();
+  await expect(pane(page)).toContainText('Written down by staff');
+  await pane(page).getByText('Change the status by hand').click();
+  await pane(page).getByLabel('Status').selectOption('cancelled');
+  await pane(page).getByRole('button', { name: 'Save changes' }).click();
+  // Going back is the safe answer, and changes nothing.
+  const sure = page.getByRole('alertdialog');
+  await expect(sure).toContainText('Chat Customer');
+  await sure.getByRole('button', { name: 'Go back' }).click();
+  expect(await stockOf(page.request, p.id)).toBe(4);
+  await pane(page).getByRole('button', { name: 'Save changes' }).click();
+  await sure.getByRole('button', { name: 'Cancel it' }).click();
+  await expect(pane(page).locator('header .dk-status')).toHaveText('Cancelled');
+  expect(await stockOf(page.request, p.id)).toBe(5);
 });
 
 test('an alert that did not arrive stays in the desk until somebody has seen it', async ({ page, request }) => {
@@ -177,4 +188,134 @@ test('the desk says what a product still misses, and the page of a pre-owned pho
   await page.goto(`/shop/${p.slug}`);
   await expect(page.locator('.proof')).toContainText('Battery health88%');
   await expect(page.locator('.proof')).toContainText('Checked on');
+});
+
+test('one box finds an order, a customer and a product, with the keyboard alone', async ({ page, request }) => {
+  const phone = phoneNumber();
+  const name = `Search Me ${crypto.randomUUID().slice(0, 6)}`;
+  const { number } = await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name, phone, payment_method: 'pickup', expected_total: 15, items: [{ slug: 'usb-c-cable', qty: 1, storage: null, color: null }] } })).json();
+  await signIn(page);
+  const box = page.getByRole('combobox', { name: 'Search the desk' });
+  const chosen = page.locator('.dk-hit[aria-selected="true"]');
+
+  await page.keyboard.press('Control+k');
+  await box.fill(number.toLowerCase());
+  await expect(chosen).toContainText(name);
+  expect((await new AxeBuilder({ page }).include('.dk-search-box').analyze()).violations).toEqual([]);
+  await box.press('Enter');
+  await expect(page).toHaveURL(new RegExp(`#Orders/${number}$`));
+  await expect(pane(page).getByRole('heading', { level: 2 })).toHaveText(number);
+
+  // The number as it is written on a business card.
+  await page.keyboard.press('/');
+  await box.fill(`+961 ${phone}`);
+  await expect(page.locator('.dk-hit', { hasText: name })).toHaveCount(2);
+  await box.fill('iphone 15 pro');
+  await expect(page.getByRole('group', { name: 'Products' })).toContainText('iPhone 15 Pro');
+  await box.fill('warranty');
+  await box.press('Enter');
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toBeVisible();
+});
+
+test('an open order has an address, shows what happened and who did it, and closes with the back button', async ({ page, request }) => {
+  const make = async () => (await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Follow Me', phone: phoneNumber(), payment_method: 'pickup', expected_total: 15, items: [{ slug: 'usb-c-cable', qty: 1, storage: null, color: null }] } })).json()).number as string;
+  const number = await make();
+  await signIn(page);
+  await open(page, 'Orders');
+  await page.locator('.dk-list > li', { hasText: number }).getByRole('link').click();
+  await expect(pane(page).locator('.dk-history li')).toHaveText([/^New order/]);
+  await pane(page).getByRole('button', { name: 'Confirm the order' }).click();
+  await expect(pane(page).locator('.dk-history li')).toHaveText([/^Confirmed.*by Test owner$/, /^New order/]);
+  await expect(page.locator('.dk-said')).toHaveText(`${number}: Confirmed`);
+  await expect(pane(page).locator('.dk-steps [aria-current="step"]')).toHaveText('Confirmed');
+
+  await page.reload();
+  await expect(pane(page).getByRole('heading', { level: 2 })).toHaveText(number);
+  // Finished work leaves the list, but the link to it keeps working.
+  await pane(page).getByRole('button', { name: 'They picked it up' }).click();
+  await expect(pane(page).locator('header .dk-status')).toHaveText('Delivered');
+  await expect(page.locator('.dk-list > li', { hasText: number })).toHaveCount(0);
+
+  // Words in the box look everywhere. Choosing a tab goes back to that stage.
+  await page.getByLabel('Find by name, phone or reference').fill('nobody has this name');
+  await expect(page.locator('.dk-none')).toHaveText('Nothing matches that.');
+  await page.locator('.dk-tabs').getByRole('link', { name: 'Finished' }).click();
+  await expect(page.locator('.dk-list > li', { hasText: number })).toBeVisible();
+  await page.locator('.dk-list > li', { hasText: number }).getByRole('link').click();
+
+  // On a phone the open one takes the place of the list.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.dk-left')).toBeHidden();
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
+  await page.goBack();
+  await expect(pane(page)).toHaveCount(0);
+  await expect(page.locator('.dk-left')).toBeVisible();
+});
+
+test('what somebody typed in a product is never lost without asking', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('button', { name: 'New', exact: true }).click();
+  await page.locator('.dk-pop').getByRole('button', { name: /^Product/ }).click();
+  const edit = page.locator('.dk-edit');
+  await expect(edit.getByLabel('Name', { exact: true })).toBeFocused();
+  await edit.getByLabel('Name', { exact: true }).fill('Half a product');
+  await page.keyboard.press('Escape');
+  const sure = page.getByRole('alertdialog');
+  await expect(sure).toContainText('Close without saving?');
+  expect((await new AxeBuilder({ page }).include('.dk-ask').analyze()).violations).toEqual([]);
+  await sure.getByRole('button', { name: 'Keep writing' }).click();
+  await expect(edit.getByLabel('Name', { exact: true })).toHaveValue('Half a product');
+  await edit.getByRole('button', { name: 'Close' }).click();
+  await sure.getByRole('button', { name: 'Close without saving' }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(page).toHaveURL(/#Products$/);
+
+  // The same for shop details, whichever way somebody leaves them.
+  await open(page, 'Settings');
+  await page.getByLabel('Address').fill('Half an address');
+  await open(page, 'Stock');
+  await sure.getByRole('button', { name: 'Keep writing' }).click();
+  await expect(page).toHaveURL(/#Settings$/);
+  await expect(page.getByLabel('Address')).toHaveValue('Half an address');
+  await page.goBack();
+  await sure.getByRole('button', { name: 'Close without saving' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Settings' })).toHaveCount(0);
+  await open(page, 'Settings');
+  await expect(page.getByLabel('Address')).not.toHaveValue('Half an address');
+});
+
+test('a new shop hears what to do first, and every step leads there', async ({ page }) => {
+  await page.route('**/api/staff/desk', async (route) => {
+    const response = await route.fetch();
+    if (!response.ok()) return route.fulfill({ response });
+    const desk = await response.json();
+    for (const list of ['orders', 'repairs', 'tradeIns', 'messages', 'products', 'categories', 'alerts', 'failed', 'zones', 'promos', 'repairPrices', 'tradeInValues']) desk[list] = [];
+    for (const key of Object.keys(desk.settings)) if (typeof desk.settings[key] === 'string') desk.settings[key] = '';
+    await route.fulfill({ response, json: desk });
+  });
+  await signIn(page);
+  const ready = page.locator('.dk-ready');
+  await expect(ready).toContainText('7 things to fill in');
+  await ready.getByRole('link', { name: /^Delivery areas/ }).click();
+  await expect(page.getByRole('heading', { name: 'Delivery areas' })).toBeVisible();
+  for (const [area, words] of [['Orders', 'No orders yet'], ['Repairs', 'No repairs booked yet'], ['Trade-ins', 'No trade-in requests yet'], ['Messages', 'No messages yet'], ['Stock', 'Nothing in stock yet'], ['Products', 'No products yet']]) {
+    await open(page, area);
+    await expect(page.getByRole('heading', { name: words })).toBeVisible();
+  }
+  // The desk asks again now and then, also while this test is closing.
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('products sort by their column, and turn around', async ({ page }) => {
+  await signIn(page);
+  await open(page, 'Products');
+  const prices = async () => (await page.locator('.dk-products strong').allTextContents()).filter((t) => t.startsWith('$')).map((t) => Number(t.slice(1).split('$')[0].replaceAll(',', '')));
+  const byPrice = page.getByRole('button', { name: 'Sort by price' });
+  await byPrice.click();
+  const up = await prices();
+  expect(up.length).toBeGreaterThan(5);
+  expect(up).toEqual([...up].sort((a, b) => a - b));
+  await byPrice.click();
+  expect(await prices()).toEqual([...up].sort((a, b) => b - a));
 });

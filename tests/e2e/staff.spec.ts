@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test';
 import { choose, expect, newProduct, phoneNumber, signIn, test } from './helpers';
 
 const open = (page: Page, area: string) => page.locator('.dk-side nav').getByRole('link', { name: area }).click();
+const tab = (page: Page, name: string) => page.locator('.dk-tabs').getByRole('link', { name }).click();
 
 test('staff move an order along, and the customer sees it without staff names', async ({ page, request }) => {
   const phone = phoneNumber();
@@ -12,8 +13,8 @@ test('staff move an order along, and the customer sees it without staff names', 
   await signIn(page);
   await open(page, 'Orders');
   const row = page.locator('.dk-list > li', { hasText: order.number });
-  await row.locator('summary').click();
-  await row.getByRole('button', { name: 'Confirm the order' }).click();
+  await row.getByRole('link').click();
+  await page.locator('.dk-pane').getByRole('button', { name: 'Confirm the order' }).click();
   await expect(row.locator('.dk-status')).toHaveText('Confirmed');
   const seen = await (await request.post('/api/track', { data: { number: order.number, phone } })).text();
   expect(seen).toContain('confirmed');
@@ -104,6 +105,7 @@ test('every piece in or out is in the stock book, and the shop follows', async (
   await expect(row.locator('.dk-count')).toHaveText('11in stock');
 
   // The IMEI finds the sale again, with who sold it.
+  await tab(page, 'In and out');
   await page.getByPlaceholder('Product, colour, IMEI, supplier or order').fill('490154203237518');
   await expect(page.locator('.dk-book tbody tr')).toHaveCount(1);
   await expect(page.locator('.dk-book tbody tr')).toContainText('Sold at the counter');
@@ -117,8 +119,8 @@ test('every piece in or out is in the stock book, and the shop follows', async (
   expect((await request.get(`/shop/${p.slug}`)).status()).toBe(200);
 
   await open(page, 'Dashboard');
-  await expect(page.locator('.dk-figures')).toContainText('At the counter');
-  await expect.poll(async () => Number((await page.locator('.dk-figures li', { hasText: 'At the counter' }).locator('b').textContent())!.replace(/[^\d.]/g, ''))).toBeGreaterThanOrEqual(72);
+  await expect(page.locator('.dk-where')).toContainText('At the counter');
+  await expect.poll(async () => Number((await page.locator('.dk-where li', { hasText: 'At the counter' }).locator('b').textContent())!.replace(/[^\d.]/g, ''))).toBeGreaterThanOrEqual(72);
   await expect(page.locator('.dk-chart .sr td').last()).toContainText('$');
 });
 
@@ -130,6 +132,7 @@ test('each colour and size is counted on its own, and whoever waits for one hear
   expect((await request.post('/api/stock-alerts', { data: { slug: p.slug, phone, storage: '256GB', color: 'Blue' } })).ok()).toBe(true);
   await page.reload();
   await open(page, 'Stock');
+  await tab(page, 'Someone waits');
   const row = page.locator('.dk-stock > li', { hasText: p.name_en });
   const move = page.locator('.dk-move');
   const waits = page.locator('.dk-people li', { hasText: `${p.name_en}, 256GB, Blue` });
@@ -174,6 +177,7 @@ test('each colour and size is counted on its own, and whoever waits for one hear
   await expect(row.locator('.dk-shelf li')).toHaveText(['Black128GB 0256GB 0', 'Blue128GB 1256GB 1']);
   await expect(row.locator('.dk-count')).toContainText('2');
 
+  await tab(page, 'In and out');
   await page.getByPlaceholder('Product, colour, IMEI, supplier or order').fill(p.name_en);
   await expect(page.locator('.dk-book tbody tr')).toHaveCount(5);
   await expect(page.locator('.dk-book tbody tr').first()).toContainText('128GB, Black');
@@ -278,6 +282,7 @@ test('staff have their own account, and a new password ends every other visit', 
   await signIn(page);
   await open(page, 'Settings');
   const who = { email: `staff-${crypto.randomUUID().slice(0, 8)}@example.test`, password: 'first-password' };
+  await tab(page, 'Who works here');
   await page.getByRole('button', { name: 'Add someone' }).click();
   const form = page.locator('.dk-account');
   await form.getByLabel('Name').fill('Rana');
@@ -298,7 +303,8 @@ test('staff have their own account, and a new password ends every other visit', 
   expect((await first.request.post('/api/staff/desk', { data: { type: 'account', id: null, name: 'Mine', email: 'mine@example.test', role: 'owner', active: true, password: 'long-enough-1' } })).status()).toBe(403);
 
   await open(here, 'Settings');
-  await expect(here.getByRole('heading', { name: 'Who works here' })).toHaveCount(0);
+  await expect(here.locator('.dk-tabs')).not.toContainText('Who works here');
+  await tab(here, 'Your password');
   await here.getByLabel('Password now').fill('wrong-password');
   await here.getByLabel('New password').fill('second-password');
   await here.getByRole('button', { name: 'Change password' }).click();
@@ -315,6 +321,7 @@ test('staff have their own account, and a new password ends every other visit', 
 test('promo codes and delivery areas can be added and taken away', async ({ page, request }) => {
   await signIn(page);
   await open(page, 'Prices');
+  await tab(page, 'Promo codes');
   const code = `T${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
   const form = page.locator('.dk-addline', { has: page.getByRole('button', { name: 'Add code' }) });
   await form.getByLabel('Code').fill(code);
@@ -328,22 +335,22 @@ test('promo codes and delivery areas can be added and taken away', async ({ page
   const bag = { payment_method: 'pickup', items: [{ slug: 'magsafe-charger', qty: 1, storage: null, color: null }], promo_code: code };
   const quote = await (await request.post('/api/quote', { data: bag })).json();
   expect(Number(quote.discount)).toBeGreaterThan(0);
-  page.once('dialog', (d) => d.accept());
   await row.getByRole('button', { name: `Delete ${code}` }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Delete it' }).click();
   await expect(row).toHaveCount(0);
   expect((await request.post('/api/quote', { data: bag })).status()).not.toBe(200);
 });
 
-const areas = ['Dashboard', 'Orders', 'Repairs', 'Trade-ins', 'Messages', 'Stock', 'Products', 'Prices', 'Customers', 'Settings'];
+const areas = ['Dashboard', 'Orders', 'Orders/done', 'Repairs', 'Trade-ins', 'Messages', 'Customers', 'Stock', 'Stock/book', 'Products', 'Products/categories', 'Prices', 'Prices/trade-in', 'Prices/delivery', 'Prices/sale', 'Prices/codes', 'Settings', 'Settings/password', 'Settings/team'];
 for (const width of [360, 1280]) {
   test(`the desk is accessible and fits at ${width}px`, async ({ page }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width, height: 850 });
     await signIn(page);
     for (const area of areas) {
       await page.evaluate((a) => { location.hash = a; }, area);
-      await expect(page.getByRole('heading', { level: 1, name: area })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: area.split('/')[0] })).toBeVisible();
       await page.waitForLoadState('networkidle');
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: `${area} scrolls sideways` }).toBeLessThanOrEqual(0);
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();

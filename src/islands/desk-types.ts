@@ -1,3 +1,4 @@
+import { statusText } from '~/config/services';
 import { fitUnknown } from '~/lib/fit';
 import { isAccessory } from '~/lib/kind';
 import { listed, pieceName } from '~/lib/pieces';
@@ -5,7 +6,9 @@ import { proofLabels, proofValue } from '~/lib/proof';
 import type { ShopSettings } from '~/lib/shop';
 import type { Color, Piece, RepairPrice, TradeInValue } from '~/lib/types';
 
-interface Person { number: string; customer_name: string; phone: string; status: string; created_at: string; updated_at: string }
+/** What happened, oldest first. `by` is the member of staff, and is empty when the customer did it on the site. */
+export interface Step { status: string; at: string; by?: string }
+interface Person { number: string; customer_name: string; phone: string; status: string; history: Step[]; created_at: string; updated_at: string }
 export interface Order extends Person { email: string | null; city: string | null; address: string | null; notes: string | null; admin_note: string | null; subtotal: number; discount: number; promo_code: string | null; total: number; zone_id: number | null; delivery_fee: number; payment_method: string; source: string; has_price_on_request: boolean; order_items: { id: number; name: string; quantity: number; storage: string | null; color: string | null; unit_price: number; price_on_request: boolean }[] }
 export interface Booking extends Person { model: string; services: string[]; details: string | null; preferred_date: string | null; preferred_time: string | null; estimate: number | null; quote: number | null }
 export interface Trade extends Person { model: string; storage: string; condition: string; battery: string | null; estimate_low: number | null; estimate_high: number | null; offer: number | null; wanted: string | null }
@@ -45,13 +48,22 @@ export interface Customer { name: string; phone: string; city: string | null; or
 /** Sends a change and loads the desk again, so the screen always shows what the database has. */
 export type Save = <T = void>(change: Record<string, unknown>) => Promise<T>;
 export type Area = 'Dashboard' | 'Orders' | 'Repairs' | 'Trade-ins' | 'Messages' | 'Stock' | 'Products' | 'Prices' | 'Customers' | 'Settings';
-/** Opens a part of the desk, with a word for what to show there first. */
-export type Go = (area: Area, show?: string) => void;
+/** Opens a part of the desk: which tab or words to show there, and which order, repair or product to open. */
+export type Go = (area: Area, show?: string, pick?: string) => void;
+/** An order, repair or trade-in has a reference, so its address can do without the tab: "#Orders/IW-ABC234". */
+export const isRef = (text: string) => /^(IW|RP|TI)-[A-Z0-9]+$/i.test(text);
+export const linkTo = (area: Area, show = '', pick = '') => `#${(!show && isRef(pick) ? [area, pick] : [area, show, pick]).map(encodeURIComponent).join('/').replace(/\/+$/, '')}`;
 export interface Part { data: DeskData; save: Save }
+/** What every screen of the desk gets. */
+export interface Screen extends Part { go: Go; place: Place }
+/** Where somebody is. `n` counts every move, so opening the same thing twice opens it twice. */
+export interface Place { area: Area; show: string; pick: string; n: number }
 
 /** Statuses that wait for the shop to do something first, and statuses that need nothing more. */
 export const fresh = new Set(['pending', 'booked', 'requested']);
 export const closed = new Set(['delivered', 'collected', 'completed', 'cancelled', 'declined']);
+/** The same steps the customer sees, in the words of the shop. */
+export const statusName = (status: string) => ({ pending: 'New order', requested: 'New request', out_for_delivery: 'On its way', waiting_approval: 'Waiting for approval' })[status] ?? statusText[status] ?? status;
 const DAY = 86_400_000;
 /** Days since anything happened to unfinished work, once that is two or more. A visit that is agreed only counts from its day on. */
 export function waited(row: Person & { preferred_date?: string | null }): number {

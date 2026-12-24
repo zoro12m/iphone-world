@@ -91,13 +91,23 @@ Only an owner can add or change staff accounts, and only an owner gets costs and
 
 | Part | What it does |
 | --- | --- |
-| Dashboard | What needs doing now, what waits too long, alerts that did not arrive, money collected and still to collect, 30 days as bars, what sold most, what runs low, what visitors did not find, what is still missing |
-| Orders, Repairs, Trade-ins, Messages | The work, newest first. Search also finds finished work of any age. Orders can be printed, and chat or phone orders written down |
-| Stock | What is on the shelf and what it is worth. Sell, receive, take back, write off or count, for each colour and size. Everything in and out below it |
+| Dashboard | What needs doing now, seven steps to get a new shop ready, alerts that did not arrive, money collected and still to collect, 30 days as bars and where it came from, next visits, latest orders, what sold most, what runs low, what visitors did not find, what is still missing |
+| Orders, Repairs, Trade-ins | A list with a tab for each stage. The one that is open stands next to it: the next step first, then the customer, what it is, a note for the team, and what happened, when and by whom. Search also finds finished work of any age. Orders and repairs can be printed, and chat or phone orders written down |
+| Messages | What people wrote, to answer or answered |
+| Customers | One line per phone number, from orders, repairs and trade-ins |
+| Stock | What is on the shelf and what it is worth. Sell, receive, take back, write off or count, for each colour and size. "In and out" is the stock book |
 | Products | Everything about a product, with photos, copy and delete, and the categories. "To finish" shows what is still missing |
 | Prices | Repairs, trade-in values, delivery areas, free delivery, the sale and its last day, promo codes |
-| Customers | One line per phone number, from orders, repairs and trade-ins |
 | Settings | Shop details, warranty and returns, customer accounts on or off, own password, team |
+
+Every place has an address, so the back button and links work: `#Stock/low` is a tab, `#Orders/IW-ABC234` an open order, `#Products//add`
+the form for a new product. `Desk.tsx` reads it into `place`, and `go` leads there.
+
+What the parts share is in `desk-parts.tsx`: tabs, sortable columns, the coloured status, the window that asks first (`ask`, `sure`) and
+the short word after something is saved (`say`, `attempt`). The browser's own `confirm` and `alert` are not used. `DeskSearch.tsx`
+is the one box that finds everything, with Ctrl K, `/` or the button at the top.
+
+Whatever holds text that is not saved carries `data-dirty`. Leaving it, also with the back button, asks first.
 
 The desk asks for new work when a part is opened, when someone comes back to the page, and every minute. It waits while
 something is being edited. Everything it reads or changes goes through `/api/staff/*`, with a limit

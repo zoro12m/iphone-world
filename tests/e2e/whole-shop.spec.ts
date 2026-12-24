@@ -15,6 +15,7 @@ test('a sale counts down on the home page, and its old prices come back when it 
   try {
     await signIn(page);
     await page.locator('.dk-side nav').getByRole('link', { name: 'Prices' }).click();
+    await page.locator('.dk-tabs').getByRole('link', { name: 'Sale' }).click();
     await page.getByLabel('Name of the sale').fill('Winter sale');
     await page.getByLabel('Last day').first().fill(beirut(new Date(Date.now() + 2 * 86_400_000)));
     await page.getByRole('button', { name: 'Start the countdown' }).click();

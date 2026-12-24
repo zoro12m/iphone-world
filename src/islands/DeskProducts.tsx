@@ -4,7 +4,8 @@ import { money } from '~/lib/money';
 import { isPhone } from '~/lib/kind';
 import { count, listed } from '~/lib/pieces';
 import { proofLabels, proofValue, type ProofLabel } from '~/lib/proof';
-import { runsLow, toFinish, type DeskProduct, type Go, type Part } from './desk-types';
+import { ask, Empty, Heads, say, sorted, sure, Tabs, unsaved, type Sort } from './desk-parts';
+import { runsLow, toFinish, type DeskProduct, type Go, type Part, type Screen } from './desk-types';
 import { gridRows, PieceGrid } from './Pieces';
 import { Note, useSubmit } from './ui';
 
@@ -60,36 +61,55 @@ async function upload(file: File): Promise<string> {
   return result.url;
 }
 
-export default function Products({ data, save, show, go }: Part & { show: string; go: Go }) {
+/** What one piece leaves over, for the owner. Without a cost nobody knows. */
+const earns = (p: DeskProduct) => (p.cost_price == null || p.price_on_request ? null : Number(p.price) - Number(p.cost_price));
+
+export default function Products({ data, save, go, place }: Screen) {
+  const { show, pick } = place;
+  const [sort, setSort] = useState<Sort>({ by: '', down: false });
   const owner = data.staff.role === 'owner';
   const [text, setText] = useState('');
   const [category, setCategory] = useState('');
   const [open, setOpen] = useState<Draft | null>(null);
+  // A link can open one product, or the form for a new one.
+  useEffect(() => {
+    const p = data.products.find((x) => String(x.id) === pick);
+    if (pick === 'add') setOpen(blank); else if (p) setOpen(edit(p));
+  }, [place.n]);
+  const close = () => { setOpen(null); if (pick) go('Products', show); };
   const unfinished = data.products.filter((p) => p.active && toFinish(p, owner).length);
   const finish = show === 'finish';
-  const found = (finish ? unfinished : data.products).filter((p) => p.name_en.toLowerCase().includes(text.toLowerCase().trim()) && (!category || String(p.category_id) === category));
+  const named = new Map(data.categories.map((c) => [c.id, c.name_en]));
+  const found = sorted((finish ? unfinished : show === 'hidden' ? data.products.filter((p) => !p.active) : data.products).filter((p) => p.name_en.toLowerCase().includes(text.toLowerCase().trim()) && (!category || String(p.category_id) === category)), sort,
+    (p, by) => (by === 'name' ? p.name_en : by === 'category' ? named.get(p.category_id ?? 0) ?? null : by === 'stock' ? p.stock : by === 'earns' ? earns(p) : p.price_on_request ? null : Number(p.price)));
+  const cols: [string, string][] = [['', ''], ['name', 'Product'], ['category', 'Category'], ['stock', 'In stock'], ['price', 'Price'], ...(owner ? [['earns', 'You earn'] as [string, string]] : [])];
+  const editor = open && <Editor key={open.id ?? 'new'} draft={open} data={data} save={save} go={go} onClose={close} onCopy={(d) => setOpen({ ...d, id: null, name_en: `${d.name_en} copy`, stock: '0', counts: {}, active: false })} />;
+  const tabs = <Tabs area="Products" label="Show" at={show} items={[{ key: '', label: 'Everything', n: data.products.length }, ...(finish || unfinished.length ? [{ key: 'finish', label: 'To finish', n: unfinished.length }] : []), ...(show === 'hidden' || data.products.some((p) => !p.active) ? [{ key: 'hidden', label: 'Hidden from the shop', n: data.products.filter((p) => !p.active).length }] : []), { key: 'categories', label: 'Categories' }]} />;
+  if (show === 'categories') return <>{tabs}<Categories data={data} save={save} />{editor}</>;
+  if (!data.products.length) return <>{tabs}<Empty title="No products yet" action={<button class="btn lime" type="button" onClick={() => setOpen(blank)}>Add a product</button>}>A name, a price and a photo are enough to start. It is in the shop as soon as you save it.</Empty>{editor}</>;
   const about = (p: DeskProduct) => [p.condition === 'used' && 'Pre-owned', p.condition === 'refurbished' && 'Refurbished', p.preorder && 'Pre-order', p.featured && 'On the home page', !p.active && 'Hidden from the shop'].filter(Boolean).join(', ');
   return (
     <>
+      {tabs}
       <div class="dk-find">
         <label class="field"><span class="sr">Find a product</span><input type="search" placeholder="Find a product" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} /></label>
         {data.categories.length > 1 && <label class="field dk-short"><span class="sr">Category</span><select value={category} onChange={(e) => setCategory((e.target as HTMLSelectElement).value)}><option value="">Every category</option>{data.categories.map((c) => <option value={c.id} key={c.id}>{c.name_en}</option>)}</select></label>}
         <button class="btn lime" type="button" onClick={() => setOpen(blank)}>Add a product</button>
       </div>
-      {(finish || unfinished.length > 0) && <div class="dk-seg" role="group" aria-label="Show">{([['', 'Everything', data.products.length], ['finish', 'To finish', unfinished.length]] as const).map(([v, label, n]) => <button key={v} type="button" aria-pressed={finish === (v === 'finish') ? 'true' : 'false'} onClick={() => go('Products', v)}>{label} <span class="num">{n}</span></button>)}</div>}
-      {!found.length && <p class="soft">{data.products.length ? finish && !text && !category ? 'Every product in the shop is complete.' : 'Nothing matches that.' : 'No products yet. Add the first one.'}</p>}
-      <ul class="dk-list dk-products">
+      {found.length ? <Heads class="dk-product-cols" cols={cols} sort={sort} onSort={setSort} /> : <p class="dk-none">{finish && !text && !category ? 'Every product in the shop is complete.' : 'Nothing matches that.'}</p>}
+      <ul class="dk-products" data-owner={owner || undefined}>
         {found.map((p) => (
           <li key={p.id}><button type="button" onClick={() => setOpen(edit(p))}>
             {p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <span class="dk-nopic">No photo</span>}
             <span class="dk-title"><b>{p.name_en}</b><small>{about(p)}</small>{finish && <small class="dk-lacks">Missing: {toFinish(p, owner).join(', ')}</small>}</span>
-            <span class="dk-status" data-low={runsLow(p) || p.stock === 0}>{p.stock === 0 ? 'Sold out' : `${p.stock} in stock`}</span>
+            <span class="dk-cat">{named.get(p.category_id ?? 0) ?? ''}</span>
+            <span class="dk-left-over num" data-low={runsLow(p) || p.stock === 0 || undefined}>{p.stock === 0 ? 'Sold out' : `${p.stock} in stock`}</span>
             <strong class="num">{p.price_on_request ? 'On request' : money(Number(p.price))}{p.compare_at_price != null && <s>{money(Number(p.compare_at_price))}</s>}</strong>
+            {owner && <span class="dk-earns num">{earns(p) === null ? 'No cost yet' : money(earns(p)!)}</span>}
           </button></li>
         ))}
       </ul>
-      {open && <Editor key={open.id ?? 'new'} draft={open} data={data} save={save} go={go} onClose={() => setOpen(null)} onCopy={(d) => setOpen({ ...d, id: null, name_en: `${d.name_en} copy`, stock: '0', counts: {}, active: false })} />}
-      <Categories data={data} save={save} />
+      {editor}
     </>
   );
 }
@@ -123,7 +143,7 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
   const own = (label: string) => used && (proofLabels as readonly string[]).includes(label);
   const pieces = d.id === null ? (several ? counted : Number(d.stock) || 0) : saved?.stock ?? 0;
   const fit = d.fits_all ? 'all' : d.fits.trim() || fitSome ? 'some' : 'unknown';
-  const leave = () => { if (!changed || confirm('Close without saving your changes?')) box.current?.close(); };
+  const leave = async () => { if (!changed || await ask(unsaved)) box.current?.close(); };
 
   const add = (files: FileList | null) => void run(async () => {
     for (const file of [...(files ?? [])]) {
@@ -173,24 +193,39 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
           : { renamed: { sizes: renamed(sizes, (i) => sizes[i].size.trim()), colors: renamed(colors, (i) => colors[i].name.trim()) } }),
       };
       await save({ type: 'product', id: d.id, product });
+      say(`${d.name_en.trim()} is saved`);
       onClose();
     });
   };
   const erase = () => {
-    if (!confirm(`Delete ${draft.name_en} for good? Old orders keep its name. To take it off the shop for a while, untick "Show in the shop" instead.`)) return;
-    void run(async () => { await save({ type: 'product_delete', id: d.id }); onClose(); });
+    void ask({ title: `Delete ${draft.name_en} for good?`, text: 'Old orders keep its name. To take it off the shop for a while, untick "Show in the shop" instead.', yes: 'Delete it' }).then((yes) => {
+      if (yes) void run(async () => { await save({ type: 'product_delete', id: d.id }); say(`${draft.name_en} is deleted`); onClose(); });
+    });
   };
 
   return (
-    <dialog class="dk-edit" ref={box} onClose={onClose} onCancel={(e) => { if (changed) { e.preventDefault(); leave(); } }} aria-label={d.id ? `Edit ${draft.name_en}` : 'Add a product'}>
+    <dialog class="dk-edit" ref={box} data-dirty={changed || undefined} onClose={onClose} onCancel={(e) => { if (changed && e.target === box.current) { e.preventDefault(); void leave(); } }} aria-label={d.id ? `Edit ${draft.name_en}` : 'Add a product'}>
       <form method="post" onSubmit={submit} ref={form} noValidate>
-        <header><h2>{d.id ? draft.name_en : 'Add a product'}</h2><button class="btn small quiet" type="button" onClick={leave}>Close</button></header>
-        <label class="field"><span>Name</span><input {...text('name_en')} maxLength={120} /></label>
+        <header><h2>{d.id ? draft.name_en : 'Add a product'}</h2><button class="btn small quiet" type="button" onClick={() => void leave()}>Close</button></header>
+        <section><label class="field"><span>Name</span><input {...text('name_en')} maxLength={120} placeholder="iPhone 17 Pro" autofocus={d.id === null} /></label>
         <div class="dk-3">
           <label class="field"><span>Price in $</span><input type="number" min="0" step="any" inputMode="decimal" {...text('price')} /></label>
           <label class="field"><span>Old price, if it is reduced</span><input type="number" min="0" step="any" inputMode="decimal" {...text('compare_at_price')} /></label>
           {owner && <label class="field"><span>Your cost (private)</span><input type="number" min="0" step="any" inputMode="decimal" {...text('cost_price')} /></label>}
         </div>
+        <label class="field"><span>Short description</span><textarea maxLength={2000} value={d.description_en} onInput={(e) => set({ description_en: (e.target as HTMLTextAreaElement).value })} /></label></section>
+        <fieldset><legend class="label">Photos</legend>
+          {!d.images.length && d.photo && <p class="soft">The shop shows a picture of this model from a free photo library until you add your own.</p>}
+          <ul class="dk-photos">
+            {d.images.map((img, i) => (
+              <li key={img.url}><img src={img.url} alt={`Photo ${i + 1}`} />
+                {d.colors.length > 0 && <label><span class="sr">Colour in photo {i + 1}</span><select value={img.color ?? ''} onChange={(e) => set({ images: at(d.images, i, { color: (e.target as HTMLSelectElement).value || null }) })}><option value="">Any colour</option>{d.colors.map((c) => <option key={c.name}>{c.name}</option>)}</select></label>}
+                <span>{i > 0 ? <button class="link" type="button" onClick={() => set({ images: [img, ...without(d.images, i)] })}>Make first</button> : <b>First</b>}<button class="link" type="button" onClick={() => set({ images: without(d.images, i) })}>Remove</button></span></li>
+            ))}
+            <li class="dk-add"><label><input type="file" accept="image/*" multiple onChange={(e) => { const input = e.target as HTMLInputElement; add(input.files); input.value = ''; }} /><span>{uploading ? 'Uploading' : 'Add photos'}</span></label></li>
+          </ul>
+        </fieldset>
+        <section><h3>Stock and condition</h3>
         <div class="dk-3">
           {d.id === null && several
             ? <div class="field"><span>In stock</span><p class="dk-fixed"><b class="num">{counted}</b><button class="link" type="button" onClick={() => form.current?.querySelector<HTMLElement>('.dk-cells input')?.focus()}>Count each one</button></p></div>
@@ -203,11 +238,7 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
         <div class="dk-3">
           <label class="field"><span>Category</span><select value={d.category_id ?? ''} onChange={(e) => set({ category_id: Number((e.target as HTMLSelectElement).value) || null })}><option value="">None</option>{data.categories.map((c) => <option value={c.id} key={c.id}>{c.name_en}</option>)}</select></label>
           <label class="field"><span>Brand</span><input {...text('brand')} maxLength={60} placeholder="Apple" /></label>
-        </div>
-        <div class="dk-toggles">{tick('active', 'Show in the shop')}{tick('featured', 'Feature on the home page')}{tick('best_seller', 'Best seller')}{tick('preorder', 'Pre-order')}{tick('price_on_request', 'Price on request')}</div>
-        {d.preorder && <label class="field"><span>When does it arrive? (optional)</span><input maxLength={60} placeholder="End of January" value={d.arrives} onInput={(e) => set({ arrives: (e.target as HTMLInputElement).value })} /><span class="hint">Customers read this before they order. Leave it empty if you do not know.</span></label>}
-        <label class="field"><span>Short description</span><textarea maxLength={2000} value={d.description_en} onInput={(e) => set({ description_en: (e.target as HTMLTextAreaElement).value })} /></label>
-
+        </div></section>
         {used && (
           <fieldset class="dk-proof"><legend class="label">About this exact {phone ? 'phone' : 'item'}</legend>
             <p class="soft">These show in a box of their own on the page. A line you leave empty is left out.</p>
@@ -218,18 +249,6 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
             ))}</div>
           </fieldset>
         )}
-
-        <fieldset><legend class="label">Photos</legend>
-          {!d.images.length && d.photo && <p class="soft">The shop shows a picture of this model from a free photo library until you add your own.</p>}
-          <ul class="dk-photos">
-            {d.images.map((img, i) => (
-              <li key={img.url}><img src={img.url} alt={`Photo ${i + 1}`} />
-                {d.colors.length > 0 && <label><span class="sr">Colour in photo {i + 1}</span><select value={img.color ?? ''} onChange={(e) => set({ images: at(d.images, i, { color: (e.target as HTMLSelectElement).value || null }) })}><option value="">Any colour</option>{d.colors.map((c) => <option key={c.name}>{c.name}</option>)}</select></label>}
-                <span>{i > 0 ? <button class="link" type="button" onClick={() => set({ images: [img, ...without(d.images, i)] })}>Make first</button> : <b>First</b>}<button class="link" type="button" onClick={() => set({ images: without(d.images, i) })}>Remove</button></span></li>
-            ))}
-            <li class="dk-add"><label><input type="file" accept="image/*" multiple onChange={(e) => { const input = e.target as HTMLInputElement; add(input.files); input.value = ''; }} /><span>{uploading ? 'Uploading' : 'Add photos'}</span></label></li>
-          </ul>
-        </fieldset>
 
         <fieldset><legend class="label">Storage sizes</legend>
           {d.sizes.map((s, i) => <div class="dk-line" key={i}><input aria-label="Size" placeholder="256GB" value={s.size} onInput={(e) => set({ sizes: at(d.sizes, i, { size: (e.target as HTMLInputElement).value }) })} /><input aria-label={`Price for ${s.size || 'this size'}`} type="number" min="0" step="any" placeholder="Same price" value={s.price} onInput={(e) => set({ sizes: at(d.sizes, i, { price: (e.target as HTMLInputElement).value }) })} /><button class="link" type="button" onClick={() => set({ sizes: without(d.sizes, i) })}>Remove</button></div>)}
@@ -252,7 +271,11 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
             {fit === 'unknown' && <p class="soft">The shop says that it does not know yet, and does not suggest it for an iPhone.</p>}
           </fieldset>
         )}
-        {d.id !== null && <p class="dk-links"><button class="btn small quiet" type="button" onClick={() => onCopy(d)}>Make a copy</button>{draft.active && <a class="btn small quiet" href={`/shop/${data.products.find((p) => p.id === d.id)?.slug}`} target="_blank" rel="noopener">See it in the shop</a>}<button class="link dk-bad" type="button" onClick={erase}>Delete this product</button></p>}
+        <section><h3>In the shop</h3>
+        <div class="dk-toggles">{tick('active', 'Show in the shop')}{tick('featured', 'Feature on the home page')}{tick('best_seller', 'Best seller')}{tick('preorder', 'Pre-order')}{tick('price_on_request', 'Price on request')}</div>
+        {d.preorder && <label class="field"><span>When does it arrive? (optional)</span><input maxLength={60} placeholder="End of January" value={d.arrives} onInput={(e) => set({ arrives: (e.target as HTMLInputElement).value })} /><span class="hint">Customers read this before they order. Leave it empty if you do not know.</span></label>}
+        </section>
+        {d.id !== null && <p class="dk-links dk-tail"><button class="btn small quiet" type="button" onClick={() => onCopy(d)}>Make a copy</button>{draft.active && <a class="btn small quiet" href={`/shop/${data.products.find((p) => p.id === d.id)?.slug}`} target="_blank" rel="noopener">See it in the shop</a>}<button class="link dk-bad" type="button" onClick={erase}>Delete this product</button></p>}
         <footer>{message && <Note>{message}</Note>}<button class="btn lime" disabled={busy || uploading > 0}>{busy ? 'Saving' : 'Save product'}</button></footer>
       </form>
     </dialog>
@@ -263,10 +286,10 @@ function Categories({ data, save }: Part) {
   const [problem, setProblem] = useState<string | null>(null);
   const [name, setName] = useState('');
   const change = async (patch: Record<string, unknown>) => {
-    try { await save(patch); setProblem(null); } catch (e) { setProblem((e as SendError).message); }
+    try { await save(patch); setProblem(null); say('Categories are saved'); } catch (e) { setProblem((e as SendError).message); }
   };
   return (
-    <section class="dk-part"><h2>Categories</h2><p class="soft">Cases, chargers and phones sort themselves by name. A category of your own gets its own tab in the shop once a product is in it.</p>
+    <section class="dk-part"><p class="soft">Cases, chargers and phones sort themselves by name. A category of your own gets its own tab in the shop once a product is in it.</p>
       {problem && <Note>{problem}</Note>}
       <ul class="dk-cats">{data.categories.map((c) => {
         const used = data.products.filter((p) => p.category_id === c.id).length;
@@ -274,7 +297,7 @@ function Categories({ data, save }: Part) {
           <li key={c.id}><input aria-label={`Name of ${c.name_en}`} defaultValue={c.name_en} maxLength={60} onBlur={(e) => { const v = (e.target as HTMLInputElement).value.trim(); if (v && v !== c.name_en) void change({ type: 'category', ...c, name_en: v }); }} />
             <span class="soft">{used === 1 ? '1 product' : `${used} products`}</span>
             <label class="dk-check"><input type="checkbox" checked={c.active} onChange={() => void change({ type: 'category', ...c, active: !c.active })} />Show</label>
-            <button class="link" type="button" aria-label={`Delete ${c.name_en}`} onClick={() => confirm(`Delete the category ${c.name_en}?${used ? ' Its products stay in the shop, without a category.' : ''}`) && void change({ type: 'category_delete', id: c.id })}>Delete</button></li>
+            <button class="link" type="button" aria-label={`Delete ${c.name_en}`} onClick={() => sure({ title: `Delete the category ${c.name_en}?`, text: used ? 'Its products stay in the shop, without a category.' : undefined, yes: 'Delete it' }, () => save({ type: 'category_delete', id: c.id }), `${c.name_en} is deleted`)}>Delete</button></li>
         );
       })}</ul>
       <form method="post" class="dk-addline" onSubmit={(e) => { e.preventDefault(); void change({ type: 'category', id: null, name_en: name, sort_order: Math.min(1000, Math.max(0, ...data.categories.map((c) => c.sort_order)) + 1), active: true }).then(() => setName('')); }}>

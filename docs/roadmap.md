@@ -18,6 +18,15 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 - Repair booking with estimates, trade-in requests, questions, back-in-stock reminders
 - Tracking by reference and phone number, customer accounts with the wave
 - Staff desk with a new sign-in page and a dashboard: what needs doing, sales and profit, what sold most, what runs low
+- The staff desk redesigned on 24 December 2026, because the owner wants it fully professional:
+  - One frame in the ink of the brand around a white page, with the curve of the logo as its corner. On phones the parts used most are
+    at the bottom, under the thumb
+  - One search for everything: a reference, a name, a phone number, a product or a part of the desk
+  - Orders, repairs and trade-ins as lists with a tab for each stage. The open one stands next to the list, says the next step first,
+    and shows what happened, when and by whom
+  - A dashboard that starts with the work of the day, and with seven steps while the shop is still being set up
+  - Products and stock in columns that sort, prices and settings in tabs, and every place with an address of its own
+  - Its own windows for questions, a short word after every save, and nothing typed is lost without asking
 - Stock: sell, receive, take back, write off or count, with a book of every piece in and out, and a list to download
 - Stock for each colour and storage size, since 24 December 2026. The shop marks what is gone, offers what is there instead, and
   remembers which one somebody waits for. In the live database since the same day, with the owner's yes
@@ -49,7 +58,7 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
   - Google gets every size and colour with its own price, stock and link. More than 500 products are found everywhere
   - Its database change is live since the same day, with the owner's yes, and identical to the tested copy
   - A phone picked from a list before the page has finished loading is no longer forgotten. The repair page fits a 320 px screen
-- Tests: 63 for the database and the rules behind the shop, 111 in the browser on desktop and phone, including an accessibility
+- Tests: 63 for the database and the rules behind the shop, 116 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening

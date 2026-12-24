@@ -1,11 +1,12 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
-import { orderSteps, repairName, repairSteps, statusText, tradeInSteps } from '~/config/services';
+import { orderSteps, repairName, repairSteps, tradeInSteps } from '~/config/services';
 import { money } from '~/lib/money';
+import { ask, attempt, dayName, Empty, say, Status, sure, Tabs, when } from './desk-parts';
+import { closed, fresh, linkTo, statusName, waited, type Area, type Booking, type Customer, type Order, type Part, type Person, type Screen, type Trade } from './desk-types';
 import NewOrder from './DeskOrder';
-import { closed, fresh, waited, type Booking, type Go, type Order, type Part, type Person, type Trade } from './desk-types';
-import { chat, niceDate, niceTime, Note, useSubmit } from './ui';
+import { chat, Ico, niceDate, Note, useSubmit } from './ui';
 
 const pickupSteps = orderSteps.filter((s) => s !== 'out_for_delivery');
 /** The button for the next step says what staff do. The status texts are written for the customer. */
@@ -14,33 +15,46 @@ const nextStep: Record<string, string> = {
   visit_confirmed: 'Confirm the visit', received: 'We have the phone', diagnosing: 'Start checking', waiting_approval: 'Wait for their approval', repairing: 'Start the repair', ready: 'Ready to collect', collected: 'They collected it',
   offered: 'We made an offer', accepted: 'They accepted', completed: 'Paid and done',
 };
+const in_ = (...status: string[]) => (r: Person) => status.includes(r.status);
+const isOpen = (r: Person) => !closed.has(r.status);
 
-export function Orders({ data, save, show, go }: Part & { show: string; go: Go }) {
+export function Orders({ data, save, go, place }: Screen) {
   const owner = data.staff.role === 'owner';
   const [adding, setAdding] = useState(false);
+  useEffect(() => { if (place.pick === 'add') setAdding(true); }, [place.n]);
   // A fee has a line of its own above the total. This explains why there is none.
-  const delivery = (o: Order) => (Number(o.delivery_fee) > 0 ? '' : o.zone_id !== null ? 'no delivery fee' : data.settings.freeDeliveryOver > 0 && Number(o.subtotal) - Number(o.discount) >= data.settings.freeDeliveryOver ? 'free delivery' : 'delivery price not in the total, agree it by phone');
+  const delivery = (o: Order) => (Number(o.delivery_fee) > 0 ? '' : o.zone_id !== null ? 'No delivery fee' : data.settings.freeDeliveryOver > 0 && Number(o.subtotal) - Number(o.discount) >= data.settings.freeDeliveryOver ? 'Free delivery' : 'The delivery price is not in the total. Agree it by phone.');
+  const items = (o: Order) => o.order_items.map((i) => (i.quantity > 1 ? `${i.quantity} × ${i.name}` : i.name)).join(', ');
+  const side = (o: Order) => (o.has_price_on_request ? 'Price to agree' : money(Number(o.total)));
   return (
     <>
-    {adding && <NewOrder data={data} save={save} go={go} onClose={() => setAdding(false)} />}
-    <List kind="orders" rows={data.orders} start={show} empty="No orders yet. New ones appear here by themselves." action={<button class="btn lime" type="button" onClick={() => setAdding(true)}>New order</button>} render={(o: Order) => (
-      <Row key={o.number} row={o} title={o.order_items.map((i) => (i.quantity > 1 ? `${i.quantity} × ${i.name}` : i.name)).join(', ')} side={o.has_price_on_request ? 'Price to agree' : money(Number(o.total))} ask={o.has_price_on_request ? { delivered: 'One item has no price yet. Is the order really delivered?' } : undefined} steps={o.payment_method === 'pickup' ? pickupSteps : orderSteps} last={['cancelled']} print onSave={(status) => save({ type: 'order', number: o.number, status })}
-        extra={<>
-          <OrderNote order={o} save={save} />
-          {owner && o.status === 'cancelled' && <button class="link dk-bad" type="button" onClick={() => confirm(`Delete ${o.number} for good? It disappears from the customer's list too.`) && void save({ type: 'order_delete', number: o.number })}>Delete this order</button>}
-        </>}>
-        <ul>
-          {o.order_items.map((i, n) => <li key={n}><span>{i.quantity} × {i.name}<small>{[i.storage, i.color].filter(Boolean).join(', ')}</small></span>{i.price_on_request && !closed.has(o.status) ? <Agree order={o.number} item={i} save={save} /> : <span class="num">{money(Number(i.unit_price) * i.quantity)}</span>}</li>)}
-          {Number(o.discount) > 0 && <li><span>Discount{o.promo_code && `, code ${o.promo_code}`}</span><span class="num">{money(-Number(o.discount))}</span></li>}
-          {Number(o.delivery_fee) > 0 && <li><span>Delivery</span><span class="num">{money(Number(o.delivery_fee))}</span></li>}
-          <li class="dk-total"><b>{o.has_price_on_request ? 'Total so far' : 'Total'}</b><b class="num">{money(Number(o.total))}</b></li>
-        </ul>
-        {o.source === 'staff' && <p>Written down by staff</p>}
-        <p>{o.payment_method === 'pickup' ? 'Picks up at the shop' : <>Deliver to {[o.address, o.city].filter(Boolean).join(', ')}{delivery(o) && ` (${delivery(o)})`}</>}</p>
-        {o.notes && <p>From the customer: {o.notes}</p>}
-        {o.email && <p>{o.email}</p>}
-      </Row>
-    )} />
+      {adding && <NewOrder data={data} save={save} go={go} onClose={() => { setAdding(false); if (place.pick === 'add') go('Orders', place.show); }} />}
+      <Work<Order> area="Orders" kind="orders" rows={data.orders} go={go} place={place} heads={['Order', 'Customer', 'Placed', 'Status', 'Total']}
+        tabs={[['new', 'New', in_('pending')], ['confirmed', 'Confirmed', in_('confirmed')], ['way', 'On its way', in_('out_for_delivery')]]}
+        empty={<Empty title="No orders yet" action={<button class="btn lime" type="button" onClick={() => setAdding(true)}>New order</button>}>New orders from the site appear here by themselves. You can also write down what somebody orders by chat or by phone.</Empty>}
+        action={<button class="btn lime" type="button" onClick={() => setAdding(true)}>New order</button>}
+        line={(o) => ({ what: items(o), where: o.payment_method === 'pickup' ? 'Picks up' : o.city, side: side(o) })}
+        pane={(o, close) => (
+          <Pane key={o.number} row={o} close={close} all="All orders" go={go} side={side(o)} steps={o.payment_method === 'pickup' ? pickupSteps : orderSteps} last={['cancelled']} print
+            asks={o.has_price_on_request ? { delivered: 'One item has no price yet. Is the order really delivered?' } : undefined}
+            onSave={(status) => save({ type: 'order', number: o.number, status })}
+            contact={<>
+              <p>{o.payment_method === 'pickup' ? 'Picks up at the shop' : <>Deliver to {[o.address, o.city].filter(Boolean).join(', ')}</>}{o.payment_method !== 'pickup' && delivery(o) && <small>{delivery(o)}</small>}</p>
+              {o.email && <p><a class="link" href={`mailto:${o.email}`}>{o.email}</a></p>}
+              {o.notes && <blockquote>{o.notes}</blockquote>}
+            </>}
+            extra={<OrderNote order={o} save={save} />}
+            foot={owner && o.status === 'cancelled' && <button class="link dk-bad" type="button" onClick={() => sure({ title: `Delete ${o.number} for good?`, text: 'It disappears from the customer\'s list too. This cannot be undone.', yes: 'Delete it' }, () => { close(); return save({ type: 'order_delete', number: o.number }); }, `${o.number} is deleted`)}>Delete this order</button>}>
+            <h3>What they ordered</h3>
+            <ul class="dk-sum">
+              {o.order_items.map((i) => <li key={i.id}><span>{i.quantity} × {i.name}<small>{[i.storage, i.color].filter(Boolean).join(', ')}</small></span>{i.price_on_request && !closed.has(o.status) ? <Agree order={o.number} item={i} save={save} /> : <span class="num">{money(Number(i.unit_price) * i.quantity)}</span>}</li>)}
+              {Number(o.discount) > 0 && <li><span>Discount{o.promo_code && `, code ${o.promo_code}`}</span><span class="num">{money(-Number(o.discount))}</span></li>}
+              {Number(o.delivery_fee) > 0 && <li><span>Delivery</span><span class="num">{money(Number(o.delivery_fee))}</span></li>}
+              <li class="dk-total"><b>{o.has_price_on_request ? 'Total so far' : 'Total'}</b><b class="num">{money(Number(o.total))}</b></li>
+            </ul>
+            {o.source === 'staff' && <p class="soft">Written down by staff</p>}
+          </Pane>
+        )} />
     </>
   );
 }
@@ -52,7 +66,7 @@ function Agree({ order, item, save }: { order: string; item: Order['order_items'
   const { busy, message, run } = useSubmit();
   return (
     <span class="dk-agree"><label><span class="sr">Price for {item.name}, in $</span><input type="number" min="0" step="any" inputMode="decimal" placeholder="Price" value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value)} /></label>
-      {price !== now && <button class="btn small" type="button" disabled={busy} onClick={() => void run(() => save({ type: 'order_price', number: order, item: item.id, price: Number(price) }))}>{busy ? 'Saving' : 'Agreed'}</button>}
+      {price !== now && <button class="btn small" type="button" disabled={busy} onClick={() => void run(async () => { await save({ type: 'order_price', number: order, item: item.id, price: Number(price) }); say('The price is agreed'); })}>{busy ? 'Saving' : 'Agreed'}</button>}
       {message && <Note>{message}</Note>}</span>
   );
 }
@@ -62,144 +76,243 @@ function OrderNote({ order, save }: { order: Order; save: Part['save'] }) {
   const { busy, message, run } = useSubmit();
   useEffect(() => setText(order.admin_note ?? ''), [order.admin_note]);
   return (
-    <div class="dk-note">
-      <label class="field"><span>Note for the team</span><textarea rows={2} maxLength={2000} value={text} onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} /></label>
-      {text !== (order.admin_note ?? '') && <button class="btn small" type="button" disabled={busy} onClick={() => void run(() => save({ type: 'order_note', number: order.number, note: text }))}>{busy ? 'Saving' : 'Save note'}</button>}
+    <section class="dk-note" data-dirty={text !== (order.admin_note ?? '') || undefined}>
+      <label class="field"><span>Note for the team</span><textarea rows={2} maxLength={2000} placeholder="Only staff see this" value={text} onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} /></label>
+      {text !== (order.admin_note ?? '') && <button class="btn small" type="button" disabled={busy} onClick={() => void run(async () => { await save({ type: 'order_note', number: order.number, note: text }); say('The note is saved'); })}>{busy ? 'Saving' : 'Save note'}</button>}
       {message && <Note>{message}</Note>}
-    </div>
+    </section>
   );
 }
 
-export const Repairs = ({ data, save, show }: Part & { show: string }) => {
+const visitOf = (r: Booking) => (r.preferred_date ? `${niceDate(r.preferred_date)}${r.preferred_time ? `, ${r.preferred_time.toLowerCase()}` : ''}` : '');
+
+export function Repairs({ data, save, go, place }: Screen) {
   const others = (r: Booking) => (day: string) => data.repairs.filter((x) => x.number !== r.number && x.status === 'visit_confirmed' && x.preferred_date === day).map((x) => x.preferred_time?.toLowerCase() || 'no time');
-  const when = (r: Booking) => (r.preferred_date ? `${niceDate(r.preferred_date)}${r.preferred_time ? `, ${r.preferred_time.toLowerCase()}` : ''}` : '');
-  const say = (r: Booking) => (r.status === 'visit_confirmed' && r.preferred_date ? `your visit for the ${r.model} is confirmed: ${when(r)}. Your reference is ${r.number}.`
+  const words = (r: Booking) => (r.status === 'visit_confirmed' && r.preferred_date ? `your visit for the ${r.model} is confirmed: ${visitOf(r)}. Your reference is ${r.number}.`
     : r.status === 'waiting_approval' && r.quote != null ? `we checked your ${r.model} (${r.number}). The repair costs ${money(Number(r.quote))}. Shall we start?` : undefined);
+  const side = (r: Booking) => (r.quote != null ? money(Number(r.quote)) : r.estimate != null ? `About ${money(Number(r.estimate))}` : 'No price yet');
   return (
-    <List kind="repairs" rows={data.repairs} start={show} empty="No repairs booked yet." render={(r: Booking) => (
-      <Row key={r.number} row={r} title={`${r.model}: ${r.services.map(repairName).join(', ')}`} side={r.quote != null ? money(Number(r.quote)) : r.estimate != null ? `About ${money(Number(r.estimate))}` : ''} steps={repairSteps} last={['cancelled']} print say={say(r)} amount={{ label: 'Price for the customer', value: r.quote }}
-        visit={{ date: r.preferred_date, time: r.preferred_time, others: others(r) }} onSave={(status, amount, visit) => save({ type: 'repair', number: r.number, status, amount, date: visit?.date || null, time: visit?.time ?? '' })}>
-        <p>{when(r) ? `${r.status === 'booked' ? 'They asked for' : 'Coming'} ${when(r)}` : 'No day chosen'}</p>
-        {r.details && <p>{r.details}</p>}
-      </Row>
-    )} />
-  );
-};
-
-export const TradeIns = ({ data, save, show }: Part & { show: string }) => (
-  <List kind="tradeIns" rows={data.tradeIns} start={show} empty="No trade-in requests yet." render={(t: Trade) => (
-    <Row key={t.number} row={t} title={`${t.model}, ${t.storage}`} side={t.offer != null ? money(Number(t.offer)) : Number(t.estimate_high) > 0 ? `${money(Number(t.estimate_low))} to ${money(Number(t.estimate_high))}` : ''} steps={tradeInSteps} last={['declined', 'cancelled']} amount={{ label: 'Your offer', value: t.offer }}
-      say={t.status === 'offered' && t.offer != null ? `we can give you ${money(Number(t.offer))} for your ${t.model} (${t.number}). Is that good for you?` : undefined} onSave={(status, amount) => save({ type: 'trade_in', number: t.number, status, amount })}>
-      <p>Condition: {t.condition.replace('_', ' ')}{t.battery ? `. Battery: ${t.battery}` : ''}</p>
-      {t.wanted && <p>Would like: {t.wanted}</p>}
-    </Row>
-  )} />
-);
-
-export function Messages({ data, save }: Part) {
-  if (!data.messages.length) return <p class="soft">No messages yet.</p>;
-  return (
-    <ul class="dk-msgs">{data.messages.map((m) => (
-      <li key={m.id} data-new={!m.read}><p><strong>{m.name}</strong><span class="soft">{niceTime(m.created_at)}</span></p><p>{m.body}</p>
-        <p class="dk-links"><a class="btn small" href={chat(m.phone, `Hello ${m.name}, `)} target="_blank" rel="noopener">Reply on WhatsApp</a><a class="btn small quiet" href={`tel:${m.phone}`}>Call {m.phone}</a>
-          <button class="link" type="button" onClick={() => void save({ type: 'message_read', id: m.id, read: !m.read })}>{m.read ? 'Not answered yet' : 'Mark as answered'}</button>
-          {m.read && <button class="link dk-bad" type="button" onClick={() => confirm(`Delete the message from ${m.name}?`) && void save({ type: 'message_delete', id: m.id })}>Delete</button>}</p></li>
-    ))}</ul>
+    <Work<Booking> area="Repairs" kind="repairs" rows={data.repairs} go={go} place={place} heads={['Repair', 'Customer', 'Visit', 'Status', 'Price']}
+      tabs={[['new', 'To confirm', in_('booked')], ['visits', 'Visits', in_('visit_confirmed')], ['shop', 'In the shop', in_('received', 'diagnosing', 'waiting_approval', 'repairing')], ['ready', 'Ready', in_('ready')]]}
+      empty={<Empty title="No repairs booked yet">When somebody asks for a visit on the site, it appears here. You confirm the day and the time.</Empty>}
+      line={(r) => ({ what: `${r.model}: ${r.services.map(repairName).join(', ')}`, side: side(r), when: r.preferred_date ? <>{dayName(r.preferred_date)}<small>{r.preferred_time || 'No time yet'}</small></> : 'No day chosen' })}
+      pane={(r, close) => (
+        <Pane key={r.number} row={r} close={close} all="All repairs" go={go} side={side(r)} steps={repairSteps} last={['cancelled']} print words={words(r)} amount={{ label: 'Price for the customer', value: r.quote }}
+          visit={{ date: r.preferred_date, time: r.preferred_time, others: others(r) }} onSave={(status, amount, visit) => save({ type: 'repair', number: r.number, status, amount, date: visit?.date || null, time: visit?.time ?? '' })}>
+          <h3>{r.model}</h3>
+          <ul class="dk-sum">{r.services.map((s) => <li key={s}><span>{repairName(s)}</span></li>)}
+            <li class="dk-total"><b>{r.quote != null ? 'Price' : 'Estimate they saw'}</b><b class="num">{r.quote != null ? money(Number(r.quote)) : r.estimate != null ? money(Number(r.estimate)) : 'After a check'}</b></li></ul>
+          <p>{visitOf(r) ? `${r.status === 'booked' ? 'They asked for' : 'Coming'} ${visitOf(r)}` : 'No day chosen'}</p>
+          {r.details && <blockquote>{r.details}</blockquote>}
+        </Pane>
+      )} />
   );
 }
 
-function List<T extends Person>({ kind, rows, start, empty, action, render }: { kind: string; rows: T[]; start: string; empty: string; action?: ComponentChildren; render(row: T): ComponentChildren }) {
-  // "late" is no name to look for: it shows what nobody touched for two days.
-  const first = start === 'late' ? '' : start;
-  const [text, setText] = useState(first);
-  const [all, setAll] = useState(Boolean(first));
-  const [older, setOlder] = useState<T[]>([]);
-  const words = text.toLowerCase().trim();
-  const digits = words.replace(/\D/g, '').replace(/^0+/, '');
-  useEffect(() => { setText(first); setAll(Boolean(first)); }, [start]);
-  // The desk only holds the latest finished work. Anything older is looked up while you type.
-  useEffect(() => {
-    if (words.length < 3) return setOlder([]);
-    let current = true;
-    const t = setTimeout(() => send<T[]>(`staff/find?${new URLSearchParams({ kind, q: words })}`).then((r) => { if (current) setOlder(r); }, () => {}), 350);
-    return () => { current = false; clearTimeout(t); };
-  }, [words, rows]);
-  const here = rows.filter((r) => (words ? `${r.number} ${r.customer_name} ${r.phone}`.toLowerCase().includes(words) || (digits.length > 3 && r.phone.replace(/\D/g, '').includes(digits)) : all || !closed.has(r.status)));
-  const late = start === 'late' && !words && !all;
-  const found = [...(late ? here.filter((r) => waited(r)) : here), ...older.filter((o) => !here.some((h) => h.number === o.number))];
-  if (!rows.length) return <><p class="soft">{empty}</p>{action && <p>{action}</p>}</>;
+export function TradeIns({ data, save, go, place }: Screen) {
+  const side = (t: Trade) => (t.offer != null ? money(Number(t.offer)) : Number(t.estimate_high) > 0 ? `${money(Number(t.estimate_low))} to ${money(Number(t.estimate_high))}` : 'No price yet');
+  return (
+    <Work<Trade> area="Trade-ins" kind="tradeIns" rows={data.tradeIns} go={go} place={place} heads={['Phone', 'Customer', 'Asked', 'Status', 'Offer']}
+      tabs={[['new', 'To price', in_('requested')], ['offered', 'Offer sent', in_('offered')], ['accepted', 'Accepted', in_('accepted')]]}
+      empty={<Empty title="No trade-in requests yet">When somebody wants to trade in their phone, you see here what they have and which phone they would like.</Empty>}
+      line={(t) => ({ what: `${t.model}, ${t.storage}`, side: side(t) })}
+      pane={(t, close) => (
+        <Pane key={t.number} row={t} close={close} all="All trade-ins" go={go} side={side(t)} steps={tradeInSteps} last={['declined', 'cancelled']} amount={{ label: 'Your offer', value: t.offer }}
+          words={t.status === 'offered' && t.offer != null ? `we can give you ${money(Number(t.offer))} for your ${t.model} (${t.number}). Is that good for you?` : undefined} onSave={(status, amount) => save({ type: 'trade_in', number: t.number, status, amount })}>
+          <h3>{t.model}, {t.storage}</h3>
+          <dl class="dk-facts">
+            <div><dt>Condition</dt><dd>{t.condition.replace('_', ' ')}</dd></div>
+            {t.battery && <div><dt>Battery</dt><dd>{t.battery}</dd></div>}
+            {Number(t.estimate_high) > 0 && <div><dt>Estimate they saw</dt><dd class="num">{money(Number(t.estimate_low))} to {money(Number(t.estimate_high))}</dd></div>}
+            {t.wanted && <div><dt>Would like</dt><dd>{t.wanted}</dd></div>}
+          </dl>
+        </Pane>
+      )} />
+  );
+}
+
+export function Messages({ data, save, place }: Screen) {
+  const answered = place.show === 'answered';
+  const rows = data.messages.filter((m) => m.read === answered);
+  if (!data.messages.length) return <Empty title="No messages yet">What people write on the contact page arrives here.</Empty>;
   return (
     <>
-      <div class="dk-find"><label class="field"><span class="sr">Find by name, phone or reference</span><input type="search" placeholder="Name, phone or reference" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} /></label>
-        <label class="dk-check"><input type="checkbox" checked={all} onChange={() => setAll(!all)} />Show finished</label>{action}</div>
-      {late && <p class="soft">These have had no news for two days or more. <a href={`#${encodeURIComponent({ orders: 'Orders', repairs: 'Repairs', tradeIns: 'Trade-ins' }[kind]!)}`}>Show everything open</a></p>}
-      {found.length ? <ul class="dk-list">{found.map(render)}</ul> : <p class="soft">{words ? 'Nothing matches that.' : late ? 'Nothing waits that long any more.' : 'Everything here is finished.'}</p>}
+      <Tabs area="Messages" label="Messages" at={answered ? 'answered' : ''} items={[{ key: '', label: 'To answer', n: data.messages.filter((m) => !m.read).length }, { key: 'answered', label: 'Answered' }]} />
+      {rows.length ? <ul class="dk-msgs">{rows.map((m) => (
+        <li key={m.id} data-new={!m.read}><p><strong>{m.name}</strong><span class="soft">{when(m.created_at)}</span></p><p>{m.body}</p>
+          <p class="dk-links"><a class="btn small" href={chat(m.phone, `Hello ${m.name}, `)} target="_blank" rel="noopener">Reply on WhatsApp</a><a class="btn small quiet" href={`tel:${m.phone}`}>Call {m.phone}</a>
+            <button class="link" type="button" onClick={() => attempt(() => save({ type: 'message_read', id: m.id, read: !m.read }), m.read ? 'Back under To answer' : 'Marked as answered')}>{m.read ? 'Not answered yet' : 'Mark as answered'}</button>
+            {m.read && <button class="link dk-bad" type="button" onClick={() => sure({ title: `Delete the message from ${m.name}?`, yes: 'Delete it' }, () => save({ type: 'message_delete', id: m.id }), 'The message is deleted')}>Delete</button>}</p></li>
+      ))}</ul> : <p class="dk-none">{answered ? 'No answered messages.' : 'Every message is answered.'}</p>}
     </>
   );
 }
 
+interface Line { what: string; where?: string | null; side: string; when?: ComponentChildren }
+interface WorkProps<T extends Person> extends Pick<Screen, 'go' | 'place'> {
+  area: Area; kind: string; rows: T[]; heads: [string, string, string, string, string]; tabs: [key: string, label: string, test: (row: T) => boolean][];
+  empty: ComponentChildren; action?: ComponentChildren; line(row: T): Line; pane(row: T, close: () => void): ComponentChildren;
+}
+
+/** One kind of work: tabs for each stage, a line for each customer, and the one that is open next to them. On a phone the open one takes the screen. */
+function Work<T extends Person>({ area, kind, rows, heads, tabs, empty, action, line, pane, go, place }: WorkProps<T>) {
+  const stages: typeof tabs = [['', 'Open', isOpen], ...tabs, ['late', 'No news', (r) => waited(r) > 0], ['done', 'Finished', (r) => !isOpen(r)]];
+  const known = stages.some(([key]) => key === place.show);
+  const [text, setText] = useState(known ? '' : place.show);
+  const [older, setOlder] = useState<T[]>([]);
+  const tab = known ? place.show : '';
+  const words = text.toLowerCase().trim();
+  const digits = words.replace(/\D/g, '').replace(/^0+/, '');
+  useEffect(() => { if (!known) setText(place.show); else if (place.show) setText(''); }, [place.n]);
+  const picked = place.pick === 'add' ? '' : place.pick.toUpperCase();
+  const asked = words.length > 2 ? words : picked && !rows.some((r) => r.number === picked) ? picked : '';
+  // The desk only holds the latest finished work. Anything older is looked up while you type, or when a link leads to it.
+  useEffect(() => {
+    if (!asked) return setOlder([]);
+    let current = true;
+    const t = setTimeout(() => send<T[]>(`staff/find?${new URLSearchParams({ kind, q: asked })}`).then((r) => { if (current) setOlder(r); }, () => {}), 350);
+    return () => { current = false; clearTimeout(t); };
+  }, [asked, rows]);
+
+  const test = stages.find(([key]) => key === tab)![2];
+  const here = rows.filter((r) => (words ? `${r.number} ${r.customer_name} ${r.phone}`.toLowerCase().includes(words) || (digits.length > 3 && r.phone.replace(/\D/g, '').includes(digits)) : test(r)));
+  const found = [...here, ...(words ? older.filter((o) => !here.some((h) => h.number === o.number)) : [])];
+  const open = picked ? [...rows, ...older].find((r) => r.number === picked) : undefined;
+  const back = () => {
+    const last = picked;
+    go(area, words ? '' : tab);
+    requestAnimationFrame(() => document.getElementById(`dk-${last}`)?.focus({ preventScroll: true }));
+  };
+  if (!rows.length && !picked && !words) return <>{empty}</>;
+  return (
+    <div class="dk-split" data-open={open ? 'true' : undefined}>
+      <div class="dk-left">
+        <Tabs area={area} label="Show" at={words ? '-' : tab} onPick={() => setText('')} items={stages.flatMap(([key, label, of]) => { const n = rows.filter(of).length; return key === 'late' && !n && tab !== 'late' ? [] : [{ key, label, late: key === 'late', ...(key !== 'done' && { n }) }]; })} />
+        <div class="dk-find"><label class="field"><span class="sr">Find by name, phone or reference</span><input type="search" placeholder="Name, phone or reference" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} /></label>{action}</div>
+        {tab === 'late' && !words && <p class="soft">These have had no news for two days or more.</p>}
+        {found.length ? <>
+          <p class="dk-cols" aria-hidden="true">{heads.map((h) => <span key={h}>{h}</span>)}</p>
+          <ul class="dk-list">{found.map((r) => {
+            const { what, where, side, when: at } = line(r), late = waited(r);
+            return (
+              <li key={r.number}><a id={`dk-${r.number}`} href={linkTo(area, words ? '' : tab, r.number)} aria-current={r.number === picked ? 'true' : undefined} data-new={fresh.has(r.status) || undefined}>
+                <span class="dk-what"><b>{what}</b><small class="num">{r.number}</small></span>
+                <span class="dk-who">{r.customer_name}<small>{[r.phone, where].filter(Boolean).join(', ')}</small></span>
+                <span class="dk-when">{at ?? <>{dayName(r.created_at)}<small>{when(r.created_at).split(', ').at(-1)}</small></>}</span>
+                <span class="dk-state"><Status status={r.status} />{late > 0 && <small data-late>No news for {late} days</small>}</span>
+                <strong class="num">{side}</strong></a></li>
+            );
+          })}</ul>
+          {tab === 'done' && !words && found.length >= 40 && <p class="soft">The latest {found.length}. Search to find older ones.</p>}
+        </> : <p class="dk-none">{words ? 'Nothing matches that.' : tab === 'late' ? 'Nothing waits that long any more.' : tab === '' ? 'Nothing is open. Everything here is finished.' : 'Nothing here right now.'}</p>}
+      </div>
+      {open && pane(open, back)}
+    </div>
+  );
+}
+
 interface Visit { date: string | null; time: string | null; others(day: string): string[] }
-interface RowProps {
-  row: Person; title: string; side: string; steps: string[]; last: string[]; amount?: { label: string; value: number | null }; visit?: Visit; print?: boolean; extra?: ComponentChildren;
+interface PaneProps {
+  row: Person; close(): void; all: string; go: Screen['go']; side: string; steps: string[]; last: string[]; amount?: { label: string; value: number | null }; visit?: Visit; print?: boolean;
+  contact?: ComponentChildren; extra?: ComponentChildren; foot?: ComponentChildren;
   /** What the WhatsApp message says after the greeting, when there is something better than the status. */
-  say?: string;
+  words?: string;
   /** Asked before the row goes to that status. */
-  ask?: Record<string, string>;
+  asks?: Record<string, string>;
   onSave(status: string, amount: number | null, visit?: { date: string; time: string }): Promise<void>; children: ComponentChildren;
 }
 
-function Row({ row, title, side, steps, last, amount, visit, print, extra, say: words, ask, onSave, children }: RowProps) {
-  const after = steps[steps.indexOf(row.status) + 1];
+/** One order, repair or trade-in: what to do next first, then who it is for, what it is and what happened. */
+function Pane({ row, close, all, go, side, steps, last, amount, visit, print, contact, extra, foot, words, asks, onSave, children }: PaneProps) {
+  const at = steps.indexOf(row.status);
+  const after = steps[at + 1];
   const [status, setStatus] = useState(row.status);
   const [price, setPrice] = useState(amount?.value != null ? String(amount.value) : '');
   const [date, setDate] = useState(visit?.date ?? '');
   const [time, setTime] = useState(visit?.time ?? '');
   const { busy, message, fields, run } = useSubmit();
+  const title = useRef<HTMLHeadingElement>(null);
+  useEffect(() => title.current?.focus({ preventScroll: matchMedia('(min-width: 1181px)').matches }), []);
   useEffect(() => setStatus(row.status), [row.status]);
+  // A colleague can change the price or the visit while this is open.
+  useEffect(() => setPrice(amount?.value != null ? String(amount.value) : ''), [amount?.value]);
   useEffect(() => { setDate(visit?.date ?? ''); setTime(visit?.time ?? ''); }, [visit?.date, visit?.time]);
+  const gone = row.status === 'cancelled';
   const value = price.trim() === '' ? null : Number(price);
   const planning = visit && ['booked', 'visit_confirmed'].includes(row.status);
   const others = planning && date ? visit.others(date) : [];
   const late = waited(row);
-  const changed = status !== row.status || (amount ? value !== (amount.value == null ? null : Number(amount.value)) : false) || (planning && (date !== (visit.date ?? '') || time !== (visit.time ?? '')));
-  const move = (to: string) => {
-    if (to === 'cancelled' && !confirm(`Cancel ${row.number} for ${row.customer_name}? This cannot be undone.`)) return;
-    if (ask?.[to] && !confirm(ask[to])) return;
+  const typed = (amount ? value !== (amount.value == null ? null : Number(amount.value)) : false) || (planning && (date !== (visit.date ?? '') || time !== (visit.time ?? '')));
+  const move = async (to: string) => {
+    if (to === 'cancelled' && to !== row.status && !(await ask({ title: `Cancel ${row.number} for ${row.customer_name}?`, text: 'This cannot be undone.', yes: 'Cancel it', no: 'Go back' }))) return;
+    if (asks?.[to] && !(await ask({ title: 'Is that right?', text: asks[to], yes: 'Yes, it is', no: 'Go back', bad: false }))) return;
     void run(async () => {
       if (to === 'visit_confirmed' && !date) throw new SendError('Choose the day of the visit first.', 'check_fields', { date: 'Choose the day of the visit first.' });
       await onSave(to, value, visit && { date, time });
+      say(to === row.status ? `${row.number} is saved` : `${row.number}: ${statusName(to)}`);
     });
   };
-  const say = `Hello ${row.customer_name}, this is iPhone World${words ? `: ${words}` : ` about ${row.number}: ${(statusText[row.status] ?? row.status).toLowerCase()}.`}`;
-  // Only the opened slip goes on paper.
-  const slip = (e: MouseEvent) => {
-    const li = (e.currentTarget as HTMLElement).closest('li.dk-row')!;
-    li.setAttribute('data-print', '');
-    addEventListener('afterprint', () => li.removeAttribute('data-print'), { once: true });
-    window.print();
-  };
+  const hello = `Hello ${row.customer_name}, this is iPhone World${words ? `: ${words}` : ` about ${row.number}: ${statusName(row.status).toLowerCase()}.`}`;
   return (
-    <li class="dk-row">
-      <details>
-        <summary>
-          <span class="dk-dot" data-kind={fresh.has(row.status) ? 'new' : closed.has(row.status) ? 'done' : 'open'} />
-          <span class="dk-title"><b>{title}</b><small>{row.customer_name}, <span class="num">{row.number}</span>, {niceTime(row.created_at)}</small></span>
-          <span class="dk-status">{statusText[row.status] ?? row.status}{late > 0 && <small data-late>No news for {late} days</small>}</span><strong class="num">{side}</strong>
-        </summary>
-        <div class="dk-body">
-          <div class="dk-info">{children}<p class="dk-phone">{row.phone}</p><p class="dk-links"><a class="btn small" href={chat(row.phone, say)} target="_blank" rel="noopener">WhatsApp</a><a class="btn small quiet" href={`tel:${row.phone}`}>Call {row.phone}</a>{print && <button class="btn small quiet" type="button" onClick={slip}>Print</button>}</p></div>
-          <div class="dk-act">
-            {planning && <div class="dk-half"><label class="field"><span>Day of the visit</span><input type="date" name="date" value={date} aria-invalid={fields.date ? 'true' : undefined} onInput={(e) => setDate((e.target as HTMLInputElement).value)} /></label><label class="field"><span>Time</span><input maxLength={20} placeholder="10:30" value={time} onInput={(e) => setTime((e.target as HTMLInputElement).value)} /></label></div>}
-            {planning && date && <p class="soft">{others.length ? `${others.length === 1 ? '1 other visit is' : `${others.length} other visits are`} confirmed that day: ${others.join(', ')}.` : 'No other visit is confirmed that day.'}</p>}
-            {after && row.status !== 'cancelled' && <button class="btn lime" type="button" disabled={busy} onClick={() => move(after)}>{after === 'delivered' && steps === pickupSteps ? 'They picked it up' : nextStep[after]}</button>}
-            <label class="field"><span>Status</span><select value={status} disabled={row.status === 'cancelled'} onChange={(e) => setStatus((e.target as HTMLSelectElement).value)}>{[...steps, ...last].map((s) => <option value={s} key={s}>{statusText[s]}</option>)}</select></label>
-            {amount && <label class="field"><span>{amount.label}</span><input inputMode="decimal" type="number" min="0" step="1" value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value)} /></label>}
-            {changed && <button class="btn" type="button" disabled={busy} onClick={() => move(status)}>{busy ? 'Saving' : 'Save changes'}</button>}
-            {message && <Note>{message}</Note>}
-            {extra}
-          </div>
-        </div>
-      </details>
-    </li>
+    <aside class="dk-pane" aria-labelledby="dk-pane-title">
+      <header>
+        <button class="dk-back" type="button" onClick={close}><Ico name="left" />{all}</button>
+        <h2 id="dk-pane-title" class="num" tabIndex={-1} ref={title}>{row.number}</h2><Status status={row.status} />
+        <strong class="num">{side}</strong>
+        <button class="dk-x" type="button" aria-label={`Close ${row.number}`} onClick={close}><Ico name="close" /></button>
+      </header>
+      {!gone && at >= 0 && <ol class="dk-steps" aria-label="Steps">{steps.map((s, i) => <li key={s} data-done={i <= at || undefined} aria-current={i === at ? 'step' : undefined}><span class="sr">{statusName(s)}</span></li>)}</ol>}
+      {late > 0 && <p class="dk-late">No news for {late} days. Let {row.customer_name} know how it is going.</p>}
+
+      {!gone && (after || amount) && (
+        <section class="dk-act" data-dirty={typed || undefined}>
+          {planning && <div class="dk-half"><label class="field"><span>Day of the visit</span><input type="date" name="date" value={date} aria-invalid={fields.date ? 'true' : undefined} onInput={(e) => setDate((e.target as HTMLInputElement).value)} /></label><label class="field"><span>Time</span><input maxLength={20} placeholder="10:30" value={time} onInput={(e) => setTime((e.target as HTMLInputElement).value)} /></label></div>}
+          {planning && date && <p class="soft">{others.length ? `${others.length === 1 ? '1 other visit is' : `${others.length} other visits are`} confirmed that day: ${others.join(', ')}.` : 'No other visit is confirmed that day.'}</p>}
+          {amount && <label class="field"><span>{amount.label}, in $</span><input inputMode="decimal" type="number" min="0" step="1" value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value)} /></label>}
+          {message && <Note>{message}</Note>}
+          <p class="dk-links">
+            {after && <button class="btn lime" type="button" disabled={busy} onClick={() => void move(after)}>{after === 'delivered' && steps === pickupSteps ? 'They picked it up' : nextStep[after]}</button>}
+            {typed && <button class="btn quiet" type="button" disabled={busy} onClick={() => void move(row.status)}>Save only this</button>}
+          </p>
+        </section>
+      )}
+
+      <section class="dk-person">
+        <h3>{row.customer_name}</h3><p class="dk-phone">{row.phone}, {niceDate(row.created_at)}</p>
+        <p class="dk-links"><a class="btn small" href={chat(row.phone, hello)} target="_blank" rel="noopener">WhatsApp</a><a class="btn small quiet" href={`tel:${row.phone}`}>Call {row.phone}</a></p>
+        {contact}
+        <Before phone={row.phone} go={go} />
+      </section>
+      <section>{children}</section>
+      {extra}
+      <History row={row} />
+      <footer>
+        {print && <button class="btn small quiet" type="button" onClick={() => window.print()}><Ico name="print" size={18} />Print</button>}
+        {!gone && <details class="dk-more"><summary>Change the status by hand</summary>
+          <div><label class="field"><span>Status</span><select value={status} onChange={(e) => setStatus((e.target as HTMLSelectElement).value)}>{[...steps, ...last].map((s) => <option value={s} key={s}>{statusName(s)}</option>)}</select></label>
+            <button class="btn small" type="button" disabled={busy || status === row.status} onClick={() => void move(status)}>{busy ? 'Saving' : 'Save changes'}</button></div></details>}
+        {foot}
+      </footer>
+    </aside>
   );
 }
+
+/** What this customer did here before, by phone number. */
+function Before({ phone, go }: { phone: string; go: Screen['go'] }) {
+  const [c, setC] = useState<Customer | null>(null);
+  useEffect(() => {
+    let current = true;
+    send<Customer[]>(`staff/customers?${new URLSearchParams({ q: phone })}`).then((r) => { if (current) setC(r[0] ?? null); }, () => {});
+    return () => { current = false; };
+  }, [phone]);
+  if (!c) return null;
+  const did = ([[c.orders, 'order', 'orders'], [c.repairs, 'repair', 'repairs'], [c.trades, 'trade-in', 'trade-ins']] as const).filter(([n]) => n).map(([n, one, more]) => `${n} ${n === 1 ? one : more}`);
+  if (c.orders + c.repairs + c.trades < 2) return <p class="soft">Their first time here</p>;
+  return <p class="soft">{did.join(', ')} so far{Number(c.spent) > 0 && `, ${money(Number(c.spent))} paid`}. <button class="link" type="button" onClick={() => go('Customers', phone)}>See this customer</button></p>;
+}
+
+const History = ({ row }: { row: Person }) => (
+  <section><h3>What happened</h3>
+    <ol class="dk-history">{[...(row.history ?? [])].reverse().map((h, i) => <li key={i}><b>{statusName(h.status)}</b><small>{when(h.at)}{h.by && `, by ${h.by}`}</small></li>)}</ol>
+  </section>
+);

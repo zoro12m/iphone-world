@@ -4,17 +4,17 @@ import { select, selectAll } from './supabase';
 export const work = {
   orders: {
     from: 'orders',
-    columns: 'number,customer_name,phone,email,city,address,notes,admin_note,subtotal,discount,promo_code,total,zone_id,delivery_fee,payment_method,source,has_price_on_request,status,created_at,updated_at,order_items(id,name,quantity,storage,color,unit_price,price_on_request)',
+    columns: 'number,customer_name,phone,email,city,address,notes,admin_note,subtotal,discount,promo_code,total,zone_id,delivery_fee,payment_method,source,has_price_on_request,status,history,created_at,updated_at,order_items(id,name,quantity,storage,color,unit_price,price_on_request)',
     done: 'delivered,cancelled',
   },
   repairs: {
     from: 'repair_bookings',
-    columns: 'number,customer_name,phone,model,services,details,preferred_date,preferred_time,estimate,quote,status,created_at,updated_at',
+    columns: 'number,customer_name,phone,model,services,details,preferred_date,preferred_time,estimate,quote,status,history,created_at,updated_at',
     done: 'collected,cancelled',
   },
   tradeIns: {
     from: 'trade_in_requests',
-    columns: 'number,customer_name,phone,model,storage,condition,battery,estimate_low,estimate_high,offer,wanted,status,created_at,updated_at',
+    columns: 'number,customer_name,phone,model,storage,condition,battery,estimate_low,estimate_high,offer,wanted,status,history,created_at,updated_at',
     done: 'completed,declined,cancelled',
   },
 } as const;

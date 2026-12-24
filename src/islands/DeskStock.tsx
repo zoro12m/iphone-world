@@ -3,7 +3,8 @@ import { send, SendError } from '~/client/send';
 import { money } from '~/lib/money';
 import { listed, pieceName, unlisted } from '~/lib/pieces';
 import type { Piece } from '~/lib/types';
-import { isBack, looseName, nameOf, runsLow, type DeskProduct, type Go, type Movement, type Part } from './desk-types';
+import { attempt, Empty, Heads, say, sorted, Tabs, type Sort } from './desk-parts';
+import { isBack, linkTo, looseName, nameOf, runsLow, type DeskProduct, type Movement, type Part, type Screen } from './desk-types';
 import { gridRows, PieceGrid, Shelf } from './Pieces';
 import { chat, niceDate, niceTime, Note, useSubmit } from './ui';
 
@@ -17,8 +18,10 @@ const reasons: [Reason, string, string][] = [
 ];
 const words: Record<string, string> = { added: 'Added to the shop', order: 'Online order', cancelled: 'Order cancelled', edited: 'Changed', ...Object.fromEntries(reasons.map(([r, name]) => [r, name])) };
 const views = [['', 'Everything'], ['low', 'Running low'], ['out', 'Sold out'], ['waiting', 'Someone waits'], ['part', 'A colour or size is gone'], ['loose', 'Not on the list']] as const;
+const cols: [string, string][] = [['', ''], ['name', 'Product'], ['price', 'Price'], ['stock', 'In stock']];
 
-export default function Stock({ data, save, show, go }: Part & { show: string; go: Go }) {
+export default function Stock({ data, save, place: { show } }: Screen) {
+  const [sort, setSort] = useState<Sort>({ by: '', down: false });
   const [text, setText] = useState('');
   const [open, setOpen] = useState<{ product: DeskProduct; reason: Reason } | null>(null);
   const { products } = data;
@@ -28,40 +31,40 @@ export default function Stock({ data, save, show, go }: Part & { show: string; g
 
   const test: Record<string, (p: DeskProduct) => boolean> = { '': () => true, low: runsLow, out: (p) => p.stock === 0, waiting: (p) => waits.has(p.id),
     part: (p) => p.active && !p.preorder && p.stock > 0 && listed(p).some((x) => !x.stock), loose: (p) => unlisted(p).length > 0 };
-  const view = show in test ? show : '';
-  const found = products.filter((p) => test[view](p) && nameOf(p).toLowerCase().includes(text.toLowerCase().trim()));
+  const book = show === 'book', view = show in test ? show : '';
+  const found = sorted(products.filter((p) => test[view](p) && nameOf(p).toLowerCase().includes(text.toLowerCase().trim())), sort, (p, by) => (by === 'name' ? nameOf(p) : by === 'price' ? Number(p.price) : p.stock));
   const sum = (worth: (p: DeskProduct, storage: string) => number) => products.reduce((n, p) => n + p.pieces.reduce((m, x) => m + worth(p, x.storage) * x.stock, 0), 0);
+  const costs = sum((p) => Number(p.cost_price ?? 0));
   const noCost = products.filter((p) => p.cost_price == null && p.stock > 0).length;
 
-  if (!products.length) return <><p class="soft">Nothing in stock yet. Add your first product, and every piece that comes in or goes out is written down here.</p><p><button class="btn lime" type="button" onClick={() => go('Products')}>Add a product</button></p></>;
+  if (!products.length) return <Empty title="Nothing in stock yet" action={<a class="btn lime" href={linkTo('Products', '', 'add')}>Add a product</a>}>Add your first product, and every piece that comes in or goes out is written down here.</Empty>;
   return (
     <>
+      <Tabs area="Stock" label="Show" at={book ? 'book' : view} items={[...views.filter(([v], i) => i < 4 || v === view || products.some(test[v])).map(([key, label]) => ({ key, label, n: products.filter(test[key]).length })), { key: 'book', label: 'In and out' }]} />
+      {book ? <Book refresh={data} /> : <>
       <dl class="dk-figures">
         <div><dt>Pieces</dt><dd class="num">{sum(() => 1).toLocaleString('en-US')}<small>{products.length === 1 ? '1 product' : `${products.length} products`}</small></dd></div>
-        {owner && <div><dt>What they cost you</dt><dd class="num">{money(sum((p) => Number(p.cost_price ?? 0)))}<small>{noCost ? `${noCost} without a cost yet` : 'Every product has a cost'}</small></dd></div>}
+        {owner && <div><dt>What they cost you</dt><dd class="num">{noCost && !costs ? 'Not known' : money(costs)}<small>{noCost ? `${noCost} without a cost yet` : 'Every product has a cost'}</small></dd></div>}
         <div><dt>What they sell for</dt><dd class="num">{money(sum((p, size) => Number(p.storage_prices[size] ?? p.price)))}<small>At the prices now</small></dd></div>
       </dl>
-
       <div class="dk-find">
         <label class="field"><span class="sr">Find a product</span><input type="search" placeholder="Find a product" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} /></label>
         <button class="btn quiet" type="button" onClick={() => download(products, owner)}>Download the list</button>
       </div>
-      <div class="dk-seg" role="group" aria-label="Show">{views.filter(([v], i) => i < 4 || v === view || products.some(test[v])).map(([v, label]) => <button key={v} type="button" aria-pressed={v === view ? 'true' : 'false'} onClick={() => go('Stock', v)}>{label} <span class="num">{products.filter(test[v]).length}</span></button>)}</div>
+      {view === 'waiting' && data.alerts.length > 0 && <Waiting data={data} save={save} />}
 
-      {found.length ? (
+      {found.length ? <><Heads class="dk-stock-cols" cols={cols} sort={sort} onSort={setSort} />
         <ul class="dk-stock">{found.map((p) => (
           <li key={p.id}>
             {p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <span class="dk-nopic">No photo</span>}
-            <span class="dk-title"><b>{nameOf(p)}</b><small>{[money(Number(p.price)), !p.active && 'not in the shop', waits.get(p.id) && `${waits.get(p.id)} waiting for it`].filter(Boolean).join(', ')}</small></span>
+            <span class="dk-title"><b>{nameOf(p)}</b><small>{[!p.active && 'Not in the shop', waits.get(p.id) && `${waits.get(p.id)} waiting for it`].filter(Boolean).join(', ')}</small></span>
+            <span class="dk-price num">{p.price_on_request ? 'On request' : money(Number(p.price))}</span>
             <span class="dk-count num" data-low={runsLow(p) || p.stock === 0 || undefined}><b>{p.stock}</b><small>{p.stock === 0 ? 'sold out' : runsLow(p) ? 'running low' : 'in stock'}</small></span>
             <span class="dk-links"><button class="btn small" type="button" disabled={p.stock === 0} aria-label={`Sell ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'sold' })}>Sell</button><button class="btn small quiet" type="button" aria-label={`Receive ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'received' })}>Receive</button><button class="link" type="button" aria-label={`Other change for ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'counted' })}>Other</button></span>
             <Shelf product={p} />
           </li>
-        ))}</ul>
-      ) : <p class="soft">{text ? 'Nothing matches that.' : 'Nothing here right now.'}</p>}
-
-      {data.alerts.length > 0 && <Waiting data={data} save={save} />}
-      <Book refresh={data} />
+        ))}</ul></> : <p class="dk-none">{text ? 'Nothing matches that.' : 'Nothing here right now.'}</p>}
+      </>}
       {open && <Move key={open.product.id} {...open} owner={owner} save={save} onClose={() => setOpen(null)} />}
     </>
   );
@@ -119,6 +122,7 @@ function Move({ product: p, reason: first, owner, save, onClose }: { product: De
         path: 'stock', key, product_id: p.id, reason, note, pieces: pieces.map(({ storage, color, quantity }) => ({ storage, color, quantity })),
         unit_price: paid && price.trim() ? Number(price) : null, unit_cost: reason === 'received' && cost.trim() ? Number(cost) : null,
       });
+      say(`${p.name_en}: stock is saved`);
       onClose();
     });
   };
@@ -167,9 +171,9 @@ function Waiting({ data, save }: Part) {
   const rows = data.alerts.map((a) => ({ ...a, name: [data.products.find((p) => p.id === a.product_id)?.name_en ?? 'A product', a.storage, a.color].filter(Boolean).join(', '), back: isBack(data.products, a) })).sort((a, b) => Number(b.back) - Number(a.back));
   return (
     <section class="dk-part"><h2>Waiting for a product</h2>
-      <ul class="dk-people">{rows.map((a) => (
-        <li key={a.id}><p><b>{a.name}</b><small>{a.back ? 'It is back in stock' : 'Not back yet'}</small></p><p>{a.phone}<small>Asked {niceDate(a.created_at)}</small></p><span />
-          <p class="dk-links">{a.back && <a class="btn small" href={chat(a.phone, `Hello, this is iPhone World. The ${a.name} you asked about is back in stock.`)} target="_blank" rel="noopener">Tell them on WhatsApp</a>}<button class="btn small quiet" type="button" onClick={() => void save({ type: 'alert_done', id: a.id })}>Done</button></p></li>
+      <ul class="dk-people dk-waiting">{rows.map((a) => (
+        <li key={a.id}><p><b>{a.name}</b><small>{a.back ? 'It is back in stock' : 'Not back yet'}</small></p><p>{a.phone}<small>Asked {niceDate(a.created_at)}</small></p>
+          <p class="dk-links">{a.back && <a class="btn small" href={chat(a.phone, `Hello, this is iPhone World. The ${a.name} you asked about is back in stock.`)} target="_blank" rel="noopener">Tell them on WhatsApp</a>}<button class="btn small quiet" type="button" onClick={() => attempt(() => save({ type: 'alert_done', id: a.id }), 'Taken off the list')}>Done</button></p></li>
       ))}</ul>
     </section>
   );
@@ -187,15 +191,15 @@ function Book({ refresh }: { refresh: unknown }) {
     return () => { current = false; clearTimeout(t); };
   }, [text, refresh]);
   return (
-    <section class="dk-part"><h2>Everything in and out</h2>
+    <>
       <div class="dk-find"><label class="field"><span class="sr">Search in and out</span><input type="search" placeholder="Product, colour, IMEI, supplier or order" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} /></label></div>
       {problem && <Note>{problem}</Note>}
       {rows && (rows.length ? (
         <div class="dk-scroll"><table class="dk-book"><thead><tr><th scope="col">When</th><th scope="col">Product</th><th scope="col">What</th><th scope="col">Pieces</th><th scope="col">Then in stock</th></tr></thead>
           <tbody>{rows.slice(0, shown).map((m) => <tr key={m.id}><td>{niceTime(m.created_at)}<small>{m.by_name ?? (m.reason === 'order' ? 'The website' : '')}</small></td><th scope="row">{m.product_name}<small>{pieceName({ storage: m.storage ?? '', color: m.color ?? '' })}</small></th><td>{words[m.reason] ?? m.reason}<small>{[m.ref, m.unit_price != null && `${money(Number(m.unit_price))} each`, m.note].filter(Boolean).join(', ')}</small></td><td class="num" data-in={m.change > 0 || undefined}>{m.change > 0 ? `+${m.change}` : m.change === 0 ? '0' : `−${-m.change}`}</td><td class="num">{m.stock_after}</td></tr>)}</tbody></table></div>
-      ) : <p class="soft">{text ? 'Nothing matches that.' : 'Nothing yet. The next piece that comes in or goes out is written down here.'}</p>)}
+      ) : <p class="dk-none">{text ? 'Nothing matches that.' : 'Nothing yet. The next piece that comes in or goes out is written down here.'}</p>)}
       {rows && rows.length > shown && <p><button class="btn small quiet" type="button" onClick={() => setShown(shown + 40)}>Show more</button></p>}
-    </section>
+    </>
   );
 }
 

@@ -3,6 +3,7 @@ import { send, SendError } from '~/client/send';
 import { money } from '~/lib/money';
 import { listed, pieceName, same } from '~/lib/pieces';
 import type { Quote, Receipt } from '~/lib/types';
+import { ask, say, unsaved } from './desk-parts';
 import { nameOf, type DeskProduct, type Go, type Part } from './desk-types';
 import { Field, Note, useSubmit, values } from './ui';
 
@@ -58,17 +59,20 @@ export default function NewOrder({ data, save, go, onClose }: Part & { go: Go; o
       if (way === 'cod' && zones.length && !zone) throw wrong('zone_id', 'Choose a delivery area.');
       if (!quote) throw new SendError(problem ?? 'The total is not there yet. Try again.', 'quote');
       const { number } = await save<Receipt>({ path: 'orders', key, ...JSON.parse(asked), name: v.name, phone: v.phone, city: v.city ?? '', address: v.address ?? '', admin_note: v.note, expected_total: Number(quote.total) });
+      say(`${number} is written down`);
       box.current?.close();
-      go('Orders', number);
+      go('Orders', '', number);
     });
   };
+  const filled = () => { const v = values(form.current!); return lines.length > 0 || [v.name, v.phone, v.city, v.address, v.note].some(Boolean); };
+  const leave = async () => { if (!filled() || await ask(unsaved)) box.current?.close(); };
   return (
-    <dialog class="dk-move" ref={box} onClose={onClose} aria-labelledby="dk-order-title">
+    <dialog class="dk-move" ref={box} onClose={onClose} onCancel={(e) => { if (e.target === box.current && filled()) { e.preventDefault(); void leave(); } }} aria-labelledby="dk-order-title">
       <form method="post" ref={form} noValidate onSubmit={submit}>
-        <header><h2 id="dk-order-title">New order</h2><button class="btn small quiet" type="button" onClick={() => box.current?.close()}>Close</button></header>
+        <header><h2 id="dk-order-title">New order</h2><button class="btn small quiet" type="button" onClick={() => void leave()}>Close</button></header>
         <p class="soft">For somebody who ordered by chat or by phone. It takes the pieces out of stock and gets a reference they can follow. Something they take home right away goes under Stock, Sell.</p>
 
-        <div class="dk-search"><Field label="What do they want?" name="find" type="search" autocomplete="off" placeholder="iPhone 15, cable, case" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} error={fields.find} />
+        <div class="dk-search"><Field label="What do they want?" name="find" type="search" autocomplete="off" autofocus placeholder="iPhone 15, cable, case" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} error={fields.find} />
           {words.length > 1 && (found.length ? <ul>{found.map((p) => { const none = !choicesOf(p).length; return <li key={p.id}><button type="button" disabled={none} onClick={() => add(p)}><span>{nameOf(p)}</span><small class="num">{none ? 'Sold out' : p.price_on_request ? 'Price to agree' : money(Number(p.price))}</small></button></li>; })}</ul> : <p class="soft">Nothing in the shop matches that.</p>)}
         </div>
         {lines.length > 0 && (
