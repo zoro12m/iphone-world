@@ -26,7 +26,7 @@ What the owner decided, and what stays true:
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 7 migrations. Empty: 0 products, 0 orders. 1 staff login, the owner's, **with a temporary password** |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 7 migrations. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. **It has a temporary password until they change it** |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET` and, since 24 December, `SUPABASE_SECRET_KEY` |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Tests | 63 database and unit tests and 111 browser tests pass, 1 is skipped on purpose, no type errors |
@@ -134,12 +134,11 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**The owner signs in and changes the password.** The line from [docs/launch.md](docs/launch.md), step 1, never reached the database when the
-owner tried it. So on 24 December the login was made for them, with their yes and a temporary password they have to change at `/admin`,
-Settings, Your password. Only the hash was sent to the database. Never ask for the password or the key in the chat.
+**The owner changes the password,** at `/admin`, Settings, Your password. The line from [docs/launch.md](docs/launch.md), step 1, never reached
+the database when the owner tried it. So on 24 December the login was made for them, with their yes and a temporary password, and they
+signed in the same day. Only the hash was sent to the database. Never ask for the password or the key in the chat.
 
-**Then check it.** This has to give a time. Do not go by "it worked" alone: the owner said so three times while the database showed
-nothing.
+**To see that a sign-in arrived,** ask the database. Wait a minute first, because the owner may still be typing:
 
 ```sql
 select last_login_at from public.admins;
