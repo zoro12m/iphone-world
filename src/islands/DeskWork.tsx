@@ -1,7 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
-import { orderSteps, repairName, repairSteps, tradeInSteps } from '~/config/services';
+import { lastVisitDay, orderSteps, repairName, repairSteps, tradeInSteps } from '~/config/services';
 import { money } from '~/lib/money';
 import { ask, attempt, dayName, Empty, say, Status, sure, Tabs, when } from './desk-parts';
 import { closed, fresh, linkTo, statusName, waited, type Area, type Booking, type Customer, type Order, type Part, type Person, type Screen, type Trade } from './desk-types';
@@ -266,7 +266,7 @@ function Pane({ row, close, all, go, side, steps, last, amount, visit, print, co
 
       {!gone && (after || amount) && (
         <section class="dk-act" data-dirty={typed || undefined}>
-          {planning && <div class="dk-half"><label class="field"><span>Day of the visit</span><input type="date" name="date" value={date} aria-invalid={fields.date ? 'true' : undefined} onInput={(e) => setDate((e.target as HTMLInputElement).value)} /></label><label class="field"><span>Time</span><input maxLength={20} placeholder="10:30" value={time} onInput={(e) => setTime((e.target as HTMLInputElement).value)} /></label></div>}
+          {planning && <div class="dk-half"><label class="field"><span>Day of the visit</span><input type="date" name="date" max={lastVisitDay()} value={date} aria-invalid={fields.date ? 'true' : undefined} onInput={(e) => setDate((e.target as HTMLInputElement).value)} /></label><label class="field"><span>Time</span><input maxLength={20} placeholder="10:30" value={time} onInput={(e) => setTime((e.target as HTMLInputElement).value)} /></label></div>}
           {planning && date && <p class="soft">{others.length ? `${others.length === 1 ? '1 other visit is' : `${others.length} other visits are`} confirmed that day: ${others.join(', ')}.` : 'No other visit is confirmed that day.'}</p>}
           {amount && <label class="field"><span>{amount.label}, in $</span><input inputMode="decimal" type="number" min="0" step="1" value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value)} /></label>}
           {message && <Note>{message}</Note>}

@@ -8,12 +8,12 @@
 .fixes b { display: flex; justify-content: space-between; gap: 10px; font-weight: 640; font-size: 1.0625rem; } .fixes em { font-style: normal; font-weight: 580; }
 .rp-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .rp aside { position: sticky; top: calc(var(--header) + 32px); }
-.ticket { position: relative; overflow: clip; display: grid; gap: 16px; padding: 28px 28px 32px; background: var(--ink); color: #fff; border-radius: 22px; --hole: 13px; mask: radial-gradient(circle var(--hole) at 0 72%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--hole) at 100% 72%, #0000 98%, #000) right / 51% 100% no-repeat; }
-.ticket-top { display: flex; justify-content: space-between; color: #c4c9c6; font-size: 0.9688rem; }
+.ticket { position: relative; overflow: clip; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 28px 28px 32px; background: var(--ink); color: #fff; border-radius: 22px; --hole: 13px; mask: radial-gradient(circle var(--hole) at 0 72%, #0000 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle var(--hole) at 100% 72%, #0000 98%, #000) right / 51% 100% no-repeat; }
+.ticket-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 16px; color: #c4c9c6; font-size: 0.9688rem; }
 .ticket-model { font-size: 2rem; font-weight: 760; font-stretch: 110%; letter-spacing: -0.025em; line-height: 1.05; }
 .ticket li { display: flex; justify-content: space-between; gap: 16px; padding-block: 8px; animation: tick-in 260ms var(--out); } .ticket ul { border-block: 1.5px solid var(--graphite-line); padding-block: 8px; min-height: 66px; }
 @keyframes tick-in { from { opacity: 0; transform: translateY(-6px); } }
-.ticket-total { display: flex; justify-content: space-between; align-items: baseline; padding-top: 16px; border-top: 2px dashed #5a5e5c; }
+.ticket-total { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 12px; padding-top: 16px; border-top: 2px dashed #5a5e5c; }
 .ticket-total strong { font-variant-numeric: normal; font-size: 2.25rem; font-weight: 780; letter-spacing: -0.035em; line-height: 1; color: var(--lime-bright); }
 .ticket-note { color: #c4c9c6; font-size: 0.9375rem; }
 .stamp { position: absolute; right: 26px; bottom: 122px; padding: 6px 16px; border: 3.5px solid var(--lime-bright); border-radius: 10px; color: var(--lime-bright); font-size: 1.5rem; font-weight: 800; font-stretch: 115%; transform: rotate(-9deg) scale(1.6); opacity: 0; }
@@ -21,5 +21,5 @@
 .rp aside { display: grid; gap: 14px; } .rp-or { display: grid; gap: 6px; justify-items: start; padding: 20px 22px; border-radius: 20px; background: var(--mist); } .rp-or h3 { font-size: 1.0625rem; }
 .rp.done > div:first-child { display: grid; gap: 20px; justify-items: start; } .rp.done > div:first-child p { font-size: 1.1875rem; }
 @media (max-width: 900px) { .rp { grid-template-columns: minmax(0, 1fr); } .rp aside { position: static; order: 2; } }
-@media (max-width: 360px) { .ticket { padding-inline: 22px; } .ticket-total { flex-wrap: wrap; gap: 6px 12px; } .ticket-total strong { font-size: 1.875rem; } }
+@media (max-width: 360px) { .ticket { padding-inline: 22px; } .ticket-total strong { font-size: 1.875rem; } }
 @media (max-width: 560px) { .fixes { gap: 8px; } .fixes, .rp-pair { grid-template-columns: 1fr; } }

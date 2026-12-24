@@ -12,6 +12,8 @@ const service = `${head}.${createHmac('sha256', 'local-development-secret-that-i
 const users = new Map();
 const files = new Map();
 const telegram = [];
+/** Set by a test: the database does not answer until it is switched on again. */
+let away = false;
 
 const jwt = (user) => `${b64({ alg: 'none' })}.${b64({ sub: user.id, email: user.email, exp: Math.floor(Date.now() / 1000) + 3600, role: 'authenticated' })}.x`;
 const session = (user) => ({ access_token: jwt(user), refresh_token: user.id, token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: view(user) });
@@ -36,7 +38,9 @@ createServer(async (req, res) => {
     } catch { return undefined; }
   };
 
+  if (url.pathname === '/__away') { away = url.searchParams.has('on'); return reply(200, away); }
   if (url.pathname.startsWith('/rest/v1/')) {
+    if (away) return req.socket.destroy();
     const headers = { 'Content-Type': 'application/json' };
     if (req.headers.prefer) headers.Prefer = req.headers.prefer;
     if (req.headers.apikey === 'local') headers.Authorization = `Bearer ${service}`;

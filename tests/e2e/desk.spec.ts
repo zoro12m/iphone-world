@@ -319,3 +319,73 @@ test('products sort by their column, and turn around', async ({ page }) => {
   await byPrice.click();
   expect(await prices()).toEqual([...up].sort((a, b) => b - a));
 });
+
+test('a new product is never added twice when the answer gets lost', async ({ page }) => {
+  await signIn(page);
+  const name = `Lost answer ${crypto.randomUUID().slice(0, 6)}`;
+  await open(page, 'Products');
+  await page.getByRole('button', { name: 'Add a product' }).first().click();
+  const editor = page.locator('.dk-edit');
+  await editor.getByLabel('Name', { exact: true }).fill(name);
+  await editor.getByLabel('Price in $').fill('20');
+  let first = true;
+  await page.route('**/api/staff/desk', async (route) => {
+    if (route.request().method() !== 'POST' || !first) return route.continue();
+    first = false;
+    // It was saved, but the connection dropped before the answer.
+    await route.fetch();
+    return route.abort();
+  });
+  await editor.getByRole('button', { name: 'Save product' }).click();
+  await expect(editor.locator('.notice.bad')).toContainText('No connection');
+  await editor.getByLabel('Price in $').fill('25');
+  await editor.getByRole('button', { name: 'Save product' }).click();
+  await expect(editor).toHaveCount(0);
+  const { products } = await (await page.request.get('/api/staff/desk')).json();
+  const made = products.filter((p: { name_en: string }) => p.name_en === name);
+  expect(made.map((p: { price: number; stock: number }) => [Number(p.price), p.stock])).toEqual([[25, 1]]);
+});
+
+test('signed out while writing: sign in again, and the text is still there', async ({ page, context }) => {
+  await signIn(page);
+  const name = `Kept text ${crypto.randomUUID().slice(0, 6)}`;
+  await open(page, 'Products');
+  await page.getByRole('button', { name: 'Add a product' }).first().click();
+  const editor = page.locator('.dk-edit');
+  await editor.getByLabel('Name', { exact: true }).fill(name);
+  await editor.getByLabel('Price in $').fill('20');
+  await context.clearCookies();
+  await editor.getByRole('button', { name: 'Save product' }).click();
+  const door = page.getByRole('dialog', { name: 'Sign in again' });
+  await expect(door).toContainText('What you wrote is still here');
+  await expect(door.getByLabel('Email')).toBeFocused();
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(door).toBeVisible();
+  await door.getByLabel('Email').fill('owner@example.test');
+  await door.getByLabel('Password', { exact: true }).fill('local-password');
+  await door.getByRole('button', { name: 'Sign in' }).click();
+  await expect(door).toHaveCount(0);
+  await expect(editor.getByLabel('Name', { exact: true })).toHaveValue(name);
+  await editor.getByRole('button', { name: 'Save product' }).click();
+  await expect(page.locator('.dk-said')).toContainText(`${name} is saved`);
+
+  // Without anything written, the whole desk makes room for the sign-in.
+  await context.clearCookies();
+  await page.goto('/admin#Orders');
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Staff sign in' })).toBeVisible();
+});
+
+test('the first letter after the search shortcut is not lost', async ({ page }) => {
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
+  // Shortcut and first letter in the same moment, faster than the screen is drawn.
+  const typed = await page.evaluate(async () => {
+    dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true }));
+    await Promise.resolve();
+    await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); });
+    return document.activeElement?.getAttribute('role');
+  });
+  expect(typed).toBe('combobox');
+});

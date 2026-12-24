@@ -28,8 +28,9 @@ until staff type the agreed price into the order (`staff_agree_price`).
 ## Catalogue
 
 `getCatalog` reads six small tables in parallel and keeps them for 30 seconds in the Worker. Public pages are also kept at
-Cloudflare for 60 seconds. If Supabase is down, customers get the last good copy. Without Supabase settings the site uses
-`src/data/sample.json` and says so on the page.
+Cloudflare for 60 seconds. If Supabase is down, customers get the last good copy. A Worker that has just started has no copy yet, and
+then `src/pages/500.astro` says that the shop is not answering, with a button to try the same address again. Without Supabase settings
+the site uses `src/data/sample.json` and says so on the page.
 
 ## The visitor's iPhone
 
@@ -168,8 +169,18 @@ reference, keeps at most 200 different words a day, and deletes everything after
 - Sign-in: `src/client/wave.ts` floods the card and drains to the other side.
 - The curve inside the logo is the shared gesture: button hover, colour changes on phones, the truck's side.
 
-Taps, typed words and choices from a list before a part of the page has finished loading are kept and repeated by
-`src/client/early.ts`.
+## While a page is still loading
+
+On a slow connection people read, type and choose before the scripts have arrived. `src/client/early.ts` is the first script of every page
+and small enough to be part of it. It remembers taps, words and choices, and repeats them when a part works: an island at
+`astro:hydrate`, the filters and the phone picker at `DOMContentLoaded`.
+
+Two rules keep that right:
+
+- A form that reads the link or the remembered iPhone does it in `useLayoutEffect`, never in `useEffect`. The second one comes after the
+  next picture, and would take away a letter or a choice made in between. Windows of the desk open the same way
+- `useSubmit` in `src/islands/ui.tsx` moves the cursor to a mistake in the moment it shows, and never away from somebody who is typing in
+  another field. Otherwise a number for one colour lands on another
 
 Everything stands still for people who ask their device for less motion.
 
@@ -177,6 +188,13 @@ Everything stands still for people who ask their device for less motion.
 
 `src/middleware.ts` adds the headers. Only our own scripts can run. `src/lib/api.ts` checks the origin, limits tries per
 visitor, validates every field and turns errors into plain messages. Cost prices are read only for the owner.
+
+What cannot be right (a number that is too large, half a character, a date in ten years, a file that is no photo) is refused with a reason. Only
+a fault of ours is a 500. When the database does not answer, the answer is 503 `unreachable`, without technical words, and the Worker's
+logs have a line `api_error`.
+
+Staff whose sign-in ran out while they were writing sign in again over the desk, and what they wrote is still there. When the answer to a
+new product gets lost, the desk looks whether it arrived before it sends it again.
 
 ## Finding things
 

@@ -11,7 +11,7 @@ const schema = z.object({
   name: z.string().trim().min(2, 'Enter their name.').max(80, 'That name is too long.'),
   phone: field.phone,
   payment_method: z.enum(['cod', 'pickup'], 'Choose how they get it.'),
-  zone_id: z.number().int().nullable().default(null),
+  zone_id: field.id.nullable().default(null),
   city: field.text(80),
   address: field.text(300),
   admin_note: field.text(2000),

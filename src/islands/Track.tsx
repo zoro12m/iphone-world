@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
 import { send } from '~/client/send';
 import { orderSteps, repairName, repairSteps, statusText, tradeInSteps } from '~/config/services';
 import { money } from '~/lib/money';
@@ -120,7 +120,8 @@ export default function Track() {
   const [ref, setRef] = useState('');
   const [found, setFound] = useState<Found | null>(null);
   const { busy, message, fields, form, run } = useSubmit();
-  useEffect(() => setRef(new URLSearchParams(location.search).get('ref') ?? ''), []);
+  // Before anybody can type: after the first picture it would take away their first letter.
+  useLayoutEffect(() => setRef(new URLSearchParams(location.search).get('ref') ?? ''), []);
 
   const look = (e: SubmitEvent) => {
     e.preventDefault();

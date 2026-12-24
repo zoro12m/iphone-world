@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { myPhone, onPhone } from '~/client/phone';
 import { send, submissionKey } from '~/client/send';
 import { money } from '~/lib/money';
@@ -33,8 +33,9 @@ export default function TradeIn({ prices, short = false, phones = [] }: Props) {
   const [sent, setSent] = useState<{ number: string } | null>(null);
   const { busy, message, fields, form, run } = useSubmit();
 
-  // Read the link and the remembered iPhone after the first render, so it matches what the server sent.
-  useEffect(() => {
+  // Read the link and the remembered iPhone after the first render, so it matches what the server sent. But before anybody can
+  // choose something: `useEffect` comes after the next picture, and would put the remembered one over their choice.
+  useLayoutEffect(() => {
     const asked = new URLSearchParams(location.search);
     const know = (wanted: string) => { if (models.includes(wanted)) setModel(wanted); };
     know(asked.get('model') ?? myPhone());

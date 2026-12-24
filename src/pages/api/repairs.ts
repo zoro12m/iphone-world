@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { repairModels, repairs, visitTimes } from '~/config/services';
+import { lastVisitDay, repairModels, repairs, visitTimes } from '~/config/services';
 import { body, endpoint, field } from '~/lib/api';
 import { notifySoon } from '~/lib/notify';
 import { customerId, rpc } from '~/lib/supabase';
@@ -14,7 +14,7 @@ const schema = z.object({
   model: z.string().refine((m) => repairModels.includes(m), 'Choose your model.'),
   services: z.array(z.enum(slugs)).min(1, 'Choose what needs fixing.').max(8),
   details: field.text(800),
-  date: z.union([z.literal(''), z.iso.date('Choose a date.').refine((d) => d >= today(), 'Choose today or a later date.')]).default(''),
+  date: z.union([z.literal(''), z.iso.date('Choose a date.').refine((d) => d >= today(), 'Choose today or a later date.').refine((d) => d <= lastVisitDay(), 'Choose a day in the next 12 months.')]).default(''),
   time: z.union([z.literal(''), z.enum(visitTimes)]).default(''),
 });
 

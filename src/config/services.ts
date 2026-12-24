@@ -27,6 +27,8 @@ export const repairModels = [
 ];
 
 export const visitTimes = ['Morning', 'Afternoon', 'Evening'] as const;
+/** A visit further away than this is a slip of the finger, like 2062 for 2026. */
+export const lastVisitDay = () => new Date(Date.now() + 366 * 86_400_000).toISOString().slice(0, 10);
 
 export const orderSteps = ['pending', 'confirmed', 'out_for_delivery', 'delivered'];
 export const repairSteps = ['booked', 'visit_confirmed', 'received', 'diagnosing', 'waiting_approval', 'repairing', 'ready', 'collected'];

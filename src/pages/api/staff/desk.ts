@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { repairs } from '~/config/services';
+import { lastVisitDay, orderSteps, repairs, repairSteps, tradeInSteps } from '~/config/services';
 import { ApiError, body, endpoint, field } from '~/lib/api';
 import { clearPages } from '~/lib/catalog';
 import { env } from '~/lib/env';
@@ -43,7 +43,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
 });
 
 const amount = z.number('Enter a number.').min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.');
-const id = z.number().int();
+const { id } = field;
 const link = z.string().trim().max(500)
   .transform((v) => (v && !/^[a-z]+:/i.test(v) ? `https://${v}` : v))
   .refine((v) => !v || (URL.canParse(v) && new URL(v).protocol === 'https:' && new URL(v).hostname.includes('.')), 'Paste the full link, starting with https.');
@@ -79,12 +79,12 @@ const product = z.object({
 }).refine((p) => p.compare_at_price === null || p.compare_at_price > p.price, 'The old price must be higher than the price now. Leave it empty if there is no discount.');
 
 const change = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('order'), number: z.string(), status: z.string() }),
+  z.object({ type: z.literal('order'), number: z.string(), status: z.enum([...orderSteps, 'cancelled']) }),
   z.object({ type: z.literal('order_note'), number: z.string(), note: field.text(2000) }),
   z.object({ type: z.literal('order_delete'), number: z.string() }),
   z.object({ type: z.literal('order_price'), number: z.string(), item: id, price: amount }),
-  z.object({ type: z.literal('repair'), number: z.string(), status: z.string(), amount: amount.nullable(), date: z.iso.date('Choose the day.').nullable().default(null), time: z.string().trim().max(20).nullable().default(null) }),
-  z.object({ type: z.literal('trade_in'), number: z.string(), status: z.string(), amount: amount.nullable() }),
+  z.object({ type: z.literal('repair'), number: z.string(), status: z.enum([...repairSteps, 'cancelled']), amount: amount.nullable(), date: z.iso.date('Choose the day.').refine((d) => d <= lastVisitDay(), 'Choose a day in the next 12 months.').nullable().default(null), time: z.string().trim().max(20).nullable().default(null) }),
+  z.object({ type: z.literal('trade_in'), number: z.string(), status: z.enum([...tradeInSteps, 'declined', 'cancelled']), amount: amount.nullable() }),
   z.object({ type: z.literal('message_read'), id, read: z.boolean() }),
   z.object({ type: z.literal('message_delete'), id }),
   z.object({ type: z.literal('alert_done'), id }),
@@ -141,7 +141,8 @@ const saveSettings = (settings: Record<string, unknown>) =>
 
 export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
   const staff = await requireStaff(ctx);
-  const c = await body(ctx.request, change);
+  // A phone in many colours and sizes is a long form.
+  const c = await body(ctx.request, change, 60_000);
   const by = staff.name || `staff ${staff.id}`;
   /** Changes one row, or says that it is gone. */
   const edit = async (query: string, patch: Record<string, unknown>) => {

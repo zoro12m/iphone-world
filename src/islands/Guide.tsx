@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { myPhone, setPhone } from '~/client/phone';
 import { choiceQuery, unpack } from '~/lib/choice';
 import { families, iphones } from '~/lib/fit';
@@ -20,8 +20,9 @@ export default function Guide({ options: packed }: { options: Packed[] }) {
   const [budget, setBudget] = useState('');
   const [ready, setReady] = useState(false);
 
-  // Read the link and the remembered iPhone after the first render, so it matches what the server sent.
-  useEffect(() => {
+  // Read the link and the remembered iPhone after the first render, so it matches what the server sent. But before anybody can
+  // choose something: `useEffect` comes after the next picture, and would put the remembered one over their choice.
+  useLayoutEffect(() => {
     const asked = new URLSearchParams(location.search);
     const phone = asked.get('for') ?? myPhone();
     if (iphones.includes(phone)) setModel(phone);

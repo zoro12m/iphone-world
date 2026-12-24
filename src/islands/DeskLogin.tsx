@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useLayoutEffect, useState } from 'preact/hooks';
 import { send } from '~/client/send';
 import { Mark } from './Desk';
 import { Field, Ico, Note, useSubmit, values } from './ui';
 
-export default function Login({ onIn }: { onIn(): void }) {
+export default function Login({ onIn, again = false }: { onIn(): void; again?: boolean }) {
   const { busy, message, fields, form, run } = useSubmit();
   const [seen, setSeen] = useState(false);
-  useEffect(() => { form.current?.querySelector('input')?.focus(); }, []);
+  useLayoutEffect(() => { form.current?.querySelector('input')?.focus(); }, []);
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     const v = values(form.current!);
@@ -20,8 +20,8 @@ export default function Login({ onIn }: { onIn(): void }) {
       <div class="dk-door-in">
         <a class="dk-door-logo" href="/" aria-label="iPhone World, home"><Mark /></a>
         <form method="post" ref={form} noValidate onSubmit={submit}>
-          <h1>Staff sign in</h1>
-          <p class="soft">Orders, repairs, stock and prices of the shop.</p>
+          <h1>{again ? 'Sign in again' : 'Staff sign in'}</h1>
+          <p class="soft">{again ? 'You were signed out. What you wrote is still here, and you can save it after this.' : 'Orders, repairs, stock and prices of the shop.'}</p>
           <Field label="Email" name="email" type="email" autocomplete="username" error={fields.email} required />
           <div class="dk-secret">
             <Field label="Password" name="password" type={seen ? 'text' : 'password'} autocomplete="current-password" error={fields.password} required />

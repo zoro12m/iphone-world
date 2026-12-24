@@ -18,7 +18,7 @@ export const items = z
 const schema = z.object({
   items,
   payment_method: z.enum(['cod', 'pickup']).default('cod'),
-  zone_id: z.number().int().nullable().default(null),
+  zone_id: field.id.nullable().default(null),
   promo_code: field.text(40),
 });
 

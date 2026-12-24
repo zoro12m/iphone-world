@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useState } from 'preact/hooks';
 import { accessToken, type AuthConfig } from '~/client/auth';
 import { myPhone } from '~/client/phone';
 import { send, submissionKey } from '~/client/send';
 import { icons } from '~/config/icons';
-import { repairModels, repairName, repairs, visitTimes } from '~/config/services';
+import { lastVisitDay, repairModels, repairName, repairs, visitTimes } from '~/config/services';
 import { money } from '~/lib/money';
 import type { Term } from '~/lib/terms';
 import { brokenValue } from '~/lib/trade-in';
@@ -24,8 +24,9 @@ export default function Repair({ prices, values: tradeIn, terms, auth }: Props) 
   const [booked, setBooked] = useState<Booked | null>(null);
   const { busy, message, fields, form, run } = useSubmit();
 
-  // Read the link and the remembered iPhone after the first render, so it matches what the server sent.
-  useEffect(() => {
+  // Read the link and the remembered iPhone after the first render, so it matches what the server sent. But before anybody can
+  // choose something: `useEffect` comes after the next picture, and would put the remembered one over their choice.
+  useLayoutEffect(() => {
     const params = new URLSearchParams(location.search);
     const asked = params.get('fix'), phone = params.get('model') ?? myPhone();
     if (repairs.some((r) => r.slug === asked)) setPicked([asked!]);
@@ -93,7 +94,7 @@ export default function Repair({ prices, values: tradeIn, terms, auth }: Props) 
               const price = byService.get(r.slug);
               return (
                 <label class="choice" key={r.slug}>
-                  <input type="checkbox" name="service" checked={picked.includes(r.slug)} aria-invalid={fields.services ? 'true' : undefined} onChange={(e) => setPicked((now) => ((e.target as HTMLInputElement).checked ? [...now, r.slug] : now.filter((s) => s !== r.slug)))} />
+                  <input type="checkbox" name="service" checked={picked.includes(r.slug)} aria-invalid={fields.services ? 'true' : undefined} onChange={(e) => setPicked((now) => ((e.target as HTMLInputElement).checked ? [...now.filter((s) => s !== r.slug), r.slug] : now.filter((s) => s !== r.slug)))} />
                   <span><svg viewBox="0 0 24 24" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icons[r.slug] }} /><b>{r.name}{price && <em class="num">{money(Number(price.price))}</em>}</b><small>{r.what}</small></span>
                 </label>
               );
@@ -103,7 +104,7 @@ export default function Repair({ prices, values: tradeIn, terms, auth }: Props) 
         </fieldset>
         <Field label="Anything else we should know? (optional)" name="details" area placeholder="It fell yesterday and the top half stopped responding." error={fields.details} />
         <div class="rp-pair">
-          <Field label="Day you would like (optional)" hint="We call you to confirm it." name="date" type="date" min={today} value={date} error={fields.date} onInput={(e) => setDate((e.target as HTMLInputElement).value)} />
+          <Field label="Day you would like (optional)" hint="We call you to confirm it." name="date" type="date" min={today} max={lastVisitDay()} value={date} error={fields.date} onInput={(e) => setDate((e.target as HTMLInputElement).value)} />
           <fieldset>
             <legend class="label">Time of day</legend>
             <div class="choices">{visitTimes.map((t) => <label class="choice" key={t}><input type="radio" name="time" checked={time === t} onChange={() => setTime(t)} /><span>{t}</span></label>)}</div>

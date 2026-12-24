@@ -4,9 +4,9 @@ import ProductCard from '~/components/ProductCard.astro';
 import SwingHero from '~/components/SwingHero.astro';
 import Page from '~/layouts/Page.astro';
 import { getCatalog, isPreOwned, pageCache } from '~/lib/catalog';
-import { choicesOf, pack } from '~/lib/choice';
+import { choicesOf, pack, suits } from '~/lib/choice';
 import { colourFamilies, colourFamily } from '~/lib/colour';
-import { families, fitsList } from '~/lib/fit';
+import { families, fitsList, iphones } from '~/lib/fit';
 import { groupName, groupOf, groups, isAccessory, onSale, ownCategories } from '~/lib/kind';
 import { money } from '~/lib/money';
 import { oldShopLink } from '~/lib/old-links';
@@ -34,13 +34,20 @@ const choices = new Map(products.map((p) => [p, choicesOf(p)]));
 // Up to the dearest size of the dearest product, so a budget can reach every one of them.
 const top = Math.ceil(Math.max(0, ...[...choices.values()].flat().map((c) => c.price ?? 0)) / 50) * 50;
 const tones = colourFamilies.filter((f) => products.some((p) => p.colors.some((c) => colourFamily(c.name, c.hex) === f.name)));
+/** What a link asked for. The page opens on it by itself, so nothing jumps when the script takes over, and it is right without one. */
+const asked = Astro.url.searchParams;
+const tab = tabs.find((t) => t.slug === asked.get('show')) ?? tabs[0];
+const phone = accessories ? (iphones.find((m) => m === asked.get('fits')) ?? '') : '';
+const heading = phone && tab.slug === 'all' ? `What fits your ${phone}` : tab.slug === 'all' ? 'Shop' : tab.name;
+const here = products.filter((p) => tab.test(p) && suits(fitsList(p), { phone, show: tab.slug }));
+const shown = new Set(here), first = new Set(here.slice(0, 3));
 const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned(p) ? 'used' : '', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' ').toLowerCase();
 ---
 <Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases.">
   {looking && <SwingHero />}
   <div class="wrap shop" data-shop>
-    <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/">Home</a></li><li><span aria-current="page" data-title>Shop</span></li></ol></nav>
-    <div class="title"><h1 data-title>Shop</h1><p class="soft" aria-live="polite" data-count hidden={!products.length}>{products.length} products</p>{accessories && <button class="link" type="button" data-only-mine hidden></button>}</div>
+    <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/">Home</a></li><li><span aria-current="page" data-title>{heading}</span></li></ol></nav>
+    <div class="title"><h1 data-title>{heading}</h1><p class="soft" aria-live="polite" data-count hidden={!products.length}>{here.length === 1 ? '1 product' : `${here.length} products`}</p>{accessories && <button class="link" type="button" data-only-mine hidden={!phone}>{phone && 'Show the whole shop'}</button>}</div>
     <p class="gift" data-gift hidden><span></span> <button class="link" type="button" data-make-mine>This is my iPhone now</button></p>
     <div class:list={['grid', { bare: !products.length }]}>
       {/* A column on a wide screen. On a phone the button opens it as a sheet from the bottom. */}
@@ -48,7 +55,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
         <div class="filters">
           <fieldset>
             <legend>Show</legend>
-            {tabs.map((t, i) => <label class="tick"><input type="radio" name="show" value={t.slug} data-name={t.slug === 'all' ? 'Shop' : t.name} checked={i === 0} /><span>{t.name}</span><small class="num">{t.n}</small></label>)}
+            {tabs.map((t) => <label class="tick"><input type="radio" name="show" value={t.slug} data-name={t.slug === 'all' ? 'Shop' : t.name} checked={t === tab} /><span>{t.name}</span><small class="num">{t.n}</small></label>)}
           </fieldset>
           {sizes.length > 1 && (
             <fieldset>
@@ -75,7 +82,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
           <label class="search"><span class="sr">Search products</span><Icon name="search" size={20} /><input type="search" placeholder="Search in this list" data-search /></label>
           {accessories && (
             <label class="mine field"><span class="sr">Fits my iPhone</span><Icon name="shop" size={20} />
-              <select data-fits><option value="">Any iPhone</option>{families.map((f) => f.models.length > 1 ? <optgroup label={`iPhone ${f.name}`}>{f.models.map((m) => <option>{m}</option>)}</optgroup> : <option>{f.models[0]}</option>)}</select>
+              <select data-fits><option value="">Any iPhone</option>{families.map((f) => f.models.length > 1 ? <optgroup label={`iPhone ${f.name}`}>{f.models.map((m) => <option selected={m === phone}>{m}</option>)}</optgroup> : <option selected={f.models[0] === phone}>{f.models[0]}</option>)}</select>
             </label>
           )}
           <button class="open" type="button" popovertarget="filters" data-open><Icon name="filter" size={20} />Filters<span class="n num" data-on hidden></span></button>
@@ -85,8 +92,8 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
         </div>
         <ul class="cards" data-grid>
           {products.map((p, i) => (
-            <li data-in={tabs.filter((t) => t.test(p)).map((t) => t.slug).join(' ')} data-order={i} data-text={searchText(p)} data-choices={pack(choices.get(p)!)} data-photos={p.images.length > 1 ? JSON.stringify(Object.fromEntries(p.images.filter((x) => x.color).map((x) => [x.color, x.url]))) : undefined} data-was={onSale(p) ? Number(p.compare_at_price) : undefined} data-preorder={p.preorder || undefined} data-fit={fitsList(p)}>
-              <ProductCard product={p} eager={i < 3} level="h2" />
+            <li data-in={tabs.filter((t) => t.test(p)).map((t) => t.slug).join(' ')} data-order={i} data-text={searchText(p)} data-choices={pack(choices.get(p)!)} data-photos={p.images.length > 1 ? JSON.stringify(Object.fromEntries(p.images.filter((x) => x.color).map((x) => [x.color, x.url]))) : undefined} data-was={onSale(p) ? Number(p.compare_at_price) : undefined} data-preorder={p.preorder || undefined} data-fit={fitsList(p)} hidden={!shown.has(p)}>
+              <ProductCard product={p} eager={first.has(p)} level="h2" />
             </li>
           ))}
           <li class="gone" data-gone hidden><h2>Sold out for now</h2><p>Open one and leave your number, and we tell you when it is back.</p></li>
@@ -199,7 +206,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   import { countSearch } from '~/client/count';
   import { markFits } from '~/client/fits';
   import { myPhone, onPhone, setPhone } from '~/client/phone';
-  import { anything, choiceQuery, match, unpack, type Match } from '~/lib/choice';
+  import { anything, choiceQuery, madeFor, match, suits, unpack, type Match } from '~/lib/choice';
   import { money } from '~/lib/money';
   import { srcset } from '~/lib/photo-size';
 
@@ -256,9 +263,6 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     max: max && max.value !== max.max ? Number(max.value) : anything.max, inStock: inStock.checked,
   });
   type Asked = ReturnType<typeof read>;
-  // Phones do not "fit" a phone. They are only listed next to that choice when someone asks for them by name.
-  const made = (fit: string | undefined, phone: string) => Boolean(phone) && Boolean(fit?.includes(`|${phone.toLowerCase()}|`));
-  const suits = (fit: string | undefined, { phone, show }: Asked) => !phone || (fit ? fit === '*' || made(fit, phone) : show !== 'all');
   const looks = (x: Item, a: Asked) => x.parts.includes(a.show) && a.words.every((w) => x.text.includes(w));
   /** Size, colour, price and stock are tested on the same one: see src/lib/choice.ts. */
   const has = (x: Item, a: Asked): Match | null => (looks(x, a) && suits(x.fit, a) ? match(x.choices, a) : null);
@@ -324,7 +328,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     // A price nobody gave has no place between the others, so it comes last.
     const cost = (m: Match) => m.best.price ?? Number.POSITIVE_INFINITY * by;
     here.sort((p, q) => Number(q.m.left > 0) - Number(p.m.left > 0)
-      || (by && cost(p.m) !== cost(q.m) ? by * (cost(p.m) - cost(q.m)) : 0) || (by ? 0 : Number(made(q.x.fit, a.phone)) - Number(made(p.x.fit, a.phone))) || p.x.order - q.x.order);
+      || (by && cost(p.m) !== cost(q.m) ? by * (cost(p.m) - cost(q.m)) : 0) || (by ? 0 : Number(madeFor(q.x.fit, a.phone)) - Number(madeFor(p.x.fit, a.phone))) || p.x.order - q.x.order);
     const sold = here.findIndex((f) => f.m.left === 0);
     gone.hidden = sold < 1;
     grid.replaceChildren(...here.flatMap((f, i) => (i === sold ? [gone, f.x.li] : [f.x.li])), ...found.filter((f) => !f.m).map((f) => f.x.li), ...(gone.hidden ? [gone] : []));

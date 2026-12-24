@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import { money } from '~/lib/money';
 import { listed, pieceName, unlisted } from '~/lib/pieces';
@@ -93,7 +93,7 @@ function Move({ product: p, reason: first, owner, save, onClose }: { product: De
   // One key for this window, so a second try after a lost connection is not counted twice.
   const key = useMemo(() => crypto.randomUUID(), []);
   const { busy, message, fields, form, run } = useSubmit();
-  useEffect(() => box.current?.showModal(), []);
+  useLayoutEffect(() => box.current?.showModal(), []);
 
   const pick = (r: Reason) => {
     setReason(r);

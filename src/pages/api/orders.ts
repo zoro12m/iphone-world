@@ -12,7 +12,7 @@ const schema = z.object({
   phone: field.phone,
   email: field.email,
   payment_method: z.enum(['cod', 'pickup'], 'Choose how you want to get your order.'),
-  zone_id: z.number().int().nullable().default(null),
+  zone_id: field.id.nullable().default(null),
   city: field.text(80),
   address: field.text(300),
   notes: field.text(500),

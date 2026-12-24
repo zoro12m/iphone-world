@@ -1,11 +1,13 @@
 .co { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(330px, 1fr); gap: clamp(32px, 5vw, 88px); align-items: start; }
+/* The bag is in the browser, so it arrives after the page. Until then it keeps its room, and nothing below it jumps. */
+.co[aria-busy='true'] { min-height: 100svh; align-content: start; }
 .co h2 { font-size: 1.375rem; }
-.co-main { display: grid; gap: 22px; }
+.co-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
 .co-main h2 { margin-top: 20px; }
-.lines li { display: grid; grid-template-columns: 84px 1fr auto 86px; gap: 18px; align-items: center; padding-block: 14px; border-top: 1.5px solid var(--line); animation: line-in 320ms var(--out); }
+.lines li { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto 86px; gap: 18px; align-items: center; padding-block: 14px; border-top: 1.5px solid var(--line); animation: line-in 320ms var(--out); }
 .lines li:last-child { border-bottom: 1.5px solid var(--line); }
 @keyframes line-in { from { opacity: 0; transform: translateY(8px); } }
-.lines li > div:nth-child(2) { display: grid; }
+.lines li > div:nth-child(2) { display: grid; grid-template-columns: minmax(0, 1fr); }
 .lines a { font-weight: 660; font-size: 1.125rem; text-decoration: none; }
 .lines strong { text-align: end; font-weight: 660; }
 .thumb { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 14px; object-fit: cover; background: var(--mist); }
@@ -43,13 +45,13 @@
 .co-sum .link { justify-self: start; } .co-sum .soft { font-size: 0.9688rem; }
 .co-sum .btn.quiet { --bg: #fff; }
 .promo { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; } .promo .btn { min-height: 52px; } .promo p { grid-column: 1 / -1; } .promo .ok { font-weight: 560; }
-.co.empty, .co.done { grid-template-columns: 1fr; justify-items: start; gap: 14px; max-width: 720px; align-content: start; }
+.co.empty, .co.done { grid-template-columns: minmax(0, 1fr); justify-items: start; gap: 14px; max-width: 720px; align-content: start; }
 .co.done { min-height: 48svh; }
 .co.done > div:first-child { width: min(460px, 100%); }
 .co.done h1 { outline: none; }
 .co.done h1, .co.done p, .co-actions { animation: line-in 460ms var(--out) both; } .co.done p { font-size: 1.1875rem; animation-delay: 60ms; } .co-actions { display: flex; flex-wrap: wrap; gap: 10px; animation-delay: 120ms; }
-@media (max-width: 900px) { .co { grid-template-columns: 1fr; } .co-sum { position: static; margin-inline: calc(var(--gutter) * -0.5); } }
+@media (max-width: 900px) { .co { grid-template-columns: minmax(0, 1fr); } .co-sum { position: static; margin-inline: calc(var(--gutter) * -0.5); } }
 @media (max-width: 560px) {
   .co-fields { grid-template-columns: 1fr; }
-  .lines li { grid-template-columns: 68px 1fr auto; gap: 6px 14px; } .thumb { width: 68px; height: 68px; grid-row: span 2; } .lines strong { grid-column: 3; grid-row: 1; } .qty { grid-column: 2; justify-self: start; }
+  .lines li { grid-template-columns: 68px minmax(0, 1fr) auto; gap: 6px 14px; } .thumb { width: 68px; height: 68px; grid-row: span 2; } .lines strong { grid-column: 3; grid-row: 1; } .qty { grid-column: 2; justify-self: start; }
 }

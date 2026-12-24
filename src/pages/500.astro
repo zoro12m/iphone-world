@@ -1,0 +1,18 @@
+---
+import Page from '~/layouts/Page.astro';
+const again = Astro.url.pathname === '/500' ? '/' : Astro.url.pathname + Astro.url.search;
+---
+<Page title="The shop is not answering" description="Try again in a minute." noindex>
+  <section class="lost">
+    <div class="wrap">
+      <h1>The shop is not answering</h1>
+      <p>This is on our side, not on yours. Wait a minute, then try again. Your bag is still there.</p>
+      <div><a class="btn" href={again}>Try again</a></div>
+    </div>
+  </section>
+</Page>
+<style>
+  .lost { min-height: 56svh; display: grid; align-items: center; padding-block: 64px; }
+  .wrap { display: grid; gap: 24px; justify-items: start; }
+  h1 { max-width: 11ch; } p { color: var(--text-soft); font-size: 1.125rem; }
+</style>

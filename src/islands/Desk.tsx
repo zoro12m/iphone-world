@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { logo } from '~/config/logo';
@@ -48,9 +48,16 @@ export const Mark = () => (
   </svg>
 );
 
+function Again({ onIn }: { onIn(): void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => { box.current?.showModal(); box.current?.querySelector('input')?.focus(); }, []);
+  return <dialog class="dk-again" ref={box} aria-label="Sign in again" onCancel={(e) => e.preventDefault()}><Login again onIn={onIn} /></dialog>;
+}
+
 export default function Desk() {
   const [data, setData] = useState<DeskData | null>(null);
-  const [state, setState] = useState<'loading' | 'out' | 'in'>('loading');
+  /** `again`: signed out by the clock while something is being written. The desk stays below the sign-in, so nothing is lost. */
+  const [state, setState] = useState<'loading' | 'out' | 'again' | 'in'>('loading');
   const [problem, setProblem] = useState<string | null>(null);
   const [place, setPlace] = useState<Place>({ area: 'Dashboard', show: '', pick: '', n: 0 });
   const { area } = place;
@@ -60,6 +67,8 @@ export default function Desk() {
   const title = useRef<HTMLHeadingElement>(null);
 
   const signedIn = useRef(false);
+  /** Whose desk this is. */
+  const who = useRef<number | null>(null);
   const asked = useRef(0);
   const shown = useRef(0);
 
@@ -74,6 +83,9 @@ export default function Desk() {
       if (wait() || turn < shown.current) return;
       shown.current = turn;
       signedIn.current = true;
+      // Somebody else signed in: nothing of the one before stays on the screen.
+      if (who.current !== null && who.current !== next.staff.id) { typed().forEach((x) => x.removeAttribute('data-dirty')); location.reload(); return; }
+      who.current = next.staff.id;
       setData(next);
       setState('in');
       setProblem(null);
@@ -83,7 +95,7 @@ export default function Desk() {
       else if (!wait()) setProblem(err.message);
     }
   };
-  const out = () => { signedIn.current = false; setState('out'); };
+  const out = () => { signedIn.current = false; setState(who.current !== null && (typed().length || document.querySelector('.dk dialog[open]')) ? 'again' : 'out'); };
   useEffect(() => {
     void load();
     let here = readHash();
@@ -161,7 +173,9 @@ export default function Desk() {
   const leave = async () => {
     await send('staff/logout', {}).catch(() => {});
     setData(null);
-    out();
+    who.current = null;
+    signedIn.current = false;
+    setState('out');
   };
 
   if (state === 'out') return <Login onIn={() => { setState('loading'); void load(); }} />;
@@ -186,6 +200,7 @@ export default function Desk() {
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <div class="dk">
+      {state === 'again' && <Again onIn={() => { setState('in'); void load(); }} />}
       <header class="dk-top">
         <a class="dk-home" href="#Dashboard" aria-label="iPhone World desk, dashboard"><Mark /></a>
         <button class="dk-find-all" type="button" aria-label="Search everything" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}><Ico name="search" size={20} /><span>Search orders, customers and products</span><kbd aria-hidden="true">{/Mac|iP/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd></button>

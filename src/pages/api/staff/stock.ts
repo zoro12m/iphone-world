@@ -10,7 +10,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   await requireStaff(ctx);
   const product = Number(ctx.url.searchParams.get('product'));
   const words = searchWords(ctx.url.searchParams.get('q') ?? '');
-  const only = Number.isInteger(product) && product > 0 ? `&product_id=eq.${product}` : '';
+  const only = field.id.safeParse(product).success && product > 0 ? `&product_id=eq.${product}` : '';
   const about = words ? `&or=(product_name.ilike.${like(words)},storage.ilike.${like(words)},color.ilike.${like(words)},note.ilike.${like(words)},ref.ilike.${like(words)},by_name.ilike.${like(words)})` : '';
   return select(`stock_movements?select=id,product_id,product_name,storage,color,change,stock_after,reason,unit_price,note,ref,by_name,created_at${only}${about}&order=created_at.desc,id.desc&limit=${only ? 40 : 100}`);
 });
@@ -18,7 +18,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
 const price = z.number().min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.').nullable().default(null);
 const move = z.object({
   key: field.key,
-  product_id: z.number().int(),
+  product_id: field.id,
   reason: z.enum(['received', 'sold', 'returned', 'damaged', 'counted']),
   /** Which ones, and how many of each. A product without sizes and colours has one, without a name. */
   pieces: z.array(z.object({
@@ -33,7 +33,7 @@ const move = z.object({
 /** Pieces in or out. The database works out the new stock and writes the line in the book, both or neither. */
 export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
   const staff = await requireStaff(ctx);
-  const m = await body(ctx.request, move);
+  const m = await body(ctx.request, move, 60_000);
   // Only the owner sees what goods cost, so only the owner can change it here.
   const unit_cost = staff.role === 'owner' ? m.unit_cost : null;
   const result = await rpc<{ stock: number }>('staff_move_stock', { p: { ...m, unit_cost, by: staff.name || `staff ${staff.id}` } });

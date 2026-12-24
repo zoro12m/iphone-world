@@ -1,4 +1,5 @@
 .ac-off { display: grid; gap: 20px; justify-items: start; min-height: 46svh; align-content: center; }
+.ac-off[aria-busy='true'] { min-height: 100svh; }
 .door { position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; max-width: 1080px; min-height: 620px; margin-inline: auto; border-radius: 36px; overflow: hidden; background: #fff; }
 .door form { grid-area: 1 / 1; display: grid; gap: 18px; align-content: center; padding: clamp(28px, 5vw, 72px); }
 .door form h1 { font-size: 2.75rem; margin-bottom: 10px; } .door form .btn { margin-top: 6px; } .door form .link { justify-self: center; }

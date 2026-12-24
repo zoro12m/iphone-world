@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { closed, fresh, linkTo, statusName, type Area } from './desk-types';
 
 interface Question { title: string; text?: string; yes: string; no?: string; bad?: boolean }
@@ -14,7 +14,7 @@ export function Asker() {
   const box = useRef<HTMLDialogElement>(null);
   const said = useRef(false);
   useEffect(() => { show = (next) => { said.current = false; setQ(next); }; return () => { show = null; }; }, []);
-  useEffect(() => { if (q) box.current?.showModal(); }, [q]);
+  useLayoutEffect(() => { if (q) box.current?.showModal(); }, [q]);
   if (!q) return null;
   const close = (yes: boolean) => { said.current = yes; box.current?.close(); };
   return (

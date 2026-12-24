@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import { money } from '~/lib/money';
 import { listed, pieceName, same } from '~/lib/pieces';
@@ -24,7 +24,7 @@ export default function NewOrder({ data, save, go, onClose }: Part & { go: Go; o
   // One key for this window, so a second try after a lost connection never makes a second order.
   const key = useMemo(() => crypto.randomUUID(), []);
   const { busy, message, fields, form, run } = useSubmit();
-  useEffect(() => box.current?.showModal(), []);
+  useLayoutEffect(() => box.current?.showModal(), []);
 
   const words = text.toLowerCase().trim();
   const found = words.length < 2 ? [] : data.products.filter((p) => p.active && nameOf(p).toLowerCase().includes(words)).slice(0, 6);

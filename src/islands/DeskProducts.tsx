@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
-import { SendError } from '~/client/send';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { send, SendError } from '~/client/send';
 import { money } from '~/lib/money';
 import { isPhone } from '~/lib/kind';
 import { count, listed } from '~/lib/pieces';
@@ -121,7 +121,7 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
   const box = useRef<HTMLDialogElement>(null);
   const { busy, message, form, run } = useSubmit();
   const owner = data.staff.role === 'owner';
-  useEffect(() => box.current?.showModal(), []);
+  useLayoutEffect(() => box.current?.showModal(), []);
   const set = (patch: Partial<Draft>) => setD((now) => ({ ...now, ...patch }));
   const text = (key: Typed | 'name_en' | 'brand' | 'fits') => ({ value: d[key], onInput: (e: Event) => set({ [key]: (e.target as HTMLInputElement).value }) });
   const at = <T,>(list: T[], i: number, patch: Partial<T>) => list.map((x, n) => (n === i ? { ...x, ...patch } : x));
@@ -157,6 +157,8 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
     }
   });
 
+  /** The products there were before a new one was sent and nobody answered. */
+  const unsure = useRef<Set<number> | null>(null);
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     void run(async () => {
@@ -192,7 +194,18 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
             : [{ storage: '', color: '', quantity: whole(d.stock, 'Enter how many you have in stock.') }] }
           : { renamed: { sizes: renamed(sizes, (i) => sizes[i].size.trim()), colors: renamed(colors, (i) => colors[i].name.trim()) } }),
       };
-      await save({ type: 'product', id: d.id, product });
+      let { id } = d;
+      if (id === null && unsure.current) {
+        // The answer to the first try got lost. When the product is there already, this saves the same one again and adds no second one.
+        const { products } = await send<{ products: DeskProduct[] }>('staff/desk');
+        id = products.find((p) => !unsure.current!.has(p.id) && p.name_en === product.name_en.trim())?.id ?? null;
+      }
+      try {
+        await save({ type: 'product', id, product });
+      } catch (e) {
+        if (['offline', 'server_error', 'unreachable'].includes((e as SendError).code)) unsure.current ??= new Set(data.products.map((p) => p.id));
+        throw e;
+      }
       say(`${d.name_en.trim()} is saved`);
       onClose();
     });

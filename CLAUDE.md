@@ -38,6 +38,8 @@ same commit as the work.
 - What goods cost and what the shop earns is only for the role `owner`. For other staff it never leaves the server
 - An accessory fits every iPhone only when `fits_all` says so. Without it and without a list, the site says nobody has checked
 - Size, colour, price and stock in a filter always have to be true of the same piece: `src/lib/choice.ts`
+- What somebody typed or chose always wins: a form reads the link and the remembered iPhone in `useLayoutEffect`, and the cursor never
+  leaves a field somebody is typing in
 - Counts of what visitors do never hold who it was. Anything new the site keeps also goes on the privacy page
 - Do not invent facts about the shop: contact details, warranty, returns, the state of a pre-owned phone, reviews, delivery times. The owner types them under
   Settings in the staff desk. Until then they stay `null` in `src/config/shop.ts`, and the site leaves them out

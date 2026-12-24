@@ -49,6 +49,8 @@ html {
 main :is([id], a, button, input, select, textarea, [tabindex]) { scroll-margin-top: calc(var(--header) + 20px); }
 main [data-stays] :is(input, select, button) { scroll-margin-top: 0; }
 body {
+  /* A link or a very long word somebody typed breaks when it does not fit. Words that fit stay whole. */
+  overflow-wrap: break-word;
   margin: 0;
   min-height: 100svh;
   display: flex;
@@ -154,6 +156,8 @@ button.link { background: none; border: 0; padding: 4px 0; text-decoration-line:
   transition: border-color 140ms, box-shadow 140ms;
 }
 .field textarea { min-height: 116px; resize: vertical; }
+/* Safari makes the page as wide as the longest word in a select, also when nobody sees it. */
+.field select { overflow: hidden; }
 .field select { appearance: none; padding-inline-end: 42px; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%231c1c1c' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1.5 1.5 5.500 5.500 5.500-5.500'/%3E%3C/svg%3E") no-repeat right 16px center; }
 .field input:focus, .field select:focus, .field textarea:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px var(--lime); }
 .field [aria-invalid='true'] { border-color: var(--red); }

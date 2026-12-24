@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { send } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { repairName } from '~/config/services';
@@ -25,7 +25,8 @@ export default function Search({ data, go, onClose }: { data: DeskData; go: Go; 
   const [at, setAt] = useState(0);
   const [people, setPeople] = useState<{ words: string; found: Customer[] }>({ words: '', found: [] });
   const words = text.toLowerCase().trim();
-  useEffect(() => box.current?.showModal(), []);
+  // At once: the first letter after the shortcut belongs in the box.
+  useLayoutEffect(() => box.current?.showModal(), []);
   useEffect(() => {
     setAt(0);
     if (words.length < 3) return;

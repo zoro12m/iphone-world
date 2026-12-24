@@ -51,7 +51,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras }: 
   const thanks = useRef<HTMLHeadingElement>(null);
   const { message, fields, form, run } = useSubmit();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setLines(bagLines());
     setReady(true);
     if (bagLines().length) countOnce('bag');
@@ -186,9 +186,12 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras }: 
       } catch (error) {
         setPhase('ready');
         // Nothing was ordered, so the next try is a new order with the corrected details.
-        if (error instanceof SendError && !['offline', 'server_error', 'unreachable'].includes(error.code)) key.done();
+        const answered = error instanceof SendError && !['offline', 'server_error', 'unreachable'].includes(error.code);
+        if (answered) key.done();
         // Someone was quicker, or a price changed. Ask again, so the bag shows how it is now.
         if (error instanceof SendError && ['out_of_stock', 'price_changed', 'product_gone'].includes(error.code)) void refresh();
+        // The order may have arrived and only the answer got lost. The key makes sure it stays one order.
+        if (!answered && error instanceof SendError) throw new SendError(`${error.message} Placing it again never makes a second order.`, error.code);
         throw error;
       }
     });

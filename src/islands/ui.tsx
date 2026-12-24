@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX } from 'preact';
-import { useEffect, useId, useRef, useState } from 'preact/hooks';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { SendError } from '~/client/send';
 import { icons, type IconName } from '~/config/icons';
 import { fullNumber } from '~/lib/phone';
@@ -90,8 +90,19 @@ export function useSubmit() {
     el.addEventListener('input', clear);
     return () => el.removeEventListener('input', clear);
   }, [state.fields]);
+  /** Where the cursor was when the form was sent, until its answer has been shown. */
+  const from = useRef<Element | null | undefined>(undefined);
+  // The cursor goes to the first mistake in the same moment it is shown. Whoever is typing in another field by then keeps it there:
+  // otherwise the next digit lands in the wrong one.
+  useLayoutEffect(() => {
+    if (state.busy || from.current === undefined) return;
+    const now = document.activeElement, moved = now !== from.current && now?.matches('input, textarea, select');
+    from.current = undefined;
+    if (!moved) form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+  }, [state]);
   const run = async (work: () => Promise<void>) => {
     if (state.busy) return;
+    from.current = document.activeElement;
     set({ busy: true, message: null, fields: {} });
     try {
       await work();
@@ -100,7 +111,6 @@ export function useSubmit() {
       const e = error instanceof SendError ? error : new SendError('Something went wrong. Try again.', 'unknown');
       if (!(error instanceof SendError)) console.error(error);
       set({ busy: false, message: Object.keys(e.fields).length > 1 ? 'Check the fields marked in red.' : e.message, fields: e.fields });
-      requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
     }
   };
   return { ...state, form, run };

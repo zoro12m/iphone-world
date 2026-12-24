@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext } from '@playwright/test';
-import { addPhone, expect, rest, restHeaders as headers, signIn, test } from './helpers';
+import { addPhone, choose, expect, rest, restHeaders as headers, signIn, test } from './helpers';
 
 // These change every product, so they run one after the other, when all other tests are done.
 test.describe.configure({ mode: 'serial' });
@@ -141,4 +141,36 @@ test('the last of more than five hundred products is found everywhere', async ({
     await request.delete(`${table}?slug=like.${word.toLowerCase().replace(' ', '-')}-*`, { headers });
     await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } });
   }
+});
+
+test('when the database goes away, the shop stays open and says honestly what happened', async ({ page, request }) => {
+  const gateway = rest.replace('/rest/v1', '');
+  await page.goto('/shop/snake-texture-case');
+  await page.locator('.add').click();
+  await expect(page.locator('.add')).toHaveAttribute('data-added', 'true');
+  await page.goto('/checkout');
+  // The price is checked for the way they get it, before the database goes.
+  await Promise.all([page.waitForResponse((r) => r.url().endsWith('/api/quote') && r.request().postData()!.includes('pickup')), choose(page, 'I will pick it up')]);
+  await page.getByLabel('Full name').fill('Test Person');
+  await page.getByLabel('Phone number').fill('70123987');
+  await expect(page.locator('.sum dd')).toHaveText('$29');
+  try {
+    await request.get(`${gateway}/__away?on`);
+    await page.locator('.cargo').click();
+    // Nobody knows whether it arrived, so it does not say that nothing was sent.
+    const note = page.locator('.notice.bad');
+    await expect(note).toContainText('did not answer');
+    await expect(note).toContainText('never makes a second order');
+    await expect(page.locator('.truck')).toHaveAttribute('data-phase', 'ready');
+    const refused = await request.post('/api/track', { data: { number: 'IW-AAAAAA', phone: '70111222' } });
+    expect(refused.status()).toBe(503);
+    // What went wrong inside is for the log, not for a visitor.
+    expect(Object.keys(await refused.json())).toEqual(['error', 'message']);
+    for (const path of ['/', '/shop', '/shop/snake-texture-case', '/repair', '/checkout']) expect((await request.get(path)).status(), path).toBe(200);
+  } finally {
+    await request.get(`${gateway}/__away`);
+  }
+  // The same form, once more, and it is one order.
+  await page.locator('.cargo').click();
+  await expect(page.getByRole('heading', { name: 'We have your order' })).toBeVisible();
 });

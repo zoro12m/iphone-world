@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { addToBag } from '~/client/bag';
 import { whatsappLink } from '~/config/shop';
 import { send } from '~/client/send';
@@ -62,7 +62,7 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
     }
     history.replaceState(history.state, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
   };
-  useEffect(() => {
+  useLayoutEffect(() => {
     const asked = new URLSearchParams(location.search);
     const found = colorNamed(asked.get('colour') ?? '');
     const size = p.storageOptions.find((s) => s === asked.get('storage'));

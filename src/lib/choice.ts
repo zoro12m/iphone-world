@@ -59,3 +59,8 @@ export function match(choices: Choice[], wish: Wish): Match | null {
 /** The address of a product with this size and colour already chosen. */
 export const choiceQuery = (c: Pick<Choice, 'storage' | 'color'>) =>
   new URLSearchParams({ ...(c.storage && { storage: c.storage }), ...(c.color && { colour: c.color }) }).toString();
+
+/** Made for this iPhone. `fit` is what `fitsList` gives a product. */
+export const madeFor = (fit: string | null | undefined, phone: string) => Boolean(phone) && Boolean(fit?.includes(`|${phone.toLowerCase()}|`));
+/** What belongs in the list of somebody with this iPhone. Phones do not "fit" a phone: they are only there when somebody asks for them by name. */
+export const suits = (fit: string | null | undefined, { phone, show }: { phone: string; show: string }) => !phone || (fit ? fit === '*' || madeFor(fit, phone) : show !== 'all');

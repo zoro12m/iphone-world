@@ -23,7 +23,8 @@ const messages: Record<string, string> = {
   promo_minimum: 'That code needs an order of at least $%s.',
   sale_day_past: 'That day is already over. Choose today or a later day.',
   not_configured: 'This is a preview, so nothing was sent.',
-  unreachable: 'We could not reach the shop system. Nothing was sent. Try again in a minute.',
+  // The answer can get lost after the work was done, so this never says that nothing was sent.
+  unreachable: 'The shop system did not answer. Wait a minute, then try again.',
   upload_failed: 'The photo did not upload. Try again.',
   not_found: 'We could not find that. Refresh and try again.',
   already_cancelled: 'This order was cancelled, so its status cannot change.',
@@ -58,7 +59,7 @@ export function endpoint(limiter: Limiter, handler: (ctx: APIContext) => Promise
     const { request, url } = ctx;
     try {
       const origin = request.headers.get('Origin');
-      if (request.method !== 'GET' && origin && new URL(origin).host !== url.host) {
+      if (request.method !== 'GET' && origin && !(URL.canParse(origin) && new URL(origin).host === url.host)) {
         throw new ApiError(403, 'wrong_origin', 'This form can only be sent from our own site.');
       }
       const visitor = request.headers.get('CF-Connecting-IP') ?? 'local';
@@ -70,26 +71,39 @@ export function endpoint(limiter: Limiter, handler: (ctx: APIContext) => Promise
       return result instanceof Response ? result : json(result);
     } catch (error) {
       if (error instanceof ApiError) return json({ error: error.code, message: error.message, fields: error.fields }, error.status);
-      if (error instanceof DbError && messages[error.reason]) {
+      if (error instanceof DbError && messages[error.reason] && error.reason !== 'unreachable') {
         // `about` says which product or size, so the bag can point at the right line.
         return json({ error: error.reason, about: error.detail || undefined, message: messages[error.reason].replace('%s', error.detail || 'this item') }, error.status);
       }
       // Structured, so Workers Logs can search and alert on it. Never includes the request body.
       console.error(JSON.stringify({ event: 'api_error', path: url.pathname, error: String(error), detail: (error as DbError).detail }));
+      if ((error as DbError).reason === 'unreachable') return json({ error: 'unreachable', message: messages.unreachable }, 503);
       return json({ error: 'server_error', message: 'Something went wrong on our side. Try again in a minute.' }, 500);
     }
   };
 }
 
-export async function body<T extends z.ZodType>(request: Request, schema: T): Promise<z.infer<T>> {
+// A field without a sentence of its own gets a plain one, not the one of the library.
+z.config({
+  customError: (issue) => {
+    if (issue.code === 'too_big') return issue.origin === 'string' ? `Keep this under ${issue.maximum} characters.` : issue.origin === 'array' ? 'That is too many.' : 'That is too much.';
+    if (issue.code === 'too_small') return issue.origin === 'number' || issue.origin === 'int' ? 'That is too little.' : 'Fill this in.';
+    return 'Check the form and try again.';
+  },
+});
+
+/** Half a sign of an emoji and the zero sign come from broken keyboards and copying. The database cannot keep them, so they fall away. */
+const clean = (_key: string, value: unknown) => (typeof value === 'string' ? value.toWellFormed().replaceAll('\0', '') : value);
+
+export async function body<T extends z.ZodType>(request: Request, schema: T, most = 20_000): Promise<z.infer<T>> {
   if (!request.headers.get('Content-Type')?.includes('application/json')) {
     throw new ApiError(415, 'json_only', 'Send this as JSON.');
   }
   const text = await request.text();
-  if (text.length > 20_000) throw new ApiError(413, 'too_large', 'That is too long to send.');
+  if (text.length > most) throw new ApiError(413, 'too_large', 'That is too long to send.');
   let data: unknown;
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(text, clean);
   } catch {
     throw new ApiError(400, 'bad_json', 'That did not arrive in one piece. Try again.');
   }
@@ -106,6 +120,8 @@ export async function body<T extends z.ZodType>(request: Request, schema: T): Pr
 
 export const field = {
   key: z.uuid('Refresh the page and try again.'),
+  /** The number of a row. The database has no larger ones. */
+  id: z.int32('Refresh the page and try again.'),
   name: z.string().trim().min(2, 'Enter your name.').max(80, 'That name is too long.'),
   phone: z
     .string()

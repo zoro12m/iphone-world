@@ -29,7 +29,7 @@ What the owner decided, and what stays true:
 | New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 7 migrations. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. **It has a temporary password until they change it** |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET` and, since 24 December, `SUPABASE_SECRET_KEY` |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
-| Tests | 63 database and unit tests and 116 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 65 database and unit tests and 143 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -87,6 +87,9 @@ What the owner decided, and what stays true:
   the owner's yes and identical to the tested copy
 - Redesigned the staff desk at `/admin`, because the owner asked for it to be "super professional". They mean the desk of this site. The
   dashboard at `shop.iphoneworld.workers.dev/admin` belongs to the old shop and stays as it is. It needed no database change
+- Checked the whole site again, as the owner asked in a long written plan: every journey in the engines of Chrome, Safari and Firefox, slow
+  and broken connections, the database going away, wrong input, long words, keyboard only. What was fixed is in
+  [docs/roadmap.md](docs/roadmap.md), under Done. It needed no database change
 
 ## 5. What failed, and why
 
@@ -124,6 +127,9 @@ Do not try these again in the same way.
 | **FAILED** | Letting the headline wrap by itself | It went from 2 to 3 lines when the font arrived, and the page moved | Fixed lines with `<br />` |
 | **FAILED** | `onCancel` on a window with a file field in it | Closing the file picker sends `cancel` too, and it bubbles up to the window | Compare `e.target` with the window itself |
 | **FAILED** | Text and a `<span>` directly inside `.btn` | The button's gap also goes between the words | One `<span>` around the whole text |
+| **FAILED** | `useEffect` to read the link, open a window or move the cursor | It runs after the next picture. A letter or a choice made in between was lost, or landed in another field | `useLayoutEffect` |
+| **FAILED** | `overflow-wrap: anywhere` for the whole page | It broke normal words such as "Orders" in 30 of 96 views | `break-word`, and `minmax(0, 1fr)` instead of `1fr` for columns with text |
+| **FAILED** | A narrow `<select>` with a long first choice, in Safari | The hidden words made the page 47 px wider than the phone | `overflow: hidden` on `.field select` |
 
 ### Testing
 
@@ -135,6 +141,8 @@ Do not try these again in the same way.
 | **FAILED** | `playwright test` directly, a second time | The first run bought the stock | `npm run test:e2e`, which resets the database first |
 | **FAILED** | Building the preview while the local site runs | Astro allows one local site at a time | Stop the local site first |
 | **FAILED** | A preview folder whose name starts with `_` | It cannot be published | The build script renames it |
+| **FAILED** | Adding a style in a test to see what happens | The site's own rules refuse it without a word, so the test looked at the normal page | `test.use({ bypassCSP: true })`, and check that the style is there |
+| **FAILED** | Playwright's own WebKit and Firefox in a cloud session | They cannot be downloaded there | `apt install webkit2gtk-driver xvfb`, Firefox and geckodriver from conda-forge, and a small WebDriver script |
 
 ## 6. Next step
 

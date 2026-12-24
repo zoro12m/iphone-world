@@ -39,6 +39,9 @@ const rows = [
 const used = isPreOwned(product);
 const proof = used ? proofOf(product) : [];
 const terms = productTerms(shop, product.condition);
+// Two used phones can have the same name, so the title says which one this is.
+const named = used && !/pre-owned/i.test(product.name_en)
+  ? [`${product.name_en}, pre-owned`, ...(product.storage_options.length === 1 ? product.storage_options : []), ...(product.colors.length === 1 ? [product.colors[0].name.toLowerCase()] : [])].join(', ') : product.name_en;
 const facts = [
   { label: 'Condition', value: conditionLabel(product.condition) },
   ...(product.brand ? [{ label: 'Brand', value: product.brand }] : []),
@@ -78,7 +81,7 @@ const forIsland = {
 };
 const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
 ---
-<Page title={product.name_en} description={product.description_en || `${product.name_en} at iPhone World.`} schema={isSample ? undefined : schema} image={photos[0]?.url}>
+<Page title={named} description={product.description_en ? `${used ? `${named}. ` : ''}${product.description_en}` : `${named} at iPhone World.`} schema={isSample ? undefined : schema} image={photos[0]?.url}>
   <div class="wrap">
     <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/">Home</a></li><li><a href="/shop">Shop</a></li><li><a href={`/shop?show=${group.slug}`}>{group.name}</a></li></ol></nav>
     <div class="product">
@@ -146,7 +149,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
 
 <style>
   .crumbs { padding-top: 14px; }
-  .product { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(340px, 1fr); gap: clamp(28px, 5vw, 80px); padding-block: 10px clamp(40px, 5vw, 72px); align-items: start; }
+  .product { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); padding-block: 10px clamp(40px, 5vw, 72px); align-items: start; }
   .gallery { position: sticky; top: calc(var(--header) + 20px); display: grid; gap: 12px; }
   .view { position: relative; aspect-ratio: 1; max-height: 76svh; width: 100%; border-radius: 24px; overflow: hidden; background: var(--mist); }
   figure { position: absolute; inset: 0; }
@@ -159,7 +162,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   .thumbs button[aria-pressed='true'] { box-shadow: 0 0 0 2.5px var(--ink); }
   .thumbs img { width: 100%; height: 100%; object-fit: cover; }
   .photo-note { color: var(--text-soft); font-size: 0.875rem; }
-  .side { display: grid; gap: 24px; padding-top: 6px; }
+  .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 6px; }
   .side h1 { font-size: clamp(1.9rem, 3.2vw, 2.75rem); }
   .state { width: fit-content; margin-top: 12px; padding: 4px 13px; border-radius: 15px; background: var(--mist); font-size: 0.9375rem; font-weight: 600; }
   .about { margin-top: 12px; color: var(--text-soft); font-size: 1.0625rem; }
@@ -167,8 +170,8 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   .sure li { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; min-height: 50px; padding-block: 8px; border-top: 1px solid var(--line); line-height: 1.4; }
   .sure :global(svg) { color: #55700c; }
   .details { display: grid; grid-template-columns: 1fr 2fr; gap: 16px 40px; padding-block: clamp(28px, 3.4vw, 48px) var(--section); border-top: 1px solid var(--line); }
-  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0 48px; }
-  dl > div { display: grid; grid-template-columns: 118px 1fr; gap: 16px; padding-block: 13px; border-bottom: 1px solid var(--line); }
+  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
+  dl > div { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 16px; padding-block: 13px; border-bottom: 1px solid var(--line); }
   dt { color: var(--text-soft); }
   dd { font-weight: 560; }
   .fit { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; width: fit-content; margin-top: 14px; padding: 7px 16px 7px 11px; border-radius: 19px; background: var(--lime-wash); color: #3c4d0a; font-weight: 580; }
@@ -177,8 +180,8 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   .fit[data-no] :global(svg), .fit:not([data-no]) a { display: none; }
   .proof { display: grid; gap: 6px; padding: 20px 22px; border-radius: 20px; background: var(--mist); }
   .proof h2 { font-size: 1.1875rem; }
-  .proof dl { grid-template-columns: 1fr; }
-  .proof dl > div { grid-template-columns: 134px 1fr; padding-block: 9px; border-color: #d5d9d6; }
+  .proof dl { grid-template-columns: minmax(0, 1fr); }
+  .proof dl > div { grid-template-columns: 134px minmax(0, 1fr); padding-block: 9px; border-color: #d5d9d6; }
   .proof dl > div:last-child { border-bottom: 0; }
   .proof p { color: var(--text-soft); }
   .terms > div { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 48px; } .terms h3 { font-size: 1.0625rem; } .terms p { margin-top: 4px; }
@@ -187,13 +190,13 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   .related :global(.pic) { background: #fff; }
   .related :global(.btn.quiet) { --bg: #fff; }
   @media (max-width: 900px) {
-    .product { grid-template-columns: 1fr; gap: 24px; }
+    .product { grid-template-columns: minmax(0, 1fr); gap: 24px; }
     .gallery { position: static; }
     .view { max-height: none; border-radius: 18px; }
     .thumbs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding: 3px var(--gutter); scrollbar-width: none; }
     .thumbs button { flex: none; width: 68px; height: 68px; }
     .details { grid-template-columns: 1fr; }
-    dl, .terms > div { grid-template-columns: 1fr; }
+    dl, .terms > div { grid-template-columns: minmax(0, 1fr); }
   }
   @media (prefers-reduced-motion: reduce) { figure, figure[data-on='true'] { transition: none; } }
 </style>

@@ -35,7 +35,13 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new DbError('unreachable', String(error), 503);
   }
   const text = await res.text();
-  const body = text ? JSON.parse(text) : null;
+  let body;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    // Not the database but something in front of it, with a page of its own: it is down or being restarted.
+    throw new DbError('unreachable', `HTTP ${res.status}`, 503);
+  }
   if (!res.ok) {
     // P0001 is "raise exception" from our own functions: the message is a reason we can explain.
     const ours = body?.code === 'P0001';

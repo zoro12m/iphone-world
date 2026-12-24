@@ -58,7 +58,18 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
   - Google gets every size and colour with its own price, stock and link. More than 500 products are found everywhere
   - Its database change is live since the same day, with the owner's yes, and identical to the tested copy
   - A phone picked from a list before the page has finished loading is no longer forgotten. The repair page fits a 320 px screen
-- Tests: 63 for the database and the rules behind the shop, 116 in the browser on desktop and phone, including an accessibility
+- A full check of the site on 24 December 2026, as the owner asked, also in the engine of Safari and in Firefox. Fixed, each with a test:
+  - In Safari the shop page could be pushed sideways on phones
+  - On a slow connection a letter could get lost while typing, and filters or the chosen iPhone could be forgotten
+  - A mistake found late took the cursor away, so a number of pieces could land on another colour
+  - The bag, the account and the filtered shop no longer jump while they load
+  - When the shop's database does not answer, there is a page that says so instead of an empty one, and nobody is told that
+    "nothing was sent" when that is not certain
+  - Staff who are signed out while writing keep what they wrote, and a lost answer never adds a product twice
+  - Pre-owned phones have titles of their own in Google. "+961 03 ..." also opens the right WhatsApp chat
+  - Wrong input gets a clear reason everywhere, very long words break, and everything to tap on the desk is at least 24 px
+  - The search of the desk takes the first letter after its shortcut, and the repair ticket fits when text gets more space
+- Tests: 65 for the database and the rules behind the shop, 143 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening
@@ -114,14 +125,14 @@ The ten points from the owner's video, with the honest state of each.
 | --- | --- |
 | Two people buying the last one | Done. 60 orders at the same moment for one phone sell exactly one |
 | Slow repeated queries | Done. Five reads load the whole catalogue, whatever its size |
-| Error tracking | Partly. Errors are logged in Cloudflare in a searchable form. Nobody is alerted yet |
+| Error tracking | Partly. Errors are logged in Cloudflare in a searchable form, also when the database does not answer. Nobody is alerted yet |
 | Rate limits | Done. 10 orders or bookings and 40 lookups a minute per visitor, 300 requests for the staff desk |
 | Background jobs | Done. Shop notifications are sent after the reply and retried |
 | Spending alerts | Not needed on the free plans, which stop at their limit instead of charging |
 | Rollback | Cloudflare keeps earlier versions. Database changes only add things, so an older site version still works |
 | Not testing on the live database | Done. Tests use a local copy |
 | Webhooks | None yet. Needed when card payments arrive |
-| Backups | **Not done.** The free Supabase plan has no automatic backups. Export the tables weekly, or move to the paid plan |
+| Backups | **Not done.** The free Supabase plan has no automatic backups. Export the tables weekly, or move to the paid plan. On the local copy, saving everything and putting it back into an empty database worked, with the same rows in all 21 tables |
 
 ## Photos
 

@@ -32,6 +32,8 @@ const share = new URL(image ?? '/share.png', site);
 <html lang="en">
   <head>
     <meta charset="utf-8" />
+    {/* First of all scripts, and small enough to be part of the page: from here on no tap is lost. */}
+    <script>import '~/client/early';</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
@@ -61,7 +63,6 @@ const share = new URL(image ?? '/share.png', site);
     {!bare && <Footer shop={shop} />}
     {chat && <aside aria-label="Chat" data-chat><a class="wa" href={chat} target="_blank" rel="noopener" aria-label="Message us on WhatsApp"><Icon name="whatsapp" size={28} /></a></aside>}
     <script>
-      import '~/client/early';
       import { watchChat } from '~/client/count';
       watchChat();
     </script>
