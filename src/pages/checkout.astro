@@ -1,16 +1,23 @@
 ---
 import ProductCard from '~/components/ProductCard.astro';
-import Checkout from '~/islands/Checkout';
+import Checkout, { type Extra } from '~/islands/Checkout';
 import Page from '~/layouts/Page.astro';
 import { getCatalog, isAvailable } from '~/lib/catalog';
+import { fitsList } from '~/lib/fit';
+import { isAccessory } from '~/lib/kind';
+import { small } from '~/lib/photos';
 import { publicAuth } from '~/lib/public-auth';
 import { getShop } from '~/lib/shop';
 const [{ products, zones }, shop] = await Promise.all([getCatalog(), getShop()]);
 const ideas = products.filter(isAvailable).sort((a, b) => Number(b.best_seller) - Number(a.best_seller) || Number(b.featured) - Number(a.featured)).slice(0, 4);
+// Accessories with nothing to choose, for "goes with your iPhone" next to the bag.
+const extras = products.filter((p) => isAccessory(p) && isAvailable(p) && !p.preorder && !p.price_on_request && p.storage_options.length <= 1 && p.colors.length <= 1)
+  .sort((a, b) => Number(b.best_seller) - Number(a.best_seller)).slice(0, 80)
+  .map((p): Extra => ({ slug: p.slug, name: p.name_en, price: Number(p.storage_prices[p.storage_options[0]] ?? p.price), priceOnRequest: false, image: p.images[0] ? small(p.images[0].url) : null, storage: p.storage_options[0] ?? null, color: p.colors[0]?.name ?? null, hex: p.colors[0]?.hex ?? null, qty: 1, fit: fitsList(p)! }));
 ---
 <Page title="Your bag" description="Review your bag and place your order." noindex>
   <div class="wrap page">
-    <Checkout client:load zones={zones} freeOver={shop.freeDeliveryOver} auth={publicAuth()} />
+    <Checkout client:load zones={zones} freeOver={shop.freeDeliveryOver} auth={publicAuth()} whatsapp={shop.whatsapp} site={(Astro.site ?? Astro.url).origin} extras={extras} />
     {ideas.length > 0 && (
       <section class="ideas">
         <div class="head"><h2>Have a look at these</h2><a class="link" href="/shop">See the whole shop</a></div>

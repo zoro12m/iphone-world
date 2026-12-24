@@ -1,0 +1,70 @@
+---
+import Icon from './Icon.astro';
+
+/**
+ * The top of the shop page. The phones hang on their cable between the question and the answer. When they swing over
+ * the question they wipe it away, and the way back brings the next one. At rest every word is readable.
+ */
+const questions = ['Need the best iPhone?', 'Cracked screen?', 'Battery dying?', 'Time to trade in?', 'Need the right case?'];
+---
+<section class="swing-hero" data-swing-hero aria-label="Need the best iPhone? Ask iPhone World.">
+  <div class="wrap stage">
+    <div class="ask" data-ask aria-hidden="true">
+      {questions.map((q, i) => <p class="big" data-question data-on={String(i === 0)}>{q}</p>)}
+    </div>
+    <div class="hang" data-hang>
+      <div class="swing" data-swing>
+        <span class="cable"></span>
+        <img data-phone src="/photos/hero-phones.webp" srcset="/photos/hero-phones-500.webp 396w, /photos/hero-phones.webp 792w" sizes="(max-width: 760px) 32vw, 230px" width="792" height="1200" alt="iPhone 16 Pro in natural titanium, back and front" fetchpriority="high" draggable="false" />
+      </div>
+    </div>
+    <p class="big answer" aria-hidden="true">Ask iPhone World.</p>
+    <div class="more"><a class="btn" href="/repair">Book a repair</a><a class="btn line" href="/trade-in">Trade in yours</a></div>
+  </div>
+  <button class="toggle" type="button" data-toggle aria-pressed="false" aria-label="Pause the animation"><span class="on"><Icon name="pause" size={18} /></span><span class="off"><Icon name="play" size={18} /></span></button>
+</section>
+
+<style>
+  .swing-hero { position: relative; overflow: clip; background: var(--lime); color: var(--ink); }
+  .stage { display: grid; grid-template: '. hang .' 1fr 'ask hang answer' auto 'ask hang more' auto '. hang .' 1fr / 1fr clamp(170px, 18vw, 250px) 1fr; column-gap: clamp(20px, 3vw, 48px); height: clamp(320px, 44svh, 420px); padding-bottom: 22px; }
+  .big { max-width: none; font-size: clamp(2.1rem, 3.9vw, 3.9rem); font-weight: 800; font-stretch: 125%; line-height: 1; letter-spacing: -0.03em; text-wrap: balance; }
+  .ask { grid-area: ask; display: grid; align-items: start; justify-items: end; text-align: end; }
+  .ask .big { grid-area: 1 / 1; max-width: 7.4em; }
+  .ask .big:not([data-on='true']) { visibility: hidden; }
+  .answer { grid-area: answer; max-width: 6.6em; }
+  .more { grid-area: more; display: flex; flex-wrap: wrap; align-content: start; gap: 10px; padding-top: 20px; }
+
+  .hang { grid-area: hang; position: relative; z-index: 2; pointer-events: none; }
+  .swing { position: absolute; inset: 0; display: grid; justify-items: center; align-content: end; will-change: transform; }
+  .swing img { position: relative; height: clamp(250px, 36svh, 345px); width: auto; max-width: none; pointer-events: auto; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; transform-origin: 50% 4%; filter: drop-shadow(0 20px 18px rgb(35 44 6 / 0.34)); }
+  .swing img[data-held] { cursor: grabbing; }
+  .cable { position: absolute; bottom: clamp(225px, 32.4svh, 310px); left: calc(50% - 2px); width: 4px; height: 1400px; border-radius: 2px; background: linear-gradient(90deg, #dfe4d2, #fff 45%, #cdd3bd); }
+  .toggle { display: none; }
+  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+    .toggle { position: absolute; z-index: 3; inset: auto max(16px, calc(var(--gutter) - 8px)) 16px auto; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.55); transition: transform 140ms var(--out), background-color 140ms; }
+    .toggle:hover { background: #fff; }
+    .toggle:active { transform: scale(0.94); }
+  }
+  .toggle .off, .toggle[aria-pressed='true'] .on { display: none; }
+  .toggle[aria-pressed='true'] .off { display: block; }
+
+  @media (max-width: 760px) {
+    .stage { grid-template: 'ask hang' 1fr 'answer hang' auto 'more more' auto / 1fr 32vw; column-gap: 10px; height: auto; padding-block: 18px 20px; }
+    .big { font-size: clamp(1.75rem, 8.6vw, 2.8rem); }
+    .ask { align-items: end; justify-items: start; min-height: 3.1em; text-align: start; margin-bottom: 8px; }
+    .ask .big { max-width: 5.4em; }
+    .answer { max-width: 5em; }
+    .hang { min-height: 216px; }
+    .swing img { height: auto; width: 33vw; max-width: 176px; }
+    .cable { bottom: 42vw; }
+    .more { padding-top: 20px; }
+    .more .btn { flex: 1; padding-inline: 14px; white-space: nowrap; }
+    .toggle { inset: 6px 6px auto auto !important; background: none !important; opacity: 0.75; }
+  }
+</style>
+
+<script>
+  import { pendulum } from '~/client/pendulum';
+  const hero = document.querySelector<HTMLElement>('[data-swing-hero]');
+  if (hero && !matchMedia('(prefers-reduced-motion: reduce)').matches) pendulum(hero);
+</script>

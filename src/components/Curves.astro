@@ -1,0 +1,36 @@
+---
+/**
+ * The thin curves of the logo, large, behind the first screen. They draw themselves once. A light runs along them
+ * after that, and again each time `data-light` is set anew.
+ */
+const curves = [
+  { d: 'M-40 520C220 160 640 40 1240 120', width: 1.7, opacity: 0.95 },
+  { d: 'M120 760C360 520 820 420 1260 520', width: 1.2, opacity: 0.6 },
+  { d: 'M520 -40C560 220 760 520 1240 700', width: 1, opacity: 0.45 },
+];
+---
+<svg class="curves" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" data-curves data-light>
+  {curves.map((c, i) => <path class="curve" d={c.d} pathLength="1000" stroke-width={c.width} stroke-opacity={c.opacity} style={`--i:${i}`} />)}
+  {curves.slice(0, 2).map((c, i) => (
+    <g class="light" style={`--i:${i}`}>
+      <path d={c.d} pathLength="1000" stroke-width="2.6" stroke-dasharray="110 2000" style="--long:110" />
+      <path class="tip" d={c.d} pathLength="1000" stroke-width="4" stroke-dasharray="9 2000" style="--long:9" />
+    </g>
+  ))}
+</svg>
+<style>
+  .curves { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
+  path { fill: none; stroke: var(--lime); stroke-linecap: round; }
+  /* On a narrow screen they run behind the small text. */
+  @media (max-width: 900px) { .curves { opacity: 0.55; } }
+  .light { display: none; }
+  .tip { stroke: #55700c; }
+  @media (prefers-reduced-motion: no-preference) {
+    .curve { stroke-dasharray: 1000; animation: curve-draw 1300ms var(--in-out) calc(var(--i) * 160ms) both; }
+    .curves[data-light] .light { display: block; }
+    .light path { animation: curve-light calc(2600ms + var(--i) * 700ms) cubic-bezier(0.45, 0, 0.4, 1) calc(var(--wait, 1200ms) + var(--i) * 500ms) both; }
+  }
+  @keyframes curve-draw { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+  /* Both parts of a light share their front edge, and leave the curve completely at both ends. */
+  @keyframes curve-light { from { stroke-dashoffset: calc(var(--long) + 12); } to { stroke-dashoffset: calc(var(--long) - 1140); } }
+</style>

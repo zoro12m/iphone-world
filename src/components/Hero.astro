@@ -1,95 +1,57 @@
 ---
+import Curves from './Curves.astro';
 import Icon from './Icon.astro';
-import Finder from '~/islands/Finder';
+import PhonePicker from './PhonePicker.astro';
+import { whatsappLink } from '~/config/shop';
+import { getShop } from '~/lib/shop';
 
-/**
- * The phones hang on their cable between the question and the answer. When they swing over the
- * question they wipe it away, and the way back brings the next one. At rest every word is readable.
- */
-const questions = ['Need the best iPhone?', 'Cracked screen?', 'Battery dying?', 'Time to trade in?', 'Need the right case?'];
-const quick = [['/shop?show=new', 'New iPhones'], ['/repair?fix=screen', 'Screen repair'], ['/repair?fix=battery', 'New battery'], ['/trade-in', 'What is my iPhone worth?']];
+/** The first screen: what the shop is for, and the one question that makes the rest of it personal. */
+interface Props { accessories: boolean }
+const { accessories } = Astro.props;
+const whatsapp = whatsappLink(await getShop(), 'Hello iPhone World, I have a question');
+const words = 'Everything your iPhone needs.'.split(' ');
 ---
 <section class="hero" data-hero>
-  <h1 class="sr">Need the best iPhone? Ask iPhone World.</h1>
-  <div class="wrap stage">
-    <div class="ask" data-ask aria-hidden="true">
-      {questions.map((q, i) => <p class="big" data-question data-on={String(i === 0)}>{q}</p>)}
-    </div>
-    <div class="hang" data-hang>
-      <div class="swing" data-swing>
-        <span class="cable"></span>
-        <img data-phone src="/photos/hero-phones.webp" srcset="/photos/hero-phones-500.webp 396w, /photos/hero-phones.webp 792w" sizes="(max-width: 760px) 38vw, 290px" width="792" height="1200" alt="iPhone 16 Pro in natural titanium, back and front" fetchpriority="high" draggable="false" />
+  <Curves />
+  <div class="wrap grid">
+    <div class="say">
+      <h1>{words.map((w, i) => <><span class="word"><span style={`--i:${i}`}>{w}</span></span>{' '}</>)}</h1>
+      <p>iPhones, accessories, repairs and trade-ins, with help from people who know them.</p>
+      <div class="go">
+        <a class="btn" href="/shop">Browse the whole shop</a>
+        {whatsapp
+          ? <a class="btn line" href={whatsapp} target="_blank" rel="noopener" data-chat-here><Icon name="whatsapp" size={20} />Message us on WhatsApp</a>
+          : <a class="btn line" href="/repair">Book a repair</a>}
       </div>
     </div>
-    <p class="big answer" aria-hidden="true">Ask iPhone World.</p>
-    <div class="more">
-      <p>New and pre-owned iPhones, repairs and trade-ins. Pay cash when it arrives, or at the shop.</p>
-      <div class="go"><a class="btn" href="/shop">Shop iPhones</a><a class="btn line" href="/repair">Book a repair</a></div>
-    </div>
+    <PhonePicker accessories={accessories} />
   </div>
-  <button class="toggle" type="button" data-toggle aria-pressed="false" aria-label="Pause the animation"><span class="on"><Icon name="pause" size={18} /></span><span class="off"><Icon name="play" size={18} /></span></button>
 </section>
-<div class="wrap asker" data-asker>
-  <Finder client:idle big />
-  <p class="quick"><span>People often ask for</span>{quick.map(([href, label]) => <a href={href}>{label}</a>)}</p>
-</div>
-
-<style>
-  .hero { position: relative; overflow: clip; background: var(--lime); color: var(--ink); }
-  .stage { display: grid; grid-template: '. hang .' 1fr 'ask hang answer' auto 'ask hang more' auto '. hang .' 1fr / 1fr clamp(210px, 22vw, 310px) 1fr; column-gap: clamp(20px, 3.4vw, 56px); height: clamp(440px, 58svh, 580px); padding-bottom: 44px; }
-  .big { max-width: none; font-size: clamp(2.6rem, 5vw, 5rem); font-weight: 780; font-stretch: 108%; line-height: 1; letter-spacing: -0.04em; text-wrap: balance; }
-  .ask { grid-area: ask; display: grid; align-items: start; justify-items: end; text-align: end; }
-  .ask .big { grid-area: 1 / 1; max-width: 6.4em; }
-  .ask .big:not([data-on='true']) { visibility: hidden; }
-  .answer { grid-area: answer; max-width: 6em; }
-  .more { grid-area: more; display: grid; align-content: start; gap: 20px; padding-top: 22px; }
-  .more p { max-width: 36ch; font-size: 1.125rem; line-height: 1.45; }
-  .go { display: flex; flex-wrap: wrap; gap: 10px; }
-
-  .hang { grid-area: hang; position: relative; z-index: 2; pointer-events: none; }
-  .swing { position: absolute; inset: 0; display: grid; justify-items: center; align-content: end; will-change: transform; }
-  .swing img { position: relative; height: clamp(300px, 42svh, 430px); width: auto; max-width: none; pointer-events: auto; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; transform-origin: 50% 4%; filter: drop-shadow(0 26px 22px rgb(35 44 6 / 0.34)); }
-  .swing img[data-held] { cursor: grabbing; }
-  .cable { position: absolute; bottom: clamp(270px, 38svh, 390px); left: calc(50% - 2px); width: 4px; height: 1400px; border-radius: 2px; background: linear-gradient(90deg, #dfe4d2, #fff 45%, #cdd3bd); }
-  .toggle { display: none; }
-  @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
-    .toggle { position: absolute; z-index: 3; inset: auto max(16px, calc(var(--gutter) - 8px)) 46px auto; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.55); transition: transform 140ms var(--out), background-color 140ms; }
-    .toggle:hover { background: #fff; }
-    .toggle:active { transform: scale(0.94); }
-  }
-  .toggle .off, .toggle[aria-pressed='true'] .on { display: none; }
-  .toggle[aria-pressed='true'] .off { display: block; }
-
-  .asker { position: relative; z-index: 5; max-width: calc(860px + 2 * var(--gutter)); margin-top: -34px; }
-  .quick { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 18px; max-width: none; margin-top: 12px; font-size: 0.9688rem; }
-  .quick span { color: var(--text-soft); }
-  .quick a { display: grid; align-items: center; min-height: 36px; font-weight: 560; text-underline-offset: 0.26em; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); }
-
-  @media (max-width: 760px) {
-    .stage { grid-template: 'ask hang' 1fr 'answer hang' auto 'more more' auto / 1fr 37vw; column-gap: 10px; height: auto; padding-block: 22px 56px; }
-    .big { font-size: clamp(2.2rem, 10.6vw, 3.4rem); }
-    .ask { align-items: end; justify-items: start; min-height: 3.2em; text-align: start; margin-bottom: 10px; }
-    .ask .big { max-width: 4.6em; }
-    .answer { max-width: 4em; }
-    .hang { min-height: 300px; }
-    .swing img { height: auto; width: 40vw; max-width: 210px; }
-    .cable { bottom: 50vw; }
-    .more { padding-top: 24px; }
-    .more p { font-size: 1.0625rem; }
-    .go .btn { flex: 1; padding-inline: 14px; white-space: nowrap; }
-    .toggle { inset: 10px 8px auto auto !important; background: none !important; opacity: 0.75; }
-    .quick span { display: none; }
-    .quick { justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); scrollbar-width: none; }
-    .quick a { flex: none; padding: 0 14px; border-radius: 18px; background: var(--mist); text-decoration: none; }
-    .quick { gap: 8px; }
-  }
-</style>
 
 <script>
-  import { pendulum } from '~/client/pendulum';
-  const hero = document.querySelector<HTMLElement>('[data-hero]');
-  // The search box in the header only appears once the big one has scrolled away.
-  const asker = document.querySelector('[data-asker]'), look = document.querySelector<HTMLElement>('[data-look]');
-  if (asker && look) new IntersectionObserver(([e]) => look.toggleAttribute('data-away', !e.isIntersecting), { rootMargin: '-90px 0px 0px 0px' }).observe(asker);
-  if (hero && !matchMedia('(prefers-reduced-motion: reduce)').matches) pendulum(hero);
+  // The round button in the corner does the same, so it waits until this one has scrolled away.
+  const here = document.querySelector('[data-chat-here]');
+  if (here) new IntersectionObserver(([e]) => document.querySelector('[data-chat]')?.toggleAttribute('hidden', e.isIntersecting)).observe(here);
 </script>
+
+<style>
+  .hero { position: relative; overflow: clip; background: var(--mist); }
+  .grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: center; padding-block: clamp(40px, 5.4vw, 84px); }
+  h1 { max-width: 11ch; font-size: clamp(2.45rem, 5.5vw, 5.1rem); line-height: 1; letter-spacing: -0.025em; text-wrap: wrap; }
+  .say > p { max-width: 42ch; margin-top: clamp(16px, 1.8vw, 24px); color: var(--text-soft); font-size: clamp(1.0625rem, 1.3vw, 1.1875rem); }
+  .go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(22px, 2.4vw, 34px); }
+
+  /* Each word rises out of its own line, once. */
+  .word { display: inline-block; overflow: hidden; vertical-align: top; padding: 0.06em 0.05em 0.16em 0; margin: -0.06em -0.05em -0.16em 0; }
+  .word > span { display: inline-block; }
+  @media (prefers-reduced-motion: no-preference) {
+    .word > span { animation: word-up 760ms var(--out) calc(var(--i) * 70ms) both; }
+  }
+  @keyframes word-up { from { transform: translateY(112%); } }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: minmax(0, 1fr); gap: 30px; padding-block: 34px 36px; }
+    h1 { font-size: clamp(2.45rem, 11.4vw, 4.4rem); }
+    .go .btn { flex: 1 1 auto; }
+  }
+</style>

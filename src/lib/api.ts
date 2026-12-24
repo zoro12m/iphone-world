@@ -20,6 +20,7 @@ const messages: Record<string, string> = {
   zone_gone: 'That delivery area is not available any more. Choose another one.',
   promo_invalid: 'That code is not valid or has expired.',
   promo_minimum: 'That code needs an order of at least $%s.',
+  sale_day_past: 'That day is already over. Choose today or a later day.',
   not_configured: 'This is a preview, so nothing was sent.',
   unreachable: 'We could not reach the shop system. Nothing was sent. Try again in a minute.',
   upload_failed: 'The photo did not upload. Try again.',

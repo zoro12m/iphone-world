@@ -5,7 +5,9 @@ Do these in order. Nothing here costs money.
 ## 1. Database
 
 The site has its own free Supabase project, `iphone-world` in Frankfurt, made on 24 December 2026 because the owner asked for a new
-one. All four files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. Afterwards
+one. The first four files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The
+fifth, `20261224090000_sale_with_an_end.sql`, is not yet: it waits for the owner's yes, and until then the sale in the staff desk
+cannot be started. After the first four
 its 19 tables, 24 functions, indexes and rules were compared with the tested copy and were identical, nothing was open to the
 public, and a trial order, a sale over the counter and a staff sign-in worked. The trial was undone, so the database is empty.
 

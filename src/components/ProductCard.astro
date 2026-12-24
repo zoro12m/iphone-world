@@ -2,13 +2,16 @@
 import Icon from './Icon.astro';
 import Photo from './Photo.astro';
 import { conditionLabel, isAvailable, isPreOwned } from '~/lib/catalog';
+import { fitsList } from '~/lib/fit';
 import { onSale } from '~/lib/kind';
 import { money, priceLabel } from '~/lib/money';
 import { small } from '~/lib/photos';
 import type { Product } from '~/lib/types';
 
-interface Props { product: Product; eager?: boolean; level?: 'h2' | 'h3' }
-const { product: p, eager, level: Title = 'h3' } = Astro.props;
+/** `twin`: the same product can be on the page twice, and only one of the two may move over to its own page. */
+interface Props { product: Product; eager?: boolean; level?: 'h2' | 'h3'; twin?: boolean }
+const { product: p, eager, level: Title = 'h3', twin } = Astro.props;
+const fits = fitsList(p);
 const sale = onSale(p);
 const flag = !isAvailable(p) ? 'Sold out' : p.preorder ? 'Pre-order' : sale ? `Save ${money(Number(p.compare_at_price) - Number(p.price))}` : isPreOwned(p) ? conditionLabel(p.condition) : null;
 const about = isPreOwned(p) || p.storage_options.length === 1 ? [p.storage_options[0], p.colors[0]?.name].filter(Boolean).join(', ') : p.storage_options.length > 1 ? `${p.storage_options[0]} to ${p.storage_options.at(-1)}` : (p.specs[0]?.value ?? p.description_en);
@@ -18,9 +21,10 @@ const direct = isAvailable(p) && p.storage_options.length <= 1 && p.colors.lengt
 const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_options[0] ? (p.storage_prices[p.storage_options[0]] ?? p.price) : p.price), priceOnRequest: p.price_on_request, image: p.images[0] ? small(p.images[0].url) : null, storage: p.storage_options[0] ?? null, color: p.colors[0]?.name ?? null, hex: p.colors[0]?.hex ?? null, qty: 1 };
 ---
 <article class="p-card">
-  <div class="pic" style={`view-transition-name:p-${p.slug}`}>
+  <div class="pic" style={twin ? undefined : `view-transition-name:p-${p.slug}`}>
     <Photo product={p} eager={eager} />
     {flag && <span class:list={['flag', { sale: flag.startsWith('Save'), out: flag === 'Sold out' }]}>{flag}</span>}
+    {fits && fits !== '*' && <p class="fits" data-made-for={fits} hidden><Icon name="check" size={15} /><span></span></p>}
   </div>
   <Title class="name"><a href={`/shop/${p.slug}`}>{p.name_en}</a></Title>
   <p class="about">{about}</p>
@@ -33,12 +37,15 @@ const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_
 </article>
 <style>
   .p-card { position: relative; display: flex; flex-direction: column; height: 100%; }
-  .pic { position: relative; aspect-ratio: 1; margin-bottom: 14px; border-radius: 18px; overflow: hidden; background: var(--mist); }
+  .pic { position: relative; aspect-ratio: 1; transition: transform 240ms var(--out), box-shadow 240ms var(--out); margin-bottom: 14px; border-radius: 18px; overflow: hidden; background: var(--mist); }
   .pic :global(.photo) { transition: transform 420ms var(--out); }
   .flag { position: absolute; top: 10px; inset-inline-start: 10px; padding: 4px 11px; border-radius: 13px; background: #fff; color: var(--ink); font-size: 0.8125rem; font-weight: 620; line-height: 1.4; }
   .flag.sale { background: var(--red); color: #fff; }
   .flag.out { background: var(--ink); color: #fff; }
-  .name { font-size: 1.0625rem; font-weight: 640; }
+  /* Shown when it is made for the iPhone the visitor told us about. */
+  .fits { position: absolute; inset: auto auto 10px 10px; display: flex; align-items: center; gap: 5px; max-width: calc(100% - 20px); padding: 4px 11px 4px 8px; border-radius: 13px; background: var(--lime); color: var(--moss); font-size: 0.8125rem; font-weight: 620; line-height: 1.4; }
+  .fits :global(svg) { flex: none; stroke-width: 3; }
+  .name { font-size: 1.0625rem; font-weight: 640; font-stretch: 104%; line-height: 1.25; letter-spacing: -0.012em; }
   .name a { text-decoration: none; }
   .name a::after { content: ''; position: absolute; inset: 0; border-radius: 18px; }
   .name a:focus-visible { outline: 0; }
@@ -56,6 +63,7 @@ const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_
   .go { position: relative; z-index: 1; width: 100%; }
   span.go { pointer-events: none; }
   @media (hover: hover) and (pointer: fine) {
+    .p-card:hover .pic { transform: translateY(-4px); box-shadow: 0 18px 30px -20px rgb(28 28 28 / 0.55); }
     .p-card:hover .pic :global(.photo) { transform: scale(1.045); }
     .p-card:hover span.go { color: var(--moss); }
     .p-card:hover span.go::before { clip-path: circle(160% at 0% 130%); background: var(--lime); }
@@ -63,6 +71,7 @@ const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_
   @media (max-width: 560px) { .pic { border-radius: 14px; margin-bottom: 10px; } .name { font-size: 1rem; } }
 </style>
 <script>
+  import '~/client/fits';
   import { addToBag } from '~/client/bag';
   // One listener for every card on the page, also for cards that are moved while sorting.
   document.addEventListener('click', (e) => {

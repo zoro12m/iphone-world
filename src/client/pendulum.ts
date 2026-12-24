@@ -1,5 +1,5 @@
 /**
- * The hero: phones hanging on a cable, between a question and its answer. Every few seconds they
+ * The top of the shop page: phones hanging on a cable, between a question and its answer. Every few seconds they
  * swing over the question. The cable wipes it away, and the way back reveals the next one.
  * The phones can also be grabbed and thrown.
  */
@@ -12,10 +12,11 @@ export function pendulum(hero: HTMLElement) {
   const phone = $('[data-phone]');
   const toggle = $<HTMLButtonElement>('[data-toggle]');
 
-  const K = (2 * Math.PI / 2.9) ** 2; // one full swing would take 2.9 seconds
+  const SPEED = 2; // how fast the clock of the swing runs: at 1 it is a heavy phone, at 2 everything takes half the time
+  const K = (2 * Math.PI / 2.9) ** 2; // one full swing would take 2.9 seconds at speed 1
   const DRAG = 1.62 * Math.sqrt(K);
   const REACH = (29 * Math.PI) / 180;
-  const REST = 3.8; // seconds to read a question
+  const REST = 3.8; // seconds to read a question, at speed 1
 
   let px = 0, py = 0, askX = 0, askY = 0, askH = 0; // where the cable is fixed, and where the question stands
   let theta = 0, omega = 0; // the cable, to the right is positive
@@ -69,7 +70,7 @@ export function pendulum(hero: HTMLElement) {
 
   function tick(now: number) {
     frame = requestAnimationFrame(tick);
-    const dt = Math.min(0.034, (now - last) / 1000 || 0.016);
+    const dt = Math.min(0.034, (now - last) / 1000 || 0.016) * SPEED;
     last = now;
     if (still()) {
       if (paused) return cancelAnimationFrame(frame);
@@ -124,7 +125,7 @@ export function pendulum(hero: HTMLElement) {
     holding = false;
     delete phone.dataset.held;
     const first = trail[0], end = trail.at(-1);
-    const speed = first && end && end.t > first.t ? ((end.a - first.a) / (end.t - first.t)) * 1000 : 0;
+    const speed = first && end && end.t > first.t ? ((end.a - first.a) / (end.t - first.t)) * 1000 / SPEED : 0;
     omega = Math.max(-1.6, Math.min(1.6, speed)) || 0.001;
     run();
   };

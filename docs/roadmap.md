@@ -7,7 +7,13 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 - Redesigned on 23 December 2026 after walking through the site and Mobile Zone's as a customer: white pages, real photos,
   smaller headings, one search box for phones, repairs, trade-ins and help, category tiles, stock and "Add to bag" on every
   card, a photo gallery and amount on the product page, filters by price, storage and stock, a contact page
-- Home page hero: real phones on a cable wipe the question away and bring the next one
+- The home page opens like the owner's current shop: "Everything your iPhone needs." with the curves of the logo, and "Which
+  iPhone do you have?" as the first question. The answer is remembered, and then the whole shop shows what fits: a row on the
+  home page, a filter, a sign on the product cards, a line on the product page and suggestions next to the bag
+- The phones on a cable moved to the top of the shop page and swing twice as fast
+- From the owner's comparison with Mobile Zone, 24 December 2026: a sale with a last day and a countdown, after which the old
+  prices really come back; orders by WhatsApp from the product page and the bag, with the message written; the shop's filters
+  stay on screen and open as a sheet on phones; search within reach on every page of a phone; a shorter home page on phones
 - Checkout with cash on delivery or pick up, promo codes, delivery areas, and the truck button
 - Repair booking with estimates, trade-in requests, questions, back-in-stock reminders
 - Tracking by reference and phone number, customer accounts with the wave
@@ -23,7 +29,7 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 - A working preview the owner can open before the site is online: `npm run preview:page -- <folder>` saves every page as
   plain files with example products. Its forms answer by themselves and send nothing
 - New work shows in the staff desk as soon as someone opens a part or comes back to the page, not only once a minute
-- Tests: 23 for the database, 69 in the browser on desktop and phone, including an accessibility scan of every page and every
+- Tests: 27 for the database, 76 in the browser on desktop and phone, including an accessibility scan of every page and every
   part of the staff desk
 
 ## Before opening
@@ -37,34 +43,45 @@ Needs the owner:
 4. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
 5. Real products with photos, a price per storage size and what each costs you, in the staff desk. The new database starts empty,
    so the iPhone 17 Pro Max from the old shop has to be added again
-6. Repair prices and trade-in values. Until then customers see "After a check" and "We will price it for you"
-7. Phone, WhatsApp, address, hours and social links, under Settings in the staff desk
-8. Decide the warranty and return terms, so they can be written on the site. Nothing is promised there yet
-9. Read the privacy page once and say whether it is right
-10. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
+6. Apply the fifth database change, `20261224090000_sale_with_an_end.sql`, to the new database. It only adds two functions, and
+   the sale in the staff desk needs them. Waits for the owner's yes
+7. Repair prices and trade-in values. Until then customers see "After a check" and "We will price it for you"
+8. Phone, WhatsApp, address, hours, social links and the line "Cash on delivery all over Lebanon", under Settings in the staff
+   desk. The WhatsApp buttons appear as soon as the number is there
+9. Decide the warranty and return terms, so they can be written on the site. Nothing is promised there yet
+10. Read the privacy page once and say whether it is right
+11. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
 
 ## Next
 
 In this order:
 
-1. Arabic, right to left. Mobile Zone, the leading shop in the city, already has it. Our layout uses direction-neutral
-   spacing in most places; the text is not split out yet, and a native speaker should check the wording
-2. WhatsApp ordering next to the normal checkout. A WhatsApp link appears in the footer as soon as the number is in
-   Settings; sending the bag as a ready-made message is still to build
+1. Arabic, right to left. Mobile Zone, the leading shop in the city, already has it, but half translated. To do it better:
+   one typeface family that has both scripts, the logo always left to right, a name in both languages required for each product,
+   and a native speaker who checks the wording. Our layout uses direction-neutral spacing in most places; the text is not split
+   out yet
+2. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
 3. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
-4. Card payments, once there is a payment provider that serves Lebanon
+4. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
 5. Reviews from real customers, only after there are some
 6. Stock for each colour and storage size. Today a product has one number for all of them
+7. A dark look with its own design, and saved items. The old shop has both
+8. A short guide of three questions that ends with three products, for people who do not know what they need
 
 ## The competition
 
 Seen on 23 December 2026 at mobilezone-leb.com. It sells cases and accessories and has a sale page, a product quiz, order
 tracking, a preorder for a new model, WhatsApp ordering and Arabic. Its home page and menu show no repairs, no trade-in and
-no pre-owned phones. Those are the reasons to choose iPhone World, so they stay in the main menu and in the hero.
+no pre-owned phones. Those are the reasons to choose iPhone World, so they stay in the main menu and on the home page.
 
 What we took from it: search in the header, category tiles, photos everywhere, old prices and savings, stock on the card, add
 to bag without opening the product, a short list of reasons to buy, a contact page. What we left out: its counters and reviews
 that cannot be checked, and the pop-up on arrival.
+
+The owner's own comparison of 24 December 2026 found more. Weak there and settled here: stars without reviews, a buy button that
+scrolls away on phones, search without suggestions, tracking with only a phone number, pale button text, no product title or photo
+for WhatsApp and Google. Left out on purpose: numbers that count up, a strip of brands that never stops, fireworks, cards that
+tilt, a magazine view.
 
 ## Ready for 1,000 users?
 

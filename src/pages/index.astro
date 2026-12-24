@@ -1,10 +1,12 @@
 ---
 import CurvedPhoto from '~/components/CurvedPhoto.astro';
+import FitsRow from '~/components/FitsRow.astro';
 import Hero from '~/components/Hero.astro';
 import Icon from '~/components/Icon.astro';
 import ProductCard from '~/components/ProductCard.astro';
 import QuickHelp from '~/components/QuickHelp.astro';
 import Reach from '~/components/Reach.astro';
+import Sale from '~/components/Sale.astro';
 import Trust from '~/components/Trust.astro';
 import { repairs } from '~/config/services';
 import Ask from '~/islands/Ask';
@@ -23,7 +25,6 @@ const pick = (test: (p: Product) => boolean, n = 4) => catalog.products.filter(t
 const rows: { title: string; href: string; all: string; note?: string; items: Product[] }[] = [
   { title: 'New iPhones', href: '/shop?show=new', all: 'See all new iPhones', items: pick((p) => groupOf(p) === 'new') },
   { title: 'Pre-owned iPhones', href: '/shop?show=pre-owned', all: 'See all pre-owned', note: 'Ask for photos and the battery reading of the exact phone before you buy.', items: pick((p) => groupOf(p) === 'pre-owned') },
-  { title: 'Accessories', href: '/shop?show=accessories', all: 'See all accessories', items: pick(isAccessory) },
   ...ownCategories(catalog.products).map((c) => ({ title: c.name, href: `/shop?show=${c.slug}`, all: 'See them all', items: pick((p) => groupOf(p) === c.slug) })),
 ].filter((r) => r.items.length);
 const tiles = [
@@ -47,7 +48,10 @@ const schema = {
 };
 ---
 <Page title={shop.name} description="Buy new and pre-owned iPhones, book a repair or trade in your old iPhone at iPhone World." schema={schema}>
-  <Hero />
+  <Hero accessories={catalog.products.some(isAccessory)} />
+  <div class="reasons"><div class="wrap"><Trust /></div></div>
+  <FitsRow products={catalog.products} />
+  <Sale products={catalog.products} sale={shop.sale} />
 
   {tiles.length > 1 && <section class="wrap tiles-section" aria-labelledby="browse">
     <h2 id="browse" class="sr">Browse the shop</h2>
@@ -61,11 +65,9 @@ const schema = {
   {rows.slice(0, 1).map((r) => (
     <section class="wrap row">
       <div class="head"><h2>{r.title}</h2><a class="link" href={r.href}>{r.all}</a></div>
-      <div class="cards">{r.items.map((p) => <ProductCard product={p} />)}</div>
+      <div class="cards swipe">{r.items.map((p) => <ProductCard product={p} />)}</div>
     </section>
   ))}
-
-  <div class:list={['wrap', { first: tiles.length < 2 && !rows.length }]}><Trust /></div>
 
   <section class="repair">
     <div class="wrap repair-grid">
@@ -86,7 +88,7 @@ const schema = {
   {rows.slice(1, 2).map((r) => (
     <section class="wrap row">
       <div class="head"><h2>{r.title}</h2><a class="link" href={r.href}>{r.all}</a>{r.note && <p>{r.note}</p>}</div>
-      <div class="cards">{r.items.map((p) => <ProductCard product={p} />)}</div>
+      <div class="cards swipe">{r.items.map((p) => <ProductCard product={p} />)}</div>
     </section>
   ))}
 
@@ -94,7 +96,8 @@ const schema = {
     <section class="trade">
       <div class="wrap">
         <div class="head"><h2>What is your old iPhone worth?</h2><p>Use it as part of the payment. Get an estimate now, then we check the phone in front of you and agree the price.</p></div>
-        <TradeIn client:visible prices={catalog.tradeInValues} short />
+        <div class="wide"><TradeIn client:media="(min-width: 761px)" prices={catalog.tradeInValues} short /></div>
+        <a class="btn narrow" href="/trade-in">Get an estimate</a>
       </div>
     </section>
   )}
@@ -102,7 +105,7 @@ const schema = {
   {rows.slice(2).map((r) => (
     <section class="wrap row">
       <div class="head"><h2>{r.title}</h2><a class="link" href={r.href}>{r.all}</a></div>
-      <div class="cards">{r.items.map((p) => <ProductCard product={p} />)}</div>
+      <div class="cards swipe">{r.items.map((p) => <ProductCard product={p} />)}</div>
     </section>
   ))}
 
@@ -113,7 +116,8 @@ const schema = {
       <Reach />
       <QuickHelp />
     </div>
-    <Ask client:visible />
+    <div class="wide"><Ask client:media="(min-width: 761px)" /></div>
+    <a class="btn narrow" href="/contact">Send us a question</a>
   </section>
 </Page>
 
@@ -125,10 +129,17 @@ const schema = {
   .tile img { width: 100%; height: 100%; object-fit: cover; transition: transform 420ms var(--out); }
   @media (hover: hover) and (pointer: fine) { .tiles a:hover img { transform: scale(1.06); } .tiles a:hover { text-decoration: underline; text-underline-offset: 0.3em; } }
 
-  .first { padding-top: clamp(28px, 3.4vw, 48px); }
+  .reasons { background: var(--mist); }
+  /* A phone has these forms on their own pages, one tap away, so the home page stays short. */
+  .narrow { display: none; }
+  /* On a small screen products come right after the first screen, and the reasons after them. */
+  @media (max-width: 900px) {
+    :global(main:has(> [data-hero])) { display: flex; flex-direction: column; }
+    :global(main > [data-hero]) { order: -2; } :global(main > [data-fits-row]) { order: -1; }
+  }
   .row { padding-block: var(--section); }
 
-  .repair { position: relative; margin-top: var(--section); overflow: clip; background: var(--ink); color: #fff; --focus: var(--lime); }
+  .repair { position: relative; overflow: clip; background: var(--ink); color: #fff; --focus: var(--lime); }
   .repair-grid { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); }
   .repair-text { display: grid; justify-items: start; gap: 16px; padding-block: clamp(48px, 5.4vw, 80px); padding-inline-end: clamp(20px, 4vw, 64px); }
   .repair-text > p { max-width: 44ch; color: #c9cecb; font-size: 1.0625rem; }
@@ -148,13 +159,18 @@ const schema = {
   .contact > div > p { color: var(--text-soft); font-size: 1.0625rem; }
 
   @media (max-width: 900px) {
-    .repair { display: flex; flex-direction: column-reverse; margin-top: 44px; }
+    .repair { display: flex; flex-direction: column-reverse; }
     .repair-grid { grid-template-columns: 1fr; }
     .repair-text { padding-inline-end: 0; padding-block: 26px 44px; }
     .repair-photo { position: static; }
     .contact { grid-template-columns: 1fr; }
   }
   @media (max-width: 760px) {
+    .contact > .wide, .trade .wide { display: none; }
+    .narrow { display: flex; }
+    /* The footer and the row at the bottom of the screen already go to these, and the repair page has every problem. */
+    .contact :global(.quick), .contact :global(.ways), .row .head p, .fixes li:nth-child(n + 5) { display: none; }
+    .repair-photo :global(.curved) { height: 200px; min-height: 0; }
     .tiles { grid-template-columns: repeat(3, 1fr); gap: 18px 10px; }
     .tiles a { gap: 8px; font-size: 0.9375rem; }
     .tile { border-radius: 14px; }

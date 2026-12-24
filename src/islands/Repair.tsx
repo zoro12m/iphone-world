@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { accessToken, type AuthConfig } from '~/client/auth';
+import { myPhone } from '~/client/phone';
 import { send, submissionKey } from '~/client/send';
 import { icons } from '~/config/icons';
 import { repairModels, repairName, repairs, visitTimes } from '~/config/services';
@@ -19,10 +20,10 @@ export default function Repair({ prices, auth }: { prices: RepairPrice[]; auth: 
   const [booked, setBooked] = useState<Booked | null>(null);
   const { busy, message, fields, form, run } = useSubmit();
 
-  // Read the link after the first render, so it matches what the server sent.
+  // Read the link and the remembered iPhone after the first render, so it matches what the server sent.
   useEffect(() => {
     const params = new URLSearchParams(location.search);
-    const asked = params.get('fix'), phone = params.get('model');
+    const asked = params.get('fix'), phone = params.get('model') ?? myPhone();
     if (repairs.some((r) => r.slug === asked)) setPicked([asked!]);
     if (phone && repairModels.includes(phone)) setModel(phone);
   }, []);

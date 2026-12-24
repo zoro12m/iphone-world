@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { myPhone, onPhone } from '~/client/phone';
 import { send, submissionKey } from '~/client/send';
 import { money } from '~/lib/money';
 import { batteries, conditions, estimate } from '~/lib/trade-in';
@@ -26,11 +27,12 @@ export default function TradeIn({ prices, short = false }: Props) {
   const [sent, setSent] = useState<{ number: string } | null>(null);
   const { busy, message, fields, form, run } = useSubmit();
 
-  // Read the link after the first render, so it matches what the server sent.
+  // Read the link and the remembered iPhone after the first render, so it matches what the server sent.
   useEffect(() => {
     const asked = new URLSearchParams(location.search);
-    const wanted = asked.get('model');
-    if (wanted && models.includes(wanted)) setModel(wanted);
+    const know = (wanted: string) => { if (models.includes(wanted)) setModel(wanted); };
+    know(asked.get('model') ?? myPhone());
+    if (short) onPhone(() => know(myPhone()));
     if (asked.get('storage')) setStorage(asked.get('storage')!);
     if (conditions.some((c) => c.slug === asked.get('condition'))) setCondition(asked.get('condition')!);
   }, []);

@@ -19,8 +19,8 @@ for (const path of pages) {
   });
 }
 
-test('the hero swings over the question, never over the answer, and can be paused', async ({ page }) => {
-  await page.goto('/');
+test('the phones on the shop page swing over the question, never over the answer, and can be paused', async ({ page }) => {
+  await page.goto('/shop');
   const phone = page.locator('[data-phone]');
   const place = () => phone.evaluate((el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y)}`; }); // where it is on screen
   const question = page.locator('[data-question][data-on=true]');
@@ -36,9 +36,9 @@ test('the hero swings over the question, never over the answer, and can be pause
   expect(await place()).toBe(rest);
 });
 
-test('the hero stands still for people who asked for less motion', async ({ page }) => {
+test('the phones stand still for people who asked for less motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
+  await page.goto('/shop');
   const place = () => page.locator('[data-phone]').evaluate((el) => el.getBoundingClientRect().x);
   const rest = await place();
   await expect(page.locator('[data-toggle]')).toBeHidden();
@@ -49,8 +49,81 @@ test('the hero stands still for people who asked for less motion', async ({ page
 test('the answers are not left under the phone keyboard', async ({ page, isMobile }) => {
   test.skip(!isMobile, 'Only phones have a keyboard on the screen');
   await page.goto('/');
-  await expect(page.locator('[data-asker] astro-island')).not.toHaveAttribute('ssr');
-  await page.locator('[data-asker] input').fill('15 pro');
-  await expect(page.locator('[data-asker]').getByRole('option').first()).toBeVisible();
-  await expect.poll(() => page.locator('[data-asker] input').evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThan(180);
+  const row = page.locator('.look-row');
+  await expect(row.locator('astro-island')).not.toHaveAttribute('ssr');
+  await row.locator('input').fill('15 pro');
+  await expect(row.getByRole('option').first()).toBeVisible();
+  expect(await row.locator('input').evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThan(180);
+});
+
+test('search stays in reach after scrolling down', async ({ page, isMobile }) => {
+  await page.goto('/repair');
+  await expect(page.locator(isMobile ? '.look-row astro-island' : '.look astro-island')).not.toHaveAttribute('ssr');
+  await page.locator('footer').scrollIntoViewIfNeeded();
+  const place = await page.evaluate(() => scrollY);
+  if (isMobile) await page.getByRole('button', { name: 'Search', exact: true }).click();
+  const box = page.locator('input[role=combobox]:visible');
+  await expect(box).toBeInViewport();
+  await box.fill('15 pro');
+  await expect(page.getByRole('option').first()).toBeInViewport();
+  expect(await page.evaluate(() => scrollY)).toBe(place);
+});
+
+test('the filters of the shop stay in reach, and work on a phone too', async ({ page, isMobile }) => {
+  await page.goto('/shop?stock=1');
+  await page.locator('[data-grid] > li:visible').nth(9).scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-fits]')).toBeInViewport();
+  if (isMobile) await page.getByRole('button', { name: /^Filters/ }).click();
+  const group = page.getByRole('radio', { name: /^Cases and protection/ });
+  await expect(group).toBeVisible();
+  await group.check();
+  if (isMobile) {
+    await page.getByRole('button', { name: /^Show \d+ products/ }).click();
+    await expect(group).toBeHidden();
+    await expect(page.locator('[data-open]')).toHaveText('Filters2');
+  }
+  await expect(page).toHaveURL(/show=case/);
+  await expect(page.locator('[data-grid] > li:visible').filter({ hasText: 'Snake-texture case' })).toHaveCount(1);
+  await expect(page.locator('[data-grid] > li:visible').filter({ hasText: 'AirPods' })).toHaveCount(0);
+});
+
+test('say which iPhone you have, and the shop shows what fits it', async ({ page, isMobile }) => {
+  await page.goto('/');
+  const go = page.locator('[data-go]');
+  await expect(go).toBeDisabled();
+  await page.getByRole('radio', { name: '15', exact: true }).check();
+  await page.getByRole('radio', { name: 'iPhone 15 Pro', exact: true }).check();
+  // Looking at another number does not change the answer.
+  await page.getByRole('radio', { name: '16', exact: true }).check();
+  await expect(page.getByRole('radio', { name: 'iPhone 16 Pro', exact: true })).toBeVisible();
+  await expect(go).toHaveText('Show what fits my iPhone 15 Pro');
+  await go.click();
+
+  await expect(page).toHaveURL('/shop?fits=iPhone+15+Pro');
+  await expect(page.getByRole('heading', { name: 'What fits your iPhone 15 Pro' })).toBeVisible();
+  // Other tests add products of their own, so this looks at ones that never change.
+  const card = (name: string) => page.locator('[data-grid] > li', { has: page.getByRole('heading', { name, exact: true }) }).first();
+  await expect(card('AirPods Pro')).toBeVisible();
+  await expect(card('Snake-texture case')).toBeHidden();
+  await expect(card('iPhone 16 Pro')).toBeHidden();
+  // What is made for this phone comes before what fits every phone.
+  await expect(page.locator('[data-grid] > li:visible').first()).toContainText('MagSafe charger');
+  await page.getByRole('button', { name: 'Show the whole shop' }).click();
+  await expect(card('Snake-texture case')).toBeVisible();
+  await expect(page).toHaveURL('/shop');
+  await page.getByRole('button', { name: 'Only what fits my iPhone 15 Pro' }).click();
+  await expect(card('Snake-texture case')).toBeHidden();
+
+  // Remembered on other pages, until they clear it.
+  if (!isMobile) await expect(page.locator('[data-my-phone]')).toHaveText('What fits your iPhone 15 Pro');
+  await page.goto('/repair');
+  await expect(page.getByLabel('Which phone is it?')).toHaveValue('iPhone 15 Pro');
+  await page.goto('/');
+  await expect(page.getByRole('radio', { name: 'iPhone 15 Pro', exact: true })).toBeChecked();
+  await expect(page.getByRole('heading', { name: 'For your iPhone 15 Pro' })).toBeVisible();
+  await expect(page.locator('[data-fits-row] .p-card').first()).toContainText('Fits iPhone 15 Pro');
+  await page.getByRole('button', { name: 'Clear my choice' }).click();
+  await expect(go).toBeDisabled();
+  await expect(page.locator('[data-my-phone]')).toBeHidden();
+  await expect(page.locator('[data-fits-row]').getByRole('heading', { name: 'Accessories' })).toBeVisible();
 });

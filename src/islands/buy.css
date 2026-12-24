@@ -11,6 +11,8 @@
 .buy-stock.out { background: var(--mist); color: var(--text-soft); } .buy-stock.out::before { background: #a5aaa7; }
 .buy-go { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
 .buy-go .now, .buy-go .add:first-child { grid-column: 1 / -1; }
+.buy-chat { margin-top: -14px; }
+.buy-chat svg { color: #14803c; }
 .buy-qty { display: flex; align-items: center; border-radius: 25px; box-shadow: inset 0 0 0 1.5px #a5aaa7; }
 .buy-qty button { display: grid; place-items: center; width: 46px; height: 50px; border: 0; border-radius: 25px; background: none; transition: transform 140ms var(--out); }
 .buy-qty button:active { transform: scale(0.88); } .buy-qty button:disabled { opacity: 0.35; cursor: default; }

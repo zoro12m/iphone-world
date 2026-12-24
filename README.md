@@ -32,4 +32,5 @@ To try real orders on your machine, copy `.dev.vars.example` to `.dev.vars` and 
 - Phone, WhatsApp, address, opening hours, social links, the line above every page: Settings in the staff desk at `/admin`
 - Products, photos, stock, prices, repair prices, trade-in values, delivery areas, promo codes: the same staff desk
 - Colours, type and buttons: the top of `src/styles/global.css`
-- Hero questions: `questions` in `src/components/Hero.astro`
+- The questions next to the swinging phones: `questions` in `src/components/SwingHero.astro`
+- The first words on the home page: `src/components/Hero.astro`

@@ -48,8 +48,39 @@ export default function Prices({ data, save }: Part) {
         <table class="dk-free"><tbody><tr><th scope="row">Free delivery for orders over, in $</th><Cell key={data.settings.freeDeliveryOver} label="Free delivery for orders over, in $" value={data.settings.freeDeliveryOver || null} onSave={(v) => save({ type: 'free_delivery', over: v ?? 0 })} /></tr></tbody></table>
         <p class="soft">Leave it empty and delivery always costs the fee of the area.</p>
       </section>
+      <SaleTime data={data} save={save} />
       <Promos data={data} save={save} />
     </div>
+  );
+}
+
+/** The sale on the home page: its name and last day. What is in it follows from the old prices of the products. */
+function SaleTime({ data, save }: Part) {
+  const { busy, message, fields, form, run } = useSubmit();
+  const { saleTitle, saleEnds } = data.settings;
+  const n = data.products.filter((p) => p.active && !p.price_on_request && Number(p.compare_at_price) > Number(p.price)).length;
+  const beirut = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Beirut' });
+  const products = n === 1 ? '1 product is' : `${n} products are`;
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    const v = values(form.current!);
+    void run(() => save({ type: 'sale', title: v.title, until: v.until }));
+  };
+  return (
+    <section>
+      <h2>Sale</h2>
+      <p>Every product with an old price is in the sale. {n ? `Now ${products} in it.` : 'Give a product an old price first, under Products.'} With a last day, the home page counts down to it. When that day is over, the old prices come back by themselves.</p>
+      {saleEnds && <p class="notice good">{saleTitle || 'The sale'} runs until the end of {niceDate(saleEnds)}.</p>}
+      <form method="post" class="dk-addline" ref={form} noValidate onSubmit={submit} key={saleTitle + saleEnds}>
+        <Field label="Name of the sale" name="title" placeholder="End of year sale" maxLength={60} defaultValue={saleTitle} error={fields.title} />
+        <Field label="Last day" name="until" type="date" min={beirut(new Date())} defaultValue={saleEnds ? beirut(new Date(saleEnds)) : ''} error={fields.until} />
+        <button class="btn small" disabled={busy}>{saleEnds ? 'Save the sale' : 'Start the countdown'}</button>{message && !Object.keys(fields).length && <Note>{message}</Note>}
+      </form>
+      {(saleEnds || n > 0) && <p class="dk-links">
+        {saleEnds && <button class="link" type="button" onClick={() => void run(() => save({ type: 'sale', title: '', until: null }))}>Remove the countdown, keep the prices</button>}
+        {n > 0 && <button class="link" type="button" onClick={() => confirm(`Put the old price back on ${n === 1 ? '1 product' : `${n} products`} now?`) && void run(() => save({ type: 'sale_end' }))}>End the sale now, put the old prices back</button>}
+      </p>}
+    </section>
   );
 }
 

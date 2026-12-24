@@ -3,6 +3,8 @@ import '~/styles/global.css';
 import fontUrl from '@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2?url';
 import Footer from '~/components/Footer.astro';
 import Header from '~/components/Header.astro';
+import Icon from '~/components/Icon.astro';
+import { whatsappLink } from '~/config/shop';
 import { getShop } from '~/lib/shop';
 import { isConfigured } from '~/lib/supabase';
 
@@ -17,6 +19,8 @@ interface Props {
 }
 const { title, description, noindex = false, image, schema, bare = false } = Astro.props;
 const shop = await getShop();
+// Not at the checkout, where it would sit on top of the order.
+const chat = bare || Astro.url.pathname.startsWith('/checkout') ? null : whatsappLink(shop, 'Hello iPhone World, I have a question');
 const fullTitle = title === shop.name ? `${shop.name}: ${shop.tagline}` : `${title} | ${shop.name}`;
 const site = Astro.site ?? Astro.url.origin;
 const canonical = new URL(Astro.url.pathname, site);
@@ -46,15 +50,25 @@ const share = new URL(image ?? '/share.png', site);
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    <div role="region" aria-label="Notice" hidden={isConfigured() && (bare || !shop.announcement)}>
+      {!isConfigured() && <p class="bar">Preview with example products and prices. Nothing you send here reaches the shop yet.</p>}
+      {!bare && shop.announcement && <p class="bar" data-announcement>{shop.announcement}</p>}
+    </div>
     {!bare && <Header />}
-    {!isConfigured() && <p class="bar">Preview with example products and prices. Nothing you send here reaches the shop yet.</p>}
-    {!bare && shop.announcement && <p class="bar" data-announcement>{shop.announcement}</p>}
     <main id="main"><slot /></main>
     {!bare && <Footer shop={shop} />}
+    {chat && <aside aria-label="Chat" data-chat><a class="wa" href={chat} target="_blank" rel="noopener" aria-label="Message us on WhatsApp"><Icon name="whatsapp" size={28} /></a></aside>}
     <script>import '~/client/early';</script>
   </body>
 </html>
 
 <style>
-  .bar { max-width: none; padding: 9px var(--gutter); background: var(--lime-wash); color: var(--moss); font-size: 0.9375rem; font-weight: 540; text-align: center; }
+  .bar { max-width: none; padding: 8px var(--gutter); background: var(--ink); color: #fff; font-size: 0.9375rem; font-weight: 520; text-align: center; }
+  .bar + .bar { padding-top: 0; }
+  .wa { position: fixed; z-index: 38; inset: auto max(16px, env(safe-area-inset-right)) calc(var(--dock) + 16px) auto; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #1a9c4b; color: #fff; box-shadow: 0 10px 24px -10px rgb(28 28 28 / 0.55); transition: transform 140ms var(--out), background-color 140ms; }
+  .wa:active { transform: scale(0.94); }
+  @media (hover: hover) { .wa:hover { background: #14803c; } }
+  /* A product page on a phone has its price bar there, and its own WhatsApp link. */
+  @media (max-width: 900px) { :global(body:has(.buy-bar)) .wa { display: none; } }
+  @media print { .wa { display: none; } }
 </style>

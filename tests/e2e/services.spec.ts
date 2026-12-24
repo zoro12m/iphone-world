@@ -51,7 +51,7 @@ test('shop filters, search and shareable links', async ({ page }) => {
 
 test('the search box finds phones, repairs and trade-ins, with a mouse or a keyboard', async ({ page }) => {
   await page.goto('/');
-  const box = page.locator('[data-asker]').getByRole('combobox');
+  const box = page.locator('.look').getByRole('combobox');
   await box.fill('how much for a broken screen 14');
   await expect(page.getByRole('option').first()).toContainText('iPhone 14 screen repair');
   await box.press('Enter');
@@ -59,17 +59,32 @@ test('the search box finds phones, repairs and trade-ins, with a mouse or a keyb
   await expect(page.getByLabel('Which phone is it?')).toHaveValue('iPhone 14');
   await expect(page.locator('.fixes input').first()).toBeChecked();
 
-  const header = page.locator('[data-look]').getByRole('combobox');
+  const header = page.locator('.look').getByRole('combobox');
   await header.fill('16 pro');
   await page.getByRole('option', { name: /iPhone 16 Pro From/ }).click();
   await expect(page.getByRole('heading', { name: 'iPhone 16 Pro', level: 1 })).toBeVisible();
 });
 
-test('the second search box on the home page appears once the first has scrolled away', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('[data-look]')).toBeHidden();
-  await page.mouse.wheel(0, 1600);
-  await expect(page.locator('[data-look]')).toBeVisible();
+test('the shop opens with the swinging phones only for people who come to look around', async ({ page }) => {
+  await page.goto('/shop');
+  await expect(page.locator('[data-swing-hero]')).toBeVisible();
+  for (const link of ['/shop?show=new', '/shop?q=case', '/shop?fits=iPhone+16']) {
+    await page.goto(link);
+    await expect(page.locator('[data-swing-hero]')).toHaveCount(0);
+  }
+});
+
+test('an accessory says which phones it fits, and whether yours is one of them', async ({ page }) => {
+  await page.goto('/shop/magsafe-charger');
+  await expect(page.getByText('iPhone 12 and later, except iPhone 16e')).toBeVisible();
+  await expect(page.locator('[data-fit]')).toBeHidden();
+  await page.evaluate(() => localStorage.setItem('iw-phone', 'iPhone 15 Pro'));
+  await page.reload();
+  await expect(page.locator('[data-fit]')).toContainText('Fits your iPhone 15 Pro');
+  await expect(page.locator('[data-fit]').getByRole('link')).toBeHidden();
+  await page.goto('/shop/snake-texture-case');
+  await expect(page.locator('[data-fit]')).toContainText('Not made for your iPhone 15 Pro.');
+  await expect(page.locator('[data-fit]').getByRole('link')).toHaveAttribute('href', '/shop?fits=iPhone+15+Pro');
 });
 
 test('account: create, book while signed in, see it, sign out, sign in', async ({ page }) => {

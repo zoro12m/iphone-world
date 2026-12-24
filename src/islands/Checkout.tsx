@@ -1,20 +1,27 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { accessToken, type AuthConfig } from '~/client/auth';
-import { bagLines, clearBag, lineKey, onBag, setQty } from '~/client/bag';
+import { addToBag, bagLines, clearBag, lineKey, onBag, setQty } from '~/client/bag';
+import { myPhone } from '~/client/phone';
 import { send, SendError, submissionKey } from '~/client/send';
 import { icons } from '~/config/icons';
+import { whatsappLink } from '~/config/shop';
+import { modelOf } from '~/lib/fit';
 import { money } from '~/lib/money';
 import type { BagLine, Quote, Receipt, Zone } from '~/lib/types';
 import Truck, { type TruckPhase } from './Truck';
-import { Field, Note, useSubmit, values } from './ui';
+import { Field, Ico, Note, useSubmit, values } from './ui';
 import './checkout.css';
+
+/** An accessory that can go straight into the bag. `fit` is "*" for every iPhone, or models between bars. */
+export interface Extra extends BagLine { fit: string }
+interface Props { zones: Zone[]; freeOver: number; auth: AuthConfig | null; whatsapp: string | null; site: string; extras: Extra[] }
 
 const key = submissionKey('order');
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const Thumb = ({ line }: { line: BagLine }) => (line.image ? <img class="thumb" src={line.image} alt="" /> : <span class="thumb" aria-hidden="true"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: icons.bag }} /></span>);
 
-export default function Checkout({ zones, freeOver, auth }: { zones: Zone[]; freeOver: number; auth: AuthConfig | null }) {
+export default function Checkout({ zones, freeOver, auth, whatsapp, site, extras }: Props) {
   const [lines, setLines] = useState<BagLine[]>([]);
   const [ready, setReady] = useState(false);
   const [how, setHow] = useState<'cod' | 'pickup'>('cod');
@@ -74,6 +81,19 @@ export default function Checkout({ zones, freeOver, auth }: { zones: Zone[]; fre
   const toFree = freeOver > 0 && how === 'cod' && quote ? Math.max(0, freeOver - (Number(quote.subtotal) - Number(quote.discount))) : null;
   // Without delivery areas the price of delivery is not known yet. It must never look free.
   const feeUnknown = how === 'cod' && !zones.length && toFree !== 0;
+
+  // Three things that fit the phone in the bag, or the iPhone they told us about. Made for it first.
+  const model = lines.map((l) => modelOf(l.name)).find(Boolean) ?? (ready ? myPhone() : '');
+  const made = (x: Extra) => x.fit.includes(`|${model.toLowerCase()}|`);
+  const goes = model ? extras.filter((x) => (x.fit === '*' || made(x)) && !lines.some((l) => l.slug === x.slug)).sort((a, b) => Number(made(b)) - Number(made(a))).slice(0, 3) : [];
+
+  // The whole bag as a message, for people who would rather order by chat. Staff see the same prices.
+  const where = how === 'pickup' ? 'I will pick it up.' : zone ? `Deliver to: ${zones.find((z) => z.id === zone)!.name_en}` : 'Please deliver it.';
+  const chat = whatsappLink({ whatsapp }, [
+    'Hello iPhone World, I would like to order:',
+    ...lines.map((l) => `${l.qty} x ${[l.name, l.storage, l.color].filter(Boolean).join(', ')}${l.priceOnRequest ? '' : `, ${money(l.price * l.qty)}`}\n${site}/shop/${l.slug}`),
+    where,
+  ].join('\n'));
 
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
@@ -172,6 +192,12 @@ export default function Checkout({ zones, freeOver, auth }: { zones: Zone[]; fre
           })}
         </ul>
         {bagNote && <Note>{bagNote}</Note>}
+        {goes.length > 0 && (
+          <section class="co-goes">
+            <h2>Goes with your {model}</h2>
+            <ul>{goes.map(({ fit: _fit, ...x }) => <li key={x.slug}><Thumb line={x} /><span><b>{x.name}</b><span class="num">{money(x.price)}</span></span><button class="btn small quiet" type="button" aria-label={`Add ${x.name}`} onClick={() => addToBag(x)}>Add</button></li>)}</ul>
+          </section>
+        )}
 
         <h2>How do you want it?</h2>
         <div class="choices half">
@@ -215,6 +241,7 @@ export default function Checkout({ zones, freeOver, auth }: { zones: Zone[]; fre
         <Promo onApply={(c) => (c === code ? void refresh(c) : setCode(c))} note={codeNote} />
         {message && phase === 'ready' && <Note>{message}</Note>}
         <Truck phase={phase} label="Place order" price={money(total)} disabled={Boolean(bagNote)} number={receipt?.number} eta={receipt?.eta ?? undefined} onGone={gone} />
+        {chat && <a class="btn line wide" href={chat} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />Order on WhatsApp instead</a>}
         <p class="soft">No account and no card needed. You pay when you get it.</p>
       </aside>
     </form>

@@ -1,3 +1,4 @@
+import { iphones } from './fit';
 import { groupOf, isAccessory } from './kind';
 import type { Product } from './types';
 
@@ -24,7 +25,9 @@ export function oldShopLink(url: URL, products: Product[]): string | null {
   if (places.size === 1) next.set('show', [...places][0]);
   else if (inside.length && inside.every(isAccessory)) next.set('show', 'accessories');
 
-  const words = ['q', 'model', 'brand', 'color'].map((k) => old.get(k)).filter(Boolean).join(' ');
+  const model = old.get('model') ?? '';
+  if (iphones.includes(model)) next.set('fits', model);
+  const words = ['q', ...(next.has('fits') ? [] : ['model']), 'brand', 'color'].map((k) => old.get(k)).filter(Boolean).join(' ');
   if (words) next.set('q', words);
   if (old.has('max')) next.set('max', old.get('max')!);
   if (old.has('stock')) next.set('stock', '1');

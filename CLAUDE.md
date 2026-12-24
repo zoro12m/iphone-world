@@ -26,6 +26,7 @@ same commit as the work.
 - Stock changes only through `place_order`, `staff_set_order_status` and `staff_move_stock`, so the stock book stays complete.
   Lines in `stock_movements` are never changed or deleted
 - Nothing in `public` is granted to `anon` or `authenticated`. The Worker uses the secret key
+- A countdown is only for a sale that really ends: `end_sale` puts the old prices back
 - Do not invent facts about the shop: contact details, warranty, reviews, delivery times. The owner types them under
   Settings in the staff desk. Until then they stay `null` in `src/config/shop.ts`, and the site leaves them out
 - Product pictures: the shop's own photos, or pictures with a licence that allows a shop to use them, listed in
@@ -35,9 +36,12 @@ same commit as the work.
 ## Look and motion
 
 - Lime `#a7ca28`, ink `#1c1c1c`, Mona Sans. Tokens are at the top of `src/styles/global.css`
-- White pages and real photos. Lime for the hero and the main button, ink for one band and the footer, `--mist` behind quiet parts
+- White pages and real photos. The home page opens on `--mist` with the thin curves of the logo, in the style of the owner's
+  first shop. Lime for the main button and the top of the shop page, ink for the sale, repairs and the footer
+- Headings are wide and heavy (`font-stretch: 125%`, weight 800), like the logo
+- "Which iPhone do you have?" comes first, and the shop follows the answer
 - The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect
-- Interface motion stays under 300 ms, except the hero, the truck and the wave. Always support reduced motion
+- Interface motion stays under 300 ms, except the first screen, the swinging phones, the truck and the wave. Always support reduced motion
 - Plain sentences. No labels above headings, no numbering that is not a sequence, no words in capitals
 
 ## Before a commit

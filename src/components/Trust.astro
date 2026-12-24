@@ -12,11 +12,22 @@ const points = [
   {points.map(([icon, title, text]) => <li><Icon name={icon} size={28} /><div><h3>{title}</h3><p>{text}</p></div></li>)}
 </ul>
 <style>
-  .trust { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px clamp(20px, 3vw, 44px); padding-block: 26px; border-block: 1px solid var(--line); }
-  li { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: start; }
+  .trust { display: grid; grid-template-columns: repeat(4, 1fr); padding-block: clamp(24px, 2.6vw, 38px); border-top: 1px solid #d5dad2; }
+  li { display: grid; align-content: start; gap: 10px; padding-inline: clamp(16px, 2vw, 30px); border-inline-start: 1px solid #d5dad2; }
+  li:first-child { padding-inline-start: 0; border: 0; }
   li :global(svg) { color: #55700c; }
   h3 { font-size: 1rem; font-weight: 640; line-height: 1.35; }
   p { color: var(--text-soft); font-size: 0.9375rem; line-height: 1.42; }
-  @media (max-width: 1040px) { .trust { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 760px) { .trust { gap: 20px 16px; } li { grid-template-columns: 1fr; gap: 8px; } p { font-size: 0.9063rem; } }
+  @media (max-width: 900px) {
+    .trust { grid-template-columns: 1fr 1fr; row-gap: 26px; }
+    li:nth-child(odd) { padding-inline-start: 0; border: 0; }
+    p { font-size: 0.9063rem; }
+  }
+  /* On a phone the four promises are enough. Each has its own page with the rest. */
+  @media (max-width: 560px) {
+    .trust { row-gap: 18px; padding-block: 20px; border: 0; }
+    li { grid-template-columns: auto 1fr; align-items: center; padding-inline: 0 8px; border: 0; }
+    p { display: none; }
+    h3 { font-size: 0.9688rem; line-height: 1.25; }
+  }
 </style>

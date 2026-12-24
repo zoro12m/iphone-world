@@ -2,14 +2,15 @@
 import Icon from '~/components/Icon.astro';
 import Photo from '~/components/Photo.astro';
 import ProductCard from '~/components/ProductCard.astro';
-import { whatsappLink } from '~/config/shop';
 import Buy from '~/islands/Buy';
 import Page from '~/layouts/Page.astro';
 import { conditionLabel, getCatalog, isAvailable, isPreOwned, pageCache } from '~/lib/catalog';
-import { groupName, groupOf, isPhone } from '~/lib/kind';
+import { bestFor, fitsList, fitsText, modelOf } from '~/lib/fit';
+import { groupName, groupOf, isAccessory, isPhone } from '~/lib/kind';
 import { lowestPrice, money } from '~/lib/money';
 import { small } from '~/lib/photos';
 import { getShop } from '~/lib/shop';
+import type { Product } from '~/lib/types';
 
 const [{ products, zones, tradeInValues, isSample }, shop] = await Promise.all([getCatalog(), getShop()]);
 const product = products.find((p) => p.slug === Astro.params.slug);
@@ -19,16 +20,26 @@ Astro.cache.set(pageCache);
 const phone = isPhone(product);
 const photos = product.images;
 const group = { slug: groupOf(product), name: groupName(product) };
-// The same kind first, then things that go with it.
-const related = products.filter((p) => p.id !== product.id && isAvailable(p))
-  .sort((a, b) => Number(groupOf(b) === group.slug) - Number(groupOf(a) === group.slug) || Number(b.best_seller) - Number(a.best_seller)).slice(0, 4);
+const others = products.filter((p) => p.id !== product.id && isAvailable(p)).sort((a, b) => Number(b.best_seller) - Number(a.best_seller));
+const accessories = others.filter(isAccessory);
+// Next to a phone: accessories that fit it, then other phones of the same kind first.
+const model = phone ? modelOf(product.name_en) : null;
+const goesWith = model ? bestFor(accessories, model) : [];
+// Next to an accessory: other accessories for the same iPhones, never a case for another one.
+const fits = fitsList(product);
+const alike = (p: Product) => !product.compatible_models.length || !p.compatible_models.length || p.compatible_models.some((m) => product.compatible_models.includes(m));
+const related = (phone ? others.filter(isPhone) : accessories.filter(alike)).sort((a, b) => Number(groupOf(b) === group.slug) - Number(groupOf(a) === group.slug)).slice(0, 4);
+const rows = [
+  { title: `Goes with your ${model}`, href: `/shop?${new URLSearchParams({ fits: model ?? '' })}`, all: 'See all that fits', items: goesWith },
+  { title: phone ? 'Other iPhones' : 'You may also like', href: '/shop', all: 'See the whole shop', items: related },
+].filter((r) => r.items.length);
 const facts = [
   { label: 'Condition', value: conditionLabel(product.condition) },
   ...(product.brand ? [{ label: 'Brand', value: product.brand }] : []),
   ...product.specs,
   ...(product.storage_options.length ? [{ label: 'Storage', value: product.storage_options.join(', ') }] : []),
   ...(product.colors.length ? [{ label: product.colors.length > 1 ? 'Colours' : 'Colour', value: product.colors.map((c) => c.name).join(', ') }] : []),
-  ...(product.compatible_models.length && !phone ? [{ label: 'Fits', value: product.compatible_models.join(', ') }] : []),
+  ...(product.compatible_models.length && !phone ? [{ label: 'Fits', value: fitsText(product.compatible_models) }] : []),
 ];
 const schema = {
   '@context': 'https://schema.org', '@type': 'Product', name: product.name_en, description: product.description_en || undefined,
@@ -42,7 +53,7 @@ const schema = {
     },
   }),
 };
-const ask = whatsappLink(shop, `Hello, I have a question about the ${product.name_en}`);
+const address = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin).href;
 const forIsland = {
   slug: product.slug, name: product.name_en, price: Number(product.price), compareAt: product.compare_at_price, stock: product.stock,
   preorder: product.preorder, priceOnRequest: product.price_on_request, storageOptions: product.storage_options,
@@ -74,14 +85,15 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
           <h1>{product.name_en}</h1>
           {isPreOwned(product) && <p class="state">{conditionLabel(product.condition)}</p>}
           {product.description_en && <p class="about">{product.description_en}</p>}
+          {fits && fits !== '*' && <p class="fit" data-fit={fits} hidden><Icon name="check" size={20} /><span></span><a class="link" href="/shop" data-what-fits>See what fits</a></p>}
         </div>
-        <Buy client:load product={forIsland} />
+        <Buy client:load product={forIsland} whatsapp={shop.whatsapp} url={address} />
         <ul class="sure">
           <li><Icon name="cash" /><span>Pay in cash when you get it</span></li>
           <li><Icon name="pin" /><span>Pick up at the shop, free</span></li>
           {zones.length > 0 && <li><Icon name="track" /><span>{zones.map((z) => `${z.name_en}: ${z.eta_en.toLowerCase()}, ${Number(z.fee) ? money(Number(z.fee)) : 'free'}`).join('. ')}{shop.freeDeliveryOver > 0 && `. Free from ${money(shop.freeDeliveryOver)}`}</span></li>}
           {phone && tradeInValues.length > 0 && <li><Icon name="trade" /><span><a class="link" href="/trade-in">Trade in your old iPhone</a> and pay less</span></li>}
-          <li><Icon name="chat" /><span>{ask ? <a class="link" href={ask}>Ask about this on WhatsApp</a> : <a class="link" href="/contact">Ask us about this</a>}</span></li>
+          {!shop.whatsapp && <li><Icon name="chat" /><span><a class="link" href="/contact">Ask us about this</a></span></li>}
         </ul>
       </div>
     </div>
@@ -90,14 +102,14 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
       <dl>{facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
     </section>
   </div>
-  {related.length > 0 && (
+  {rows.map((r) => (
     <section class="related">
       <div class="wrap">
-        <div class="head"><h2>You may also like</h2><a class="link" href="/shop">See the whole shop</a></div>
-        <div class="cards">{related.map((p) => <ProductCard product={p} />)}</div>
+        <div class="head"><h2>{r.title}</h2><a class="link" href={r.href}>{r.all}</a></div>
+        <div class="cards swipe">{r.items.map((p) => <ProductCard product={p} />)}</div>
       </div>
     </section>
-  )}
+  ))}
 </Page>
 
 <style>
@@ -127,7 +139,12 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   dl > div { display: grid; grid-template-columns: 118px 1fr; gap: 16px; padding-block: 13px; border-bottom: 1px solid var(--line); }
   dt { color: var(--text-soft); }
   dd { font-weight: 560; }
+  .fit { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; width: fit-content; margin-top: 14px; padding: 7px 16px 7px 11px; border-radius: 19px; background: var(--lime-wash); color: #3c4d0a; font-weight: 580; }
+  .fit :global(svg) { stroke-width: 2.6; }
+  .fit[data-no] { padding-inline-start: 16px; background: #fff1dc; color: #7c4400; }
+  .fit[data-no] :global(svg), .fit:not([data-no]) a { display: none; }
   .related { background: var(--mist); padding-block: var(--section); }
+  .related + .related { padding-top: 0; }
   .related :global(.pic) { background: #fff; }
   .related :global(.btn.quiet) { --bg: #fff; }
   @media (max-width: 900px) {
@@ -143,6 +160,22 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
 </style>
 
 <script>
+  import { linkFor, myPhone, onPhone } from '~/client/phone';
+
+  // Made for some iPhones only: say at once whether the visitor's own is one of them.
+  const fit = document.querySelector<HTMLElement>('[data-fit]');
+  if (fit) {
+    const show = () => {
+      const yes = fit.dataset.fit!.includes(`|${myPhone().toLowerCase()}|`);
+      fit.hidden = !myPhone();
+      fit.toggleAttribute('data-no', !yes);
+      fit.querySelector('span')!.textContent = yes ? `Fits your ${myPhone()}` : `Not made for your ${myPhone()}.`;
+      linkFor(fit.querySelector('a')!, 'fits');
+    };
+    show();
+    onPhone(show);
+  }
+
   const gallery = document.querySelector<HTMLElement>('[data-gallery]');
   if (gallery) {
     const photos = [...gallery.querySelectorAll<HTMLElement>('[data-photo]')];

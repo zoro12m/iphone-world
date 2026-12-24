@@ -17,6 +17,9 @@ export interface ShopSettings {
   announcementEnabled: boolean;
   announcementEn: string;
   freeDeliveryOver: number;
+  saleTitle: string;
+  /** The last second of the sale, or nothing. Only `staff_set_sale` and `end_sale` write it. */
+  saleEnds: string;
 }
 export type SettingRow = { key: string; value: unknown };
 
@@ -32,7 +35,7 @@ export function readSettings(rows: SettingRow[]): ShopSettings {
   return {
     whatsapp: text('whatsapp'), phoneDisplay: text('phoneDisplay'), email: text('email'), addressEn: text('addressEn'), mapsUrl: text('mapsUrl'), hoursEn: text('hoursEn'),
     instagram: text('instagram'), facebook: text('facebook'), tiktok: text('tiktok'), announcementEnabled: saved.get('announcementEnabled') === true, announcementEn: text('announcementEn'),
-    freeDeliveryOver: Number(saved.get('freeDeliveryOver')) || 0,
+    freeDeliveryOver: Number(saved.get('freeDeliveryOver')) || 0, saleTitle: text('saleTitle'), saleEnds: Number.isNaN(Date.parse(text('saleEnds'))) ? '' : text('saleEnds'),
   };
 }
 
@@ -44,6 +47,7 @@ function toShop(s: ShopSettings): Shop {
     address: s.addressEn ? lines(s.addressEn) : start.address, hours: s.hoursEn ? lines(s.hoursEn) : start.hours,
     instagram: s.instagram || start.instagram, facebook: s.facebook || start.facebook, tiktok: s.tiktok || start.tiktok,
     announcement: (s.announcementEnabled && s.announcementEn) || start.announcement, freeDeliveryOver: s.freeDeliveryOver || start.freeDeliveryOver,
+    sale: s.saleEnds ? { title: s.saleTitle, ends: s.saleEnds } : null,
   };
 }
 
@@ -52,7 +56,8 @@ let cached: { at: number; data: Shop } | null = null;
 
 /** The shop details for every page. A database problem never takes a page down: it shows the last known details. */
 export async function getShop(): Promise<Shop> {
-  if (!isConfigured()) return start;
+  // The example shop has an example sale, always a week long.
+  if (!isConfigured()) return { ...start, sale: { title: 'Example sale', ends: new Date(Date.now() + 7 * 86_400_000).toISOString() } };
   if (cached && Date.now() - cached.at < FRESH_FOR) return cached.data;
   try {
     cached = { at: Date.now(), data: toShop(readSettings(await select<SettingRow>('settings?select=key,value'))) };
@@ -61,6 +66,9 @@ export async function getShop(): Promise<Shop> {
   }
   return cached?.data ?? start;
 }
+
+/** True when a sale has reached its end and its prices still have to go back. */
+export const saleIsOver = (shop: Shop) => shop.sale !== null && Date.parse(shop.sale.ends) <= Date.now();
 
 export const forgetShop = () => {
   cached = null;

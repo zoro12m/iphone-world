@@ -1,0 +1,54 @@
+---
+import ProductCard from './ProductCard.astro';
+import { isAvailable } from '~/lib/catalog';
+import { bestFor, iphones } from '~/lib/fit';
+import { isAccessory } from '~/lib/kind';
+import type { Product } from '~/lib/types';
+
+/**
+ * Accessories, and as soon as we know the visitor's iPhone, the ones for that iPhone. The page is the same for
+ * everyone, so the cards for the other models wait in a <template>, which costs nothing until it is opened.
+ */
+interface Props { products: Product[] }
+const rank = (p: Product) => Number(p.best_seller) * 2 + Number(p.featured);
+const ranked = Astro.props.products.filter((p) => isAccessory(p) && isAvailable(p)).sort((a, b) => rank(b) - rank(a));
+const first = ranked.slice(0, 4);
+const perModel = iphones.map((m) => bestFor(ranked, m));
+const cards = [...new Set([...first, ...perModel.flat()])];
+/** For each iPhone, the places of its cards in the list above. */
+const places = Object.fromEntries(iphones.map((m, i) => [m, perModel[i].map((p) => cards.indexOf(p))]));
+---
+{first.length > 0 && (
+  <section class="wrap fits-row" data-fits-row data-places={JSON.stringify(places)}>
+    <div class="head"><h2 data-title>Accessories</h2><a class="link" href="/shop?show=accessories" data-all>See all accessories</a></div>
+    <ul class="cards swipe" data-cards>{first.map((p) => <li><ProductCard product={p} /></li>)}</ul>
+    <template data-rest>{cards.slice(first.length).map((p) => <li><ProductCard product={p} /></li>)}</template>
+  </section>
+)}
+<style>
+  .fits-row { padding-block: var(--section); }
+</style>
+<script>
+  import { markFits } from '~/client/fits';
+  import { myPhone, onPhone } from '~/client/phone';
+
+  const row = document.querySelector<HTMLElement>('[data-fits-row]');
+  if (row) {
+    const list = row.querySelector<HTMLElement>('[data-cards]')!;
+    const cards = [...list.children, ...row.querySelector('template')!.content.children] as HTMLElement[];
+    const first = list.children.length;
+    const places = JSON.parse(row.dataset.places!) as Record<string, number[]>;
+    const title = row.querySelector('[data-title]')!, all = row.querySelector<HTMLAnchorElement>('[data-all]')!;
+    const show = () => {
+      const model = myPhone(), mine = places[model];
+      list.replaceChildren(...(mine ? mine.map((i) => cards[i]) : cards.slice(0, first)));
+      list.scrollLeft = 0;
+      title.textContent = mine ? `For your ${model}` : 'Accessories';
+      all.textContent = mine ? 'See all that fits' : 'See all accessories';
+      all.href = mine ? `/shop?${new URLSearchParams({ fits: model })}` : '/shop?show=accessories';
+      markFits(list);
+    };
+    if (myPhone()) show();
+    onPhone(show);
+  }
+</script>

@@ -79,6 +79,9 @@ const change = z.discriminatedUnion('type', [
   z.object({ type: z.literal('zone'), id: id.nullable(), name_en: z.string().trim().min(2, 'Enter the area.').max(60), fee: amount, eta_en: field.text(60), active: z.boolean() }),
   z.object({ type: z.literal('zone_delete'), id }),
   z.object({ type: z.literal('free_delivery'), over: amount }),
+  // Without a last day the timer goes away and the prices stay.
+  z.object({ type: z.literal('sale'), title: field.text(60), until: z.iso.date('Choose the last day.').nullable() }),
+  z.object({ type: z.literal('sale_end') }),
   z.object({
     type: z.literal('promo'), id: id.nullable(),
     code: z.string().transform((v) => v.replace(/\s+/g, '').toUpperCase()).pipe(z.string().regex(/^[A-Z0-9_-]{3,30}$/, 'Use 3 to 30 letters and numbers for the code.')),
@@ -172,6 +175,12 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       break;
     case 'free_delivery':
       await saveSettings({ freeDeliveryOver: c.over });
+      break;
+    case 'sale':
+      await rpc('staff_set_sale', { p_title: c.title, p_until: c.until });
+      break;
+    case 'sale_end':
+      await rpc('end_sale', { p_now: true });
       break;
     case 'promo': {
       if (c.kind === 'percent' && c.value > 100) throw new ApiError(422, 'check_fields', 'A percentage cannot be more than 100.', { value: 'A percentage cannot be more than 100.' });

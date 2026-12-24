@@ -20,6 +20,8 @@ export interface Shop {
   announcement: string | null;
   /** Delivery is free from this amount. 0 means never. The database applies it to the order. */
   freeDeliveryOver: number;
+  /** A sale with a last day. When `ends` has passed, the database puts the old prices back: see src/middleware.ts. */
+  sale: { title: string; ends: string } | null;
 }
 
 /** The starting point. Staff fill in the rest under Settings in the staff desk: see src/lib/shop.ts. */
@@ -37,9 +39,10 @@ export const shop: Shop = {
   tiktok: null,
   announcement: null,
   freeDeliveryOver: 0,
+  sale: null,
 };
 
-export const whatsappLink = ({ whatsapp }: Shop, message: string): string | null =>
+export const whatsappLink = ({ whatsapp }: Pick<Shop, 'whatsapp'>, message: string): string | null =>
   whatsapp ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}` : null;
 
 export const phoneLink = (phone: string) => `tel:${phone.replace(/[^+\d]/g, '')}`;

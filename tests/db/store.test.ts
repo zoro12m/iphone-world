@@ -1,6 +1,6 @@
 import { createHmac, randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 /** Runs against scripts/db-local.sh, never against the live project. */
 const API = 'http://127.0.0.1:54421';
@@ -284,6 +284,53 @@ describe('stock book', () => {
       await other.query('rollback');
       other.release();
     }
+  });
+});
+
+describe('sale', () => {
+  const prices = async () => (await pool.query("select slug, price::float, compare_at_price::float as old, storage_prices from products where slug in ('iphone-14-pro', 'iphone-15-pro', 'airpods-pro') order by slug")).rows;
+  const ends = (when: string) => pool.query(`update settings set value = to_jsonb(now() ${when}) where key = 'saleEnds'`);
+  const day = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+  let before: { slug: string; price: number; old: number | null; storage_prices: object }[];
+  beforeAll(async () => { before = await prices(); });
+  afterEach(async () => {
+    await pool.query("delete from settings where key in ('saleTitle', 'saleEnds')");
+    for (const p of before) await pool.query('update products set price = $2, compare_at_price = $3, storage_prices = $4 where slug = $1', [p.slug, p.price, p.old, p.storage_prices]);
+  });
+
+  it('ends with the last second of the last day in Beirut, and refuses a day that is over', async () => {
+    expect((await rpc('staff_set_sale', { p_title: 'Sale', p_until: day(-2) })).data.message).toBe('sale_day_past');
+    expect((await rpc('staff_set_sale', { p_title: ' Winter sale ', p_until: day(3) })).ok).toBe(true);
+    const { rows } = await pool.query("select (select value #>> '{}' from settings where key = 'saleTitle') as title, to_char((value #>> '{}')::timestamptz at time zone 'Asia/Beirut', 'YYYY-MM-DD HH24:MI:SS') as ends from settings where key = 'saleEnds'");
+    expect(rows).toEqual([{ title: 'Winter sale', ends: `${day(3)} 23:59:59` }]);
+  });
+
+  it('puts the old prices back once, only when the time is over', async () => {
+    await rpc('staff_set_sale', { p_title: '', p_until: day(3) });
+    expect((await rpc('end_sale', {})).data).toBe(0);
+    expect(await prices()).toEqual(before);
+    await ends("- interval '1 second'");
+    const results = await Promise.all(Array.from({ length: 12 }, () => rpc('end_sale', {})));
+    expect(results.map((r) => r.data).filter((n) => n > 0)).toHaveLength(1);
+    const after = Object.fromEntries((await prices()).map((p) => [p.slug, p]));
+    // 128GB was 649 instead of 699. 256GB cost more than that all along, so it stays.
+    expect(after['iphone-14-pro']).toMatchObject({ price: 699, old: null, storage_prices: { '128GB': 699, '256GB': 729 } });
+    expect(after['airpods-pro']).toMatchObject({ price: 219, old: null });
+    expect(after['iphone-15-pro']).toEqual(before.find((p) => p.slug === 'iphone-15-pro'));
+  });
+
+  it('can end early, or lose its countdown and keep its prices', async () => {
+    await rpc('staff_set_sale', { p_title: '', p_until: day(3) });
+    await rpc('staff_set_sale', { p_title: '', p_until: null });
+    expect((await pool.query("select 1 from settings where key like 'sale%'")).rowCount).toBe(0);
+    expect((await rpc('end_sale', {})).data).toBe(0);
+    expect(await prices()).toEqual(before);
+    expect((await rpc('end_sale', { p_now: true })).data).toBeGreaterThan(1);
+  });
+
+  it('is closed to visitors', async () => {
+    expect((await raw('rpc/end_sale', { p_now: true }, null)).ok).toBe(false);
+    expect((await raw('rpc/staff_set_sale', { p_title: 'x', p_until: day(1) }, null)).ok).toBe(false);
   });
 });
 

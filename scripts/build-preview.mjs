@@ -60,7 +60,7 @@ try {
       .replaceAll('/photos/', 'photos/')
       .replace(/ src="\//g, ' src="')
       .replace('</title>', '</title><script src="preview-answers.js"></script>');
-    if (path === '/') html = html.replace('</title>', '</title><meta name="claude:search" content="Working preview of the iPhone World online shop. Browse iPhones and accessories, add them to the bag, book a repair, estimate a trade-in and track an order. White pages with real photos and a lime hero where phones swing on a cable. Example products and prices; nothing is sent.">');
+    if (path === '/') html = html.replace('</title>', '</title><meta name="claude:search" content="Working preview of the iPhone World online shop. Browse iPhones and accessories, add them to the bag, book a repair, estimate a trade-in and track an order. Opens with one question, which iPhone you have, and then shows what fits it. Real photos, a sale with a countdown, and phones that swing on a cable on the shop page. Example products and prices; nothing is sent.">');
     await writeFile(join(out, file), html);
   }
 

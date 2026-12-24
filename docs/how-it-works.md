@@ -25,6 +25,30 @@ shop's notification. Each form has a key, so a retry after a lost connection ret
 Cloudflare for 60 seconds. If Supabase is down, customers get the last good copy. Without Supabase settings the site uses
 `src/data/sample.json` and says so on the page.
 
+## The visitor's iPhone
+
+`src/client/phone.ts` keeps the answer to "Which iPhone do you have?" in the browser and tells every part of the page when it
+changes. Pages are the same for everyone, so Cloudflare can keep them, and the browser does the rest:
+
+- `src/lib/fit.ts` knows what fits what. Staff list the models of an accessory in the desk. An empty list means every iPhone
+- `src/components/FitsRow.astro` on the home page holds the best four accessories for each model in a `<template>`
+- `src/client/fits.ts` puts "Fits iPhone 15 Pro" on cards made for that phone. Things that fit every iPhone do not say it
+- The shop page filters with `?fits=iPhone+15+Pro`. The product page says when something is not made for the visitor's iPhone
+- Next to a phone and in the bag, only accessories that fit that phone are suggested
+
+## Sales
+
+The sale is every product with an old price. Staff give it a name and a last day under Prices, which writes `saleTitle` and
+`saleEnds` in `settings`. `src/components/Sale.astro` counts down to it. The first visitor after the end makes `src/middleware.ts`
+call `end_sale`, which puts the old prices back in one transaction, however many visitors come at that moment. So the countdown
+is never a trick. A size that already cost more than the old price keeps its price.
+
+## Orders by WhatsApp
+
+With a number in Settings, the product page and the bag offer a chat with the order written out: what, which size and colour, the
+price, and a link that opens the same colour. It is only a message. Stock changes when staff write the sale down or the customer
+orders on the site.
+
 ## Staff desk
 
 `/admin` signs in against the existing `admins` table. The session is a signed cookie for 12 hours, and every request checks
@@ -37,7 +61,7 @@ Only an owner can add or change staff accounts.
 | Orders, Repairs, Trade-ins, Messages | The work, newest first. Search also finds finished work of any age. Orders can be printed |
 | Stock | What is on the shelf and what it is worth. Sell, receive, take back, write off or count. Everything in and out below it |
 | Products | Everything about a product, with photos, copy and delete, and the categories |
-| Prices | Repairs, trade-in values, delivery areas, free delivery, promo codes |
+| Prices | Repairs, trade-in values, delivery areas, free delivery, the sale and its last day, promo codes |
 | Customers | One line per phone number, from orders, repairs and trade-ins |
 | Settings | Shop details, own password, team |
 
@@ -71,8 +95,11 @@ after, and retried every 15 minutes by the scheduled job in `src/worker.ts`.
 
 ## Motion
 
-- Hero: `src/client/pendulum.ts` swings the phones on their cable. The cable wipes the question away; the question changes at
-  the far left, where nobody sees it, and the way back reveals the next one. It can be grabbed, thrown and paused
+- Home: `src/components/Curves.astro` draws the curves of the logo once. A light runs along them, and again when a phone is chosen
+- Top of the shop page: `src/client/pendulum.ts` swings the phones on their cable, twice as fast as real ones (`SPEED`). The cable
+  wipes the question away; the question changes at the far left, where nobody sees it, and the way back reveals the next one. It
+  can be grabbed, thrown and paused. It is only there when the address asks for nothing in particular
+- Sale: each digit of the countdown pushes the old one out. It runs only while it is on screen
 - Order button: `src/islands/Truck.tsx` becomes a truck while the order is sent and leaves only when the order is confirmed.
 - Sign-in: `src/client/wave.ts` floods the card and drains to the other side.
 - The curve inside the logo is the shared gesture: button hover, colour changes on phones, the truck's side.

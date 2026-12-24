@@ -1,8 +1,10 @@
 ---
 import Icon from '~/components/Icon.astro';
 import ProductCard from '~/components/ProductCard.astro';
+import SwingHero from '~/components/SwingHero.astro';
 import Page from '~/layouts/Page.astro';
 import { getCatalog, isAvailable, isPreOwned, pageCache } from '~/lib/catalog';
+import { families, fitsList } from '~/lib/fit';
 import { groupName, groupOf, groups, isAccessory, onSale, ownCategories } from '~/lib/kind';
 import { lowestPrice, money } from '~/lib/money';
 import { oldShopLink } from '~/lib/old-links';
@@ -12,6 +14,10 @@ const { products } = await getCatalog();
 const moved = oldShopLink(Astro.url, products);
 if (moved) return Astro.redirect(moved, 308);
 Astro.cache.set(pageCache);
+
+/** The show at the top is for people who come to look around. A link to something in particular opens on the products. */
+const looking = !['show', 'q', 'size', 'max', 'stock', 'sort', 'fits'].some((k) => Astro.url.searchParams.has(k));
+const accessories = products.some(isAccessory);
 
 /** Every address that opens a part of the shop. Those without products are left out. */
 const tabs = [
@@ -26,12 +32,13 @@ const top = Math.ceil(Math.max(0, ...products.filter((p) => !p.price_on_request)
 const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned(p) ? 'used' : '', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' ').toLowerCase();
 ---
 <Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases.">
+  {looking && <SwingHero />}
   <div class="wrap shop" data-shop>
     <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/">Home</a></li><li><span aria-current="page" data-title>Shop</span></li></ol></nav>
-    <div class="title"><h1 data-title>Shop</h1><p class="soft" aria-live="polite" data-count hidden={!products.length}>{products.length} products</p></div>
+    <div class="title"><h1 data-title>Shop</h1><p class="soft" aria-live="polite" data-count hidden={!products.length}>{products.length} products</p>{accessories && <button class="link" type="button" data-only-mine hidden></button>}</div>
     <div class:list={['grid', { bare: !products.length }]}>
-      <details class="side" open>
-        <summary><Icon name="filter" size={20} />Filters</summary>
+      {/* A column on a wide screen. On a phone the button opens it as a sheet from the bottom. */}
+      <div class="side" id="filters" popover data-side>
         <div class="filters">
           <fieldset>
             <legend>Show</legend>
@@ -49,17 +56,24 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
           <label class="tick"><input type="checkbox" name="stock" data-instock /><span>In stock only</span></label>
           <button class="link" type="button" data-reset hidden>Clear filters</button>
         </div>
-      </details>
+        <p class="see"><button class="btn lime wide" type="button" popovertarget="filters" popovertargetaction="hide" data-see>Show {products.length} products</button></p>
+      </div>
       <div class="main">
-        <div class="tools">
-          <label class="search"><span class="sr">Search products</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.500" cy="10.500" r="6.500" /><path d="m15.500 15.500 5 5" /></svg><input type="search" placeholder="Search in this list" data-search /></label>
+        <div class="tools" data-stays>
+          <label class="search"><span class="sr">Search products</span><Icon name="search" size={20} /><input type="search" placeholder="Search in this list" data-search /></label>
+          {accessories && (
+            <label class="mine field"><span class="sr">Fits my iPhone</span><Icon name="shop" size={20} />
+              <select data-fits><option value="">Any iPhone</option>{families.map((f) => f.models.length > 1 ? <optgroup label={`iPhone ${f.name}`}>{f.models.map((m) => <option>{m}</option>)}</optgroup> : <option>{f.models[0]}</option>)}</select>
+            </label>
+          )}
+          <button class="open" type="button" popovertarget="filters" data-open><Icon name="filter" size={20} />Filters<span class="n num" data-on hidden></span></button>
           <label class="sort field"><span class="sr">Sort by</span>
             <select data-sort><option value="">Recommended</option><option value="low">Lowest price</option><option value="high">Highest price</option></select>
           </label>
         </div>
         <ul class="cards" data-grid>
           {products.map((p, i) => (
-            <li data-in={tabs.filter((t) => t.test(p)).map((t) => t.slug).join(' ')} data-price={lowestPrice(p)} data-order={i} data-text={searchText(p)} data-stock={String(isAvailable(p))} data-sizes={p.storage_options.join('|')}>
+            <li data-in={tabs.filter((t) => t.test(p)).map((t) => t.slug).join(' ')} data-price={lowestPrice(p)} data-order={i} data-text={searchText(p)} data-stock={String(isAvailable(p))} data-sizes={p.storage_options.join('|')} data-fit={fitsList(p)}>
               <ProductCard product={p} eager={i < 3} level="h2" />
             </li>
           ))}
@@ -84,8 +98,8 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   .shop { padding-block: 14px var(--section); }
   .title { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-block: 4px 24px; }
   .grid { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: clamp(28px, 3.4vw, 52px); align-items: start; }
-  .side { position: sticky; top: calc(var(--header) + 20px); }
-  .side summary { display: none; }
+  .side { position: sticky; inset: calc(var(--header) + 14px) auto auto; display: block; width: auto; height: auto; max-height: calc(100svh - var(--header) - 28px); margin: 0; padding: 0 8px 0 0; border: 0; overflow: hidden auto; scrollbar-width: thin; background: none; color: inherit; }
+  .see, .open { display: none; }
   .filters { display: grid; gap: 24px; justify-items: stretch; }
   .filters fieldset { display: grid; }
   .filters legend { margin-bottom: 6px; font-weight: 640; }
@@ -98,34 +112,62 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   .range { display: grid; gap: 8px; }
   .range input { width: 100%; height: 28px; margin: 0; accent-color: var(--ink); cursor: pointer; }
   .filters .link { justify-self: start; }
-  .tools { display: flex; gap: 12px; margin-bottom: 22px; }
-  .search { position: relative; flex: 1; max-width: 420px; margin-inline-end: auto; }
-  .search svg { position: absolute; left: 15px; top: 13px; width: 20px; height: 20px; fill: none; stroke: var(--text-soft); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
+  /* Stays under the header while the products scroll past. */
+  .tools { position: sticky; z-index: 20; top: var(--header); display: flex; gap: 10px; margin: -14px -8px 8px; padding: 14px 8px; background: #fff; view-transition-name: tools; }
+  .search { position: relative; flex: 1 1 200px; max-width: 420px; }
+  .tools :global(svg) { pointer-events: none; }
+  .search :global(svg), .mine :global(svg) { position: absolute; z-index: 1; left: 15px; top: 13px; color: var(--text-soft); stroke-width: 2; }
   .search input { width: 100%; min-height: 46px; padding: 0 16px 0 44px; border: 1.5px solid #8b918e; border-radius: 12px; background: #fff; }
   .search input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px var(--lime); }
-  .sort select { min-height: 46px; padding-block: 8px; font-size: 1rem; }
-  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mine { position: relative; order: -1; }
+  .mine :global(svg) { left: 13px; color: #55700c; }
+  .tools select { min-height: 46px; padding-block: 8px; font-size: 1rem; }
+  .mine select { padding-inline-start: 40px; font-weight: 580; }
+  .mine:has(option:checked:not([value=''])) select { border-color: var(--lime); background-color: var(--lime-wash); }
+  .sort { margin-inline-start: auto; }
+  .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .grid.bare { grid-template-columns: minmax(0, 1fr); } .bare .side, .bare .tools { display: none; }
   .none { display: grid; gap: 12px; justify-items: start; padding-block: 40px; }
   .none > div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  @media (max-width: 1320px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
   @media (max-width: 1040px) { .grid { grid-template-columns: 200px minmax(0, 1fr); gap: 28px; } .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 760px) {
-    .grid { grid-template-columns: 1fr 1fr; gap: 10px; }
-    .main, .tools { display: contents; }
-    .search { grid-column: 1 / -1; order: -1; max-width: none; margin: 0; }
-    .side[open] { grid-column: 1 / -1; }
-    .cards, .none { grid-column: 1 / -1; margin-top: 8px; }
-    .title { margin-block: 0 12px; }
-    .sort select { padding-inline: 12px 34px; background-position: right 12px center; text-overflow: ellipsis; }
-    .side { position: static; border-radius: 14px; background: var(--mist); }
-    .side summary { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 16px; font-weight: 600; list-style: none; cursor: pointer; }
-    .side summary::-webkit-details-marker { display: none; }
-    .filters { padding: 6px 16px 18px; gap: 18px; }
+    .grid { display: block; }
+    .title { margin-block: 0 8px; }
+    /* Two lines. The search line slides away under the header, and the line with the iPhone and the filters stays. */
+    .tools { top: calc(var(--header) - 56px); flex-wrap: wrap; gap: 10px 8px; margin: 0 calc(var(--gutter) * -1) 10px; padding: 8px var(--gutter) 10px; }
+    .search { order: -2; flex: 1 0 100%; max-width: none; }
+    .mine { flex: 1 1 0; min-width: 0; }
+    .tools select { width: 100%; padding-inline-end: 32px; background-position: right 12px center; text-overflow: ellipsis; font-size: 0.9688rem; }
+    /* Only its sign, so the name of the iPhone has room. */
+    .sort { flex: none; width: 46px; margin: 0; }
+    .sort select { padding: 0; color: transparent; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%231c1c1c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4.500v15M4.500 16 8 19.500 11.500 16M16 19.500v-15M12.500 8 16 4.500 19.500 8'/%3E%3C/svg%3E") no-repeat center; }
+    .sort:has(option:checked:not([value=''])) select { border-color: var(--lime); background-color: var(--lime-wash); }
+    .sort option { color: var(--ink); }
+    .open { display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 13px; border: 1.5px solid #8b918e; border-radius: 12px; background: #fff; font-size: 0.9688rem; font-weight: 580; }
+    .open .n { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 0.75rem; }
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .filters { gap: 18px; }
     .tick { min-height: 44px; }
+    /* Older iPhones do not know sheets. There the filters open in the page, below the button. */
+    .side { display: none; position: static; max-height: none; padding: 16px; margin-bottom: 14px; border-radius: 16px; background: var(--mist); }
+    .side[data-open] { display: block; }
+    @supports selector(:popover-open) {
+      .side { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 84svh; margin: 0; padding: 22px var(--gutter) 0; border-radius: 24px 24px 0 0; overflow: hidden auto; overscroll-behavior: contain; background: #fff; transform: translateY(100%); transition: transform 280ms var(--drawer), display 280ms allow-discrete, overlay 280ms allow-discrete; }
+      .side:popover-open { display: block; transform: none; }
+      @starting-style { .side:popover-open { transform: translateY(100%); } }
+      .side::backdrop { background: rgb(28 28 28 / 0.5); opacity: 0; transition: opacity 280ms, display 280ms allow-discrete, overlay 280ms allow-discrete; }
+      .side:popover-open::backdrop { opacity: 1; }
+      @starting-style { .side:popover-open::backdrop { opacity: 0; } }
+      .see { position: sticky; bottom: 0; display: block; margin: 16px calc(var(--gutter) * -1) 0; padding: 12px var(--gutter) calc(14px + env(safe-area-inset-bottom)); max-width: none; background: #fff; box-shadow: 0 -1px 0 var(--line); }
+    }
   }
+  @media (max-width: 760px) and (prefers-reduced-motion: reduce) { .side, .side::backdrop { transition: none; } }
 </style>
 
 <script>
+  import { myPhone, setPhone } from '~/client/phone';
+
   // Everything is already on the page, so filtering is instant and needs no request.
   const root = document.querySelector<HTMLElement>('[data-shop]')!;
   const $ = <T extends HTMLElement>(s: string) => root.querySelector<T>(s)!;
@@ -136,6 +178,8 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   const search = $<HTMLInputElement>('[data-search]');
   const sort = $('[data-sort]') as unknown as HTMLSelectElement;
   const max = root.querySelector<HTMLInputElement>('[data-max]');
+  const fits = root.querySelector('[data-fits]') as unknown as HTMLSelectElement | null;
+  const onlyMine = root.querySelector<HTMLButtonElement>('[data-only-mine]');
   const inStock = $<HTMLInputElement>('[data-instock]');
   const titles = root.querySelectorAll<HTMLElement>('[data-title]');
   const params = new URLSearchParams(location.search);
@@ -145,35 +189,60 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   search.value = params.get('q') ?? '';
   sort.value = params.get('sort') ?? '';
   inStock.checked = params.has('stock');
+  // An iPhone we do not know leaves the list as it is.
+  const asked = params.get('fits');
+  if (fits && asked && [...fits.options].some((o) => o.value === asked)) fits.value = asked;
   if (max && params.has('max')) max.value = params.get('max')!;
-  if (matchMedia('(max-width: 760px)').matches) root.querySelector('details')!.open = false;
+  const open = $('[data-open]'), side = $('[data-side]');
+  if (!('popover' in HTMLElement.prototype)) open.addEventListener('click', () => side.toggleAttribute('data-open'));
+  // The search line may be under the header. Whoever goes there gets it back in view.
+  search.addEventListener('focus', () => {
+    const hidden = search.getBoundingClientRect().top < document.querySelector('.site-header')!.getBoundingClientRect().bottom;
+    if (hidden) scrollTo({ top: root.querySelector('[data-count]')!.getBoundingClientRect().top + scrollY - 90 });
+  });
 
   function apply() {
     const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
     const show = shows.find((s) => s.checked)!;
     const picked = sizes.filter((s) => s.checked).map((s) => s.value);
     const limit = max && max.value !== max.max ? Number(max.value) : Infinity;
+    const phone = fits?.value ?? '';
+    // Phones do not "fit" a phone. They are only listed next to that choice when someone asks for them by name.
+    const made = (fit = '') => Boolean(phone) && fit.includes(`|${phone.toLowerCase()}|`);
+    const suits = (fit: string | undefined, part = show.value) => !phone || (fit ? fit === '*' || made(fit) : part !== 'all');
+    for (const s of shows) s.parentElement!.querySelector('small')!.textContent = String(items.filter((li) => li.dataset.in!.split(' ').includes(s.value) && suits(li.dataset.fit, s.value)).length);
     let n = 0;
     for (const li of items) {
       const d = li.dataset;
       const on = d.in!.split(' ').includes(show.value) && words.every((w) => d.text!.includes(w)) && Number(d.price) <= limit
-        && (!inStock.checked || d.stock === 'true') && (!picked.length || picked.some((s) => d.sizes!.split('|').includes(s)));
+        && (!inStock.checked || d.stock === 'true') && (!picked.length || picked.some((s) => d.sizes!.split('|').includes(s))) && suits(d.fit);
       li.hidden = !on;
       if (on) n++;
     }
     const by = ({ low: 1, high: -1 } as Record<string, number>)[sort.value];
     [...items]
       .sort((a, b) => Number(b.dataset.stock === 'true') - Number(a.dataset.stock === 'true')
-        || (by ? by * (Number(a.dataset.price) - Number(b.dataset.price)) : Number(a.dataset.order) - Number(b.dataset.order)))
+        || (by ? by * (Number(a.dataset.price) - Number(b.dataset.price)) : Number(made(b.dataset.fit)) - Number(made(a.dataset.fit)) || Number(a.dataset.order) - Number(b.dataset.order)))
       .forEach((li) => grid.appendChild(li));
-    titles.forEach((t) => { t.textContent = show.dataset.name!; });
+    const title = phone && show.value === 'all' ? `What fits your ${phone}` : show.dataset.name!;
+    titles.forEach((t) => { t.textContent = title; });
+    if (onlyMine) {
+      onlyMine.hidden = !phone && !myPhone();
+      onlyMine.textContent = phone ? 'Show the whole shop' : `Only what fits my ${myPhone()}`;
+    }
     if (max) $('[data-max-text]').textContent = `$${Number(max.value).toLocaleString('en-US')}`;
     $('[data-none]').hidden = n > 0;
-    $('[data-count]').textContent = n === 1 ? '1 product' : `${n} products`;
-    $('[data-reset]').hidden = !picked.length && limit === Infinity && !inStock.checked && show.value === 'all';
+    const found = n === 1 ? '1 product' : `${n} products`;
+    $('[data-count]').textContent = found;
+    $('[data-see]').textContent = n ? `Show ${found}` : 'Nothing matches';
+    const chosen = picked.length + Number(limit !== Infinity) + Number(inStock.checked) + Number(show.value !== 'all');
+    $('[data-on]').hidden = !chosen;
+    $('[data-on]').textContent = String(chosen);
+    $('[data-reset]').hidden = !picked.length && limit === Infinity && !inStock.checked && show.value === 'all' && !phone;
     const next = new URLSearchParams();
     if (show.value !== 'all') next.set('show', show.value);
     if (search.value) next.set('q', search.value);
+    if (phone) next.set('fits', phone);
     for (const s of picked) next.append('size', s);
     if (limit !== Infinity) next.set('max', max!.value);
     if (inStock.checked) next.set('stock', '1');
@@ -192,8 +261,19 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     sizes.forEach((s) => { s.checked = false; });
     if (max) max.value = max.max;
     inStock.checked = false;
+    if (fits) fits.value = '';
   };
-  root.addEventListener('change', (e) => { if (e.target !== search) animate(); });
+  root.addEventListener('change', (e) => {
+    if (e.target === search) return;
+    if (e.target === fits && fits!.value) setPhone(fits!.value);
+    animate();
+  });
+  onlyMine?.addEventListener('click', () => {
+    const mine = fits!.value ? '' : myPhone();
+    clear();
+    fits!.value = mine;
+    animate();
+  });
   search.addEventListener('input', apply);
   max?.addEventListener('input', apply);
   $('[data-reset]').addEventListener('click', () => { clear(); animate(); });

@@ -2,6 +2,7 @@
 // Writes the example catalogue twice: src/data/sample.json (shown when Supabase is not connected)
 // and supabase/seed.sql (local testing only). Prices are examples, not the shop's prices.
 import { writeFileSync } from 'node:fs';
+import { repairModels } from '../src/config/services.ts';
 
 const c = (name, hex) => ({ name, hex });
 const sizes = (base, steps) => Object.fromEntries(steps.map(([s, add]) => [s, base + add]));
@@ -48,6 +49,9 @@ const used = (slug, name_en, price, color, storage, display, port, stock) =>
     specs: specs(display, port), description_en: 'Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.',
   });
 
+/** Every iPhone from this number on. */
+const since = (n) => repairModels.filter((m) => m === 'iPhone Air' || Number(/^iPhone (\d+)/.exec(m)?.[1]) >= n);
+
 const extra = (slug, name_en, price, brand, description_en, more = {}) =>
   product({ slug, name_en, price, brand, description_en, category_id: 3, stock: 14, ...more });
 
@@ -67,14 +71,14 @@ const products = [
 
   extra('airpods-pro', 'AirPods Pro', 189, 'Apple', 'Noise cancelling earbuds in a charging case.', { best_seller: true, compare_at_price: 219 }),
   extra('airpods-2', 'AirPods (2nd generation)', 99, 'Apple', 'Open-fit earbuds without silicone tips.'),
-  extra('magsafe-charger', 'MagSafe charger', 39, 'Apple', 'Snaps to the back of iPhone 12 and later.', { best_seller: true }),
+  extra('magsafe-charger', 'MagSafe charger', 39, 'Apple', 'Snaps to the back of iPhone 12 and later.', { best_seller: true, compatible_models: since(12).filter((m) => m !== 'iPhone 16e') }),
   extra('wireless-charging-pad', 'Wireless charging pad', 19, '', 'Put the phone down and it charges.'),
   extra('usb-c-power-adapter', 'USB-C power adapter', 25, '', 'Wall adapter. Cable sold separately.'),
-  extra('usb-c-cable', 'USB-C to USB-C cable', 15, '', 'One metre. Charges iPhone 15 and later.'),
+  extra('usb-c-cable', 'USB-C to USB-C cable', 15, '', 'One metre. Charges iPhone 15 and later.', { compatible_models: since(15) }),
   extra('snake-texture-case', 'Snake-texture case', 29, '', 'A raised pattern that is easy to grip.', { compatible_models: ['iPhone 11 Pro Max'] }),
   extra('carbon-weave-case', 'Carbon-weave case', 35, '', 'Thin and stiff, with a woven look.', { compatible_models: ['iPhone 11 Pro'] }),
-  extra('jbl-speaker', 'JBL Bluetooth speaker', 119, 'JBL', 'A portable speaker for the kitchen or the beach.'),
-  extra('over-ear-headphones', 'Over-ear headphones', 89, '', 'Wireless, with soft pads that cover the ear.', { stock: 1 }),
+  extra('jbl-speaker', 'JBL Bluetooth speaker', 119, 'JBL', 'A portable speaker for the kitchen or the beach.', { compare_at_price: 139 }),
+  extra('over-ear-headphones', 'Over-ear headphones', 89, '', 'Wireless, with soft pads that cover the ear.', { stock: 1, compare_at_price: 99 }),
 ];
 
 const zones = [

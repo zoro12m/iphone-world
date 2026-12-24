@@ -20,6 +20,7 @@ const COLUMNS =
 
 const FRESH_FOR = 30_000;
 let cached: { at: number; data: Catalog } | null = null;
+let reading: Promise<Catalog> | null = null;
 
 /** Every page that shows the catalogue is kept by Cloudflare for a minute, under one name, so staff changes can clear them all. */
 export const pageCache = { maxAge: 60, swr: 600, tags: ['shop'] };
@@ -50,18 +51,25 @@ async function load(): Promise<Catalog> {
 export async function getCatalog(): Promise<Catalog> {
   if (!isConfigured()) return example;
   if (cached && Date.now() - cached.at < FRESH_FOR) return cached.data;
+  // Two parts of a page that ask at the same moment share one read.
+  const mine = (reading ??= load());
   try {
-    cached = { at: Date.now(), data: await load() };
-    return cached.data;
+    const data = await mine;
+    // Staff may have changed something meanwhile. Then the next page reads again.
+    if (reading === mine) cached = { at: Date.now(), data };
+    return data;
   } catch (error) {
     console.error(JSON.stringify({ event: 'catalog_load_failed', error: String(error), stale: Boolean(cached) }));
     if (cached) return cached.data;
     throw error;
+  } finally {
+    if (reading === mine) reading = null;
   }
 }
 
 export const forgetCatalog = () => {
   cached = null;
+  reading = null;
 };
 
 /** After a change by staff: pages kept by Cloudflare are thrown away, so customers see it on their next visit. */

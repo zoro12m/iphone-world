@@ -1,12 +1,16 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { addToBag } from '~/client/bag';
+import { whatsappLink } from '~/config/shop';
 import { send } from '~/client/send';
 import { money } from '~/lib/money';
 import type { Color } from '~/lib/types';
-import { Field, Note, useCount, useSubmit, values } from './ui';
+import { Field, Ico, Note, useCount, useSubmit, values } from './ui';
 import './buy.css';
 
 interface Props {
+  /** The shop's number, and the full address of this page for the message. */
+  whatsapp: string | null;
+  url: string;
   product: {
     slug: string; name: string; price: number; compareAt: number | null; stock: number; preorder: boolean; priceOnRequest: boolean;
     storageOptions: string[]; storagePrices: Record<string, number>; colors: Color[]; images: { url: string; color: string | null }[];
@@ -16,7 +20,7 @@ interface Props {
 /** Shows the photo of the chosen colour, if there is one. The gallery listens for this. */
 const showColor = (name: string) => document.dispatchEvent(new CustomEvent('iw:colour', { detail: name }));
 
-export default function Buy({ product: p }: Props) {
+export default function Buy({ product: p, whatsapp, url }: Props) {
   const [color, setColor] = useState(p.colors[0] ?? null);
   const [storage, setStorage] = useState(p.storageOptions[0] ?? null);
   const [qty, setQty] = useState(1);
@@ -50,6 +54,10 @@ export default function Buy({ product: p }: Props) {
     timer.current = window.setTimeout(() => setAdded(false), 2600);
   };
   const label = p.priceOnRequest ? 'Ask for price' : money(price);
+  // The message is ready to send: what it is, which one, and a link that opens the same colour.
+  const asks = !available ? 'when will you have this again?' : p.priceOnRequest ? 'what does this cost today?' : 'I would like to order:';
+  const which = [`${qty > 1 ? `${qty} x ` : ''}${p.name}`, storage, color?.name, available && !p.priceOnRequest && money(price * qty)].filter(Boolean).join(', ');
+  const chat = whatsappLink({ whatsapp }, `Hello iPhone World, ${asks}\n${which}\n${url}${color && p.colors.length > 1 ? `?${new URLSearchParams({ colour: color.name })}` : ''}`);
   const stock = !available ? 'Sold out for now' : p.preorder ? 'On pre-order' : p.stock === 1 ? 'In stock, last one' : p.stock === 2 ? 'In stock, two left' : 'In stock';
 
   return (
@@ -99,6 +107,7 @@ export default function Buy({ product: p }: Props) {
           <a class="btn now" href="/checkout" onClick={() => !added && add()}>Buy now</a>
         </div>
       ) : <StockAlert slug={p.slug} />}
+      {chat && <a class="btn line buy-chat" href={chat} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />{!available ? 'Ask on WhatsApp' : p.priceOnRequest ? 'Ask the price on WhatsApp' : 'Order on WhatsApp'}</a>}
       {available && (
         <div class="buy-bar" data-on={away} inert={!away}>
           <span><b>{p.name}</b><small class="num">{[label, storage].filter(Boolean).join(', ')}</small></span>
