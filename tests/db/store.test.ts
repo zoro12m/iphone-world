@@ -121,7 +121,7 @@ describe('staff sign-in', () => {
   const login = (p_password: string, p_email = 'Owner@Example.test') => rpc('staff_login', { p_email, p_password });
 
   it('accepts the $2b$ password format already in the admins table', async () => {
-    const hash = (await pool.query('select password_hash h from admins')).rows[0].h;
+    const hash = (await pool.query("select password_hash h from admins where email = 'owner@example.test'")).rows[0].h;
     expect(hash).toMatch(/^\$2b\$12\$/);
     expect((await login('local-password')).data).toMatchObject({ ok: true, role: 'owner' });
   });

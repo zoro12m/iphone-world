@@ -26,8 +26,11 @@ const link = (href) => {
 const run = (command, args) => spawn(command, args, { stdio: 'ignore', env: { ...process.env, LOCAL_SECRETS: '', SAMPLE_DATA: '1', ASTRO_PREVIEW_BACKGROUND: '0' }, detached: true });
 await new Promise((done, fail) => run('npx', ['astro', 'build']).on('exit', (code) => (code ? fail(new Error('The build failed. Run npm run build to see why.')) : done())));
 const server = run('npx', ['astro', 'preview', '--port', String(port), '--host', '127.0.0.1']);
+let stopped = false;
+server.on('exit', () => { stopped = true; });
 try {
   for (let i = 0; i < 60; i++) {
+    if (stopped) throw new Error('The site did not start. Only one can run at a time: stop the other one with "npx astro preview stop" and try again.');
     if (await fetch(base).then((r) => r.ok, () => false)) break;
     await new Promise((r) => setTimeout(r, 250));
   }
@@ -84,5 +87,5 @@ try {
       if (!texts.some(([from, text]) => !from.endsWith(file) && text.includes(file))) await rm(join(out, folder, file));
   console.log(`${Object.keys(pages).length} pages in ${out}`);
 } finally {
-  process.kill(-server.pid);
+  if (!stopped) process.kill(-server.pid);
 }

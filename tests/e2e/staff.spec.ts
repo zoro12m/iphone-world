@@ -47,6 +47,28 @@ test('staff move an order along, and the customer sees it without staff names', 
   expect(html).not.toContain('cost_price');
 });
 
+test('new orders are there as soon as staff look, and never disturb someone who is typing', async ({ page, request }) => {
+  const order = async () => (await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Just Now', phone: phoneNumber(), payment_method: 'pickup', items: [{ slug: 'usb-c-cable', qty: 1, storage: null, color: null }] } })).json()).number as string;
+  const comeBack = () => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  await signIn(page);
+  const first = await order();
+  await open(page, 'Orders');
+  await expect(page.locator('.dk-list > li', { hasText: first })).toBeVisible();
+  const second = await order();
+  await comeBack();
+  await expect(page.locator('.dk-list > li', { hasText: second })).toBeVisible();
+
+  await open(page, 'Settings');
+  const address = page.getByLabel(/^Address/);
+  await address.fill('Half a sentence');
+  let asked = 0;
+  page.on('request', (r) => { if (r.url().endsWith('/api/staff/desk')) asked++; });
+  await comeBack();
+  await page.waitForTimeout(400);
+  expect(asked).toBe(0);
+  await expect(address).toHaveValue('Half a sentence');
+});
+
 test('the desk is closed to everyone else', async ({ request, baseURL }) => {
   expect((await request.get('/api/staff/desk')).status()).toBe(401);
   const forged = btoa(JSON.stringify({ id: 1, exp: Date.now() + 1e7 })).replace(/=+$/, '');

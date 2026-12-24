@@ -41,7 +41,8 @@ Only an owner can add or change staff accounts.
 | Customers | One line per phone number, from orders, repairs and trade-ins |
 | Settings | Shop details, own password, team |
 
-The desk asks for new work every minute while it is open. Everything it reads or changes goes through `/api/staff/*`, with a limit
+The desk asks for new work when a part is opened, when someone comes back to the page, and every minute. It waits while
+something is being edited. Everything it reads or changes goes through `/api/staff/*`, with a limit
 of 300 requests a minute, because everybody in the shop shares one internet address.
 
 ## The stock book

@@ -40,17 +40,31 @@ export default function Desk() {
   const menu = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
-  const load = async () => {
+  const signedIn = useRef(false);
+  const asked = useRef(0);
+  const shown = useRef(0);
+
+  /** `quiet` is a refresh nobody asked for: it never changes the screen under someone who is editing. */
+  const load = async (quiet = false) => {
+    const wait = () => quiet && (!signedIn.current || document.visibilityState !== 'visible' || Boolean(document.querySelector('dialog[open], form[data-dirty]')));
+    if (wait()) return;
+    const turn = ++asked.current;
     try {
-      setData(await send<DeskData>('staff/desk'));
+      const next = await send<DeskData>('staff/desk');
+      // A slow answer must not replace a newer one.
+      if (wait() || turn < shown.current) return;
+      shown.current = turn;
+      signedIn.current = true;
+      setData(next);
       setState('in');
       setProblem(null);
     } catch (e) {
       const err = e as SendError;
-      if (err.code === 'sign_in') setState('out');
-      else setProblem(err.message);
+      if (err.code === 'sign_in') out();
+      else if (!wait()) setProblem(err.message);
     }
   };
+  const out = () => { signedIn.current = false; setState('out'); };
   useEffect(() => {
     void load();
     setPlace(readHash());
@@ -59,11 +73,14 @@ export default function Desk() {
       menu.current?.close();
       scrollTo({ top: 0, behavior: 'instant' });
       title.current?.focus({ preventScroll: true });
+      look();
     };
+    // Looks for new work when a part is opened, when someone comes back to the page, and once a minute.
+    const look = () => void load(true);
     addEventListener('hashchange', moved);
-    // Looks for new orders once a minute, only while someone is looking at the screen and nothing is being edited.
-    const timer = setInterval(() => document.visibilityState === 'visible' && !document.querySelector('dialog[open], form[data-dirty]') && void load(), 60_000);
-    return () => { clearInterval(timer); removeEventListener('hashchange', moved); };
+    document.addEventListener('visibilitychange', look);
+    const timer = setInterval(look, 60_000);
+    return () => { clearInterval(timer); removeEventListener('hashchange', moved); document.removeEventListener('visibilitychange', look); };
   }, []);
 
   const counts: Partial<Record<Area, number>> = data ? {
@@ -81,7 +98,7 @@ export default function Desk() {
     try {
       await send(`staff/${path}`, rest);
     } catch (e) {
-      if ((e as SendError).code === 'sign_in') setState('out');
+      if ((e as SendError).code === 'sign_in') out();
       throw e;
     }
     await load();
@@ -89,11 +106,11 @@ export default function Desk() {
   const leave = async () => {
     await send('staff/logout', {}).catch(() => {});
     setData(null);
-    setState('out');
+    out();
   };
 
   if (state === 'out') return <Login onIn={() => { setState('loading'); void load(); }} />;
-  if (!data) return <div class="dk-wait">{problem ? <><Note>{problem}</Note><button class="btn" type="button" onClick={load}>Try again</button></> : <><Mark /><p role="status">Opening the desk</p></>}</div>;
+  if (!data) return <div class="dk-wait">{problem ? <><Note>{problem}</Note><button class="btn" type="button" onClick={() => load()}>Try again</button></> : <><Mark /><p role="status">Opening the desk</p></>}</div>;
 
   const links = (
     <>

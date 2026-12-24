@@ -22,7 +22,8 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 - Pages that make sense while the shop is still empty: no lonely category tile, and a shop page that says there is nothing yet
 - A working preview the owner can open before the site is online: `npm run preview:page -- <folder>` saves every page as
   plain files with example products. Its forms answer by themselves and send nothing
-- Tests: 23 for the database, 68 in the browser on desktop and phone, including an accessibility scan of every page and every
+- New work shows in the staff desk as soon as someone opens a part or comes back to the page, not only once a minute
+- Tests: 23 for the database, 69 in the browser on desktop and phone, including an accessibility scan of every page and every
   part of the staff desk
 
 ## Before opening
@@ -91,7 +92,7 @@ the iPhone 17 and 18 are chosen but not downloaded yet: the library limits how o
 ## Watching
 
 - `npm audit` lists 10 warnings in packages that run only while the site is being built (`svgo`, `node-html-parser`). None of
-  them are in the files that go online. No compatible fix was published on 23 December 2026. Check again with each update
+  them are in the files that go online. No compatible fix was published on 24 December 2026. Check again with each update
 
 ## Free plan limits
 
