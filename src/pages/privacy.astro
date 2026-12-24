@@ -6,18 +6,20 @@ import { pageCache } from '~/lib/catalog';
 import { whatsappLink } from '~/config/shop';
 
 Astro.cache.set(pageCache);
-const whatsapp = whatsappLink(await getShop(), 'Hello iPhone World, I have a question about my details.');
+const shop = await getShop();
+const whatsapp = whatsappLink(shop, 'Hello iPhone World, I have a question about my details.');
 // Only what the site really does. When it starts to keep or send something new, this page changes in the same commit.
 const parts: [string, string[]][] = [
   ['What we keep', [
     'When you order: your name, phone number, delivery area and address, your email and notes if you add them, and what you bought.',
-    'When you book a repair or ask for a trade-in: your name, phone number, and what you tell us about the phone.',
+    'When you book a repair or ask for a trade-in: your name, phone number, what you tell us about the phone, and which one you would like for it.',
     'When you write to us: your name, phone number and message. When you ask to hear that a product is back: your phone number, for that product.',
-    'If you make an account: your email. Your password is stored so that nobody can read it, not even us.',
+    ...(shop.accounts ? ['If you make an account: your email. Your password is stored so that nobody can read it, not even us.'] : []),
+    'Small counts for each day: how often people search, go to their bag and open WhatsApp, and the words of a search that found nothing. They do not say who it was. Words that look like a phone number, an email or a reference are not kept, and all of it is deleted after about half a year.',
   ]],
   ['What we use it for', ['To prepare and deliver your order, repair your phone, make you an offer and answer you. We do not sell your details. The driver who brings your order sees your name, phone number and address.']],
   ['Where it is kept', [
-    `This site runs on Cloudflare, and your details are stored with Supabase.${env.TELEGRAM_BOT_TOKEN ? ' A short note about each new order, repair or message also reaches our own phones through Telegram.' : ''}`,
+    `This site runs on Cloudflare, and your details are stored with Supabase.${env.TELEGRAM_BOT_TOKEN ? ' A short note about each new order, repair or message also reaches our own phones through Telegram, without your name, phone number or address.' : ''}`,
     'To stop abuse, we count how often forms are sent from one internet address within a minute.',
   ]],
   ['In your browser', ['Your bag, the iPhone you picked and your sign-in stay in your own browser, so they are there when you come back. Clearing your browser data removes them. This site has no advertising or tracking cookies.']],

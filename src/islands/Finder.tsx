@@ -1,5 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'preact/hooks';
 import { find, meaning } from '~/client/find';
+import { countSearch } from '~/client/count';
+import { myPhone } from '~/client/phone';
 import { send } from '~/client/send';
 import type { Answer } from '~/pages/api/find';
 import './finder.css';
@@ -19,7 +21,7 @@ export default function Finder() {
   const [at, setAt] = useState(-1);
   const box = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const found = useMemo(() => find(all, text), [all, text]);
+  const found = useMemo(() => find(all, text, myPhone()), [all, text]);
   const load = () => void answers().then(setAll);
 
   useEffect(() => {
@@ -34,6 +36,9 @@ export default function Finder() {
     document.addEventListener('pointerdown', away);
     return () => document.removeEventListener('pointerdown', away);
   }, []);
+
+  // Which words had no answer tells the shop what people look for and do not find.
+  useEffect(() => { if (all.length) countSearch(meaning(text), found.length > 0); }, [text, found]);
 
   const key = (e: KeyboardEvent) => {
     if (e.key === 'Escape') return setOpen(false);

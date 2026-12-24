@@ -16,6 +16,16 @@ export const batteries = [
   { slug: '', name: 'Not sure' },
 ];
 
+interface Value { model: string; storage: string; value: number }
+/** What a broken one is worth, over every storage size, for somebody who is thinking about a repair. */
+export function brokenValue(values: Value[], model: string): { low: number; high: number } | null {
+  const all = values.filter((v) => v.model === model).map((v) => estimate(Number(v.value), 'broken', ''));
+  return all.length && Math.max(...all.map((r) => r.high)) > 0 ? { low: Math.min(...all.map((r) => r.low)), high: Math.max(...all.map((r) => r.high)) } : null;
+}
+
+/** What is left to pay for another phone after the trade-in. A range, because the trade-in is one. */
+export const leftToPay = (price: number, credit: { low: number; high: number }) => ({ low: Math.max(0, price - credit.high), high: Math.max(0, price - credit.low) });
+
 /** A range, because the final offer is made after seeing the phone. */
 export function estimate(base: number, condition: string, battery: string): { low: number; high: number } {
   const factor = (conditions.find((c) => c.slug === condition)?.factor ?? 0.5) * (batteryFactor[battery] ?? 0.93);

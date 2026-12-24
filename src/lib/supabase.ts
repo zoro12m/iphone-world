@@ -49,6 +49,16 @@ export const rpc = <T>(name: string, args: Record<string, unknown>) =>
 
 export const select = <T>(query: string) => call<T[]>(query);
 
+/** Every row of a long list, a page at a time. The order has to end with something unique, so no row is missed or seen twice. */
+export async function selectAll<T>(query: string, page = 500): Promise<T[]> {
+  const rows: T[] = [];
+  for (;;) {
+    const next = await select<T>(`${query}&limit=${page}&offset=${rows.length}`);
+    rows.push(...next);
+    if (next.length < page) return rows;
+  }
+}
+
 export const insert = <T>(table: string, row: Record<string, unknown>) =>
   call<T[]>(table, { method: 'POST', body: JSON.stringify(row), headers: { Prefer: 'return=representation' } });
 

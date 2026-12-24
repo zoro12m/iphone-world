@@ -1,4 +1,4 @@
-import { choose, expect, phoneNumber, test } from './helpers';
+import { cards, choose, expect, phoneNumber, test } from './helpers';
 
 test('book a repair from a link on the home page', async ({ page }) => {
   await page.goto('/repair?fix=battery');
@@ -11,9 +11,26 @@ test('book a repair from a link on the home page', async ({ page }) => {
   await page.locator('.fixes input').nth(6).uncheck();
   await page.getByLabel('Your name').fill('Test Person');
   await page.getByLabel('Phone number').fill(phoneNumber());
-  await page.getByRole('button', { name: 'Book this repair' }).click();
-  await expect(page.getByRole('heading', { name: 'Your repair is booked' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ask for this repair' }).click();
+  // It is a request until staff confirm the visit, and it does not say anything else.
+  await expect(page.getByRole('heading', { name: 'We have your request' })).toBeVisible();
   await expect(page.locator('.ticket-top .num')).toHaveText(/^RP-/);
+});
+
+test('a phone chosen before the page has finished loading is not lost', async ({ page }) => {
+  // Holds back the script that makes the form work, like a slow connection does.
+  let release = () => {};
+  const slow = new Promise<void>((done) => { release = done; });
+  await page.route(/_astro\/(Repair|preact|client|hooks|jsx)[^/]*\.js/, async (route) => { await slow; await route.continue(); });
+  await page.goto('/repair?fix=screen', { waitUntil: 'commit' });
+  const phone = page.getByLabel('Which phone is it?');
+  await expect(page.locator('astro-island[ssr]').filter({ has: phone })).toHaveCount(1);
+  await page.waitForTimeout(400);
+  await phone.selectOption('iPhone 14');
+  release();
+  await expect(page.locator('.ticket-model')).toHaveText('iPhone 14');
+  await expect(phone).toHaveValue('iPhone 14');
+  await expect(page.locator('.fixes input').first()).toBeChecked();
 });
 
 test('trade-in keeps the choices made on the home page', async ({ page }) => {
@@ -36,12 +53,14 @@ test('ask a question', async ({ page }) => {
 });
 
 test('shop filters, search and shareable links', async ({ page }) => {
+  // Other tests add products of their own, so those are left out of the counts.
+  const own = cards(page).filter({ hasNotText: /Test case|mini/ });
   await page.goto('/shop?show=pre-owned');
-  await expect(page.locator('[data-grid] > li:visible')).toHaveCount(6);
+  await expect(own).toHaveCount(6);
   await page.getByRole('radio', { name: 'All accessories' }).check();
   await expect(page).toHaveURL(/show=accessories/);
   await page.getByLabel('Search products').fill('case');
-  await expect(page.locator('[data-grid] > li:visible')).toHaveCount(2);
+  await expect(own).toHaveCount(2);
   await page.getByLabel('Search products').fill('zzz');
   await expect(page.getByRole('heading', { name: 'Nothing matches that' })).toBeVisible();
   await page.getByRole('button', { name: 'Show everything' }).click();
@@ -116,8 +135,8 @@ test('account: create, book while signed in, see it, sign out, sign in', async (
   await page.getByLabel('Which phone is it?').selectOption('iPhone 14');
   await page.getByLabel('Your name').fill('Test Person');
   await page.getByLabel('Phone number').fill(phoneNumber());
-  await page.getByRole('button', { name: 'Book this repair' }).click();
-  await expect(page.getByRole('heading', { name: 'Your repair is booked' })).toBeVisible();
+  await page.getByRole('button', { name: 'Ask for this repair' }).click();
+  await expect(page.getByRole('heading', { name: 'We have your request' })).toBeVisible();
 
   await page.goto('/account');
   await expect(page.locator('.home li')).toHaveCount(1);

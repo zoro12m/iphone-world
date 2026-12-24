@@ -1,0 +1,19 @@
+.gd { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(28px, 5vw, 80px); align-items: start; }
+.gd-ask { display: grid; gap: 28px; }
+.gd fieldset { display: grid; gap: 10px; } .gd legend { margin-bottom: 8px; }
+.gd .choices.two { display: grid; grid-template-columns: 1fr 1fr; } .gd .choices.two .choice, .gd .choices.two .choice > span { height: 100%; }
+.gd-budget { display: grid; gap: 10px; }
+.gd-sums { display: flex; flex-wrap: wrap; gap: 8px; } .gd-sums [aria-pressed='true'] { --bg: var(--ink); --fg: #fff; }
+.gd-out { display: grid; gap: 18px; min-height: 340px; align-content: start; padding: clamp(22px, 2.8vw, 36px); border-radius: 28px; background: var(--mist); }
+.gd-out > ul { display: grid; gap: 12px; }
+.gd-out > ul > li { display: grid; gap: 12px; padding: 14px; border-radius: 20px; background: #fff; animation: gd-in 280ms var(--out); }
+@keyframes gd-in { from { opacity: 0; transform: translateY(8px); } }
+.gd-out li a { display: grid; grid-template-columns: 96px 1fr; gap: 16px; align-items: center; text-decoration: none; }
+.gd-out img, .gd-none { width: 96px; height: 96px; border-radius: 14px; object-fit: cover; background: var(--mist); }
+.gd-out li a > span:last-child { display: grid; line-height: 1.35; } .gd-out b { font-size: 1.125rem; font-weight: 680; } .gd-out small { color: var(--text-soft); font-size: 0.9375rem; } .gd-out strong { margin-top: 4px; font-size: 1.1875rem; font-weight: 720; }
+.gd-out li ul { display: flex; flex-wrap: wrap; gap: 6px; } .gd-out li li { padding: 4px 12px; border-radius: 14px; background: var(--lime-wash); color: #3c4d0a; font-size: 0.9375rem; font-weight: 560; }
+.gd-out .link { justify-self: start; } .gd-wait { color: var(--text-soft); font-size: 1.125rem; }
+.gd-empty { display: grid; justify-items: start; gap: 12px; }
+@media (hover: hover) { .gd-out li a:hover b { text-decoration: underline; text-underline-offset: 0.2em; } }
+@media (max-width: 860px) { .gd { grid-template-columns: 1fr; } .gd-out { min-height: 0; margin-inline: calc(var(--gutter) * -0.5); border-radius: 24px; } }
+@media (max-width: 380px) { .gd .choices.two { grid-template-columns: 1fr; } .gd-out li a { grid-template-columns: 76px 1fr; } .gd-out img, .gd-none { width: 76px; height: 76px; } }

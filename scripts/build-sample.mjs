@@ -44,6 +44,8 @@ const plain = (p) => ({
   images: [],
   specs: [],
   compatible_models: [],
+  fits_all: false,
+  arrives: '',
   sort_order: id,
   ...p,
 });
@@ -51,11 +53,14 @@ const plain = (p) => ({
 const phone = (slug, name_en, price, colors, sizes_, display, description_en, { port = 'USB-C and MagSafe', ...more } = {}) =>
   product({ slug, name_en, price, colors, storage_prices: sizes_, specs: specs(display, port), description_en, category_id: 1, ...more });
 
-const used = (slug, name_en, price, color, storage, display, port, count) =>
+const used = (slug, name_en, price, color, storage, display, port, count, proof = []) =>
   product({
     slug, name_en, price, category_id: 2, condition: 'used', count, colors: [color], storage_prices: { [storage]: price },
-    specs: specs(display, port), description_en: 'Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.',
+    specs: [...proof, ...specs(display, port)], description_en: proof.length ? 'Pre-owned, checked by us. One phone, and the details below are about this one.' : 'Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.',
   });
+
+/** What the shop writes down about one pre-owned phone. The labels are the ones of src/lib/proof.ts. */
+const about = (battery, marks, parts, box) => [['Battery health', battery], ['Marks', marks], ['Repairs and parts', parts], ['In the box', box], ['Checked on', '18 December 2026']].map(([label, value]) => ({ label, value }));
 
 /** Every iPhone from this number on. */
 const since = (n) => repairModels.filter((m) => m === 'iPhone Air' || Number(/^iPhone (\d+)/.exec(m)?.[1]) >= n);
@@ -71,22 +76,22 @@ const products = [
   phone('iphone-12', 'iPhone 12', 329, [c('Black', '#23262b')], sizes(329, [['128GB', 0]]), '6.1 inch', 'The lowest price for a new iPhone here.', { port: 'Lightning and MagSafe' }),
 
   used('iphone-15-pro-pre-owned', 'iPhone 15 Pro', 589, c('Black titanium', '#3b3a3c'), '256GB', '6.1 inch', 'USB-C and MagSafe', 2),
-  used('iphone-13-pro-pre-owned', 'iPhone 13 Pro', 379, c('Sierra blue', '#a7c1d9'), '256GB', '6.1 inch', 'Lightning and MagSafe', 1),
+  used('iphone-13-pro-pre-owned', 'iPhone 13 Pro', 379, c('Sierra blue', '#a7c1d9'), '256GB', '6.1 inch', 'Lightning and MagSafe', 1, about('88%', 'Light scratches on the frame, none on the screen', 'Nothing replaced', 'Phone and cable')),
   used('iphone-13-pro-silver-pre-owned', 'iPhone 13 Pro', 359, c('Silver', '#e8e9e7'), '128GB', '6.1 inch', 'Lightning and MagSafe', 3),
-  used('iphone-12-pro-pre-owned', 'iPhone 12 Pro', 289, c('Pacific blue', '#3c5a78'), '128GB', '6.1 inch', 'Lightning and MagSafe', 1),
+  used('iphone-12-pro-pre-owned', 'iPhone 12 Pro', 289, c('Pacific blue', '#3c5a78'), '128GB', '6.1 inch', 'Lightning and MagSafe', 1, about('84%', 'A small dent on one corner', 'New battery in 2025', 'Phone only')),
   used('iphone-11-pre-owned', 'iPhone 11', 189, c('White', '#f4f2ec'), '128GB', '6.1 inch', 'Lightning', 3),
   used('iphone-11-yellow-pre-owned', 'iPhone 11', 189, c('Yellow', '#dfe08a'), '64GB', '6.1 inch', 'Lightning', 0),
 
-  extra('airpods-pro', 'AirPods Pro', 189, 'Apple', 'Noise cancelling earbuds in a charging case.', { best_seller: true, compare_at_price: 219 }),
-  extra('airpods-2', 'AirPods (2nd generation)', 99, 'Apple', 'Open-fit earbuds without silicone tips.'),
+  extra('airpods-pro', 'AirPods Pro', 189, 'Apple', 'Noise cancelling earbuds in a charging case.', { best_seller: true, compare_at_price: 219, fits_all: true }),
+  extra('airpods-2', 'AirPods (2nd generation)', 99, 'Apple', 'Open-fit earbuds without silicone tips.', { fits_all: true }),
   extra('magsafe-charger', 'MagSafe charger', 39, 'Apple', 'Snaps to the back of iPhone 12 and later.', { best_seller: true, compatible_models: since(12).filter((m) => m !== 'iPhone 16e') }),
-  extra('wireless-charging-pad', 'Wireless charging pad', 19, '', 'Put the phone down and it charges.'),
-  extra('usb-c-power-adapter', 'USB-C power adapter', 25, '', 'Wall adapter. Cable sold separately.'),
+  extra('wireless-charging-pad', 'Wireless charging pad', 19, '', 'Put the phone down and it charges.', { fits_all: true }),
+  extra('usb-c-power-adapter', 'USB-C power adapter', 25, '', 'Wall adapter. Cable sold separately.', { fits_all: true }),
   extra('usb-c-cable', 'USB-C to USB-C cable', 15, '', 'One metre. Charges iPhone 15 and later.', { compatible_models: since(15) }),
   extra('snake-texture-case', 'Snake-texture case', 29, '', 'A raised pattern that is easy to grip.', { compatible_models: ['iPhone 11 Pro Max'] }),
   extra('carbon-weave-case', 'Carbon-weave case', 35, '', 'Thin and stiff, with a woven look.', { compatible_models: ['iPhone 11 Pro'] }),
-  extra('jbl-speaker', 'JBL Bluetooth speaker', 119, 'JBL', 'A portable speaker for the kitchen or the beach.', { compare_at_price: 139 }),
-  extra('over-ear-headphones', 'Over-ear headphones', 89, '', 'Wireless, with soft pads that cover the ear.', { count: 1, compare_at_price: 99 }),
+  extra('jbl-speaker', 'JBL Bluetooth speaker', 119, 'JBL', 'A portable speaker for the kitchen or the beach.', { compare_at_price: 139, fits_all: true }),
+  extra('over-ear-headphones', 'Over-ear headphones', 89, '', 'Wireless, with soft pads that cover the ear.', { count: 1, compare_at_price: 99, fits_all: true }),
 ];
 
 const zones = [
@@ -137,6 +142,7 @@ writeFileSync(
     rows('repair_prices', repairPrices),
     rows('trade_in_values', tradeInValues),
     "insert into public.promo_codes (code, type, value, min_subtotal, max_uses) values ('TEST10', 'percent', 10, 50, 100);\n",
+    "insert into public.settings (key, value) values ('accountsOn', 'true');\n",
     "-- Local staff sign-in: owner@example.test / local-password\ninsert into public.admins (email, name, password_hash) values ('owner@example.test', 'Test owner', '$2b$12$'\n  || substr(extensions.crypt('local-password', extensions.gen_salt('bf', 12)), 8));\n",
     ...withIds.map((t) => `select setval(pg_get_serial_sequence('public.${t}', 'id'), (select max(id) from public.${t}));\n`),
   ].join('\n'),

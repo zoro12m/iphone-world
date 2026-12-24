@@ -18,6 +18,8 @@
 .ticket-note { color: #c4c9c6; font-size: 0.9375rem; }
 .stamp { position: absolute; right: 26px; bottom: 122px; padding: 6px 16px; border: 3.5px solid var(--lime-bright); border-radius: 10px; color: var(--lime-bright); font-size: 1.5rem; font-weight: 800; font-stretch: 115%; transform: rotate(-9deg) scale(1.6); opacity: 0; }
 [data-booked='true'] .stamp { opacity: 1; transform: rotate(-9deg); transition: transform 300ms var(--out) 260ms, opacity 100ms 260ms; }
+.rp aside { display: grid; gap: 14px; } .rp-or { display: grid; gap: 6px; justify-items: start; padding: 20px 22px; border-radius: 20px; background: var(--mist); } .rp-or h3 { font-size: 1.0625rem; }
 .rp.done > div:first-child { display: grid; gap: 20px; justify-items: start; } .rp.done > div:first-child p { font-size: 1.1875rem; }
-@media (max-width: 900px) { .rp { grid-template-columns: 1fr; } .rp aside { position: static; order: 2; } }
+@media (max-width: 900px) { .rp { grid-template-columns: minmax(0, 1fr); } .rp aside { position: static; order: 2; } }
+@media (max-width: 360px) { .ticket { padding-inline: 22px; } .ticket-total { flex-wrap: wrap; gap: 6px 12px; } .ticket-total strong { font-size: 1.875rem; } }
 @media (max-width: 560px) { .fixes { gap: 8px; } .fixes, .rp-pair { grid-template-columns: 1fr; } }

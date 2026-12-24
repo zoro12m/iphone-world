@@ -3,13 +3,15 @@ import { send, SendError } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { money } from '~/lib/money';
 import { unlisted } from '~/lib/pieces';
-import { fresh, isBack, nameOf, runsLow, type Area, type Go, type Part, type Sales } from './desk-types';
-import { Ico, niceDate, Note } from './ui';
+import { proofLabels } from '~/lib/proof';
+import { fresh, isBack, nameOf, runsLow, toFinish, waited, type Area, type Go, type Part, type Sales } from './desk-types';
+import { Ico, niceDate, niceTime, Note, useSubmit } from './ui';
 
 const spans = [[1, 'Today', 'yesterday'], [7, '7 days', 'the 7 days before'], [30, '30 days', 'the 30 days before']] as const;
 const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 
-export default function Dashboard({ data, go }: Part & { go: Go }) {
+export default function Dashboard({ data, save, go }: Part & { go: Go }) {
+  const owner = data.staff.role === 'owner';
   const [days, setDays] = useState<1 | 7 | 30>(7);
   const [sales, setSales] = useState<Sales | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -23,31 +25,41 @@ export default function Dashboard({ data, go }: Part & { go: Go }) {
   const low = data.products.filter(runsLow).sort((a, b) => a.stock - b.stock);
   const back = data.alerts.filter((a) => isBack(data.products, a));
   const isNew = (rows: { status: string }[]) => rows.filter((r) => fresh.has(r.status)).length;
+  const late = (rows: Parameters<typeof waited>[0][]) => rows.filter((r) => waited(r)).length;
   const todo = ([
     ['bag', isNew(data.orders), 'new order to confirm', 'new orders to confirm', 'Orders'],
-    ['repair', isNew(data.repairs), 'repair booked', 'repairs booked', 'Repairs'],
+    ['repair', isNew(data.repairs), 'repair visit to confirm', 'repair visits to confirm', 'Repairs'],
     ['trade', isNew(data.tradeIns), 'trade-in to price', 'trade-ins to price', 'Trade-ins'],
     ['chat', data.messages.filter((m) => !m.read).length, 'message to answer', 'messages to answer', 'Messages'],
+    ['clock', late(data.orders), 'order without news for 2 days', 'orders without news for 2 days', 'Orders', 'late'],
+    ['clock', late(data.repairs), 'repair without news for 2 days', 'repairs without news for 2 days', 'Repairs', 'late'],
+    ['clock', late(data.tradeIns), 'trade-in without news for 2 days', 'trade-ins without news for 2 days', 'Trade-ins', 'late'],
     ['box', low.length, 'product running low', 'products running low', 'Stock', 'low'],
     ['call', back.length, 'person to tell it is back', 'people to tell it is back', 'Stock', 'waiting'],
   ] as [IconName, number, string, string, Area, string?][]).filter(([, n]) => n > 0);
 
   const s = data.settings;
   const shown = data.products.filter((p) => p.active);
+  const lacks = (test: (what: string) => boolean) => shown.filter((p) => toFinish(p, false).some(test)).length;
+  const photos = shown.filter((p) => !p.images.length).length, costs = data.products.filter((p) => p.cost_price == null).length;
+  const proof = lacks((w) => proofLabels.some((l) => l.toLowerCase() === w)), fits = lacks((w) => w === 'which iPhones it fits');
   const missing = ([
     [!s.whatsapp || !s.phoneDisplay, 'Your phone and WhatsApp number', 'Settings'],
     [!s.addressEn || !s.hoursEn, 'Your address and opening hours', 'Settings'],
+    [!s.warrantyNew || !s.warrantyUsed || !s.warrantyRepair || !s.returns, 'Your warranty and what happens when somebody wants to give something back', 'Settings'],
     [!data.zones.some((z) => z.active), 'Delivery areas and their prices', 'Prices'],
     [!data.repairPrices.length, 'Repair prices, so customers see an estimate', 'Prices'],
     [!data.tradeInValues.length, 'Trade-in values, so customers see an estimate', 'Prices'],
     [!shown.length, 'Your first product', 'Products'],
-    [shown.some((p) => !p.images.length), `Your own photos for ${count(shown.filter((p) => !p.images.length).length, 'product', 'products')}`, 'Products'],
-    [shown.some((p) => p.storage_options.some((o) => p.storage_prices[o] == null)), 'A price for every storage size', 'Products'],
+    [photos > 0, `Your own photos for ${count(photos, 'product', 'products')}`, 'Products', 'finish'],
+    [proof > 0, `Battery health, marks or repairs of ${count(proof, 'pre-owned phone', 'pre-owned phones')}`, 'Products', 'finish'],
+    [fits > 0, `Which iPhones ${fits === 1 ? '1 accessory fits' : `${fits} accessories fit`}`, 'Products', 'finish'],
+    [shown.some((p) => p.storage_options.some((o) => p.storage_prices[o] == null)), 'A price for every storage size', 'Products', 'finish'],
     [data.products.some((p) => p.active && unlisted(p).length), 'Pieces the shop cannot sell, because their colour or size is not on the list', 'Stock', 'loose'],
-    [data.products.some((p) => p.cost_price == null), `What ${count(data.products.filter((p) => p.cost_price == null).length, 'product', 'products')} cost you, to know your profit`, 'Products'],
+    [owner && costs > 0, `What ${count(costs, 'product', 'products')} cost you, to know your profit`, 'Products', 'finish'],
   ] as [boolean, string, Area, string?][]).filter(([yes]) => yes);
 
-  const now = sales?.totals.now;
+  const now = sales?.totals.now, open = sales?.waiting;
   const span = spans.find(([d]) => d === days)!;
   return (
     <>
@@ -55,19 +67,23 @@ export default function Dashboard({ data, go }: Part & { go: Go }) {
         <ul class="dk-todo" aria-label="Waiting for you">{todo.map(([icon, n, one, more, area, show]) => <li key={more}><button type="button" onClick={() => go(area, show)}><Ico name={icon} size={26} /><span><b class="num">{n}</b> {n === 1 ? one : more}</span></button></li>)}</ul>
       ) : <p class="notice good">Nothing is waiting for you. New orders, repairs and messages show up here by themselves.</p>}
 
+      {data.failed.length > 0 && <Failed data={data} save={save} />}
+
       <section class="dk-sales">
-        <header><h2>Sales</h2>
+        <header><h2>Money</h2>
           <div class="dk-seg" role="group" aria-label="Period">{spans.map(([d, label]) => <button key={d} type="button" aria-pressed={d === days ? 'true' : 'false'} onClick={() => setDays(d)}>{label}</button>)}</div>
         </header>
         {problem && <Note>{problem}</Note>}
-        {now && sales && (
+        {now && open && sales && (
           <>
             <dl class="dk-figures">
-              <div><dt>Sold</dt><dd class="num">{money(now.sales)}<Change now={now.sales} before={sales.totals.before.sales} than={span[2]} /></dd></div>
-              <div><dt>Profit</dt><dd class="num">{money(now.profit)}<small>Only products with a cost</small></dd></div>
+              <div><dt>Collected</dt><dd class="num">{money(now.sales)}<Change now={now.sales} before={sales.totals.before.sales} than={span[2]} /></dd></div>
+              <div><dt>Still to collect</dt><dd class="num">{money(Number(open.amount))}<small>{open.orders ? `${count(open.orders, 'open order', 'open orders')}${open.unpriced ? `, ${open.unpriced} without a price yet` : ''}` : 'No open orders'}</small></dd></div>
+              {now.profit !== undefined && <div><dt>Profit</dt><dd class="num">{money(now.profit)}<small>{now.uncosted ? `Without ${count(now.uncosted, 'item', 'items')} that ${now.uncosted === 1 ? 'has' : 'have'} no cost, and without repairs` : 'Goods only, without repairs and delivery'}</small></dd></div>}
               <div><dt>Sales</dt><dd class="num">{now.deals}<small>{now.deals ? `${money(Math.round(now.sales / now.deals))} on average` : 'None yet'}</small></dd></div>
-              <div><dt>Where</dt><dd><ul><li><span>Online</span><b class="num">{money(now.online)}</b></li><li><span>At the counter</span><b class="num">{money(now.shop)}</b></li><li><span>Repairs</span><b class="num">{money(now.repairs)}</b></li></ul></dd></div>
+              <div><dt>Where</dt><dd><ul><li><span>Online</span><b class="num">{money(now.online)}</b></li><li><span>At the counter</span><b class="num">{money(now.shop)}</b></li><li><span>Repairs</span><b class="num">{money(now.repairs)}</b></li>{now.fees > 0 && <li><span>Delivery fees</span><b class="num">{money(now.fees)}</b></li>}</ul></dd></div>
             </dl>
+            <p class="soft">An order counts on the day it is delivered, a repair on the day it is collected.</p>
             <Bars days={sales.days} />
           </>
         )}
@@ -83,12 +99,44 @@ export default function Dashboard({ data, go }: Part & { go: Go }) {
         </section>
       </div>
 
+      {sales && <Visitors seen={sales.visitors} span={span[1]} />}
+
       {missing.length > 0 && (
         <section class="dk-missing"><h2>Still to fill in</h2><p>The site leaves these out until you add them.</p>
           <ul>{missing.map(([, text, area, show]) => <li key={text}><button class="link" type="button" onClick={() => go(area, show)}>{text}</button></li>)}</ul>
+          {!data.alertsOn && <p class="soft">Alerts on your own phone through Telegram are off, so look here for new orders.</p>}
         </section>
       )}
     </>
+  );
+}
+
+const kinds: Record<string, Area> = { order: 'Orders', repair: 'Repairs', trade_in: 'Trade-ins', message: 'Messages' };
+
+/** Alerts that did not reach the shop's phone. The work itself is in the lists, so nothing is lost. */
+function Failed({ data, save }: Part) {
+  const { busy, message, run } = useSubmit();
+  return (
+    <section class="dk-failed"><h2>{count(data.failed.length, 'alert', 'alerts')} did not reach your phone</h2><p>What they are about is safe here in the desk.</p>
+      {message && <Note>{message}</Note>}
+      <ul>{data.failed.map((n) => <li key={n.id}><p><b>{n.body.split('\n')[0]}</b><small>{niceTime(n.created_at)}. Tried {n.attempts === 1 ? 'once' : `${n.attempts} times`}, the answer was {n.last_error}</small></p>
+        <p class="dk-links">{kinds[n.kind] && <a class="btn small quiet" href={`#${kinds[n.kind]}${n.ref && n.kind !== 'message' ? `/${n.ref}` : ''}`}>Open it</a>}<button class="btn small" type="button" disabled={busy} onClick={() => void run(() => save({ type: 'notice_again', id: n.id }))}>Send again</button><button class="link" type="button" onClick={() => void run(() => save({ type: 'notice_done', id: n.id }))}>I have seen it</button></p></li>)}</ul>
+    </section>
+  );
+}
+
+/** What people did on the site. Only counted, so nobody can be recognised. */
+function Visitors({ seen: v, span }: { seen: Sales['visitors']; span: string }) {
+  if (!v.searches && !v.bags && !v.chats && !v.orders) return null;
+  return (
+    <div class="dk-two">
+      <section><h2>On the site</h2><p class="soft">{span === 'Today' ? 'Today' : `The last ${span}`}. Counted without knowing who it was.</p>
+        <ul class="dk-rank">{([['Went to the bag to order', v.bags], ['Orders from the site', v.orders], ['WhatsApp opened', v.chats], ['Searches', v.searches]] as const).map(([label, n]) => <li key={label}><span>{label}</span><b class="num">{n}</b></li>)}</ul>
+      </section>
+      <section><h2>Looked for, not found</h2>
+        {v.words.length ? <><p class="soft">Words that led to nothing. They say what to buy in, or which name customers use.</p><ul class="dk-rank">{v.words.map((w) => <li key={w.words}><span>{w.words}</span><b class="num">{w.times}</b></li>)}</ul></> : <p class="soft">Every search found something.</p>}
+      </section>
+    </div>
   );
 }
 

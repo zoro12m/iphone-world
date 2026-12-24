@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { addToBag } from '~/client/bag';
 import { whatsappLink } from '~/config/shop';
 import { send } from '~/client/send';
+import { choiceQuery } from '~/lib/choice';
 import { money } from '~/lib/money';
 import { pieceName } from '~/lib/pieces';
 import type { Color, Piece } from '~/lib/types';
@@ -14,6 +15,8 @@ interface Props {
   url: string;
   product: {
     slug: string; name: string; price: number; compareAt: number | null; preorder: boolean; priceOnRequest: boolean;
+    /** For a pre-order: when it is expected, in the words of the shop. */
+    arrives: string;
     storageOptions: string[]; storagePrices: Record<string, number>; colors: Color[]; images: { url: string; color: string | null }[];
     /** Every colour in every size, with how many there are. */
     pieces: Piece[];
@@ -47,20 +50,30 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
   const near = (x: Piece) => (x.color === (color?.name ?? '') ? 0 : x.storage === (storage ?? '') ? 1 : 2);
   const instead = available ? [] : [...others].sort((a, b) => near(a) - near(b)).slice(0, 3);
 
-  const pick = (c: Color) => {
+  /** Chosen by hand: the address follows, so coming back or sharing the link opens the same one. */
+  const choose = (c: Color | null, size: string | null) => {
+    if (c && c !== color) showColor(c.name);
     setColor(c);
-    showColor(c.name);
+    setStorage(size);
+    const q = new URLSearchParams(location.search);
+    for (const [name, value] of [['storage', p.storageOptions.length > 1 && size], ['colour', p.colors.length > 1 && c?.name]] as const) {
+      if (value) q.set(name, value);
+      else q.delete(name);
+    }
+    history.replaceState(history.state, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
   };
   useEffect(() => {
-    const found = colorNamed(new URLSearchParams(location.search).get('colour') ?? '');
-    if (!found) {
-      // The page itself always starts with the first photo.
-      if (color && color !== p.colors[0]) showColor(color.name);
-      return;
-    }
-    pick(found);
-    const size = p.pieces.find((x) => x.color === found.name && x.stock > 0)?.storage;
-    if (size && !left(storage, found.name)) setStorage(size);
+    const asked = new URLSearchParams(location.search);
+    const found = colorNamed(asked.get('colour') ?? '');
+    const size = p.storageOptions.find((s) => s === asked.get('storage'));
+    const here = p.pieces.filter((x) => x.stock > 0);
+    // A link with both opens exactly that one, also when it is sold out. With one of them, the other is something we have.
+    const c = found ?? (size && !p.preorder ? colorNamed((here.find((x) => x.storage === size) ?? first).color) : color);
+    const s = size ?? (found && !left(storage, found.name) ? here.find((x) => x.color === found.name)?.storage || storage : storage);
+    if (c !== color) setColor(c);
+    if (s !== storage) setStorage(s);
+    // The page itself always starts with the first photo.
+    if (c && c !== p.colors[0]) showColor(c.name);
   }, []);
   useEffect(() => {
     if (!go.current) return setAway(false);
@@ -77,10 +90,11 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
     timer.current = window.setTimeout(() => setAdded(false), 2600);
   };
   const label = p.priceOnRequest ? 'Ask for price' : money(price);
-  // The message is ready to send: what it is, which one, and a link that opens the same colour.
-  const asks = !available ? 'when will you have this again?' : p.priceOnRequest ? 'what does this cost today?' : 'I would like to order:';
+  // The message is a question that is ready to send: what it is, which one, and a link that opens the same one.
+  const asks = !available ? 'when will you have this again?' : p.priceOnRequest ? 'what does this cost today?' : p.preorder ? 'when does this arrive?' : 'do you still have this?';
+  const one = choiceQuery({ storage: p.storageOptions.length > 1 ? storage ?? '' : '', color: p.colors.length > 1 ? color?.name ?? '' : '' });
   const which = [`${qty > 1 ? `${qty} x ` : ''}${p.name}`, storage, color?.name, available && !p.priceOnRequest && money(price * qty)].filter(Boolean).join(', ');
-  const chat = whatsappLink({ whatsapp }, `Hello iPhone World, ${asks}\n${which}\n${url}${color && p.colors.length > 1 ? `?${new URLSearchParams({ colour: color.name })}` : ''}`);
+  const chat = whatsappLink({ whatsapp }, `Hello iPhone World, ${asks}\n${which}\n${url}${one && `?${one}`}`);
   const stock = !available ? 'Sold out for now' : p.preorder ? 'On pre-order' : here === 1 ? 'In stock, last one' : here === 2 ? 'In stock, two left' : 'In stock';
 
   return (
@@ -98,7 +112,7 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
           <legend><b>Colour</b> {color?.name}</legend>
           <div class="swatches">
             {p.colors.map((c) => (
-              <label class="swatch" style={{ '--c': c.hex }} key={c.name} data-gone={(others.length > 0 && !left(storage, c.name)) || undefined}><input type="radio" name="colour" checked={color?.name === c.name} onChange={() => pick(c)} /><span /><span class="sr">{c.name}{others.length > 0 && !left(storage, c.name) && ', sold out'}</span></label>
+              <label class="swatch" style={{ '--c': c.hex }} key={c.name} data-gone={(others.length > 0 && !left(storage, c.name)) || undefined}><input type="radio" name="colour" checked={color?.name === c.name} onChange={() => choose(c, storage)} /><span /><span class="sr">{c.name}{others.length > 0 && !left(storage, c.name) && ', sold out'}</span></label>
             ))}
           </div>
         </fieldset>
@@ -111,7 +125,7 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
               const extra = Number(p.storagePrices[s] ?? p.price);
               // On a product that is gone altogether, saying it on every size as well would only be noise.
               const gone = others.length > 0 && !left(s, color?.name);
-              return <label class="choice" key={s} data-gone={gone || undefined}><input type="radio" name="storage" checked={storage === s} onChange={() => setStorage(s)} /><span>{s}{gone ? <small>Sold out</small> : !p.priceOnRequest && p.storageOptions.length > 1 && <small class="num">{money(extra)}</small>}</span></label>;
+              return <label class="choice" key={s} data-gone={gone || undefined}><input type="radio" name="storage" checked={storage === s} onChange={() => choose(color, s)} /><span>{s}{gone ? <small>Sold out</small> : !p.priceOnRequest && p.storageOptions.length > 1 && <small class="num">{money(extra)}</small>}</span></label>;
             })}
           </div>
         </fieldset>
@@ -130,19 +144,21 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
             <span class="b" aria-hidden={!added}><svg viewBox="0 0 24 24" width="22" height="22"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>In your bag</span>
           </button>
           <a class="btn now" href="/checkout" onClick={() => !added && add()}>Buy now</a>
+          {p.preorder && <p class="soft">{p.arrives ? `Expected ${p.arrives}. ` : 'It is not here yet. We call you with the day it arrives. '}You pay nothing now, only when you get it.</p>}
+          {p.priceOnRequest && <p class="soft">We call you with the price first. Nothing is final until you say yes.</p>}
         </div>
       ) : (
         <>
           {instead.length > 0 && (
             <div class="buy-instead">
               <p>We have it now in</p>
-              <div>{instead.map((x) => <button class="btn small quiet" type="button" key={pieceName(x)} onClick={() => { const c = colorNamed(x.color); if (c) pick(c); setStorage(x.storage || null); }}>{pieceName(x)}</button>)}</div>
+              <div>{instead.map((x) => <button class="btn small quiet" type="button" key={pieceName(x)} onClick={() => choose(colorNamed(x.color) ?? color, x.storage || null)}>{pieceName(x)}</button>)}</div>
             </div>
           )}
           <StockAlert key={`${storage}|${color?.name}`} slug={p.slug} storage={storage} color={color?.name ?? null} one={others.length > 0} />
         </>
       )}
-      {chat && <a class="btn line buy-chat" href={chat} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />{!available ? 'Ask on WhatsApp' : p.priceOnRequest ? 'Ask the price on WhatsApp' : 'Order on WhatsApp'}</a>}
+      {chat && <a class="btn line buy-chat" href={chat} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />{!available ? 'Ask on WhatsApp' : p.priceOnRequest ? 'Ask the price on WhatsApp' : 'Ask about this on WhatsApp'}</a>}
       {available && (
         <div class="buy-bar" data-on={away} inert={!away}>
           <span><b>{p.name}</b><small class="num">{[label, storage].filter(Boolean).join(', ')}</small></span>

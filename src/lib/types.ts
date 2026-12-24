@@ -45,7 +45,11 @@ export interface Product {
   colors: Color[];
   images: ProductImage[];
   specs: { label: string; value: string }[];
+  /** Which iPhones an accessory fits. Empty means nobody has said, unless `fits_all` is true: see src/lib/fit.ts. */
   compatible_models: string[];
+  fits_all: boolean;
+  /** For a pre-order: when it is expected, in the words of the shop. */
+  arrives: string;
   sort_order: number;
 }
 
@@ -89,12 +93,14 @@ export interface BagLine {
 }
 
 export interface Quote {
-  lines: { slug: string; name: string; qty: number; storage: string | null; color: string | null; unit_price: number; left: number | null; available: boolean; price_on_request: boolean }[];
+  lines: { slug: string; name: string; qty: number; storage: string | null; color: string | null; unit_price: number; left: number | null; available: boolean; price_on_request: boolean; preorder: boolean; arrives: string; condition: Product['condition'] }[];
   subtotal: number;
   discount: number;
   delivery_fee: number;
   total: number;
   promo_code: string | null;
+  /** The code took the bag below the amount for free delivery. */
+  lost_free_delivery: boolean;
 }
 
 export interface Receipt {

@@ -33,7 +33,13 @@ same commit as the work.
   Lines in `stock_movements` are never changed or deleted
 - Nothing in `public` is granted to `anon` or `authenticated`. The Worker uses the secret key
 - A countdown is only for a sale that really ends: `end_sale` puts the old prices back
-- Do not invent facts about the shop: contact details, warranty, reviews, delivery times. The owner types them under
+- An order carries the total the customer saw. When the database works out another one, nothing is ordered until they agree
+- Money counts as earned when it is collected: an order on the day it is delivered, a repair on the day it is picked up
+- What goods cost and what the shop earns is only for the role `owner`. For other staff it never leaves the server
+- An accessory fits every iPhone only when `fits_all` says so. Without it and without a list, the site says nobody has checked
+- Size, colour, price and stock in a filter always have to be true of the same piece: `src/lib/choice.ts`
+- Counts of what visitors do never hold who it was. Anything new the site keeps also goes on the privacy page
+- Do not invent facts about the shop: contact details, warranty, returns, the state of a pre-owned phone, reviews, delivery times. The owner types them under
   Settings in the staff desk. Until then they stay `null` in `src/config/shop.ts`, and the site leaves them out
 - Product pictures: the shop's own photos, or pictures with a licence that allows a shop to use them, listed in
   `src/data/photos.json`. No 3D renders and no drawn phones

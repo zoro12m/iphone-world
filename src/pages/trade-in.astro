@@ -1,8 +1,19 @@
 ---
 import TradeIn from '~/islands/TradeIn';
 import Page from '~/layouts/Page.astro';
-import { getCatalog, pageCache } from '~/lib/catalog';
-const { tradeInValues } = await getCatalog();
+import { getCatalog, isAvailable, isPreOwned, pageCache } from '~/lib/catalog';
+import { choiceQuery, choicesOf } from '~/lib/choice';
+import { isPhone } from '~/lib/kind';
+import type { Next } from '~/islands/TradeIn';
+const { products, tradeInValues } = await getCatalog();
+// Every phone that is there now, once for each size, with its own price.
+const phones = products.filter((p) => isPhone(p) && isAvailable(p) && !p.price_on_request).flatMap((p) => {
+  const now = choicesOf(p).filter((c) => c.left > 0);
+  return [...new Set(now.map((c) => c.storage))].map((storage): Next => {
+    const c = now.find((x) => x.storage === storage)!;
+    return { name: isPreOwned(p) ? `${p.name_en} pre-owned` : p.name_en, storage, price: c.price!, href: `/shop/${p.slug}?${choiceQuery(c)}` };
+  });
+}).filter((p, i, all) => all.findIndex((x) => x.name === p.name && x.storage === p.storage) === i);
 Astro.cache.set(pageCache);
 ---
 <Page title="Trade in your iPhone" description="See what your old iPhone is worth and ask for an offer.">
@@ -12,7 +23,7 @@ Astro.cache.set(pageCache);
       <img src="/photos/site-trade.webp" srcset="/photos/site-trade-500.webp 500w, /photos/site-trade.webp 1400w" sizes="(max-width: 900px) 100vw, 520px" width="1400" height="933" alt="Four iPhones in different colours held like a fan" fetchpriority="high" />
     </div>
   </section>
-  <section class="wrap form"><TradeIn client:load prices={tradeInValues} /></section>
+  <section class="wrap form"><TradeIn client:load prices={tradeInValues} phones={phones} /></section>
   <section class="before">
     <div class="wrap">
       <h2>Before you hand it over</h2>

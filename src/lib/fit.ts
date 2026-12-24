@@ -10,21 +10,25 @@ export const familyOf = (model: string) => /\d+/.exec(model)?.[0] ?? model.repla
 
 export const families = [...new Set(iphones.map(familyOf))].map((name) => ({ name, models: iphones.filter((m) => familyOf(m) === name) }));
 
+type Fit = Pick<Product, 'fits_all' | 'compatible_models'>;
+/** Nobody has said which iPhones it fits. The shop never promises that it does. */
+export const fitUnknown = (p: Fit) => !p.fits_all && !p.compatible_models.length;
+
 /**
- * What an accessory fits, as the shop page reads it: "*" for every iPhone, or the models between bars.
- * Staff list the models in the desk, and leave them out for things that fit every iPhone. `null` for a phone itself.
+ * What an accessory fits, as the shop page reads it: "*" for every iPhone, the models between bars, or "?" when nobody has said.
+ * Staff choose one of the three in the desk. `null` for a phone itself.
  */
 export const fitsList = (p: Product): string | null =>
-  isAccessory(p) ? (p.compatible_models.length ? `|${p.compatible_models.map((m) => m.trim().toLowerCase()).join('|')}|` : '*') : null;
+  !isAccessory(p) ? null : p.fits_all ? '*' : fitUnknown(p) ? '?' : `|${p.compatible_models.map((m) => m.trim().toLowerCase()).join('|')}|`;
 
 /** The iPhone in a product's name: "iPhone 15 Pro, pre-owned" is an iPhone 15 Pro. */
 export const modelOf = (name: string): string | null =>
   iphones.filter((m) => name.toLowerCase().startsWith(m.toLowerCase())).sort((a, b) => b.length - a.length)[0] ?? null;
 
-/** Accessories for one iPhone: two made for it, then the best ones that fit every iPhone. `ranked` has the best first. */
+/** Accessories for one iPhone: two made for it, then the best ones that fit every iPhone. Never one nobody checked. `ranked` has the best first. */
 export function bestFor(ranked: Product[], model: string, n = 4): Product[] {
-  const made = ranked.filter((p) => p.compatible_models.includes(model));
-  const every = ranked.filter((p) => !p.compatible_models.length);
+  const made = ranked.filter((p) => !p.fits_all && p.compatible_models.includes(model));
+  const every = ranked.filter((p) => p.fits_all);
   return [...made.slice(0, 2), ...every, ...made.slice(2)].slice(0, n);
 }
 

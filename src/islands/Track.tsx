@@ -12,9 +12,13 @@ export interface Found {
   created_at: string;
   updated_at: string;
   history: { status: string; at: string }[];
+  subtotal?: number;
+  discount?: number;
+  delivery_fee?: number;
   total?: number;
+  has_price_on_request?: boolean;
   payment_method?: string;
-  items?: { name: string; qty: number; storage: string | null; color: string | null }[];
+  items?: { name: string; qty: number; storage: string | null; color: string | null; unit_price: number; price_on_request: boolean }[];
   model?: string;
   storage?: string;
   services?: string[];
@@ -25,6 +29,7 @@ export interface Found {
   estimate_low?: number;
   estimate_high?: number;
   offer?: number | null;
+  wanted?: string | null;
 }
 
 const next: Record<string, string> = {
@@ -32,7 +37,8 @@ const next: Record<string, string> = {
   confirmed: 'We are getting it ready.',
   out_for_delivery: 'It is on its way. Keep your phone near you and have the cash ready.',
   delivered: 'It is yours. Contact us if anything is not right.',
-  booked: 'Bring the phone in on the day you chose. Back it up first if you can.',
+  booked: 'We call you to confirm the day. Wait for that before you come.',
+  visit_confirmed: 'Bring the phone in on this day. Back it up first if you can.',
   received: 'We have your phone and will check it next.',
   diagnosing: 'We are finding out exactly what is wrong.',
   waiting_approval: 'We have a price for you. We start only after you say yes.',
@@ -52,7 +58,7 @@ function stepsFor(f: Found): string[] {
   const seen = new Set(f.history.map((h) => h.status));
   if (f.status === 'cancelled' || f.status === 'declined') return [...new Set([...f.history.map((h) => h.status), f.status])];
   if (f.kind === 'order') return f.payment_method === 'pickup' ? orderSteps.filter((s) => s !== 'out_for_delivery' || seen.has(s)) : orderSteps;
-  if (f.kind === 'repair') return repairSteps.filter((s) => s !== 'waiting_approval' || seen.has(s) || f.status === s);
+  if (f.kind === 'repair') return repairSteps.filter((s) => seen.has(s) || f.status === s || (s !== 'waiting_approval' && (s !== 'visit_confirmed' || f.status === 'booked')));
   return tradeInSteps;
 }
 
@@ -72,6 +78,8 @@ export function Journey({ found: f }: { found: Found }) {
   const steps = stepsFor(f);
   const now = Math.max(0, steps.indexOf(f.status));
   const stopped = f.status === 'cancelled' || f.status === 'declined';
+  const unpriced = f.items?.filter((i) => i.price_on_request) ?? [];
+  const paid = f.status === 'delivered';
   const at = (s: string) => f.history.findLast((h) => h.status === s)?.at;
   const [moved, setMoved] = useState(false);
   useEffect(() => {
@@ -82,7 +90,7 @@ export function Journey({ found: f }: { found: Found }) {
     <section class="journey" data-stopped={stopped} aria-label={`Progress of ${f.number}`}>
       <p class="journey-ref num">{f.number}</p>
       <h2>{statusText[f.status] ?? f.status}</h2>
-      <p class="journey-next">{next[f.status]}</p>
+      <p class="journey-next">{f.has_price_on_request && f.status === 'pending' ? 'We call you first with the price that is still open. Nothing is final until you say yes.' : next[f.status]}</p>
       <ol class="road" style={{ '--n': steps.length, '--at': moved ? now : 0 }}>
         <span class="road-done" aria-hidden="true" />
         <span class="road-now" aria-hidden="true"><Vehicle kind={f.kind} /></span>
@@ -93,12 +101,15 @@ export function Journey({ found: f }: { found: Found }) {
         ))}
       </ol>
       <dl>
-        {f.items?.map((i) => <div key={i.name + i.storage + i.color}><dt>{i.qty > 1 ? `${i.qty} × ` : ''}{i.name}</dt><dd>{[i.storage, i.color].filter(Boolean).join(', ')}</dd></div>)}
-        {f.total != null && <div><dt>{f.payment_method === 'pickup' ? 'To pay at the shop' : 'To pay in cash'}</dt><dd class="num">{money(Number(f.total))}</dd></div>}
+        {f.items?.map((i) => <div key={i.name + i.storage + i.color}><dt>{i.qty > 1 ? `${i.qty} × ` : ''}{i.name}</dt><dd>{[i.storage, i.color].filter(Boolean).join(', ')} <span class="num">{i.price_on_request ? 'Price to agree' : money(Number(i.unit_price) * i.qty)}</span></dd></div>)}
+        {Number(f.discount) > 0 && <div><dt>Discount</dt><dd class="num">{money(-Number(f.discount))}</dd></div>}
+        {Number(f.delivery_fee) > 0 && <div><dt>Delivery</dt><dd class="num">{money(Number(f.delivery_fee))}</dd></div>}
+        {f.total != null && !(unpriced.length && unpriced.length === f.items?.length) && f.status !== 'cancelled' && <div><dt>{unpriced.length ? 'So far, without the open price' : paid ? 'Paid' : f.payment_method === 'pickup' ? 'To pay at the shop' : 'To pay in cash'}</dt><dd class="num">{money(Number(f.total))}</dd></div>}
         {f.model && <div><dt>Phone</dt><dd>{[f.model, f.storage].filter(Boolean).join(', ')}</dd></div>}
         {f.services && <div><dt>Repair</dt><dd>{f.services.map(repairName).join(', ')}</dd></div>}
-        {f.kind === 'repair' && f.preferred_date && <div><dt>Your visit</dt><dd>{niceDate(f.preferred_date)}{f.preferred_time ? `, ${f.preferred_time.toLowerCase()}` : ''}</dd></div>}
+        {f.kind === 'repair' && f.preferred_date && <div><dt>{f.status === 'booked' ? 'Day you asked for' : 'Your visit'}</dt><dd>{niceDate(f.preferred_date)}{f.preferred_time ? `, ${f.preferred_time.toLowerCase()}` : ''}</dd></div>}
         {f.quote != null ? <div><dt>Price</dt><dd class="num">{money(Number(f.quote))}</dd></div> : f.estimate != null && <div><dt>Estimate</dt><dd class="num">{money(Number(f.estimate))}</dd></div>}
+        {f.wanted && <div><dt>You would like</dt><dd>{f.wanted}</dd></div>}
         {f.offer != null ? <div><dt>Our offer</dt><dd class="num">{money(Number(f.offer))}</dd></div> : f.estimate_high != null && Number(f.estimate_high) > 0 && <div><dt>Estimate</dt><dd class="num">{money(Number(f.estimate_low))} to {money(Number(f.estimate_high))}</dd></div>}
       </dl>
     </section>
@@ -128,7 +139,7 @@ export default function Track() {
         <Field label="Reference" name="number" value={ref} onInput={(e) => setRef((e.target as HTMLInputElement).value)} placeholder="IW-7K2MQX" autocomplete="off" autocapitalize="characters" spellcheck={false} error={fields.number} required />
         <Field label="Phone number you gave us" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />
         <button class="btn" disabled={busy}>{busy ? 'Looking' : 'Find it'}</button>
-        {message && <Note>{message}</Note>}
+        {message && <Note>{message} <a class="link" href="/contact">Lost your reference? Ask us</a></Note>}
       </form>
       <div aria-live="polite">{found && <Journey found={found} key={found.number + found.updated_at} />}</div>
     </div>

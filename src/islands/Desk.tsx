@@ -93,15 +93,17 @@ export default function Desk() {
   const low = data?.products.filter(runsLow).length ?? 0;
   useEffect(() => { document.title = `${waiting ? `(${waiting}) ` : ''}${state === 'out' ? 'Staff sign in' : area} | iPhone World`; }, [waiting, area, state]);
 
-  const save: Save = async (change) => {
+  const save: Save = async <T,>(change: Record<string, unknown>) => {
     const { path = 'desk', ...rest } = change as { path?: string };
+    let result: T;
     try {
-      await send(`staff/${path}`, rest);
+      result = await send<T>(`staff/${path}`, rest);
     } catch (e) {
       if ((e as SendError).code === 'sign_in') out();
       throw e;
     }
     await load();
+    return result;
   };
   const leave = async () => {
     await send('staff/logout', {}).catch(() => {});
@@ -138,12 +140,12 @@ export default function Desk() {
         <h1 ref={title} tabIndex={-1}>{area}</h1>
         {problem && <Note>{problem}</Note>}
         {area === 'Dashboard' && <Dashboard {...part} go={go} />}
-        {area === 'Orders' && <Orders {...part} show={show} />}
+        {area === 'Orders' && <Orders {...part} show={show} go={go} />}
         {area === 'Repairs' && <Repairs {...part} show={show} />}
         {area === 'Trade-ins' && <TradeIns {...part} show={show} />}
         {area === 'Messages' && <Messages {...part} />}
         {area === 'Stock' && <Stock {...part} show={show} go={go} />}
-        {area === 'Products' && <Products {...part} go={go} />}
+        {area === 'Products' && <Products {...part} show={show} go={go} />}
         {area === 'Prices' && <Prices {...part} />}
         {area === 'Customers' && <Customers go={go} />}
         {area === 'Settings' && <Settings {...part} />}

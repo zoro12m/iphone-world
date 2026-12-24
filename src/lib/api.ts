@@ -17,6 +17,7 @@ const messages: Record<string, string> = {
   choose_storage: 'Choose a storage size for %s.',
   choose_color: 'Choose a colour for %s.',
   out_of_stock: 'There are not enough left of %s. Nothing was ordered. Change your bag and try again.',
+  price_changed: 'The total is now $%s, because a price changed. Nothing was ordered. Look at your bag, then place the order again.',
   zone_gone: 'That delivery area is not available any more. Choose another one.',
   promo_invalid: 'That code is not valid or has expired.',
   promo_minimum: 'That code needs an order of at least $%s.',
@@ -29,6 +30,8 @@ const messages: Record<string, string> = {
   owner_only: 'Only the owner can do that.',
   not_that_many: 'You only have %s in stock.',
   bad_amount: 'Enter how many.',
+  bad_price: 'Enter the price you agreed.',
+  choose_visit_day: 'Choose the day of the visit first.',
   choose_piece: 'Choose which colour and size first.',
   own_account: 'You cannot switch off your own account or stop being the owner. Ask another owner.',
   email_taken: 'Someone already uses that email.',
@@ -68,7 +71,8 @@ export function endpoint(limiter: Limiter, handler: (ctx: APIContext) => Promise
     } catch (error) {
       if (error instanceof ApiError) return json({ error: error.code, message: error.message, fields: error.fields }, error.status);
       if (error instanceof DbError && messages[error.reason]) {
-        return json({ error: error.reason, message: messages[error.reason].replace('%s', error.detail || 'this item') }, error.status);
+        // `about` says which product or size, so the bag can point at the right line.
+        return json({ error: error.reason, about: error.detail || undefined, message: messages[error.reason].replace('%s', error.detail || 'this item') }, error.status);
       }
       // Structured, so Workers Logs can search and alert on it. Never includes the request body.
       console.error(JSON.stringify({ event: 'api_error', path: url.pathname, error: String(error), detail: (error as DbError).detail }));

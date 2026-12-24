@@ -1,0 +1,28 @@
+---
+import Guide, { type Packed } from '~/islands/Guide';
+import Page from '~/layouts/Page.astro';
+import { getCatalog, isAvailable, isPreOwned, pageCache } from '~/lib/catalog';
+import { choicesOf, pack } from '~/lib/choice';
+import { fitsList } from '~/lib/fit';
+import { needs, type Need } from '~/lib/guide';
+import { kindOf } from '~/lib/kind';
+import { small } from '~/lib/photos';
+import { proofValue } from '~/lib/proof';
+const { products } = await getCatalog();
+Astro.cache.set(pageCache);
+const options = products.filter((p) => isAvailable(p) && !p.preorder && !p.price_on_request && needs.some((n) => n.slug === kindOf(p.name_en))).map((p): Packed => ({
+  slug: p.slug, name: p.name_en, image: p.images[0] ? small(p.images[0].url) : null, need: kindOf(p.name_en) as Need, fit: fitsList(p), used: isPreOwned(p), battery: proofValue(p, 'Battery health'),
+  best: p.best_seller, choices: pack(choicesOf(p).filter((c) => c.left > 0)),
+}));
+---
+<Page title="Help me choose" description="Answer three questions and see up to three products that fit your iPhone and your budget.">
+  <div class="wrap page">
+    <h1>Help me choose</h1>
+    <p class="lead">Three questions, then up to three products that fit, are here today and cost no more than you say.</p>
+    <Guide client:load options={options} />
+  </div>
+</Page>
+<style>
+  .page { padding-block: clamp(28px, 4vw, 56px) var(--section); }
+  .lead { max-width: 52ch; margin: 10px 0 clamp(24px, 3vw, 40px); color: var(--text-soft); font-size: 1.125rem; }
+</style>

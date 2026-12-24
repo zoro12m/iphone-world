@@ -31,6 +31,15 @@
 .co-sum dl > div { display: flex; justify-content: space-between; gap: 20px; }
 .co-sum .sum { align-items: baseline; margin-top: 8px; padding-top: 16px; border-top: 1.5px solid #b9bfbc; font-weight: 660; }
 .co-sum .sum dd { font-variant-numeric: normal; font-size: 2.125rem; font-weight: 760; letter-spacing: -0.035em; line-height: 1; }
+.co-sum .sum dd.words { font-size: 1.25rem; font-weight: 660; letter-spacing: -0.01em; line-height: 1.2; text-align: end; }
+.co-sum dl[aria-busy='true'] .sum dd { opacity: 0.55; } .co-sum .sum dd { transition: opacity 140ms; }
+.lines .moved { color: #8a4300; font-size: 0.9375rem; }
+.co-check { display: grid; justify-items: start; gap: 10px; padding: 14px 16px; border-radius: 16px; background: #fff; }
+.promo-on { display: grid; gap: 4px; }
+.co-terms { padding-top: 14px; border-top: 1.5px solid #b9bfbc; } .co-terms summary { font-weight: 620; cursor: pointer; }
+.co-terms div { margin-top: 12px; font-size: 0.9688rem; }
+.co-where { display: grid; gap: 8px; padding: 16px 18px; border-radius: 16px; background: var(--mist); } .co-where span { display: block; }
+.co.empty .co-goes { width: 100%; margin-top: 22px; }
 .co-sum .link { justify-self: start; } .co-sum .soft { font-size: 0.9688rem; }
 .co-sum .btn.quiet { --bg: #fff; }
 .promo { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; } .promo .btn { min-height: 52px; } .promo p { grid-column: 1 / -1; } .promo .ok { font-weight: 560; }

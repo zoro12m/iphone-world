@@ -24,9 +24,9 @@ function Details({ data: { settings: s }, save }: Part) {
   const [saved, done] = useSaved();
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
-    const { announcementEnabled, ...v } = values(form.current!);
+    const { announcementEnabled, accountsOn, ...v } = values(form.current!);
     void run(async () => {
-      await save({ type: 'settings', ...v, announcementEnabled: announcementEnabled === 'on' });
+      await save({ type: 'settings', ...v, announcementEnabled: announcementEnabled === 'on', accountsOn: accountsOn === 'on' });
       form.current?.removeAttribute('data-dirty');
       done();
     });
@@ -45,6 +45,13 @@ function Details({ data: { settings: s }, save }: Part) {
         <Field label="TikTok link" name="tiktok" inputMode="url" placeholder="tiktok.com/@yourshop" defaultValue={s.tiktok} error={fields.tiktok} />
         <div class="dk-wide"><Field label="Line at the top of every page" name="announcementEn" maxLength={140} placeholder="Cash on delivery all over Lebanon" defaultValue={s.announcementEn} error={fields.announcementEn} />
           <label class="dk-check"><input type="checkbox" name="announcementEnabled" defaultChecked={s.announcementEnabled} />Show this line</label></div>
+        <h3 class="dk-wide">What you promise</h3>
+        <Field area label="Warranty on new products" name="warrantyNew" maxLength={400} hint="How long, and what it covers. It shows on every new product and in the bag." defaultValue={s.warrantyNew} error={fields.warrantyNew} />
+        <Field area label="Warranty on pre-owned phones" name="warrantyUsed" maxLength={400} hint="It shows on every pre-owned phone." defaultValue={s.warrantyUsed} error={fields.warrantyUsed} />
+        <Field area label="Warranty on repairs" name="warrantyRepair" maxLength={400} hint="It shows on the repairs page." defaultValue={s.warrantyRepair} error={fields.warrantyRepair} />
+        <Field area label="Giving something back" name="returns" maxLength={400} hint="Until when, in what state, and how they get their money." defaultValue={s.returns} error={fields.returns} />
+        <h3 class="dk-wide">Customer accounts</h3>
+        <div class="dk-wide"><label class="dk-check"><input type="checkbox" name="accountsOn" defaultChecked={s.accountsOn} />Customers can make an account</label><p class="soft">Signing up needs emails that arrive, so try one yourself before you switch this on. Everyone can order, book and track without an account.</p></div>
         {message && !Object.keys(fields).length && <Note>{message}</Note>}
         <p class="dk-links dk-wide"><button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Save shop details'}</button>{saved && <span role="status">Saved. The site shows it now.</span>}</p>
       </form>
@@ -75,7 +82,7 @@ function Password({ save }: { save: Part['save'] }) {
 function Team({ data, save }: Part) {
   const [open, setOpen] = useState<number | 'new' | null>(null);
   return (
-    <section><h2>Who works here</h2><p>Staff can do everything on this desk except see this list and delete cancelled orders.</p>
+    <section><h2>Who works here</h2><p>Staff do the daily work: orders, repairs, stock, products and prices. They do not see what goods cost you, your profit or this list, and they cannot delete an order.</p>
       <ul class="dk-team">{data.team.map((m) => (
         <li key={m.id}><div><p><b>{m.name || m.email}</b><small>{m.name && m.email}</small></p><p>{m.role === 'owner' ? 'Owner' : 'Staff'}{!m.active && ', cannot sign in'}<small>{m.last_login_at ? `Last here ${niceDate(m.last_login_at)}` : 'Never signed in'}</small></p>
           <button class="btn small quiet" type="button" aria-expanded={open === m.id} aria-label={`Change ${m.name || m.email}`} onClick={() => setOpen(open === m.id ? null : m.id)}>{open === m.id ? 'Close' : 'Change'}</button></div>

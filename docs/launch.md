@@ -27,6 +27,11 @@ values ('you@example.com', 'Your name', 'owner', public.hash_password('your pass
 Clear the line from the editor afterwards, so the password is not saved with your queries. Everyone else on the team is added in
 the staff desk, under Settings.
 
+**One file is not applied yet:** `20261224140000_money_fit_and_visits.sql`, the seventh. The code reads its new columns, so apply it
+before the Worker gets its secret key. It needs the owner's yes. It only adds: columns on `products`, `orders` and
+`trade_in_requests`, the table `site_counts`, one repair status, and newer versions of existing functions. Afterwards rename the file
+to the version Supabase recorded, and compare the live database with the tested copy like after the sixth.
+
 For the next database change, add a new file. Never edit one that is already live:
 
 ```bash
@@ -90,14 +95,20 @@ the same thing on the new site.
 
 ## 3. Customer sign-in
 
-In the Supabase project `iphone-world`, Authentication, URL Configuration: set the site address and add `https://<address>/account` to the redirect list.
-Add an email service under SMTP Settings before inviting customers. Without one, almost no account emails are delivered.
+Accounts are off. Nothing on the site leads to one until the owner turns on "Customers can make an account" under Settings in the
+staff desk. Everybody can buy, book and track without one. Before turning it on:
+
+1. In the Supabase project `iphone-world`, Authentication, URL Configuration: set the site address and add `https://<address>/account`
+   to the redirect list
+2. Add an email service under SMTP Settings. Without one, almost no account emails are delivered
+3. Make an account yourself and ask for a new password once. When both emails arrive, turn it on
 
 ## 4. Shop details
 
 Sign in at `/admin` with the owner account from step 1. The dashboard lists what is still missing. Under Settings: phone, WhatsApp,
-address, opening hours and social links. Under Prices: repairs, trade-ins, delivery areas and free delivery. Under Products:
-photos, a price for each storage size, and what each product costs you, which is what the profit is worked out from.
+address, opening hours, social links, and what you promise about warranty and returns. Under Prices: repairs, trade-ins, delivery areas and free delivery. Under Products:
+photos, a price for each storage size, and what each product costs you, which is what the profit is worked out from. "To finish" lists
+what each product still misses. Every pre-owned phone is a product of its own, with its battery, marks and repairs.
 
 ## 5. Own domain
 
@@ -105,5 +116,6 @@ Add the domain to the Worker in Cloudflare, and set the build variable `SITE_URL
 
 ## 6. Try it as a customer
 
-Order something cheap, book a repair, track both with your phone number, then cancel them in the staff desk.
+Order something cheap, ask for a repair visit, track both with your phone number, confirm the visit in the staff desk and see
+it change. Then cancel both. Nothing you cancel counts as money.
 Cancelling an order puts the stock back.

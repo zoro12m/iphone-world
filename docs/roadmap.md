@@ -31,26 +31,44 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
 - A working preview the owner can open before the site is online: `npm run preview:page -- <folder>` saves every page as
   plain files with example products. Its forms answer by themselves and send nothing
 - New work shows in the staff desk as soon as someone opens a part or comes back to the page, not only once a minute
-- Tests: 36 for the database, 83 in the browser on desktop and phone, including an accessibility scan of every page and every
-  part of the staff desk
+- From the review the owner sent on 24 December 2026 (31 pages, tasks A01 to C05):
+  - Shop: size, budget, colour and stock are asked of the same phone, the card shows that price, and its link opens that one.
+    When nothing matches, one tap changes the one filter that stands in the way
+  - Fit: an accessory nobody has checked says so and stays out of "what fits". Looking for a present keeps your own iPhone
+  - Pre-owned phones: battery, marks, repairs, what is in the box and the day of the check, for each phone on its own
+  - Bag: a total that could not be checked is called an estimate, with a button to try again. A changed price is shown and agreed on
+    before anything is ordered. Something without a price is never part of a total that looks final
+  - WhatsApp messages are a question, not an order. Staff write the order down in the desk, once, and the stock follows
+  - Repairs: a visit is asked for, and only becomes a visit when staff confirm the day and time. The repair page says what the
+    broken phone is worth, and the trade-in page what is left to pay for another one
+  - Warranty and returns, in the owner's own words, on the product, in the bag and on the repair page. Until then nothing is promised
+  - A guide with three questions, at `/choose`, that ends with at most three products inside the budget
+  - Staff desk: collected money apart from open orders, costs and profit only for the owner, alerts that did not arrive, work that
+    nobody touched for two days, products that still miss something, and what visitors looked for and did not find
+  - Customer accounts are a switch in Settings, off until emails arrive
+  - Google gets every size and colour with its own price, stock and link. More than 500 products are found everywhere
+  - A phone picked from a list before the page has finished loading is no longer forgotten. The repair page fits a 320 px screen
+- Tests: 63 for the database and the rules behind the shop, 111 in the browser on desktop and phone, including an accessibility
+  scan of every page and every part of the staff desk
 
 ## Before opening
 
 Needs the owner:
 
-1. Make the owner's sign-in in the new database, with the line in [launch.md](launch.md)
-2. Add `SUPABASE_SECRET_KEY` to the Worker `new`, as described in [launch.md](launch.md). The test site is online at
+1. Say yes to the seventh database change, `money_fit_and_visits`. Without it the site cannot read the live database
+2. Make the owner's sign-in in the new database, with the line in [launch.md](launch.md)
+3. Add `SUPABASE_SECRET_KEY` to the Worker `new`, as described in [launch.md](launch.md). The test site is online at
    `new.iphoneworld.workers.dev` and shows example products until then
-3. Say "switch" when the shop is filled and tried. Then this site takes over `shop.iphoneworld.workers.dev`
-4. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
-5. Real products with photos, a price per storage size and what each costs you, in the staff desk. The new database starts empty,
+4. Say "switch" when the shop is filled and tried. Then this site takes over `shop.iphoneworld.workers.dev`
+5. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
+6. Real products with photos, a price per storage size and what each costs you, in the staff desk. The new database starts empty,
    so the iPhone 17 Pro Max from the old shop has to be added again
-6. Repair prices and trade-in values. Until then customers see "After a check" and "We will price it for you"
-7. Phone, WhatsApp, address, hours, social links and the line "Cash on delivery all over Lebanon", under Settings in the staff
+7. Repair prices and trade-in values. Until then customers see "After a check" and "We will price it for you"
+8. Phone, WhatsApp, address, hours, social links and the line "Cash on delivery all over Lebanon", under Settings in the staff
    desk. The WhatsApp buttons appear as soon as the number is there
-8. Decide the warranty and return terms, so they can be written on the site. Nothing is promised there yet
-9. Read the privacy page once and say whether it is right
-10. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
+9. Decide the warranty and return terms and type them under Settings, What you promise. Nothing is promised until then
+10. Read the privacy page once and say whether it is right
+11. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
 
 ## Next
 
@@ -61,7 +79,9 @@ In this order:
 3. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
 4. Reviews from real customers, only after there are some
 5. A dark look with its own design, and saved items. The old shop has both
-6. A short guide of three questions that ends with three products, for people who do not know what they need
+
+The review asks for these too, and they wait for a reason: 1 needs the shop's own footage, 2 a provider, 3 a contract and fees,
+4 delivered orders, 5 visitors who come back. Its Arabic version is left out: the owner wants the site in English only.
 
 ## The competition
 

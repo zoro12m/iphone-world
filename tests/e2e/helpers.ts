@@ -1,4 +1,4 @@
-import { expect, test as base, type Page } from '@playwright/test';
+import { expect, test as base, type APIRequestContext, type Page } from '@playwright/test';
 
 /** Every test fails if the page logs an error or breaks the security policy, unless it expects one. */
 export const test = base.extend<{ problems: string[] }>({
@@ -26,11 +26,35 @@ export const phoneNumber = () => `70${String(Math.floor(Math.random() * 1e6)).pa
 
 export const choose = (page: Page, text: string | RegExp) => page.locator('.choice', { hasText: text }).first().locator('input').check();
 
+/** The products a customer sees in the list, without the heading above the sold-out ones. */
+export const cards = (page: Page) => page.locator('[data-grid] > li:not([data-gone]):visible');
+
+/** The local database, straight through its Data API. */
+export const rest = 'http://127.0.0.1:54420/rest/v1';
+export const restHeaders = { apikey: 'local', 'Content-Type': 'application/json', Prefer: 'return=representation' };
+
+/** A product of its own, so tests that sell or change prices never touch each other. The request has to belong to staff. */
+export async function newProduct(request: APIRequestContext, over: object = {}) {
+  const name = `Test case ${crypto.randomUUID().slice(0, 8)}`;
+  const product = {
+    name_en: name, description_en: '', brand: '', category_id: null, price: 20, compare_at_price: null, cost_price: 12, pieces: [{ quantity: 5 }], low_stock_threshold: 1, active: true, featured: false, best_seller: false,
+    preorder: false, price_on_request: false, condition: 'new', storage_options: [], storage_prices: {}, colors: [], images: [], specs: [], compatible_models: [], ...over,
+  };
+  expect((await request.post('/api/staff/desk', { data: { type: 'product', id: null, product } })).ok()).toBe(true);
+  const { products } = await (await request.get('/api/staff/desk')).json();
+  return { ...products.find((p: { name_en: string }) => p.name_en === product.name_en), product } as { id: number; slug: string; name_en: string; stock: number; product: object };
+}
+
+/** Taps the button and waits until the page has taken it, so leaving right after loses nothing. */
+export async function addToBag(page: Page) {
+  await page.locator('.add').click();
+  await expect(page.locator('.add')).toHaveAttribute('data-added', 'true');
+}
+
 export async function addPhone(page: Page, slug = 'iphone-15-pro', storage = '512GB') {
   await page.goto(`/shop/${slug}`);
   await choose(page, storage);
-  await page.locator('.add').click();
-  await expect(page.locator('.add')).toHaveAttribute('data-added', 'true');
+  await addToBag(page);
 }
 
 export async function fillCheckout(page: Page, phone: string) {
@@ -43,6 +67,8 @@ export async function fillCheckout(page: Page, phone: string) {
 
 /** The owner of the local shop. */
 const owner = { email: 'owner@example.test', password: 'local-password' };
+/** Signs in without opening the desk, for tests that only need something prepared there. */
+export const asOwner = async (request: APIRequestContext) => expect((await request.post('/api/staff/login', { data: owner })).ok()).toBe(true);
 export async function signIn(page: Page, who = owner) {
   await page.goto('/admin');
   await page.getByLabel('Email').fill(who.email);

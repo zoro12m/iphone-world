@@ -2,35 +2,44 @@ import { z } from 'zod';
 import { repairs } from '~/config/services';
 import { ApiError, body, endpoint, field } from '~/lib/api';
 import { clearPages } from '~/lib/catalog';
+import { env } from '~/lib/env';
 import { openAndRecent } from '~/lib/desk-rows';
+import { deliverNotifications } from '~/lib/notify';
 import { fullNumber } from '~/lib/phone';
 import { photosFor, small } from '~/lib/photos';
 import type { Product } from '~/lib/types';
 import { readSettings, type SettingRow } from '~/lib/shop';
 import { requireOwner, requireStaff } from '~/lib/staff';
-import { DbError, insert, remove, rpc, select, update, upsert } from '~/lib/supabase';
+import { DbError, insert, remove, rpc, select, selectAll, update, upsert } from '~/lib/supabase';
 import { newPassword } from './password';
 
 /** Everything the staff screen shows, in one round trip. Order items are embedded, not fetched per order. */
 export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   const staff = await requireStaff(ctx);
-  const [orders, repairs, tradeIns, messages, products, categories, alerts, repairPrices, tradeInValues, zones, promos, settings, team] = await Promise.all([
+  const owner = staff.role === 'owner';
+  const message = 'messages?select=id,name,phone,body,read,created_at&order=created_at.desc,id.desc';
+  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team] = await Promise.all([
     openAndRecent('orders'),
     openAndRecent('repairs'),
     openAndRecent('tradeIns'),
-    select('messages?select=id,name,phone,body,read,created_at&order=created_at.desc&limit=100'),
-    select<Product>('products?select=id,slug,name_en,description_en,brand,category_id,price,compare_at_price,cost_price,stock,low_stock_threshold,active,featured,best_seller,preorder,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models,pieces:product_stock(storage,color,stock)&order=sort_order,id&limit=500'),
+    // Everything that still waits, however much it is. Only the finished part of a list is cut short.
+    selectAll(`${message}&read=is.false`),
+    select(`${message}&read=is.true&limit=60`),
+    // What the goods cost is the owner's business only, so for others it never leaves the database.
+    selectAll<Product>(`products?select=id,slug,name_en,description_en,brand,category_id,price,compare_at_price,${owner ? 'cost_price,' : ''}stock,low_stock_threshold,active,featured,best_seller,preorder,arrives,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models,fits_all,pieces:product_stock(storage,color,stock)&order=sort_order,id`),
     select('categories?select=id,slug,name_en,sort_order,active&order=sort_order,id'),
-    select('stock_alerts?select=id,product_id,phone,storage,color,created_at&notified=is.false&order=created_at&limit=200'),
+    selectAll('stock_alerts?select=id,product_id,phone,storage,color,created_at&notified=is.false&order=created_at,id'),
+    // Alerts for the shop's own phone that did not arrive. The order itself is safe: it is in the lists above.
+    select('notifications?select=id,kind,ref,body,attempts,last_error,created_at&sent_at=is.null&last_error=not.is.null&order=created_at.desc&limit=20'),
     select('repair_prices?select=model,service,price,minutes&order=id'),
     select('trade_in_values?select=model,storage,value&order=id'),
     select('delivery_zones?select=id,name_en,fee,eta_en,active&order=sort_order,id'),
     select('promo_codes?select=id,code,type,value,min_subtotal,max_uses,used_count,expires_at,active&order=created_at.desc&limit=100'),
     select<SettingRow>('settings?select=key,value'),
-    // Who works here is the owner's business only.
-    staff.role === 'owner' ? select('admins?select=id,email,name,role,active,last_login_at&order=id') : [],
+    // Who works here too.
+    owner ? select('admins?select=id,email,name,role,active,last_login_at&order=id') : [],
   ]);
-  return { staff, orders, repairs, tradeIns, messages, products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null })), categories, alerts, repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team };
+  return { staff, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null })), categories, alerts, failed, alertsOn: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team };
 });
 
 const amount = z.number('Enter a number.').min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.');
@@ -46,7 +55,8 @@ const product = z.object({
   category_id: id.nullable(),
   price: amount,
   compare_at_price: amount.nullable(),
-  cost_price: amount.nullable(),
+  // Left out by staff who do not see it. The database then keeps the cost it has.
+  cost_price: amount.nullable().optional(),
   // How many of each, only for a new product. After that every piece goes through the stock book: see stock.ts.
   pieces: z.array(z.object({ storage: z.string().max(20).default(''), color: z.string().max(40).default(''), quantity: z.number().int().min(0, 'Stock cannot be negative.').max(100_000) })).max(200).default([]),
   // The old name and the new one, so the pieces on the shelf go along.
@@ -56,6 +66,7 @@ const product = z.object({
   featured: z.boolean(),
   best_seller: z.boolean(),
   preorder: z.boolean(),
+  arrives: field.text(60),
   price_on_request: z.boolean(),
   condition: z.enum(['new', 'used', 'refurbished']),
   storage_options: z.array(z.string().trim().min(1).max(20)).max(12),
@@ -64,17 +75,21 @@ const product = z.object({
   images: z.array(z.object({ url: z.string().max(500).regex(/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/]|\/(?!\/))/, 'Photo addresses must start with https.'), color: z.string().nullable(), model: z.string().nullable().optional() })).max(20),
   specs: z.array(z.object({ label: z.string().trim().min(1).max(40), value: z.string().trim().min(1).max(120) })).max(20),
   compatible_models: z.array(z.string().trim().min(1).max(60)).max(60),
+  fits_all: z.boolean().default(false),
 }).refine((p) => p.compare_at_price === null || p.compare_at_price > p.price, 'The old price must be higher than the price now. Leave it empty if there is no discount.');
 
 const change = z.discriminatedUnion('type', [
   z.object({ type: z.literal('order'), number: z.string(), status: z.string() }),
   z.object({ type: z.literal('order_note'), number: z.string(), note: field.text(2000) }),
   z.object({ type: z.literal('order_delete'), number: z.string() }),
-  z.object({ type: z.literal('repair'), number: z.string(), status: z.string(), amount: amount.nullable() }),
+  z.object({ type: z.literal('order_price'), number: z.string(), item: id, price: amount }),
+  z.object({ type: z.literal('repair'), number: z.string(), status: z.string(), amount: amount.nullable(), date: z.iso.date('Choose the day.').nullable().default(null), time: z.string().trim().max(20).nullable().default(null) }),
   z.object({ type: z.literal('trade_in'), number: z.string(), status: z.string(), amount: amount.nullable() }),
   z.object({ type: z.literal('message_read'), id, read: z.boolean() }),
   z.object({ type: z.literal('message_delete'), id }),
   z.object({ type: z.literal('alert_done'), id }),
+  z.object({ type: z.literal('notice_again'), id }),
+  z.object({ type: z.literal('notice_done'), id }),
   // A price of null takes the line off the list.
   z.object({ type: z.literal('repair_price'), model: z.string().trim().min(2, 'Enter the model.').max(60), service: z.enum(repairs.map((r) => r.slug)), price: amount.nullable(), minutes: z.number().int().min(1).max(10_000).nullable() }),
   z.object({ type: z.literal('trade_in_value'), model: z.string().trim().min(2, 'Enter the model.').max(60), storage: z.string().trim().min(2, 'Enter the storage.').max(20), value: amount.nullable() }),
@@ -101,6 +116,7 @@ const change = z.discriminatedUnion('type', [
     phoneDisplay: z.union([z.literal(''), field.phone]), email: z.union([z.literal(''), z.email('Check the email address.')]),
     addressEn: field.text(300), mapsUrl: link, hoursEn: field.text(300), instagram: link, facebook: link, tiktok: link,
     announcementEnabled: z.boolean(), announcementEn: field.text(140),
+    warrantyNew: field.text(400), warrantyUsed: field.text(400), warrantyRepair: field.text(400), returns: field.text(400), accountsOn: z.boolean(),
   }),
   z.object({
     type: z.literal('account'), id: id.nullable(), email: z.email('Check the email address.').max(200), name: field.text(80), role: z.enum(['owner', 'staff']), active: z.boolean(),
@@ -109,7 +125,7 @@ const change = z.discriminatedUnion('type', [
 ]);
 
 /** Changes that no page of the shop shows. */
-const quiet = new Set(['order_note', 'order_delete', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'account', 'promo', 'promo_delete']);
+const quiet = new Set(['order_note', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete']);
 
 const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
@@ -143,8 +159,11 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       // Only cancelled orders: their stock is already back, and a real sale must stay in the books.
       if (!(await remove(`orders?number=eq.${encodeURIComponent(c.number)}&status=eq.cancelled`)).length) throw new ApiError(409, 'not_cancelled', 'Only a cancelled order can be deleted.');
       break;
+    case 'order_price':
+      await rpc('staff_agree_price', { p_number: c.number, p_item: c.item, p_price: c.price });
+      break;
     case 'repair':
-      await rpc('staff_update_repair', { p_number: c.number, p_status: c.status, p_quote: c.amount, p_by: by });
+      await rpc('staff_update_repair', { p_number: c.number, p_status: c.status, p_quote: c.amount, p_by: by, p_date: c.date, p_time: c.time });
       break;
     case 'trade_in':
       await rpc('staff_update_trade_in', { p_number: c.number, p_status: c.status, p_offer: c.amount, p_by: by });
@@ -157,6 +176,14 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       break;
     case 'alert_done':
       await edit(`stock_alerts?id=eq.${c.id}`, { notified: true });
+      break;
+    case 'notice_again':
+      await edit(`notifications?id=eq.${c.id}&sent_at=is.null`, { next_attempt_at: new Date().toISOString(), attempts: 0 });
+      await deliverNotifications();
+      break;
+    case 'notice_done':
+      // Somebody read it here, so it does not have to arrive any more.
+      await edit(`notifications?id=eq.${c.id}&sent_at=is.null`, { sent_at: new Date().toISOString() });
       break;
     case 'repair_price':
       if (c.price === null) await remove(`repair_prices?model=eq.${encodeURIComponent(c.model)}&service=eq.${c.service}`);
@@ -205,9 +232,12 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
     case 'category_delete':
       await remove(`categories?id=eq.${c.id}`);
       break;
-    case 'product':
-      await rpc('staff_save_product', { p_id: c.id, p: c.id === null ? { ...c.product, slug: await newSlug('products', c.product.name_en) } : c.product, p_by: by });
+    case 'product': {
+      const { cost_price, ...rest } = c.product;
+      const p = staff.role === 'owner' && cost_price !== undefined ? { ...rest, cost_price } : rest;
+      await rpc('staff_save_product', { p_id: c.id, p: c.id === null ? { ...p, slug: await newSlug('products', p.name_en) } : p, p_by: by });
       break;
+    }
     case 'product_delete':
       await remove(`products?id=eq.${c.id}`);
       break;

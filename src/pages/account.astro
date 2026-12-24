@@ -2,8 +2,10 @@
 import Account from '~/islands/Account';
 import Page from '~/layouts/Page.astro';
 import { publicAuth } from '~/lib/public-auth';
+import { getShop } from '~/lib/shop';
+const shop = await getShop();
 ---
 <Page title="Your account" description="Sign in to see your orders, repairs and trade-ins." noindex>
-  <div class="ground"><div class="wrap page"><Account client:load auth={publicAuth()} /></div></div>
+  <div class="ground"><div class="wrap page"><Account client:load auth={publicAuth(shop)} /></div></div>
 </Page>
 <style>.ground:has(:global(.door)) { background: var(--mist); } .page { padding-block: clamp(24px, 4vw, 64px) clamp(56px, 7vw, 104px); }</style>

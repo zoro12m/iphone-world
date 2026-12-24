@@ -26,10 +26,10 @@ What the owner decided, and what stays true:
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online.** Shows example products and refuses orders, because the database key is missing |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Ready and empty: 6 migrations, 0 products, 0 orders, **0 staff logins** |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Empty: 6 of 7 migrations, 0 products, 0 orders, **0 staff logins**. **The seventh waits for the owner's yes** |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`. **`SUPABASE_SECRET_KEY` is missing** |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
-| Tests | 36 database tests and 83 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 63 database and unit tests and 111 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -49,11 +49,15 @@ What the owner decided, and what stays true:
 | `src/lib/supabase.ts`, `src/lib/catalog.ts` | Talking to the database, and the example products when there is no key |
 | `src/lib/staff.ts` | Staff sign-in |
 | `src/lib/pieces.ts`, `src/islands/Pieces.tsx` | Which colours and sizes there are and how many of each, for the shop and for the desk |
+| `src/lib/choice.ts`, `src/lib/colour.ts` | One size in one colour, with its price and stock: what the filters compare and the links open |
 | `src/lib/fit.ts`, `src/client/phone.ts` | What fits which iPhone, and remembering the visitor's answer |
+| `src/lib/proof.ts`, `src/lib/terms.ts` | What is known about one pre-owned phone, and what the shop promises |
+| `src/lib/guide.ts`, `src/islands/Guide.tsx` | The three questions at `/choose` |
+| `src/client/count.ts` | Small counts without anybody in them, for the dashboard |
 | `src/config/shop.ts` | Contact details, `null` until the owner types them in the staff desk |
 | `src/data/photos.json` | Licensed photos with source and licence |
 | `src/styles/global.css` | Colours, type, buttons |
-| `tests/db/`, `tests/e2e/`, `tests/support/` | Tests and the local stand-in for Supabase |
+| `tests/unit/`, `tests/db/`, `tests/e2e/`, `tests/support/` | Tests and the local stand-in for Supabase |
 | `scripts/db-local.sh`, `scripts/build-preview.mjs` | Local database, and the private preview page |
 | `graphify-out/GRAPH_REPORT.md` | Overview of the code graph |
 
@@ -77,6 +81,8 @@ What the owner decided, and what stays true:
 - Fixed the search box: on a slow connection, words typed before it had loaded got no answers
 - Stock for each colour and storage size, in the database, the shop and the staff desk, because the owner chose it.
   With the owner's yes, the live database has it too, and it is identical to the tested copy
+- Worked through the review the owner sent (31 pages). What was done is in [docs/roadmap.md](docs/roadmap.md), what was left out and
+  why is under Next there. It asks for Arabic, which stays out. Its migration is `20261224140000_money_fit_and_visits.sql`
 
 ## 5. What failed, and why
 
@@ -115,6 +121,8 @@ Do not try these again in the same way.
 
 | Status | What was tried | Why it failed | What works |
 | --- | --- | --- | --- |
+| **FAILED** | Measuring sideways scroll with `scrollWidth - innerWidth` on a phone | A phone widens its own window when something does not fit, so the answer was always 0 | Compare with the width of the screen |
+| **FAILED** | Leaving a page in a test right after a tap | On a cold start the page had not taken the tap yet | `addToBag` in `tests/e2e/helpers.ts`, which waits for it |
 | **FAILED** | Database tests and browser tests at the same time | They share one database, and one deletes the other's orders | One after the other |
 | **FAILED** | `playwright test` directly, a second time | The first run bought the stock | `npm run test:e2e`, which resets the database first |
 | **FAILED** | Building the preview while the local site runs | Astro allows one local site at a time | Stop the local site first |
@@ -122,7 +130,12 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**The owner does two things.** Never ask for the password or the key in the chat.
+**First the database.** The code on the test site already reads columns that only the seventh migration adds. While the key is missing that
+does no harm, because the site shows the example products. Ask the owner for a yes, apply
+`supabase/migrations/20261224140000_money_fit_and_visits.sql` to `iphone-world`, rename the file to the version Supabase recorded, compare
+with the tested copy and run the security check.
+
+**Then the owner does two things.** Never ask for the password or the key in the chat.
 
 1. Make the admin login: the line to run is in [docs/launch.md](docs/launch.md), step 1
 2. In Cloudflare, open the Worker `new`, Settings, Variables and Secrets, and add the secret `SUPABASE_SECRET_KEY` with the secret
@@ -139,9 +152,9 @@ The shop is then empty. That is right, because the new database is empty.
 
 **After that, in this order:**
 
-1. The owner adds products, prices, delivery areas and the WhatsApp number at `/admin`
+1. The owner adds products, prices, delivery areas, the WhatsApp number, and the warranty and returns at `/admin`
 2. Try one full order together. It writes to the live database, so ask the owner first
-3. Set the address for customer sign-in: [docs/launch.md](docs/launch.md), step 3
+3. Customer accounts stay off until emails arrive: [docs/launch.md](docs/launch.md), step 3
 4. When the owner says "switch", follow the four steps in [docs/launch.md](docs/launch.md), step 2
 5. What comes after that is in [docs/roadmap.md](docs/roadmap.md), under Next. Ask the owner which one first
 

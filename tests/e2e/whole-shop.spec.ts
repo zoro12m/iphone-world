@@ -1,14 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext } from '@playwright/test';
-import { expect, signIn, test } from './helpers';
+import { addPhone, expect, rest, restHeaders as headers, signIn, test } from './helpers';
 
 // These change every product, so they run one after the other, when all other tests are done.
 test.describe.configure({ mode: 'serial' });
 
-/** The local database, straight through its Data API. */
-const rest = 'http://127.0.0.1:54420/rest/v1';
 const table = `${rest}/products`;
-const headers = { apikey: 'local', 'Content-Type': 'application/json' };
 const show = async (request: APIRequestContext, ids: number[], active: boolean) =>
   expect((await request.patch(`${table}?id=in.(${ids.join()})`, { headers, data: { active } })).ok()).toBe(true);
 
@@ -75,5 +72,72 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
     await expect(page.locator('.repair').getByRole('link', { name: 'Book a repair' })).toBeVisible();
   } finally {
     await show(request, ids, true);
+  }
+});
+
+test('what the shop promises shows wherever somebody decides, and accounts only when they are on', async ({ page, request }) => {
+  const keys = 'key=in.(warrantyNew,warrantyUsed,warrantyRepair,returns)';
+  // Nothing is promised until the owner writes it down.
+  await page.goto('/shop/iphone-15-pro');
+  await expect(page.locator('#terms')).toHaveCount(0);
+  try {
+    await signIn(page);
+    await page.locator('.dk-side nav').getByRole('link', { name: 'Settings' }).click();
+    await page.getByLabel('Warranty on new products').fill('Test words for new products.');
+    await page.getByLabel('Warranty on pre-owned phones').fill('Test words for pre-owned phones.');
+    await page.getByLabel('Warranty on repairs').fill('Test words for repairs.');
+    await page.getByLabel('Giving something back').fill('Test words for returns.');
+    await page.getByLabel('Customers can make an account').uncheck();
+    await page.getByRole('button', { name: 'Save shop details' }).click();
+    await expect(page.getByText('Saved. The site shows it now.')).toBeVisible();
+
+    await addPhone(page);
+    await expect(page.locator('#terms')).toContainText('Test words for new products.');
+    await expect(page.locator('#terms')).not.toContainText('pre-owned');
+    await page.goto('/checkout');
+    await page.locator('.co-terms summary').click();
+    await expect(page.locator('.co-terms')).toContainText('Test words for new products.');
+    await expect(page.locator('.co-terms')).toContainText('Test words for returns.');
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.goto('/shop/iphone-12-pro-pre-owned');
+    await expect(page.locator('#terms')).toContainText('Test words for pre-owned phones.');
+    await page.goto('/repair');
+    await expect(page.locator('.rp-or', { hasText: 'Test words for repairs.' })).toBeVisible();
+
+    // Without accounts nothing leads to one, and tracking has its word in the header.
+    await expect(page.locator('a[href="/account"]')).toHaveCount(0);
+    await expect(page.locator('.site-header').getByRole('link', { name: 'Track an order or repair' })).toContainText('Track');
+    await page.goto('/account');
+    await expect(page.getByLabel('Password')).toHaveCount(0);
+    expect((await (await request.get('/api/find')).json()).map((a: { n: string }) => a.n)).not.toContain('Your account');
+  } finally {
+    await request.delete(`${rest}/settings?${keys}`, { headers });
+    await request.patch(`${rest}/settings?key=eq.accountsOn`, { headers, data: { value: true } });
+    await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } });
+  }
+  await page.goto('/');
+  await expect(page.locator('.site-header a[href="/account"]')).toBeVisible();
+});
+
+test('the last of more than five hundred products is found everywhere', async ({ page, request }) => {
+  const word = `Zz ${crypto.randomUUID().slice(0, 8)}`;
+  const slug = (i: number) => `${word.toLowerCase().replace(' ', '-')}-${i}`;
+  const many = Array.from({ length: 520 }, (_, i) => ({ slug: slug(i), name_en: `${word} number ${i}`, price: 5, active: true, fits_all: true }));
+  try {
+    expect((await request.post(table, { headers, data: many })).ok()).toBe(true);
+    await signIn(page);
+    expect((await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } })).ok()).toBe(true);
+    const map = await (await request.get('/sitemap.xml')).text();
+    const listed = many.map((p) => map.split(`/shop/${p.slug}<`).length - 1);
+    expect(listed.every((n) => n === 1)).toBe(true);
+    const desk = (await (await page.request.get('/api/staff/desk')).json()).products.map((p: { slug: string }) => p.slug);
+    expect(new Set(desk).size).toBe(desk.length);
+    expect(desk).toContain(slug(519));
+    expect((await request.get(`/shop/${slug(519)}`)).status()).toBe(200);
+    await page.goto(`/shop?q=${encodeURIComponent(`${word} number 519`)}`);
+    await expect(page.locator('[data-grid] > li:visible')).toHaveCount(1);
+  } finally {
+    await request.delete(`${table}?slug=like.${word.toLowerCase().replace(' ', '-')}-*`, { headers });
+    await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } });
   }
 });

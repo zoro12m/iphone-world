@@ -29,7 +29,7 @@ export const repairModels = [
 export const visitTimes = ['Morning', 'Afternoon', 'Evening'] as const;
 
 export const orderSteps = ['pending', 'confirmed', 'out_for_delivery', 'delivered'];
-export const repairSteps = ['booked', 'received', 'diagnosing', 'waiting_approval', 'repairing', 'ready', 'collected'];
+export const repairSteps = ['booked', 'visit_confirmed', 'received', 'diagnosing', 'waiting_approval', 'repairing', 'ready', 'collected'];
 export const tradeInSteps = ['requested', 'offered', 'accepted', 'completed'];
 
 export const statusText: Record<string, string> = {
@@ -38,7 +38,8 @@ export const statusText: Record<string, string> = {
   out_for_delivery: 'Out for delivery',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
-  booked: 'Booked',
+  booked: 'Visit requested',
+  visit_confirmed: 'Visit confirmed',
   received: 'Phone received',
   diagnosing: 'Being checked',
   waiting_approval: 'Waiting for your approval',

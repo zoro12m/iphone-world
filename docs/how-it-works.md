@@ -16,8 +16,14 @@ part, from `DeskLogin` to `DeskSettings`. The bag lives in the customer's browse
 ## Orders
 
 `Checkout` asks `/api/quote` for prices and sends `/api/orders`. The database function `place_order` does everything in one
-transaction: it locks the products, checks the stock of the chosen colour and size, works out the price itself, takes the stock and writes the order and the
-shop's notification. Each form has a key, so a retry after a lost connection returns the same order instead of a second one.
+transaction: it locks the products, checks the stock of the chosen colour and size, works out the price itself, takes the stock and
+writes the order and the shop's notification. Each form has a key, so a retry after a lost connection returns the same order instead
+of a second one.
+
+The order carries `expected_total`, the total on the customer's screen. If the database works out another one, it answers
+`price_changed`, the bag shows the new prices, and nothing is ordered until the customer taps again. When `/api/quote` does not
+answer, the bag says "About" and offers to check again. Something with a price on request is "Price to agree": the total is "So far"
+until staff type the agreed price into the order (`staff_agree_price`).
 
 ## Catalogue
 
@@ -30,11 +36,38 @@ Cloudflare for 60 seconds. If Supabase is down, customers get the last good copy
 `src/client/phone.ts` keeps the answer to "Which iPhone do you have?" in the browser and tells every part of the page when it
 changes. Pages are the same for everyone, so Cloudflare can keep them, and the browser does the rest:
 
-- `src/lib/fit.ts` knows what fits what. Staff list the models of an accessory in the desk. An empty list means every iPhone
+- `src/lib/fit.ts` knows what fits what. In the desk, staff choose: every iPhone (`fits_all`), only some (`compatible_models`), or
+  not checked yet. The last one never says that it fits: the product page asks people to ask first, and the shop leaves it out of
+  "what fits" and says how many it left out
+- Choosing another iPhone in the shop is only for this search, like for a present. "This is my iPhone now" changes the answer
 - `src/components/FitsRow.astro` on the home page holds the best four accessories for each model in a `<template>`
 - `src/client/fits.ts` puts "Fits iPhone 15 Pro" on cards made for that phone. Things that fit every iPhone do not say it
 - The shop page filters with `?fits=iPhone+15+Pro`. The product page says when something is not made for the visitor's iPhone
 - Next to a phone and in the bag, only accessories that fit that phone are suggested
+
+## Filters and links
+
+A product is a list of choices, one for each size in each colour, with a price and how many are left: `src/lib/choice.ts`. A filter
+looks for one choice that is everything at once, so "512GB under $850" does not find a phone from $799 whose 512GB costs $999. The card
+then shows the price of that choice, and its link opens it: `/shop/iphone-15-pro?storage=512GB&colour=Blue+titanium`. The same links are
+in the data for Google. Real colours belong to a few families (`src/lib/colour.ts`), so "Blue" finds Sierra blue.
+
+`/choose` asks which iPhone, what for and how much. `src/lib/guide.ts` leaves out what does not fit, costs too much or is sold out,
+and then takes up to three different products, each with the reason.
+
+## Pre-owned phones and promises
+
+What the shop knows about one pre-owned phone is kept in its `specs`, under the names in `src/lib/proof.ts`: battery health, marks,
+repairs and parts, what is in the box, and the day it was checked. Each phone is a product of its own. An empty line is left out, and
+a missing battery reading is said. Warranty and returns are the owner's own words from Settings: `src/lib/terms.ts` puts them on
+the product, in the bag and on the repair page.
+
+## Repairs and trade-ins
+
+A repair starts as `booked`, shown as "Visit requested". Staff set the day and time and confirm, and see who else comes that day. Only
+then does tracking say "Visit confirmed". A repair without a known price says "After a check", never a made-up total. The repair page
+shows what the broken phone is worth, and the trade-in page takes the estimate off the price of another iPhone. Both are ranges and
+are called estimates.
 
 ## Sales
 
@@ -43,27 +76,28 @@ The sale is every product with an old price. Staff give it a name and a last day
 call `end_sale`, which puts the old prices back in one transaction, however many visitors come at that moment. So the countdown
 is never a trick. A size that already cost more than the old price keeps its price.
 
-## Orders by WhatsApp
+## Questions by WhatsApp
 
-With a number in Settings, the product page and the bag offer a chat with the order written out: what, which size and colour, the
-price, and a link that opens the same colour. It is only a message. Stock changes when staff write the sale down or the customer
-orders on the site.
+With a number in Settings, the product page and the bag offer a chat with everything written out: what, which size and colour, the
+price, and a link that opens the same one. The message says it is a question and not an order yet, because nothing is kept aside. When
+it becomes an order, staff write it down with "New order" in the desk. It goes through `place_order` like any other, with its
+own reference, and is marked `source = staff`.
 
 ## Staff desk
 
 `/admin` signs in against the existing `admins` table. The session is a signed cookie for 12 hours, and every request checks
 that the person is still active and that the password has not changed since. Five wrong passwords lock that email for 15 minutes.
-Only an owner can add or change staff accounts.
+Only an owner can add or change staff accounts, and only an owner gets costs and profit: `/api/staff/*` leaves them out for the others.
 
 | Part | What it does |
 | --- | --- |
-| Dashboard | What needs doing now, sales next to the period before, 30 days as bars, what sold most, what runs low, what is still missing |
-| Orders, Repairs, Trade-ins, Messages | The work, newest first. Search also finds finished work of any age. Orders can be printed |
+| Dashboard | What needs doing now, what waits too long, alerts that did not arrive, money collected and still to collect, 30 days as bars, what sold most, what runs low, what visitors did not find, what is still missing |
+| Orders, Repairs, Trade-ins, Messages | The work, newest first. Search also finds finished work of any age. Orders can be printed, and chat or phone orders written down |
 | Stock | What is on the shelf and what it is worth. Sell, receive, take back, write off or count, for each colour and size. Everything in and out below it |
-| Products | Everything about a product, with photos, copy and delete, and the categories |
+| Products | Everything about a product, with photos, copy and delete, and the categories. "To finish" shows what is still missing |
 | Prices | Repairs, trade-in values, delivery areas, free delivery, the sale and its last day, promo codes |
 | Customers | One line per phone number, from orders, repairs and trade-ins |
-| Settings | Shop details, own password, team |
+| Settings | Shop details, warranty and returns, customer accounts on or off, own password, team |
 
 The desk asks for new work when a part is opened, when someone comes back to the page, and every minute. It waits while
 something is being edited. Everything it reads or changes goes through `/api/staff/*`, with a limit
@@ -87,8 +121,9 @@ Triggers write a line in `stock_movements` whenever the stock changes, whoever c
 change stock say why: an online order, a cancelled order, or what staff chose in the desk. A change without a reason, such as one
 typed straight into the database, is written as an edit. Lines can be added but never changed or removed.
 
-`staff_sales` adds up online orders that were not cancelled, sales at the counter less returns, and collected repairs. Days begin at
-midnight in Lebanon. Profit counts only products whose cost is known.
+`staff_sales` adds up money that was collected: orders on the day they are delivered, sales at the counter less returns, and repairs
+on the day they are picked up. Open orders are shown apart as "Still to collect". Delivery fees are not profit. Days begin at midnight in
+Lebanon. Profit counts only products whose cost is known.
 
 ## Shop details
 
@@ -103,7 +138,14 @@ This site takes the place of an older shop at the same address. `src/lib/old-lin
 ## Notifications
 
 New orders, repairs, trade-ins and questions are written to `notifications` together with the order, sent to Telegram right
-after, and retried every 15 minutes by the scheduled job in `src/worker.ts`.
+after, and retried every 15 minutes by the scheduled job in `src/worker.ts`. They say what and which reference, without a name or
+phone number. One that did not arrive stays on the dashboard until staff send it again or say they have seen it.
+
+## Counts
+
+`site_counts` holds how often, for each day: searches, searches that found nothing and their words, visits to the bag, taps on WhatsApp.
+`src/client/count.ts` sends each at most once in a visit. The database drops words that look like a phone number, an email or a
+reference, keeps at most 200 different words a day, and deletes everything after about 180 days.
 
 ## Motion
 
@@ -116,14 +158,15 @@ after, and retried every 15 minutes by the scheduled job in `src/worker.ts`.
 - Sign-in: `src/client/wave.ts` floods the card and drains to the other side.
 - The curve inside the logo is the shared gesture: button hover, colour changes on phones, the truck's side.
 
-Taps before a part of the page has finished loading are kept and repeated by `src/client/early.ts`.
+Taps, typed words and choices from a list before a part of the page has finished loading are kept and repeated by
+`src/client/early.ts`.
 
 Everything stands still for people who ask their device for less motion.
 
 ## Security
 
 `src/middleware.ts` adds the headers. Only our own scripts can run. `src/lib/api.ts` checks the origin, limits tries per
-visitor, validates every field and turns errors into plain messages. Cost prices are read only by the staff desk.
+visitor, validates every field and turns errors into plain messages. Cost prices are read only for the owner.
 
 ## Finding things
 

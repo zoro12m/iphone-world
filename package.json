@@ -31,7 +31,7 @@
     "build": "astro build",
     "preview": "astro preview",
     "check": "astro check",
-    "test": "vitest run tests/db",
+    "test": "vitest run tests/unit tests/db",
     "db": "scripts/db-local.sh",
     "build:local": "LOCAL_SECRETS=1 astro build",
     "preview:page": "node scripts/build-preview.mjs",

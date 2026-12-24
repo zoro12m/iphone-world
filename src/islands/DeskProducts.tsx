@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { SendError } from '~/client/send';
 import { money } from '~/lib/money';
+import { isPhone } from '~/lib/kind';
 import { count, listed } from '~/lib/pieces';
-import { runsLow, type DeskProduct, type Go, type Part } from './desk-types';
+import { proofLabels, proofValue, type ProofLabel } from '~/lib/proof';
+import { runsLow, toFinish, type DeskProduct, type Go, type Part } from './desk-types';
 import { gridRows, PieceGrid } from './Pieces';
 import { Note, useSubmit } from './ui';
 
@@ -19,9 +21,9 @@ let lines = 0;
 
 const blank: Draft = {
   id: null, name_en: '', description_en: '', brand: '', category_id: null, price: '', compare_at_price: '', cost_price: '', stock: '1', low_stock_threshold: '2',
-  active: true, featured: false, best_seller: false, preorder: false, price_on_request: false, condition: 'new', sizes: [], colors: [], images: [], specs: [], fits: '', counts: {}, photo: null,
+  active: true, featured: false, best_seller: false, preorder: false, arrives: '', price_on_request: false, condition: 'new', sizes: [], colors: [], images: [], specs: [], fits: '', fits_all: false, counts: {}, photo: null,
 };
-const typed = (v: number | null) => (v == null ? '' : String(Number(v)));
+const typed = (v?: number | null) => (v == null ? '' : String(Number(v)));
 const edit = (p: DeskProduct): Draft => {
   const { storage_options, storage_prices, compatible_models, slug: _slug, pieces: _pieces, ...rest } = p;
   return {
@@ -31,9 +33,17 @@ const edit = (p: DeskProduct): Draft => {
   };
 };
 
+/** What a buyer of one pre-owned phone wants to know, with an example of an answer. */
+const proofHelp: Record<ProofLabel, string> = { 'Battery health': '87%', Marks: 'Light scratches on the frame, glass is clean', 'Repairs and parts': 'New battery in 2025, or: nothing changed', 'In the box': 'Phone and cable', 'Checked on': '' };
+const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+/** The picture is shown up to 600 pixels wide, twice as many on a sharp screen. Below this it looks blurry everywhere. */
+const SMALLEST = 500;
+
 /** Shrinks a phone photo to web size before it is sent, so uploads are quick and storage stays free. */
 async function shrink(file: File): Promise<Blob> {
   const image = await createImageBitmap(file).catch(() => { throw new SendError('That file is not a photo we can read. Use a JPG or PNG.', 'photo'); });
+  const side = Math.min(image.width, image.height);
+  if (side < SMALLEST) throw new SendError(`That photo is only ${side} pixels on its short side, so it looks blurry in the shop. Choose one of ${SMALLEST} or more.`, 'photo');
   const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
   const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
   canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
@@ -50,11 +60,14 @@ async function upload(file: File): Promise<string> {
   return result.url;
 }
 
-export default function Products({ data, save, go }: Part & { go: Go }) {
+export default function Products({ data, save, show, go }: Part & { show: string; go: Go }) {
+  const owner = data.staff.role === 'owner';
   const [text, setText] = useState('');
   const [category, setCategory] = useState('');
   const [open, setOpen] = useState<Draft | null>(null);
-  const found = data.products.filter((p) => p.name_en.toLowerCase().includes(text.toLowerCase().trim()) && (!category || String(p.category_id) === category));
+  const unfinished = data.products.filter((p) => p.active && toFinish(p, owner).length);
+  const finish = show === 'finish';
+  const found = (finish ? unfinished : data.products).filter((p) => p.name_en.toLowerCase().includes(text.toLowerCase().trim()) && (!category || String(p.category_id) === category));
   const about = (p: DeskProduct) => [p.condition === 'used' && 'Pre-owned', p.condition === 'refurbished' && 'Refurbished', p.preorder && 'Pre-order', p.featured && 'On the home page', !p.active && 'Hidden from the shop'].filter(Boolean).join(', ');
   return (
     <>
@@ -63,12 +76,13 @@ export default function Products({ data, save, go }: Part & { go: Go }) {
         {data.categories.length > 1 && <label class="field dk-short"><span class="sr">Category</span><select value={category} onChange={(e) => setCategory((e.target as HTMLSelectElement).value)}><option value="">Every category</option>{data.categories.map((c) => <option value={c.id} key={c.id}>{c.name_en}</option>)}</select></label>}
         <button class="btn lime" type="button" onClick={() => setOpen(blank)}>Add a product</button>
       </div>
-      {!found.length && <p class="soft">{data.products.length ? 'Nothing matches that.' : 'No products yet. Add the first one.'}</p>}
+      {(finish || unfinished.length > 0) && <div class="dk-seg" role="group" aria-label="Show">{([['', 'Everything', data.products.length], ['finish', 'To finish', unfinished.length]] as const).map(([v, label, n]) => <button key={v} type="button" aria-pressed={finish === (v === 'finish') ? 'true' : 'false'} onClick={() => go('Products', v)}>{label} <span class="num">{n}</span></button>)}</div>}
+      {!found.length && <p class="soft">{data.products.length ? finish && !text && !category ? 'Every product in the shop is complete.' : 'Nothing matches that.' : 'No products yet. Add the first one.'}</p>}
       <ul class="dk-list dk-products">
         {found.map((p) => (
           <li key={p.id}><button type="button" onClick={() => setOpen(edit(p))}>
             {p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <span class="dk-nopic">No photo</span>}
-            <span class="dk-title"><b>{p.name_en}</b><small>{about(p)}</small></span>
+            <span class="dk-title"><b>{p.name_en}</b><small>{about(p)}</small>{finish && <small class="dk-lacks">Missing: {toFinish(p, owner).join(', ')}</small>}</span>
             <span class="dk-status" data-low={runsLow(p) || p.stock === 0}>{p.stock === 0 ? 'Sold out' : `${p.stock} in stock`}</span>
             <strong class="num">{p.price_on_request ? 'On request' : money(Number(p.price))}{p.compare_at_price != null && <s>{money(Number(p.compare_at_price))}</s>}</strong>
           </button></li>
@@ -83,8 +97,10 @@ export default function Products({ data, save, go }: Part & { go: Go }) {
 function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onClose(): void; onCopy(d: Draft): void; go: Go } & Part) {
   const [d, setD] = useState(draft);
   const [uploading, setUploading] = useState(0);
+  const [fitSome, setFitSome] = useState(false);
   const box = useRef<HTMLDialogElement>(null);
   const { busy, message, form, run } = useSubmit();
+  const owner = data.staff.role === 'owner';
   useEffect(() => box.current?.showModal(), []);
   const set = (patch: Partial<Draft>) => setD((now) => ({ ...now, ...patch }));
   const text = (key: Typed | 'name_en' | 'brand' | 'fits') => ({ value: d[key], onInput: (e: Event) => set({ [key]: (e.target as HTMLInputElement).value }) });
@@ -101,6 +117,12 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
   const saved = data.products.find((p) => p.id === d.id);
   const keeps = (list: Line[], names: string[], name: string) => (names.length ? !list.length || list.some((x) => x.was === name) : list.length < 2);
   const lost = saved ? count(listed(saved).filter((x) => !(keeps(sizes, saved.storage_options, x.storage) && keeps(colors, saved.colors.map((c) => c.name), x.color)))) : 0;
+  // One pre-owned phone is one product, because its battery and its marks are its own.
+  const used = d.condition !== 'new', phone = isPhone(d);
+  const setProof = (label: ProofLabel, value: string) => set({ specs: d.specs.some((s) => s.label === label) ? d.specs.map((s) => (s.label === label ? { ...s, value } : s)) : [...d.specs, { label, value }] });
+  const own = (label: string) => used && (proofLabels as readonly string[]).includes(label);
+  const pieces = d.id === null ? (several ? counted : Number(d.stock) || 0) : saved?.stock ?? 0;
+  const fit = d.fits_all ? 'all' : d.fits.trim() || fitSome ? 'some' : 'unknown';
   const leave = () => { if (!changed || confirm('Close without saving your changes?')) box.current?.close(); };
 
   const add = (files: FileList | null) => void run(async () => {
@@ -132,14 +154,14 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
       const renamed = (list: Line[], name: (i: number) => string) => Object.fromEntries(list.flatMap((x, i) => (x.was && x.was !== name(i) ? [[x.was, name(i)]] : [])));
       const product = {
         name_en: d.name_en, description_en: d.description_en, brand: d.brand, category_id: d.category_id, condition: d.condition,
-        price: number(d.price, 'Enter a price.', d.price_on_request ? 0 : null), compare_at_price: optional(d.compare_at_price, 'Check the old price.'), cost_price: optional(d.cost_price, 'Check your cost.'),
+        price: number(d.price, 'Enter a price.', d.price_on_request ? 0 : null), compare_at_price: optional(d.compare_at_price, 'Check the old price.'), ...(owner ? { cost_price: optional(d.cost_price, 'Check your cost.') } : {}),
         low_stock_threshold: whole(d.low_stock_threshold, 'Enter when it counts as running low.'),
-        active: d.active, featured: d.featured, best_seller: d.best_seller, preorder: d.preorder, price_on_request: d.price_on_request,
+        active: d.active, featured: d.featured, best_seller: d.best_seller, preorder: d.preorder, arrives: d.preorder ? d.arrives : '', price_on_request: d.price_on_request,
         storage_options: sizes.map((s) => s.size.trim()),
         storage_prices: Object.fromEntries(sizes.filter((s) => s.price.trim() !== '').map((s) => [s.size.trim(), number(s.price, `Check the price for ${s.size}.`)])),
         // A photo keeps its colour while that colour is on the list, also under another name.
         colors: colors.map(({ name, hex }) => ({ name: name.trim(), hex })), images: d.images.map((i) => ({ ...i, color: (colors.find((c) => c.name === i.color) ?? colors.find((c) => c.was === i.color))?.name.trim() ?? null })),
-        specs: d.specs.filter((s) => s.label.trim() && s.value.trim()), compatible_models: [...new Set(d.fits.split(',').map((m) => m.trim()).filter(Boolean))],
+        specs: d.specs.filter((s) => s.label.trim() && s.value.trim()), compatible_models: fit === 'some' ? [...new Set(d.fits.split(',').map((m) => m.trim()).filter(Boolean))] : [], fits_all: fit === 'all',
         // Only a new product starts with a number here. Later every piece goes through Stock.
         ...(d.id === null
           ? { pieces: sizes.length || colors.length
@@ -167,7 +189,7 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
         <div class="dk-3">
           <label class="field"><span>Price in $</span><input type="number" min="0" step="any" inputMode="decimal" {...text('price')} /></label>
           <label class="field"><span>Old price, if it is reduced</span><input type="number" min="0" step="any" inputMode="decimal" {...text('compare_at_price')} /></label>
-          <label class="field"><span>Your cost (private)</span><input type="number" min="0" step="any" inputMode="decimal" {...text('cost_price')} /></label>
+          {owner && <label class="field"><span>Your cost (private)</span><input type="number" min="0" step="any" inputMode="decimal" {...text('cost_price')} /></label>}
         </div>
         <div class="dk-3">
           {d.id === null && several
@@ -183,7 +205,19 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
           <label class="field"><span>Brand</span><input {...text('brand')} maxLength={60} placeholder="Apple" /></label>
         </div>
         <div class="dk-toggles">{tick('active', 'Show in the shop')}{tick('featured', 'Feature on the home page')}{tick('best_seller', 'Best seller')}{tick('preorder', 'Pre-order')}{tick('price_on_request', 'Price on request')}</div>
+        {d.preorder && <label class="field"><span>When does it arrive? (optional)</span><input maxLength={60} placeholder="End of January" value={d.arrives} onInput={(e) => set({ arrives: (e.target as HTMLInputElement).value })} /><span class="hint">Customers read this before they order. Leave it empty if you do not know.</span></label>}
         <label class="field"><span>Short description</span><textarea maxLength={2000} value={d.description_en} onInput={(e) => set({ description_en: (e.target as HTMLTextAreaElement).value })} /></label>
+
+        {used && (
+          <fieldset class="dk-proof"><legend class="label">About this exact {phone ? 'phone' : 'item'}</legend>
+            <p class="soft">These show in a box of their own on the page. A line you leave empty is left out.</p>
+            {pieces > 1 && phone && <p class="notice">This product has {pieces} pieces, but each pre-owned phone has its own battery and marks. Give every phone a product of its own. "Make a copy" at the bottom saves you the typing.</p>}
+            <div class="dk-half">{proofLabels.map((l) => (
+              <div key={l}><label class="field"><span>{l}</span><input maxLength={120} placeholder={proofHelp[l]} value={proofValue(d, l)} onInput={(e) => setProof(l, (e.target as HTMLInputElement).value)} /></label>
+                {l === 'Checked on' && proofValue(d, l) !== today() && <button class="link" type="button" onClick={() => setProof(l, today())}>Checked today</button>}</div>
+            ))}</div>
+          </fieldset>
+        )}
 
         <fieldset><legend class="label">Photos</legend>
           {!d.images.length && d.photo && <p class="soft">The shop shows a picture of this model from a free photo library until you add your own.</p>}
@@ -208,10 +242,16 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
         {d.id === null && several && <fieldset><legend class="label">How many of each do you have?</legend><PieceGrid rows={rows} values={d.counts} onValue={(k, v) => set({ counts: { ...d.counts, [k]: v } })} /></fieldset>}
         {lost > 0 && <p class="notice">{lost === 1 ? '1 piece in stock is' : `${lost} pieces in stock are`} not of a size and colour on this list. After you save, the shop does not sell {lost === 1 ? 'it' : 'them'} until you say under Stock which {lost === 1 ? 'one it is' : 'ones they are'}.</p>}
         <fieldset><legend class="label">Details</legend>
-          {d.specs.map((s, i) => <div class="dk-line dk-spec" key={i}><input aria-label="Detail" placeholder="Battery health" value={s.label} onInput={(e) => set({ specs: at(d.specs, i, { label: (e.target as HTMLInputElement).value }) })} /><input aria-label={`Value of ${s.label || 'this detail'}`} placeholder="92%" value={s.value} onInput={(e) => set({ specs: at(d.specs, i, { value: (e.target as HTMLInputElement).value }) })} /><button class="link" type="button" onClick={() => set({ specs: without(d.specs, i) })}>Remove</button></div>)}
+          {d.specs.map((s, i) => !own(s.label) && <div class="dk-line dk-spec" key={i}><input aria-label="Detail" placeholder="Screen" value={s.label} onInput={(e) => set({ specs: at(d.specs, i, { label: (e.target as HTMLInputElement).value }) })} /><input aria-label={`Value of ${s.label || 'this detail'}`} placeholder="6.1 inch" value={s.value} onInput={(e) => set({ specs: at(d.specs, i, { value: (e.target as HTMLInputElement).value }) })} /><button class="link" type="button" onClick={() => set({ specs: without(d.specs, i) })}>Remove</button></div>)}
           <button class="btn small quiet" type="button" onClick={() => set({ specs: [...d.specs, { label: '', value: '' }] })}>Add a detail</button>
         </fieldset>
-        <label class="field"><span>Which iPhones does it fit?</span><input {...text('fits')} placeholder="iPhone 17, iPhone 17 Pro" /><span class="hint">For cases, glass and chargers. Put a comma between models, or leave it empty if it fits every iPhone.</span></label>
+        {!phone && (
+          <fieldset><legend class="label">Which iPhones does it fit?</legend>
+            <div class="choices">{([['all', 'Every iPhone'], ['some', 'Only some'], ['unknown', 'Not checked yet']] as const).map(([v, label]) => <label class="choice" key={v}><input type="radio" name="fit" checked={fit === v} onChange={() => { setFitSome(v === 'some'); set({ fits_all: v === 'all', ...(v === 'unknown' ? { fits: '' } : {}) }); }} /><span>{label}</span></label>)}</div>
+            {fit === 'some' && <label class="field"><span>The models, with a comma between them</span><input {...text('fits')} placeholder="iPhone 17, iPhone 17 Pro" /></label>}
+            {fit === 'unknown' && <p class="soft">The shop says that it does not know yet, and does not suggest it for an iPhone.</p>}
+          </fieldset>
+        )}
         {d.id !== null && <p class="dk-links"><button class="btn small quiet" type="button" onClick={() => onCopy(d)}>Make a copy</button>{draft.active && <a class="btn small quiet" href={`/shop/${data.products.find((p) => p.id === d.id)?.slug}`} target="_blank" rel="noopener">See it in the shop</a>}<button class="link dk-bad" type="button" onClick={erase}>Delete this product</button></p>}
         <footer>{message && <Note>{message}</Note>}<button class="btn lime" disabled={busy || uploading > 0}>{busy ? 'Saving' : 'Save product'}</button></footer>
       </form>

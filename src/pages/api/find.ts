@@ -4,6 +4,7 @@ import { repairName, repairs } from '~/config/services';
 import { groupName } from '~/lib/kind';
 import { money, priceLabel } from '~/lib/money';
 import { small } from '~/lib/photos';
+import { getShop } from '~/lib/shop';
 import type { APIRoute } from 'astro';
 
 /** One thing the search box can answer with. Short names, because every visitor who searches downloads the list. */
@@ -26,7 +27,7 @@ const words: Record<string, string> = {
 
 /** Everything the search box knows. The browser filters it, so answers appear while typing. */
 export const GET: APIRoute = async () => {
-  const { products, repairPrices, tradeInValues } = await getCatalog();
+  const [{ products, repairPrices, tradeInValues }, shop] = await Promise.all([getCatalog(), getShop()]);
   const best = new Map<string, number>();
   for (const t of tradeInValues) best.set(t.model, Math.max(best.get(t.model) ?? 0, Number(t.value)));
   const answers: Answer[] = [
@@ -42,8 +43,9 @@ export const GET: APIRoute = async () => {
     })),
     ...[...best].map(([model, value]): Answer => ({ t: 'Trade in', n: `Trade in ${model}`, d: `Up to ${money(value)}`, h: `/trade-in?${new URLSearchParams({ model })}`, k: 'sell old value worth exchange swap' })),
     { t: 'Help', n: 'Track an order or repair', d: 'With your reference and phone number', h: '/track', k: 'where status delivery parcel' },
+    { t: 'Help', n: 'Help me choose', d: 'Three questions, then what suits you', h: '/choose', k: 'recommend advice gift present which suggest guide budget cheap' },
     { t: 'Help', n: 'Contact the shop', d: 'Write to us and we reply', h: '/contact', k: 'ask question help phone whatsapp address hours open location support' },
-    { t: 'Help', n: 'Your account', d: 'Orders, repairs and trade-ins in one place', h: '/account', k: 'login sign in password' },
+    ...(shop.accounts ? [{ t: 'Help', n: 'Your account', d: 'Orders, repairs and trade-ins in one place', h: '/account', k: 'login sign in password' } as const] : []),
   ];
   return json(answers, 200, { 'Cache-Control': 'public, max-age=60' });
 };

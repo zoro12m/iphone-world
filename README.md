@@ -22,14 +22,14 @@ To try real orders on your machine, copy `.dev.vars.example` to `.dev.vars` and 
 | `npm run dev` | Site at http://localhost:4321, updates as you edit |
 | `npm run check` | Finds type errors |
 | `npm run db start` | Local copy of the database with example data (needs Postgres and PostgREST) |
-| `npm test` | Database tests: double orders, overselling, the stock book, sales figures, tracking privacy, staff accounts |
+| `npm test` | Database and unit tests: filters, the guide, double orders, overselling, the stock book, sales figures, tracking privacy, staff accounts |
 | `npm run test:e2e` | Browser tests on desktop and phone sizes |
 | `npm run build` | Production build |
 | `npm run deploy` | Build and publish to Cloudflare |
 
 ## Change the usual things
 
-- Phone, WhatsApp, address, opening hours, social links, the line above every page: Settings in the staff desk at `/admin`
+- Phone, WhatsApp, address, opening hours, social links, the line above every page, warranty and returns: Settings in the staff desk at `/admin`
 - Products, photos, stock, prices, repair prices, trade-in values, delivery areas, promo codes: the same staff desk
 - Colours, type and buttons: the top of `src/styles/global.css`
 - The questions next to the swinging phones: `questions` in `src/components/SwingHero.astro`

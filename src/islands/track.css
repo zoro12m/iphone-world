@@ -6,7 +6,7 @@
 @keyframes journey-in { from { opacity: 0; transform: translateY(16px); } }
 .journey-ref { font-weight: 620; color: var(--text-soft); } .journey-next { font-size: 1.1875rem; }
 .journey dl { display: grid; gap: 0; margin-top: 12px; max-width: 640px; }
-.journey dl > div { display: flex; justify-content: space-between; gap: 24px; padding-block: 12px; border-top: 1.5px solid #c9cecb; } .journey dt { font-weight: 600; } .journey dd { text-align: end; }
+.journey dl > div { display: flex; justify-content: space-between; gap: 24px; padding-block: 12px; border-top: 1.5px solid #c9cecb; } .journey dt { font-weight: 600; } .journey dd { text-align: end; } .journey dd .num { display: block; font-weight: 600; } .journey dd:empty { display: none; }
 /* One step is one column; the vehicle and the painted road share the same position. */
 .road { --p: calc((var(--at) + 0.5) / var(--n) * 100%); position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); margin-block: 40px 12px; padding-top: 74px; }
 .road::before, .road-done { content: ''; position: absolute; top: 56px; left: 0; right: 0; height: 12px; border-radius: 6px; background: #cdd2cf; }

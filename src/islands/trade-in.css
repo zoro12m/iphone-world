@@ -12,6 +12,7 @@
 .ti-price { font-variant-numeric: normal; font-size: clamp(2.25rem, 3.8vw, 3.25rem); font-weight: 760; font-stretch: 106%; letter-spacing: -0.04em; line-height: 0.95; color: var(--lime-bright); }
 .ti-price.words { font-size: 1.875rem; letter-spacing: -0.03em; }
 .ti-price span { font-size: 0.42em; font-weight: 560; letter-spacing: 0; color: #fff; }
+.ti-next { display: grid; gap: 8px; padding-block: 16px; border-block: 1.5px solid var(--graphite-line); } .ti-next p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; } .ti-next b { font-size: 1.25rem; color: var(--lime-bright); } .ti-next .link { justify-self: start; color: #fff; }
 .ti-small { color: #c4c9c6; font-size: 0.9688rem; }
 .ti-offer .btn { --bg: var(--lime); --fg: var(--moss); --sweep: #fff; --sweep-fg: var(--ink); }
 .ti-done { display: grid; gap: 18px; justify-items: start; max-width: 640px; animation: ti-in 420ms var(--out); }

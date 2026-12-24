@@ -13,7 +13,7 @@ const port = 4455;
 const base = `http://127.0.0.1:${port}`;
 const assets = '.cloudflare/output/v1/workers/default/assets';
 const sample = JSON.parse(await readFile('src/data/sample.json', 'utf8'));
-const names = ['shop', 'repair', 'trade-in', 'track', 'checkout', 'contact', 'credits', 'privacy', 'account'];
+const names = ['shop', 'repair', 'trade-in', 'track', 'checkout', 'contact', 'credits', 'privacy', 'choose', 'account'];
 const pages = { '/': 'index.html', ...Object.fromEntries(names.map((n) => [`/${n}`, `${n}.html`])), ...Object.fromEntries(sample.products.map((p) => [`/shop/${p.slug}`, `product-${p.slug}.html`])), '/nothing-here': 'not-found.html' };
 
 /** Every page sits in one folder, so each address becomes a file beside the others. */
@@ -41,7 +41,7 @@ try {
     a.h = link(a.h);
     if (a.i) a.i = a.i.replace(/^\//, '');
   }
-  const facts = { answers, zones: sample.zones, repairPrices: sample.repairPrices, products: sample.products.map(({ slug, name_en, price, storage_prices, pieces }) => ({ slug, name: name_en, price, prices: storage_prices, pieces })) };
+  const facts = { answers, zones: sample.zones, repairPrices: sample.repairPrices, products: sample.products.map(({ slug, name_en, price, storage_prices, pieces, condition }) => ({ slug, name: name_en, price, prices: storage_prices, pieces, condition })) };
   const answer = (await readFile('scripts/preview-answers.js', 'utf8')).replace('/* facts */ null', () => JSON.stringify(facts));
   await writeFile(join(out, 'preview-answers.js'), answer);
 

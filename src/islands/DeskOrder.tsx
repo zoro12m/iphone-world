@@ -1,0 +1,105 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { send, SendError } from '~/client/send';
+import { money } from '~/lib/money';
+import { listed, pieceName, same } from '~/lib/pieces';
+import type { Quote, Receipt } from '~/lib/types';
+import { nameOf, type DeskProduct, type Go, type Part } from './desk-types';
+import { Field, Note, useSubmit, values } from './ui';
+
+interface Line { id: number; product: DeskProduct; piece: string; qty: string }
+const keyOf = (x: { storage: string; color: string }) => `${x.storage}|${x.color}`;
+/** What can be ordered of a product: everything that is there, or every colour and size of a pre-order. */
+const choicesOf = (p: DeskProduct) => listed(p).filter((x) => p.preorder || x.stock > 0);
+
+/** An order somebody made by chat or by phone, written down by staff. The database knows the prices, as for every other order. */
+export default function NewOrder({ data, save, go, onClose }: Part & { go: Go; onClose(): void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  const [text, setText] = useState('');
+  const [lines, setLines] = useState<Line[]>([]);
+  const [way, setWay] = useState<'cod' | 'pickup'>('cod');
+  const [zone, setZone] = useState<number | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  // One key for this window, so a second try after a lost connection never makes a second order.
+  const key = useMemo(() => crypto.randomUUID(), []);
+  const { busy, message, fields, form, run } = useSubmit();
+  useEffect(() => box.current?.showModal(), []);
+
+  const words = text.toLowerCase().trim();
+  const found = words.length < 2 ? [] : data.products.filter((p) => p.active && nameOf(p).toLowerCase().includes(words)).slice(0, 6);
+  const zones = data.zones.filter((z) => z.active);
+  const add = (p: DeskProduct) => {
+    const choices = choicesOf(p);
+    setLines([...lines, { id: Math.max(0, ...lines.map((l) => l.id)) + 1, product: p, piece: choices.length === 1 ? keyOf(choices[0]) : '', qty: '1' }]);
+    setText('');
+  };
+  const change = (id: number, patch: Partial<Line>) => setLines(lines.map((l) => (l.id === id ? { ...l, ...patch } : l)));
+
+  const items = lines.flatMap((l) => {
+    const piece = choicesOf(l.product).find((x) => keyOf(x) === l.piece), qty = Number(l.qty);
+    return piece && Number.isInteger(qty) && qty > 0 ? [{ slug: l.product.slug, qty, storage: piece.storage || null, color: piece.color || null }] : [];
+  });
+  const complete = lines.length > 0 && items.length === lines.length;
+  const asked = JSON.stringify({ items, payment_method: way, zone_id: way === 'cod' ? zone : null });
+  useEffect(() => {
+    if (!complete) { setQuote(null); setProblem(null); return; }
+    let current = true;
+    const t = setTimeout(() => send<Quote>('quote', JSON.parse(asked)).then((q) => { if (current) { setQuote(q); setProblem(null); } }, (e: SendError) => { if (current) { setQuote(null); setProblem(e.message); } }), 250);
+    return () => { current = false; clearTimeout(t); };
+  }, [asked, complete]);
+
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    const v = values(form.current!);
+    void run(async () => {
+      const wrong = (field: string, text: string) => new SendError(text, 'check_fields', { [field]: text });
+      if (!lines.length) throw wrong('find', 'Add what they want first.');
+      if (!complete) throw wrong('piece', 'Choose the colour, the size and how many.');
+      if (way === 'cod' && zones.length && !zone) throw wrong('zone_id', 'Choose a delivery area.');
+      if (!quote) throw new SendError(problem ?? 'The total is not there yet. Try again.', 'quote');
+      const { number } = await save<Receipt>({ path: 'orders', key, ...JSON.parse(asked), name: v.name, phone: v.phone, city: v.city ?? '', address: v.address ?? '', admin_note: v.note, expected_total: Number(quote.total) });
+      box.current?.close();
+      go('Orders', number);
+    });
+  };
+  return (
+    <dialog class="dk-move" ref={box} onClose={onClose} aria-labelledby="dk-order-title">
+      <form method="post" ref={form} noValidate onSubmit={submit}>
+        <header><h2 id="dk-order-title">New order</h2><button class="btn small quiet" type="button" onClick={() => box.current?.close()}>Close</button></header>
+        <p class="soft">For somebody who ordered by chat or by phone. It takes the pieces out of stock and gets a reference they can follow. Something they take home right away goes under Stock, Sell.</p>
+
+        <div class="dk-search"><Field label="What do they want?" name="find" type="search" autocomplete="off" placeholder="iPhone 15, cable, case" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} error={fields.find} />
+          {words.length > 1 && (found.length ? <ul>{found.map((p) => { const none = !choicesOf(p).length; return <li key={p.id}><button type="button" disabled={none} onClick={() => add(p)}><span>{nameOf(p)}</span><small class="num">{none ? 'Sold out' : p.price_on_request ? 'Price to agree' : money(Number(p.price))}</small></button></li>; })}</ul> : <p class="soft">Nothing in the shop matches that.</p>)}
+        </div>
+        {lines.length > 0 && (
+          <ul class="dk-lines">{lines.map((l) => {
+            const choices = choicesOf(l.product);
+            const at = quote?.lines.find((q) => q.slug === l.product.slug && same({ storage: q.storage ?? '', color: q.color ?? '' }, { storage: l.piece.split('|')[0], color: l.piece.split('|')[1] ?? '' }));
+            return (
+              <li key={l.id}><b>{nameOf(l.product)}</b>
+                <button class="link" type="button" aria-label={`Remove ${l.product.name_en}`} onClick={() => setLines(lines.filter((x) => x.id !== l.id))}>Remove</button>
+                {choices.length > 1 && <label class="field"><span class="sr">Which {l.product.name_en}?</span><select name="piece" value={l.piece} aria-invalid={fields.piece && !l.piece ? 'true' : undefined} onChange={(e) => change(l.id, { piece: (e.target as HTMLSelectElement).value })}><option value="">Choose which one</option>{choices.map((x) => <option value={keyOf(x)} key={keyOf(x)}>{pieceName(x)}{l.product.preorder ? '' : `, ${x.stock} in stock`}</option>)}</select></label>}
+                <label class="field dk-qty"><span class="sr">How many {l.product.name_en}?</span><input type="number" min="1" max="10" step="1" inputMode="numeric" value={l.qty} onInput={(e) => change(l.id, { qty: (e.target as HTMLInputElement).value })} /></label>
+                <span class="num">{at ? at.price_on_request ? 'To agree' : money(Number(at.unit_price) * at.qty) : ''}</span></li>
+            );
+          })}</ul>
+        )}
+        {fields.piece && <p class="error">{fields.piece}</p>}
+
+        <fieldset><legend class="label">How do they get it?</legend><div class="choices">{([['cod', 'We deliver it'], ['pickup', 'They pick it up']] as const).map(([w, label]) => <label class="choice" key={w}><input type="radio" name="way" checked={way === w} onChange={() => setWay(w)} /><span>{label}</span></label>)}</div></fieldset>
+        {way === 'cod' && zones.length > 0 && (
+          <fieldset><legend class="label">Delivery area</legend><div class="choices">{zones.map((z) => <label class="choice" key={z.id}><input type="radio" name="zone" checked={zone === z.id} aria-invalid={fields.zone_id ? 'true' : undefined} onChange={() => setZone(z.id)} /><span>{z.name_en}<small class="num">{money(Number(z.fee))}</small></span></label>)}</div>{fields.zone_id && <p class="error">{fields.zone_id}</p>}</fieldset>
+        )}
+        <div class="dk-half">
+          <Field label="Their name" name="name" autocomplete="off" maxLength={80} error={fields.name} />
+          <Field label="Their phone number" name="phone" type="tel" inputMode="tel" autocomplete="off" error={fields.phone} />
+          {way === 'cod' && <Field label="Town or city" name="city" autocomplete="off" maxLength={80} error={fields.city} />}
+          {way === 'cod' && <Field label="Street, building and floor" name="address" autocomplete="off" maxLength={300} error={fields.address} />}
+        </div>
+        <Field label="Note for the team (optional)" name="note" maxLength={500} placeholder="Ordered on WhatsApp, call before 6" error={fields.admin_note} />
+        {(problem || (message && !Object.keys(fields).length)) && <Note>{problem ?? message}</Note>}
+        <footer><p class="dk-after num" aria-live="polite">{quote && <>Total: <b>{money(Number(quote.total))}</b>{Number(quote.delivery_fee) > 0 && `, with ${money(Number(quote.delivery_fee))} delivery`}</>}</p><button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Save the order'}</button></footer>
+      </form>
+    </dialog>
+  );
+}

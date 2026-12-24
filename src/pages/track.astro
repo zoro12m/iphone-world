@@ -2,6 +2,8 @@
 import Icon from '~/components/Icon.astro';
 import Track from '~/islands/Track';
 import Page from '~/layouts/Page.astro';
+import { getShop } from '~/lib/shop';
+const shop = await getShop();
 ---
 <Page title="Track an order or repair" description="See where your order, repair or trade-in is, with your reference and phone number.">
   <div class="wrap page">
@@ -13,7 +15,7 @@ import Page from '~/layouts/Page.astro';
         <li><Icon name="repair" /><span><b>Repairs start with RP</b>It is on your repair ticket.</span></li>
         <li><Icon name="trade" /><span><b>Trade-ins start with TI</b>You saw it after asking for an offer.</span></li>
       </ul>
-      <p>Lost it? <a class="link" href="/account">Sign in to your account</a>, or <a class="link" href="/contact">ask us</a>.</p>
+      <p>Lost it? {shop.accounts && <><a class="link" href="/account">Sign in to your account</a>, or </>}<a class="link" href="/contact">{shop.accounts ? 'ask us' : 'Ask us'}</a>{!shop.accounts && ' and we look it up with your phone number'}.</p>
     </aside>
   </div>
 </Page>

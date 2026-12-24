@@ -7,8 +7,9 @@ const schema = z.object({ name: field.name, phone: field.phone, body: z.string()
 
 export const POST = endpoint('LIMIT_WRITES', async ({ request, locals }) => {
   const message = await body(request, schema);
-  await insert('messages', message);
-  await insert('notifications', { kind: 'message', ref: message.phone, body: `New question from ${message.name}, ${message.phone}\n${message.body}` });
+  const [{ id }] = await insert<{ id: number }>('messages', message);
+  // Telegram only hears that there is one. Who asked, and what, stays in the desk.
+  await insert('notifications', { kind: 'message', ref: String(id), body: 'New question. Open the desk to read it.' });
   notifySoon(locals);
   return { ok: true };
 });

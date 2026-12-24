@@ -8,9 +8,9 @@ const whatsapp = whatsappLink(shop, 'Hello iPhone World');
 const socials = [['Instagram', shop.instagram], ['Facebook', shop.facebook], ['TikTok', shop.tiktok]].filter((s): s is [string, string] => Boolean(s[1]));
 const reach = Boolean(shop.address || shop.phone || whatsapp || shop.email || shop.hours);
 const columns = [
-  ['Shop', [['/shop?show=new', 'New iPhones'], ['/shop?show=pre-owned', 'Pre-owned iPhones'], ['/shop?show=accessories', 'Accessories'], ['/checkout', 'Your bag']]],
+  ['Shop', [['/shop?show=new', 'New iPhones'], ['/shop?show=pre-owned', 'Pre-owned iPhones'], ['/shop?show=accessories', 'Accessories'], ['/choose', 'Help me choose'], ['/checkout', 'Your bag']]],
   ['Services', [['/repair', 'Book a repair'], ['/trade-in', 'Trade in your iPhone'], ['/track', 'Track an order or repair']]],
-  ['Help', [['/contact', 'Contact us'], ['/account', 'Your account'], ['/privacy', 'Your privacy'], ['/credits', 'Photo credits']]],
+  ['Help', [['/contact', 'Contact us'], ...(shop.accounts ? [['/account', 'Your account']] : []), ['/privacy', 'Your privacy'], ['/credits', 'Photo credits']]],
 ] as const;
 ---
 <footer class="footer">

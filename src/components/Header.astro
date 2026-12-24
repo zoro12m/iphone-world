@@ -1,9 +1,10 @@
 ---
 import Icon from './Icon.astro';
 import Logo from './Logo.astro';
-import { shop } from '~/config/shop';
 import Finder from '~/islands/Finder';
+import { getShop } from '~/lib/shop';
 
+const shop = await getShop();
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const show = path === '/shop' ? Astro.url.searchParams.get('show') : null;
 const at = (href: string) => {
@@ -28,8 +29,8 @@ const nav = [
     <div class="look"><Finder client:media="(min-width: 761px)" /></div>
     <div class="tools">
       <button class="tool find" type="button" aria-label="Search" data-find hidden={path !== '/shop'}><Icon name="search" /></button>
-      <a class="tool" href="/track" aria-label="Track an order or repair" aria-current={at('/track')}><Icon name="track" /></a>
-      <a class="tool" href="/account" aria-label="Your account" aria-current={at('/account')}><Icon name="user" /></a>
+      <a class:list={['tool track', { alone: !shop.accounts }]} href="/track" aria-label="Track an order or repair" aria-current={at('/track')}><Icon name="track" /><span>Track</span></a>
+      {shop.accounts && <a class="tool" href="/account" aria-label="Your account" aria-current={at('/account')}><Icon name="user" /></a>}
       <a class="tool wide-only" href="/checkout" aria-label="Your bag" data-bag-link><Icon name="bag" /><span class="count" data-bag-count hidden></span></a>
     </div>
   </div>
@@ -70,6 +71,8 @@ const nav = [
   }
   .tools { display: flex; gap: 2px; margin-inline-end: -10px; }
   .tool { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; transition: transform 140ms var(--out), background-color 140ms; }
+  /* The word next to the truck, wherever there is room for it. */
+  .track { display: flex; align-items: center; justify-content: center; gap: 7px; width: auto; min-width: 46px; padding: 0 13px 0 11px; border-radius: 23px; font-size: 0.9375rem; font-weight: 580; text-decoration: none; }
   .tool:active { transform: scale(0.92); }
   .tool[aria-current] { background: var(--lime-wash); }
   .count { position: absolute; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--lime); color: var(--moss); font-size: 0.75rem; font-weight: 720; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -78,6 +81,8 @@ const nav = [
   @keyframes row-in { from { opacity: 0; transform: translateY(-10px); } }
   @keyframes pop { 40% { transform: scale(1.4); } }
   .dock, .find { display: none; }
+  @media (max-width: 1120px) { .track:not(.alone) > span { display: none; } .track:not(.alone) { width: 46px; padding: 0; } }
+  @media (min-width: 761px) and (max-width: 920px), (max-width: 350px) { .track > span { display: none; } .track { width: 46px; padding: 0; } }
   @media (max-width: 1180px) { .mine { display: none; } .mine + .look { margin-inline-start: auto; } }
   @media (max-width: 1000px) { .main-nav a:last-child { display: none; } }
 

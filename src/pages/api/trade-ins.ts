@@ -13,6 +13,8 @@ const schema = z.object({
   storage: z.string().trim().min(2, 'Choose the storage size.').max(20),
   condition: z.enum(conditions.map((c) => c.slug), 'Choose the condition.'),
   battery: field.text(20),
+  /** The phone they would like for it. Staff read it, and nothing is worked out with it. */
+  wanted: field.text(120),
 });
 
 export const POST = endpoint('LIMIT_WRITES', async ({ request, locals }) => {

@@ -5,11 +5,14 @@ import ProductCard from '~/components/ProductCard.astro';
 import Buy from '~/islands/Buy';
 import Page from '~/layouts/Page.astro';
 import { conditionLabel, getCatalog, isAvailable, isPreOwned, pageCache } from '~/lib/catalog';
-import { bestFor, fitsList, fitsText, modelOf } from '~/lib/fit';
+import { choiceQuery } from '~/lib/choice';
+import { bestFor, fitsList, fitsText, fitUnknown, modelOf } from '~/lib/fit';
 import { groupName, groupOf, isAccessory, isPhone } from '~/lib/kind';
-import { lowestPrice, money } from '~/lib/money';
+import { money } from '~/lib/money';
 import { small } from '~/lib/photos';
+import { otherSpecs, proofOf } from '~/lib/proof';
 import { getShop } from '~/lib/shop';
+import { productTerms } from '~/lib/terms';
 import type { Product } from '~/lib/types';
 
 const [{ products, zones, tradeInValues, isSample }, shop] = await Promise.all([getCatalog(), getShop()]);
@@ -27,36 +30,50 @@ const model = phone ? modelOf(product.name_en) : null;
 const goesWith = model ? bestFor(accessories, model) : [];
 // Next to an accessory: other accessories for the same iPhones, never a case for another one.
 const fits = fitsList(product);
-const alike = (p: Product) => !product.compatible_models.length || !p.compatible_models.length || p.compatible_models.some((m) => product.compatible_models.includes(m));
+const alike = (p: Product) => product.fits_all || fitUnknown(product) || p.fits_all || p.compatible_models.some((m) => product.compatible_models.includes(m));
 const related = (phone ? others.filter(isPhone) : accessories.filter(alike)).sort((a, b) => Number(groupOf(b) === group.slug) - Number(groupOf(a) === group.slug)).slice(0, 4);
 const rows = [
   { title: `Goes with your ${model}`, href: `/shop?${new URLSearchParams({ fits: model ?? '' })}`, all: 'See all that fits', items: goesWith },
   { title: phone ? 'Other iPhones' : 'You may also like', href: '/shop', all: 'See the whole shop', items: related },
 ].filter((r) => r.items.length);
+const used = isPreOwned(product);
+const proof = used ? proofOf(product) : [];
+const terms = productTerms(shop, product.condition);
 const facts = [
   { label: 'Condition', value: conditionLabel(product.condition) },
   ...(product.brand ? [{ label: 'Brand', value: product.brand }] : []),
-  ...product.specs,
+  ...(used ? otherSpecs(product) : product.specs),
   ...(product.storage_options.length ? [{ label: 'Storage', value: product.storage_options.join(', ') }] : []),
   ...(product.colors.length ? [{ label: product.colors.length > 1 ? 'Colours' : 'Colour', value: product.colors.map((c) => c.name).join(', ') }] : []),
-  ...(product.compatible_models.length && !phone ? [{ label: 'Fits', value: fitsText(product.compatible_models) }] : []),
+  ...(phone ? [] : [{ label: 'Fits', value: product.fits_all ? 'Every iPhone' : fitUnknown(product) ? 'Not checked yet. Ask us before you order' : fitsText(product.compatible_models) }]),
 ];
-const schema = {
-  '@context': 'https://schema.org', '@type': 'Product', name: product.name_en, description: product.description_en || undefined,
-  ...(product.brand && { brand: { '@type': 'Brand', name: product.brand } }),
-  ...(photos.length && { image: photos.map((i) => new URL(i.url, Astro.site ?? Astro.url.origin)) }),
-  ...(!product.price_on_request && {
-    offers: {
-      '@type': 'Offer', price: lowestPrice(product), priceCurrency: 'USD', url: new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin),
-      availability: `https://schema.org/${product.preorder ? 'PreOrder' : product.stock > 0 ? 'InStock' : 'OutOfStock'}`,
-      itemCondition: `https://schema.org/${isPreOwned(product) ? 'UsedCondition' : 'NewCondition'}`,
-    },
-  }),
+// For search engines: every size in every colour with its own price, stock and link, so a result never promises a price that belongs to another one.
+const base = Astro.site ?? Astro.url.origin;
+const page = new URL(Astro.url.pathname, base).href;
+const pictures = (color?: string) => { const own = photos.filter((i) => i.color === color); return (own.length ? own : photos).map((i) => new URL(i.url, base).href); };
+const about = {
+  name: product.name_en, ...(product.description_en && { description: product.description_en }), ...(product.brand && { brand: { '@type': 'Brand', name: product.brand } }),
 };
-const address = new URL(Astro.url.pathname, Astro.site ?? Astro.url.origin).href;
+const schema = product.price_on_request ? undefined : (() => {
+  const one = ({ storage, color, stock }: Product['pieces'][number], query: string) => ({
+    '@type': 'Product', ...about, name: [product.name_en, storage, color].filter(Boolean).join(', '), sku: [product.slug, storage, color].filter(Boolean).join('-').toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+    ...(color && { color }), ...(storage && { size: storage }), ...(photos.length && { image: pictures(color) }),
+    offers: {
+      '@type': 'Offer', price: Number(product.storage_prices[storage] ?? product.price), priceCurrency: 'USD', url: query ? `${page}?${query}` : page,
+      availability: `https://schema.org/${product.preorder ? 'PreOrder' : stock > 0 ? 'InStock' : 'OutOfStock'}`,
+      itemCondition: `https://schema.org/${{ new: 'NewCondition', used: 'UsedCondition', refurbished: 'RefurbishedCondition' }[product.condition]}`,
+    },
+  });
+  if (product.pieces.length < 2) return { '@context': 'https://schema.org', ...one(product.pieces[0], '') };
+  return {
+    '@context': 'https://schema.org', '@type': 'ProductGroup', ...about, url: page, productGroupID: product.slug,
+    variesBy: [...(product.colors.length > 1 ? ['https://schema.org/color'] : []), ...(product.storage_options.length > 1 ? ['https://schema.org/size'] : [])],
+    hasVariant: product.pieces.map((x) => one(x, choiceQuery({ storage: product.storage_options.length > 1 ? x.storage : '', color: product.colors.length > 1 ? x.color : '' }))),
+  };
+})();
 const forIsland = {
   slug: product.slug, name: product.name_en, price: Number(product.price), compareAt: product.compare_at_price, pieces: product.pieces,
-  preorder: product.preorder, priceOnRequest: product.price_on_request, storageOptions: product.storage_options,
+  preorder: product.preorder, arrives: product.arrives, priceOnRequest: product.price_on_request, storageOptions: product.storage_options,
   storagePrices: product.storage_prices, colors: product.colors, images: photos.map((i) => ({ url: small(i.url), color: i.color })),
 };
 const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
@@ -83,14 +100,23 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
       <div class="side">
         <div>
           <h1>{product.name_en}</h1>
-          {isPreOwned(product) && <p class="state">{conditionLabel(product.condition)}</p>}
+          {used && <p class="state">{conditionLabel(product.condition)}</p>}
           {product.description_en && <p class="about">{product.description_en}</p>}
-          {fits && fits !== '*' && <p class="fit" data-fit={fits} hidden><Icon name="check" size={20} /><span></span><a class="link" href="/shop" data-what-fits>See what fits</a></p>}
+          {fits === '?' && <p class="fit" data-no><span>We have not checked which iPhones this fits.</span><a class="link" href="/contact">Ask us first</a></p>}
+          {fits?.startsWith('|') && <p class="fit" data-fit={fits} hidden><Icon name="check" size={20} /><span></span><a class="link" href="/shop" data-what-fits>See what fits</a></p>}
         </div>
-        <Buy client:load product={forIsland} whatsapp={shop.whatsapp} url={address} />
+        <Buy client:load product={forIsland} whatsapp={shop.whatsapp} url={page} />
+        {used && phone && (
+          <section class="proof">
+            <h2>This exact phone</h2>
+            {proof.length > 0 && <dl>{proof.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
+            {!proof.some((f) => f.label === 'Battery health') && <p>We have not written down the battery reading yet. <a class="link" href="/contact">Ask us for it</a> before you buy.</p>}
+          </section>
+        )}
         <ul class="sure">
           <li><Icon name="cash" /><span>Pay in cash when you get it</span></li>
-          <li><Icon name="pin" /><span>Pick up at the shop, free</span></li>
+          <li><Icon name="pin" /><span>Pick up at the shop, free{shop.address && `: ${shop.address.join(', ')}`}</span></li>
+          {terms.length > 0 && <li><Icon name="check" /><span><a class="link" href="#terms">{terms.map((t) => t.name === 'Warranty' ? 'Warranty' : 'giving it back').join(' and ')}</a></span></li>}
           {zones.length > 0 && <li><Icon name="track" /><span>{zones.map((z) => `${z.name_en}: ${z.eta_en.toLowerCase()}, ${Number(z.fee) ? money(Number(z.fee)) : 'free'}`).join('. ')}{shop.freeDeliveryOver > 0 && `. Free from ${money(shop.freeDeliveryOver)}`}</span></li>}
           {phone && tradeInValues.length > 0 && <li><Icon name="trade" /><span><a class="link" href="/trade-in">Trade in your old iPhone</a> and pay less</span></li>}
           {!shop.whatsapp && <li><Icon name="chat" /><span><a class="link" href="/contact">Ask us about this</a></span></li>}
@@ -101,6 +127,12 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
       <h2>Details</h2>
       <dl>{facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
     </section>
+    {terms.length > 0 && (
+      <section class="details terms" id="terms">
+        <h2>What we promise</h2>
+        <div>{terms.map((t) => <div><h3>{t.name}</h3>{t.text.map((line) => <p>{line}</p>)}</div>)}</div>
+      </section>
+    )}
   </div>
   {rows.map((r) => (
     <section class="related">
@@ -143,6 +175,13 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   .fit :global(svg) { stroke-width: 2.6; }
   .fit[data-no] { padding-inline-start: 16px; background: #fff1dc; color: #7c4400; }
   .fit[data-no] :global(svg), .fit:not([data-no]) a { display: none; }
+  .proof { display: grid; gap: 6px; padding: 20px 22px; border-radius: 20px; background: var(--mist); }
+  .proof h2 { font-size: 1.1875rem; }
+  .proof dl { grid-template-columns: 1fr; }
+  .proof dl > div { grid-template-columns: 134px 1fr; padding-block: 9px; border-color: #d5d9d6; }
+  .proof dl > div:last-child { border-bottom: 0; }
+  .proof p { color: var(--text-soft); }
+  .terms > div { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 48px; } .terms h3 { font-size: 1.0625rem; } .terms p { margin-top: 4px; }
   .related { background: var(--mist); padding-block: var(--section); }
   .related + .related { padding-top: 0; }
   .related :global(.pic) { background: #fff; }
@@ -154,7 +193,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
     .thumbs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding: 3px var(--gutter); scrollbar-width: none; }
     .thumbs button { flex: none; width: 68px; height: 68px; }
     .details { grid-template-columns: 1fr; }
-    dl { grid-template-columns: 1fr; }
+    dl, .terms > div { grid-template-columns: 1fr; }
   }
   @media (prefers-reduced-motion: reduce) { figure, figure[data-on='true'] { transition: none; } }
 </style>

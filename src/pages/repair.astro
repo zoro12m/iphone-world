@@ -4,10 +4,12 @@ import Repair from '~/islands/Repair';
 import Page from '~/layouts/Page.astro';
 import { getCatalog, pageCache } from '~/lib/catalog';
 import { publicAuth } from '~/lib/public-auth';
-const { repairPrices } = await getCatalog();
+import { getShop } from '~/lib/shop';
+import { repairTerms } from '~/lib/terms';
+const [{ repairPrices, tradeInValues }, shop] = await Promise.all([getCatalog(), getShop()]);
 Astro.cache.set(pageCache);
 const steps = [
-  ['Book it here', 'Pick the problem and the day that suits you.'],
+  ['Ask for a day here', 'Pick the problem and the day that suits you. We call you to confirm it.'],
   ['Bring the phone in', 'Back it up first, if it still turns on.'],
   ['Say yes to the price', 'We check it and tell you the price before we open it.'],
   ['Follow it online', 'See when it is ready with your reference.'],
@@ -18,7 +20,7 @@ const steps = [
     <div class="wrap"><h1>Tell us what broke</h1><p>Pick the problem, choose a day, and bring it in. You approve the price before we open the phone.</p></div>
     <div class="pic"><CurvedPhoto file="site-repair" alt="Hands repairing an open iPhone on a workbench" eager /></div>
   </section>
-  <section class="wrap book"><Repair client:load prices={repairPrices} auth={publicAuth()} /></section>
+  <section class="wrap book"><Repair client:load prices={repairPrices} values={tradeInValues} terms={repairTerms(shop)} auth={publicAuth(shop)} /></section>
   <section class="how">
     <div class="wrap">
       <h2>How a repair goes</h2>

@@ -1,19 +1,24 @@
-import type { ShopSettings } from '~/lib/shop';
+import { fitUnknown } from '~/lib/fit';
+import { isAccessory } from '~/lib/kind';
 import { listed, pieceName } from '~/lib/pieces';
+import { proofLabels, proofValue } from '~/lib/proof';
+import type { ShopSettings } from '~/lib/shop';
 import type { Color, Piece, RepairPrice, TradeInValue } from '~/lib/types';
 
-interface Person { number: string; customer_name: string; phone: string; status: string; created_at: string }
-export interface Order extends Person { email: string | null; city: string | null; address: string | null; notes: string | null; admin_note: string | null; subtotal: number; discount: number; promo_code: string | null; total: number; zone_id: number | null; delivery_fee: number; payment_method: string; order_items: { name: string; quantity: number; storage: string | null; color: string | null; unit_price: number }[] }
+interface Person { number: string; customer_name: string; phone: string; status: string; created_at: string; updated_at: string }
+export interface Order extends Person { email: string | null; city: string | null; address: string | null; notes: string | null; admin_note: string | null; subtotal: number; discount: number; promo_code: string | null; total: number; zone_id: number | null; delivery_fee: number; payment_method: string; source: string; has_price_on_request: boolean; order_items: { id: number; name: string; quantity: number; storage: string | null; color: string | null; unit_price: number; price_on_request: boolean }[] }
 export interface Booking extends Person { model: string; services: string[]; details: string | null; preferred_date: string | null; preferred_time: string | null; estimate: number | null; quote: number | null }
-export interface Trade extends Person { model: string; storage: string; condition: string; battery: string | null; estimate_low: number | null; estimate_high: number | null; offer: number | null }
+export interface Trade extends Person { model: string; storage: string; condition: string; battery: string | null; estimate_low: number | null; estimate_high: number | null; offer: number | null; wanted: string | null }
 export type { Person };
 export interface Message { id: number; name: string; phone: string; body: string; read: boolean; created_at: string }
 export interface DeskProduct {
-  id: number; slug: string; name_en: string; description_en: string; brand: string; category_id: number | null; price: number; compare_at_price: number | null; cost_price: number | null;
+  id: number; slug: string; name_en: string; description_en: string; brand: string; category_id: number | null; price: number; compare_at_price: number | null;
+  /** Only the owner gets this. */
+  cost_price?: number | null;
   /** All pieces together, also those the shop does not offer because their colour or size is not on the list. */
-  stock: number; pieces: Piece[]; low_stock_threshold: number; active: boolean; featured: boolean; best_seller: boolean; preorder: boolean; price_on_request: boolean; condition: 'new' | 'used' | 'refurbished';
+  stock: number; pieces: Piece[]; low_stock_threshold: number; active: boolean; featured: boolean; best_seller: boolean; preorder: boolean; arrives: string; price_on_request: boolean; condition: 'new' | 'used' | 'refurbished';
   storage_options: string[]; storage_prices: Record<string, number>; colors: Color[]; images: { url: string; color: string | null; model?: string | null }[];
-  specs: { label: string; value: string }[]; compatible_models: string[];
+  specs: { label: string; value: string }[]; compatible_models: string[]; fits_all: boolean;
   /** What customers see first: the shop's own photo, or a licensed one of the same model. */
   photo: string | null;
 }
@@ -22,18 +27,23 @@ export interface DeskZone { id: number; name_en: string; fee: number; eta_en: st
 export interface Promo { id: number; code: string; type: 'percent' | 'fixed'; value: number; min_subtotal: number; max_uses: number | null; used_count: number; expires_at: string | null; active: boolean }
 export interface Member { id: number; email: string; name: string; role: 'owner' | 'staff'; active: boolean; last_login_at: string | null }
 export interface Alert { id: number; product_id: number; phone: string; storage: string | null; color: string | null; created_at: string }
+/** An alert for the shop's phone that did not arrive. */
+export interface Notice { id: number; kind: string; ref: string | null; body: string; attempts: number; last_error: string; created_at: string }
 export interface DeskData {
   staff: { id: number; name: string; role: string };
-  orders: Order[]; repairs: Booking[]; tradeIns: Trade[]; messages: Message[]; products: DeskProduct[]; categories: DeskCategory[]; alerts: Alert[];
+  orders: Order[]; repairs: Booking[]; tradeIns: Trade[]; messages: Message[]; products: DeskProduct[]; categories: DeskCategory[]; alerts: Alert[]; failed: Notice[]; alertsOn: boolean;
   repairPrices: RepairPrice[]; tradeInValues: TradeInValue[]; zones: DeskZone[]; promos: Promo[]; settings: ShopSettings; team: Member[];
 }
 export interface Movement { id: number; product_id: number | null; product_name: string; storage: string | null; color: string | null; change: number; stock_after: number; reason: string; unit_price: number | null; note: string | null; ref: string | null; by_name: string | null; created_at: string }
-interface Total { sales: number; deals: number; profit: number; online: number; shop: number; repairs: number }
-export interface Sales { totals: { now: Total; before: Total }; days: { day: string; sales: number; deals: number }[]; top: { name: string; quantity: number; sales: number }[] }
+/** `profit` and `uncosted` are for the owner. `uncosted` is how many sold lines have no cost, so they are not in the profit. */
+interface Total { sales: number; deals: number; profit?: number; uncosted?: number; online: number; shop: number; repairs: number; fees: number }
+/** What visitors did, counted without knowing who they are. */
+interface Visitors { searches: number; none: number; bags: number; chats: number; orders: number; words: { words: string; times: number }[] }
+export interface Sales { visitors: Visitors; waiting: { orders: number; amount: number; unpriced: number }; totals: { now: Total; before: Total }; days: { day: string; sales: number; deals: number }[]; top: { name: string; quantity: number; sales: number }[] }
 export interface Customer { name: string; phone: string; city: string | null; orders: number; repairs: number; trades: number; spent: number; last: string }
 
 /** Sends a change and loads the desk again, so the screen always shows what the database has. */
-export type Save = (change: Record<string, unknown>) => Promise<void>;
+export type Save = <T = void>(change: Record<string, unknown>) => Promise<T>;
 export type Area = 'Dashboard' | 'Orders' | 'Repairs' | 'Trade-ins' | 'Messages' | 'Stock' | 'Products' | 'Prices' | 'Customers' | 'Settings';
 /** Opens a part of the desk, with a word for what to show there first. */
 export type Go = (area: Area, show?: string) => void;
@@ -42,6 +52,14 @@ export interface Part { data: DeskData; save: Save }
 /** Statuses that wait for the shop to do something first, and statuses that need nothing more. */
 export const fresh = new Set(['pending', 'booked', 'requested']);
 export const closed = new Set(['delivered', 'collected', 'completed', 'cancelled', 'declined']);
+const DAY = 86_400_000;
+/** Days since anything happened to unfinished work, once that is two or more. A visit that is agreed only counts from its day on. */
+export function waited(row: Person & { preferred_date?: string | null }): number {
+  if (closed.has(row.status)) return 0;
+  const visit = row.status === 'visit_confirmed' && row.preferred_date ? Date.parse(`${row.preferred_date}T23:59:59`) : 0;
+  const days = Math.floor((Date.now() - Math.max(Date.parse(row.updated_at), visit)) / DAY);
+  return days >= 2 ? days : 0;
+}
 /** Two iPhone 13 Pro in the list, one new and one pre-owned, need a different name. */
 export const nameOf = (p: DeskProduct) => (p.condition === 'new' ? p.name_en : `${p.name_en}, ${p.condition === 'used' ? 'pre-owned' : 'refurbished'}`);
 export const runsLow = (p: DeskProduct) => p.active && !p.preorder && p.stock <= p.low_stock_threshold;
@@ -55,3 +73,17 @@ export const isBack = (products: DeskProduct[], a: Alert) => {
   const p = products.find((x) => x.id === a.product_id);
   return Boolean(p && listed(p).some((x) => x.stock > 0 && (!a.storage || x.storage === a.storage) && (!a.color || x.color === a.color)));
 };
+
+/** What a customer would still ask about this product. The shop leaves out whatever is not filled in. */
+export function toFinish(p: DeskProduct, owner: boolean): string[] {
+  const proof = proofLabels.filter((l) => l !== 'In the box' && l !== 'Checked on' && !proofValue(p, l)).map((l) => l.toLowerCase());
+  return [
+    !p.images.length && 'your own photo',
+    !p.description_en.trim() && 'a description',
+    ...(p.condition === 'new' ? [] : proof),
+    isAccessory(p) && fitUnknown(p) && 'which iPhones it fits',
+    !p.price_on_request && p.storage_options.length > 1 && p.storage_options.some((s) => p.storage_prices[s] == null) && 'a price for every size',
+    p.preorder && !p.arrives && 'when it arrives',
+    owner && p.cost_price == null && 'what it cost you',
+  ].filter((x) => x !== false);
+}

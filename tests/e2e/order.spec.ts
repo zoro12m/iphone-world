@@ -1,11 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
-import { addPhone, choose, expect, fillCheckout, phoneNumber, test } from './helpers';
+import { addPhone, addToBag, asOwner, cards, choose, expect, fillCheckout, newProduct, phoneNumber, rest, restHeaders, test } from './helpers';
 
 test('buy a phone, watch it leave, then track it', async ({ page }) => {
   const phone = phoneNumber();
   await addPhone(page);
   await page.goto('/shop/snake-texture-case');
-  await page.locator('.add').click();
+  await addToBag(page);
   await page.goto('/checkout');
   await expect(page.locator('.lines li')).toHaveCount(2);
   await page.getByRole('button', { name: 'One more Snake-texture case' }).click();
@@ -40,7 +40,11 @@ test('buy a phone, watch it leave, then track it', async ({ page }) => {
   await page.getByLabel('Phone number you gave us').fill(`+961 ${phone}`);
   await page.getByRole('button', { name: 'Find it' }).click();
   await expect(page.locator('.journey h2')).toHaveText('Order received');
-  await expect(page.locator('.journey')).toContainText('$1,060');
+  // Tracking explains the total: what each thing cost, and what the delivery was.
+  await expect(page.locator('.journey dl')).toContainText('$999');
+  await expect(page.locator('.journey dl')).toContainText('2 × Snake-texture case $58');
+  await expect(page.locator('.journey dl')).toContainText('Delivery$3');
+  await expect(page.locator('.journey dl')).toContainText('To pay in cash$1,060');
   await page.goto('/checkout');
   await expect(page.getByRole('heading', { name: 'Your bag is empty' })).toBeVisible();
 });
@@ -50,7 +54,7 @@ test('choosing a colour shows its photo, and the amount goes into the bag', asyn
   await page.locator('.swatch').nth(1).click();
   await expect(page.locator('[data-photo][data-on=true]')).toHaveAttribute('data-color', 'Black titanium');
   await page.getByRole('button', { name: 'One more' }).click();
-  await page.locator('.add').click();
+  await addToBag(page);
   await page.goto('/shop?show=accessories');
   const card = page.locator('[data-grid] > li', { hasText: 'MagSafe charger' });
   await card.getByRole('button').click();
@@ -123,8 +127,10 @@ test('promo codes', async ({ page }) => {
   await expect(page.locator('.promo .error')).toContainText('not valid');
   await page.getByLabel('Promo code').fill('test10');
   await page.getByRole('button', { name: 'Apply' }).click();
-  await expect(page.locator('.promo .ok')).toContainText('TEST10 applied');
+  await expect(page.locator('.promo-on')).toContainText('TEST10 applied.');
   await expect(page.locator('.sum dd')).toHaveText('$719.10');
+  await page.getByRole('button', { name: 'Take the code off' }).click();
+  await expect(page.locator('.sum dd')).toHaveText('$799');
 });
 
 test('a sold-out product offers a reminder instead of a button', async ({ page }) => {
@@ -149,7 +155,7 @@ test('delivery never looks free when no delivery areas are set', async ({ page }
   await expect(total).toContainText('Before delivery');
   await expect(total).not.toContainText('$0');
   await choose(page, 'I will pick it up');
-  await expect(total).toContainText('You pay in cash');
+  await expect(total).toContainText('You pay at the shop');
 });
 
 test('a colour that is gone in one size says so, and shows what is there', async ({ page, isMobile }) => {
@@ -180,7 +186,7 @@ test('a colour that is gone in one size says so, and shows what is there', async
   if (isMobile) return;
   await page.goto('/shop?stock=1');
   await page.locator('.choice', { hasText: '512GB' }).click();
-  await expect(page.locator('[data-grid] > li:visible')).toHaveCount(2);
+  await expect(cards(page)).toHaveCount(2);
 });
 
 test('a bag with more than there is asks to take fewer before anything is ordered', async ({ page }) => {
@@ -197,4 +203,41 @@ test('a bag with more than there is asks to take fewer before anything is ordere
   for (let i = 0; i < 2; i++) await page.getByRole('button', { name: /^One less/ }).click();
   await expect(page.getByText('We have only 1 of')).toHaveCount(0);
   await expect(page.locator('.sum dd')).toHaveText('$799');
+});
+
+test('when the prices cannot be checked, the total is called an estimate, and one tap tries again', async ({ page }) => {
+  await addPhone(page, 'iphone-15-pro', '256GB');
+  let down = true;
+  await page.route('**/api/quote', (route) => (down ? route.abort() : route.continue()));
+  await page.goto('/checkout');
+  await expect(page.locator('.co-check')).toContainText('this is an estimate');
+  await expect(page.locator('.sum')).toHaveText('About$799');
+  await expect(page.locator('.lines li')).toHaveCount(1);
+  down = false;
+  await page.getByRole('button', { name: 'Check again' }).click();
+  await expect(page.locator('.co-check')).toHaveCount(0);
+  await expect(page.locator('.sum dt')).not.toHaveText('About');
+});
+
+test('a price that changes while somebody orders is asked about before anything is ordered', async ({ page, browser, baseURL }) => {
+  const staff = await browser.newContext({ baseURL });
+  await asOwner(staff.request);
+  const p = await newProduct(staff.request);
+  await page.goto(`/shop/${p.slug}`);
+  await addToBag(page);
+  await page.goto('/checkout');
+  await choose(page, 'I will pick it up');
+  await page.getByLabel('Full name').fill('Test Person');
+  await page.getByLabel('Phone number').fill(phoneNumber());
+  await expect(page.locator('.sum dd')).toHaveText('$20');
+  expect((await staff.request.patch(`${rest}/products?id=eq.${p.id}`, { headers: restHeaders, data: { price: 26 } })).ok()).toBe(true);
+  await page.locator('.cargo').click();
+  await expect(page.locator('.notice.bad')).toContainText('The total is now $26');
+  await expect(page.locator('.sum dd')).toHaveText('$26');
+  await expect(page.locator('.lines')).toContainText('Now $26. It was $20 when you added it.');
+  await expect(page.getByRole('heading', { name: 'We have your order' })).toHaveCount(0);
+  // Seen and agreed, so the second time it goes through.
+  await page.locator('.cargo').click();
+  await expect(page.getByRole('heading', { name: 'We have your order' })).toBeVisible();
+  await staff.close();
 });

@@ -38,6 +38,8 @@
     }
    ],
    "compatible_models": [],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 1,
    "slug": "iphone-16-pro",
    "name_en": "iPhone 16 Pro",
@@ -106,6 +108,8 @@
     }
    ],
    "compatible_models": [],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 2,
    "slug": "iphone-15-pro",
    "name_en": "iPhone 15 Pro",
@@ -185,6 +189,8 @@
     }
    ],
    "compatible_models": [],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 3,
    "slug": "iphone-14-pro",
    "name_en": "iPhone 14 Pro",
@@ -248,6 +254,8 @@
     }
    ],
    "compatible_models": [],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 4,
    "slug": "iphone-12",
    "name_en": "iPhone 12",
@@ -296,6 +304,8 @@
     }
    ],
    "compatible_models": [],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 5,
    "slug": "iphone-15-pro-pre-owned",
    "name_en": "iPhone 15 Pro",
@@ -312,7 +322,7 @@
   },
   {
    "id": 6,
-   "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
+   "description_en": "Pre-owned, checked by us. One phone, and the details below are about this one.",
    "brand": "Apple",
    "compare_at_price": null,
    "featured": false,
@@ -335,6 +345,26 @@
    "images": [],
    "specs": [
     {
+     "label": "Battery health",
+     "value": "88%"
+    },
+    {
+     "label": "Marks",
+     "value": "Light scratches on the frame, none on the screen"
+    },
+    {
+     "label": "Repairs and parts",
+     "value": "Nothing replaced"
+    },
+    {
+     "label": "In the box",
+     "value": "Phone and cable"
+    },
+    {
+     "label": "Checked on",
+     "value": "18 December 2026"
+    },
+    {
      "label": "Display",
      "value": "6.1 inch"
     },
@@ -344,6 +374,8 @@
     }
    ],
    "compatible_models": [],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 6,
    "slug": "iphone-13-pro-pre-owned",
    "name_en": "iPhone 13 Pro",
@@ -392,6 +424,8 @@
     }
    ],
    "compatible_models": [],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 7,
    "slug": "iphone-13-pro-silver-pre-owned",
    "name_en": "iPhone 13 Pro",
@@ -408,7 +442,7 @@
   },
   {
    "id": 8,
-   "description_en": "Pre-owned. Ask us for photos and the battery reading of the exact phone before you buy.",
+   "description_en": "Pre-owned, checked by us. One phone, and the details below are about this one.",
    "brand": "Apple",
    "compare_at_price": null,
    "featured": false,
@@ -431,6 +465,26 @@
    "images": [],
    "specs": [
     {
+     "label": "Battery health",
+     "value": "84%"
+    },
+    {
+     "label": "Marks",
+     "value": "A small dent on one corner"
+    },
+    {
+     "label": "Repairs and parts",
+     "value": "New battery in 2025"
+    },
+    {
+     "label": "In the box",
+     "value": "Phone only"
+    },
+    {
+     "label": "Checked on",
+     "value": "18 December 2026"
+    },
+    {
      "label": "Display",
      "value": "6.1 inch"
     },
@@ -440,6 +494,8 @@
     }
    ],
    "compatible_models": [],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 8,
    "slug": "iphone-12-pro-pre-owned",
    "name_en": "iPhone 12 Pro",
@@ -488,6 +544,8 @@
     }
    ],
    "compatible_models": [],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 9,
    "slug": "iphone-11-pre-owned",
    "name_en": "iPhone 11",
@@ -536,6 +594,8 @@
     }
    ],
    "compatible_models": [],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 10,
    "slug": "iphone-11-yellow-pre-owned",
    "name_en": "iPhone 11",
@@ -566,6 +626,8 @@
    "images": [],
    "specs": [],
    "compatible_models": [],
+   "fits_all": true,
+   "arrives": "",
    "sort_order": 11,
    "slug": "airpods-pro",
    "name_en": "AirPods Pro",
@@ -596,6 +658,8 @@
    "images": [],
    "specs": [],
    "compatible_models": [],
+   "fits_all": true,
+   "arrives": "",
    "sort_order": 12,
    "slug": "airpods-2",
    "name_en": "AirPods (2nd generation)",
@@ -654,6 +718,8 @@
     "iPhone 12",
     "iPhone 12 mini"
    ],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 13,
    "slug": "magsafe-charger",
    "name_en": "MagSafe charger",
@@ -684,6 +750,8 @@
    "images": [],
    "specs": [],
    "compatible_models": [],
+   "fits_all": true,
+   "arrives": "",
    "sort_order": 14,
    "slug": "wireless-charging-pad",
    "name_en": "Wireless charging pad",
@@ -714,6 +782,8 @@
    "images": [],
    "specs": [],
    "compatible_models": [],
+   "fits_all": true,
+   "arrives": "",
    "sort_order": 15,
    "slug": "usb-c-power-adapter",
    "name_en": "USB-C power adapter",
@@ -761,6 +831,8 @@
     "iPhone 15 Plus",
     "iPhone 15"
    ],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 16,
    "slug": "usb-c-cable",
    "name_en": "USB-C to USB-C cable",
@@ -793,6 +865,8 @@
    "compatible_models": [
     "iPhone 11 Pro Max"
    ],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 17,
    "slug": "snake-texture-case",
    "name_en": "Snake-texture case",
@@ -825,6 +899,8 @@
    "compatible_models": [
     "iPhone 11 Pro"
    ],
+   "fits_all": false,
+   "arrives": "",
    "sort_order": 18,
    "slug": "carbon-weave-case",
    "name_en": "Carbon-weave case",
@@ -855,6 +931,8 @@
    "images": [],
    "specs": [],
    "compatible_models": [],
+   "fits_all": true,
+   "arrives": "",
    "sort_order": 19,
    "slug": "jbl-speaker",
    "name_en": "JBL Bluetooth speaker",
@@ -885,6 +963,8 @@
    "images": [],
    "specs": [],
    "compatible_models": [],
+   "fits_all": true,
+   "arrives": "",
    "sort_order": 20,
    "slug": "over-ear-headphones",
    "name_en": "Over-ear headphones",

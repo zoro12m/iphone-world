@@ -34,7 +34,9 @@ const move = z.object({
 export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
   const staff = await requireStaff(ctx);
   const m = await body(ctx.request, move);
-  const result = await rpc<{ stock: number }>('staff_move_stock', { p: { ...m, by: staff.name || `staff ${staff.id}` } });
+  // Only the owner sees what goods cost, so only the owner can change it here.
+  const unit_cost = staff.role === 'owner' ? m.unit_cost : null;
+  const result = await rpc<{ stock: number }>('staff_move_stock', { p: { ...m, unit_cost, by: staff.name || `staff ${staff.id}` } });
   await clearPages(ctx);
   return result;
 });

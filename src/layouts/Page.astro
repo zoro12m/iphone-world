@@ -60,7 +60,11 @@ const share = new URL(image ?? '/share.png', site);
     <main id="main"><slot /></main>
     {!bare && <Footer shop={shop} />}
     {chat && <aside aria-label="Chat" data-chat><a class="wa" href={chat} target="_blank" rel="noopener" aria-label="Message us on WhatsApp"><Icon name="whatsapp" size={28} /></a></aside>}
-    <script>import '~/client/early';</script>
+    <script>
+      import '~/client/early';
+      import { watchChat } from '~/client/count';
+      watchChat();
+    </script>
   </body>
 </html>
 

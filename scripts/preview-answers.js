@@ -2,8 +2,10 @@
 {
   const facts = /* facts */ null;
   // The real shop page leaves the swinging phones out for someone who already filters.
-  if (/[?&](show|q|size|max|stock|sort|fits)=/.test(location.search)) document.write('<style>[data-swing-hero] { display: none; }</style>');
+  if (/[?&](show|q|size|colour|max|stock|sort|fits)=/.test(location.search)) document.write('<style>[data-swing-hero] { display: none; }</style>');
   const real = window.fetch.bind(window);
+  // The small counts of the shop go nowhere.
+  navigator.sendBeacon = () => true;
   const cents = (n) => Math.round(n * 100) / 100;
   const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   const reference = (kind) => `${kind}-${Array.from({ length: 6 }, () => letters[Math.floor(Math.random() * letters.length)]).join('')}`;
@@ -19,13 +21,13 @@
     const lines = items.flatMap((i) => {
       const p = facts.products.find((x) => x.slug === i.slug);
       const left = p?.pieces.find((x) => x.storage === (i.storage ?? '') && x.color === (i.color ?? ''))?.stock ?? 0;
-      return p ? [{ ...i, name: p.name, unit_price: Number(p.prices[i.storage] ?? p.price), left, available: left >= i.qty, price_on_request: false }] : [];
+      return p ? [{ ...i, name: p.name, unit_price: Number(p.prices[i.storage] ?? p.price), left, available: left >= i.qty, price_on_request: false, preorder: false, arrives: '', condition: p.condition }] : [];
     });
     const subtotal = cents(lines.reduce((n, l) => n + l.unit_price * l.qty, 0));
     const zone = payment_method === 'cod' ? facts.zones.find((z) => z.id === zone_id) : null;
     const fee = Number(zone?.fee ?? 0);
     if (promo_code) return refuse('promo_invalid', 'Promo codes work once the shop is online.');
-    return { body: { lines, subtotal, discount: 0, delivery_fee: fee, total: cents(subtotal + fee), promo_code: null, eta: zone?.eta_en ?? null } };
+    return { body: { lines, subtotal, discount: 0, delivery_fee: fee, total: cents(subtotal + fee), promo_code: null, lost_free_delivery: false, eta: zone?.eta_en ?? null } };
   };
   const contact = (d) => {
     const fields = {};
@@ -47,7 +49,7 @@
       const bad = contact(d);
       if (bad) return bad;
       const q = quote({ ...d, promo_code: '' }).body;
-      const f = saved('order', 'IW', 'pending', { total: q.total, payment_method: d.payment_method, items: q.lines.map(({ name, qty, storage, color }) => ({ name, qty, storage, color })) });
+      const f = saved('order', 'IW', 'pending', { total: q.total, subtotal: q.subtotal, discount: 0, delivery_fee: q.delivery_fee, has_price_on_request: false, payment_method: d.payment_method, items: q.lines.map(({ name, qty, storage, color, unit_price }) => ({ name, qty, storage, color, unit_price, price_on_request: false })) });
       return { body: { number: f.number, status: 'pending', total: q.total, payment_method: d.payment_method, has_price_on_request: false, eta: q.eta } };
     },
     repairs: (d) => {
@@ -62,7 +64,7 @@
     },
     'trade-ins': (d) => {
       const bad = contact(d);
-      return bad ?? { body: { number: saved('trade_in', 'TI', 'requested', { model: d.model, storage: d.storage, offer: null }).number } };
+      return bad ?? { body: { number: saved('trade_in', 'TI', 'requested', { model: d.model, storage: d.storage, offer: null, wanted: d.wanted || null }).number } };
     },
     messages: (d) => contact(d) ?? { body: { ok: true } },
     'stock-alerts': (d) => contact({ ...d, name: 'ok' }) ?? { body: { ok: true } },

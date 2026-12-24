@@ -22,6 +22,7 @@ export default function Stock({ data, save, show, go }: Part & { show: string; g
   const [text, setText] = useState('');
   const [open, setOpen] = useState<{ product: DeskProduct; reason: Reason } | null>(null);
   const { products } = data;
+  const owner = data.staff.role === 'owner';
   const waits = new Map<number, number>();
   for (const a of data.alerts) waits.set(a.product_id, (waits.get(a.product_id) ?? 0) + 1);
 
@@ -37,13 +38,13 @@ export default function Stock({ data, save, show, go }: Part & { show: string; g
     <>
       <dl class="dk-figures">
         <div><dt>Pieces</dt><dd class="num">{sum(() => 1).toLocaleString('en-US')}<small>{products.length === 1 ? '1 product' : `${products.length} products`}</small></dd></div>
-        <div><dt>What they cost you</dt><dd class="num">{money(sum((p) => Number(p.cost_price ?? 0)))}<small>{noCost ? `${noCost} without a cost yet` : 'Every product has a cost'}</small></dd></div>
+        {owner && <div><dt>What they cost you</dt><dd class="num">{money(sum((p) => Number(p.cost_price ?? 0)))}<small>{noCost ? `${noCost} without a cost yet` : 'Every product has a cost'}</small></dd></div>}
         <div><dt>What they sell for</dt><dd class="num">{money(sum((p, size) => Number(p.storage_prices[size] ?? p.price)))}<small>At the prices now</small></dd></div>
       </dl>
 
       <div class="dk-find">
         <label class="field"><span class="sr">Find a product</span><input type="search" placeholder="Find a product" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} /></label>
-        <button class="btn quiet" type="button" onClick={() => download(products)}>Download the list</button>
+        <button class="btn quiet" type="button" onClick={() => download(products, owner)}>Download the list</button>
       </div>
       <div class="dk-seg" role="group" aria-label="Show">{views.filter(([v], i) => i < 4 || v === view || products.some(test[v])).map(([v, label]) => <button key={v} type="button" aria-pressed={v === view ? 'true' : 'false'} onClick={() => go('Stock', v)}>{label} <span class="num">{products.filter(test[v]).length}</span></button>)}</div>
 
@@ -61,14 +62,14 @@ export default function Stock({ data, save, show, go }: Part & { show: string; g
 
       {data.alerts.length > 0 && <Waiting data={data} save={save} />}
       <Book refresh={data} />
-      {open && <Move key={open.product.id} {...open} save={save} onClose={() => setOpen(null)} />}
+      {open && <Move key={open.product.id} {...open} owner={owner} save={save} onClose={() => setOpen(null)} />}
     </>
   );
 }
 
 const keyOf = (x: Pick<Piece, 'storage' | 'color'>) => `${x.storage}|${x.color}`;
 
-function Move({ product: p, reason: first, save, onClose }: { product: DeskProduct; reason: Reason; save: Part['save']; onClose(): void }) {
+function Move({ product: p, reason: first, owner, save, onClose }: { product: DeskProduct; reason: Reason; owner: boolean; save: Part['save']; onClose(): void }) {
   const box = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState<Reason>(first);
   const [on, off] = useMemo(() => [listed(p), unlisted(p)], []);
@@ -150,7 +151,7 @@ function Move({ product: p, reason: first, save, onClose }: { product: DeskProdu
           <div class="dk-3">
             {!several && <label class="field"><span>{question}</span><input name="quantity" type="number" min="0" step="1" inputMode="numeric" value={amount} aria-invalid={fields.quantity ? 'true' : undefined} onInput={(e) => setAmount((e.target as HTMLInputElement).value)} />{fields.quantity && <span class="error">{fields.quantity}</span>}</label>}
             {paid && <label class="field"><span>Price for one, in $</span><input name="unit_price" type="number" min="0" step="any" inputMode="decimal" value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value)} /></label>}
-            {reason === 'received' && <label class="field"><span>What one cost you, in $</span><input name="unit_cost" type="number" min="0" step="any" inputMode="decimal" value={cost} onInput={(e) => setCost((e.target as HTMLInputElement).value)} /></label>}
+            {owner && reason === 'received' && <label class="field"><span>What one cost you, in $</span><input name="unit_cost" type="number" min="0" step="any" inputMode="decimal" value={cost} onInput={(e) => setCost((e.target as HTMLInputElement).value)} /></label>}
           </div>
         )}
         <label class="field"><span>Note (optional)</span><input name="note" maxLength={200} placeholder={paid ? 'IMEI, or who bought it' : reason === 'received' ? 'Supplier or IMEI' : 'What happened'} value={note} onInput={(e) => setNote((e.target as HTMLInputElement).value)} /></label>
@@ -199,11 +200,11 @@ function Book({ refresh }: { refresh: unknown }) {
 }
 
 /** The stock as a file for Excel or Google Sheets. */
-function download(products: DeskProduct[]) {
+function download(products: DeskProduct[], owner: boolean) {
   // A name that starts like a formula gets a quote in front, so a spreadsheet never runs it.
   const cell = (v: string | number | null) => `"${String(v ?? '').replace(/^[=+@-]/, "'$&").replaceAll('"', '""')}"`;
-  const line = (p: DeskProduct, x: Piece, inShop: boolean) => [p.name_en, p.condition, x.storage, x.color, x.stock, Number(p.storage_prices[x.storage] ?? p.price), p.cost_price == null ? null : Number(p.cost_price), p.cost_price == null ? null : Number(p.cost_price) * x.stock, inShop ? 'yes' : 'no'];
-  const lines = [['Product', 'Condition', 'Storage', 'Colour', 'In stock', 'Price', 'Your cost', 'Worth at cost', 'In the shop'], ...products.flatMap((p) => [...listed(p).map((x) => line(p, x, p.active)), ...unlisted(p).map((x) => line(p, x, false))])];
+  const line = (p: DeskProduct, x: Piece, inShop: boolean) => [p.name_en, p.condition, x.storage, x.color, x.stock, Number(p.storage_prices[x.storage] ?? p.price), ...(owner ? [p.cost_price == null ? null : Number(p.cost_price), p.cost_price == null ? null : Number(p.cost_price) * x.stock] : []), inShop ? 'yes' : 'no'];
+  const lines = [['Product', 'Condition', 'Storage', 'Colour', 'In stock', 'Price', ...(owner ? ['Your cost', 'Worth at cost'] : []), 'In the shop'], ...products.flatMap((p) => [...listed(p).map((x) => line(p, x, p.active)), ...unlisted(p).map((x) => line(p, x, false))])];
   const url = URL.createObjectURL(new Blob([`\uFEFF${lines.map((l) => l.map(cell).join(',')).join('\r\n')}`], { type: 'text/csv' }));
   Object.assign(document.createElement('a'), { href: url, download: `iphone-world-stock-${new Date().toLocaleDateString('en-CA')}.csv` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

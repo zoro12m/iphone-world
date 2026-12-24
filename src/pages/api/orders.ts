@@ -17,6 +17,8 @@ const schema = z.object({
   address: field.text(300),
   notes: field.text(500),
   promo_code: field.text(40),
+  /** What the customer saw when they placed the order. When it is no longer that, they are asked again. */
+  expected_total: z.number().min(0).max(10_000_000),
   items,
 });
 

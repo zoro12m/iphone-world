@@ -9,7 +9,7 @@ import { Field, niceDate, Note, useSubmit, values } from './ui';
 import './account.css';
 
 type Mode = 'in' | 'up' | 'reset' | 'new';
-interface Activity { kind: 'order' | 'repair' | 'trade_in'; number: string; status: string; created_at: string; title: string; total?: number }
+interface Activity { kind: 'order' | 'repair' | 'trade_in'; number: string; status: string; created_at: string; title: string; total?: number; has_price_on_request?: boolean }
 
 const kinds = { order: 'Order', repair: 'Repair', trade_in: 'Trade-in' };
 const phoneSized = () => matchMedia('(max-width: 820px)').matches;
@@ -180,7 +180,7 @@ function Home({ auth, user, onOut }: { auth: AuthConfig; user: { email: string; 
         <ul>
           {list.map((a, i) => (
             <li key={a.number} style={{ '--i': Math.min(i, 8) }}>
-              <a href={`/track?ref=${a.number}`}><b>{a.title}</b><span class="soft">{kinds[a.kind]} <span class="num">{a.number}</span>, {niceDate(a.created_at)}</span><span class="state">{statusText[a.status] ?? a.status}</span><strong class="num">{a.total != null ? money(Number(a.total)) : ''}</strong></a>
+              <a href={`/track?ref=${a.number}`}><b>{a.title}</b><span class="soft">{kinds[a.kind]} <span class="num">{a.number}</span>, {niceDate(a.created_at)}</span><span class="state">{statusText[a.status] ?? a.status}</span><strong class="num">{a.has_price_on_request ? 'Price to agree' : a.total != null ? money(Number(a.total)) : ''}</strong></a>
             </li>
           ))}
         </ul>

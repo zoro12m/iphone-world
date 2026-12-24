@@ -8,11 +8,15 @@ const split = (question: string) => question.toLowerCase().replace(/[^\p{L}\p{N}
 /** The words of a question that are worth searching for. */
 export const meaning = (question: string) => split(question).filter((w) => !filler.has(w)).join(' ');
 
-/** Answers to a question, best first. If nothing has every word, the closest ones still show. */
-export function find(all: Answer[], question: string, limit = 7): Answer[] {
+/**
+ * Answers to a question, best first. If nothing has every word, the closest ones still show.
+ * `mine` is the visitor's own iPhone: "broken screen" then starts with the price for that one, unless they name another.
+ */
+export function find(all: Answer[], question: string, mine = '', limit = 7): Answer[] {
   const typed = split(question);
   const words = typed.filter((w) => !filler.has(w));
   if (!words.length) return typed.length ? all.filter((a) => a.t === 'Products').slice(0, limit) : [];
+  const own = mine && !words.some((w) => /\d/.test(w)) ? new URLSearchParams({ model: mine }).toString() : null;
   const scored = all.map((a, order) => {
     const name = ` ${a.n.toLowerCase()}`, more = ` ${a.k.toLowerCase()} ${a.d.toLowerCase()}`;
     let score = 0, hits = 0;
@@ -23,6 +27,7 @@ export function find(all: Answer[], question: string, limit = 7): Answer[] {
       if (inName || inMore) hits++;
       score += inName ? 3 : inMore ? 2 : 0;
     }
+    if (own && hits && a.t !== 'Products' && a.h.split(/[?&]/).includes(own)) score += 5;
     return { a, hits, score: score - name.length / 100, order };
   });
   const most = Math.max(...scored.map((s) => s.hits));

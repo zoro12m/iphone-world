@@ -1,6 +1,6 @@
 /** Talks to our own API and turns every failure into a message a customer can act on. */
 export class SendError extends Error {
-  constructor(message: string, readonly code: string, readonly fields: Record<string, string> = {}) {
+  constructor(message: string, readonly code: string, readonly fields: Record<string, string> = {}, readonly about = '') {
     super(message);
   }
 }
@@ -16,8 +16,8 @@ export async function send<T>(path: string, data?: unknown, token?: string | nul
   } catch {
     throw new SendError('No connection. Check your internet, then try again.', 'offline');
   }
-  const body = (await res.json().catch(() => null)) as { message?: string; error?: string; fields?: Record<string, string> } | null;
-  if (!res.ok) throw new SendError(body?.message ?? 'Something went wrong on our side. Try again in a minute.', body?.error ?? 'server_error', body?.fields);
+  const body = (await res.json().catch(() => null)) as { message?: string; error?: string; fields?: Record<string, string>; about?: string } | null;
+  if (!res.ok) throw new SendError(body?.message ?? 'Something went wrong on our side. Try again in a minute.', body?.error ?? 'server_error', body?.fields, body?.about);
   return body as T;
 }
 

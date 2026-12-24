@@ -1,0 +1,180 @@
+import AxeBuilder from '@axe-core/playwright';
+import type { APIRequestContext, Page } from '@playwright/test';
+import { addToBag, choose, expect, newProduct, phoneNumber, rest, restHeaders, signIn, test } from './helpers';
+
+const open = (page: Page, area: string) => page.locator('.dk-side nav').getByRole('link', { name: area }).click();
+const track = async (request: APIRequestContext, number: string, phone: string) => (await request.post('/api/track', { data: { number, phone } })).json();
+const stockOf = async (request: APIRequestContext, id: number) => (await (await request.get('/api/staff/desk')).json()).products.find((p: { id: number }) => p.id === id).stock as number;
+const inThreeDays = () => new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+
+test('a price is agreed on in the desk, and until then nothing says what the whole order costs', async ({ page, browser, baseURL, request }) => {
+  await signIn(page);
+  const p = await newProduct(page.request, { price: 0, price_on_request: true });
+  const visitor = await browser.newPage({ baseURL });
+  await visitor.goto(`/shop/${p.slug}`);
+  await addToBag(visitor);
+  await visitor.goto('/shop/usb-c-cable');
+  await addToBag(visitor);
+  await visitor.goto('/checkout');
+  await choose(visitor, 'I will pick it up');
+  await expect(visitor.locator('.sum')).toHaveText('So far$15');
+  const phone = phoneNumber();
+  await visitor.getByLabel('Full name').fill('Asks First');
+  await visitor.getByLabel('Phone number').fill(phone);
+  await visitor.locator('.cargo').click();
+  await expect(visitor.getByRole('heading', { name: 'We have your order' })).toBeVisible();
+  const number = (await visitor.locator('.slip-no').innerText()).trim();
+  await visitor.close();
+  expect(await track(request, number, phone)).toMatchObject({ total: 15, has_price_on_request: true });
+
+  await page.reload();
+  await open(page, 'Orders');
+  const row = page.locator('.dk-list > li', { hasText: number });
+  await expect(row.locator('summary strong')).toHaveText('Price to agree');
+  await row.locator('summary').click();
+  await row.getByLabel(`Price for ${p.name_en}, in $`).fill('45');
+  await row.getByRole('button', { name: 'Agreed' }).click();
+  await expect(row.locator('summary strong')).toHaveText('$60');
+  expect(await track(request, number, phone)).toMatchObject({ total: 60, has_price_on_request: false });
+});
+
+test('asking for a visit is not a visit yet: staff confirm the day and the time', async ({ page, request }) => {
+  const day = inThreeDays();
+  const ask = async (name: string) => {
+    const phone = phoneNumber();
+    const { number } = await (await request.post('/api/repairs', { data: { key: crypto.randomUUID(), name, phone, model: 'iPhone 13', services: ['screen'], date: day, time: 'Morning' } })).json();
+    return { number: number as string, phone };
+  };
+  const [one, two] = [await ask('First Visitor'), await ask('Second Visitor')];
+  expect(await track(request, one.number, one.phone)).toMatchObject({ status: 'booked' });
+  expect(await track(request, two.number, two.phone)).toMatchObject({ status: 'booked' });
+
+  await signIn(page);
+  await open(page, 'Repairs');
+  const row = (number: string) => page.locator('.dk-list > li', { hasText: number });
+  await expect(row(one.number).locator('.dk-status')).toHaveText('Visit requested');
+  await row(one.number).locator('summary').click();
+  await row(one.number).getByLabel('Time').fill('10:30');
+  await row(one.number).getByRole('button', { name: 'Confirm the visit' }).click();
+  await expect(row(one.number).locator('.dk-status')).toHaveText('Visit confirmed');
+  // Whoever confirms the next one sees that somebody already comes at half past ten.
+  await row(two.number).locator('summary').click();
+  await expect(row(two.number)).toContainText('10:30');
+  expect(await track(request, two.number, two.phone)).toMatchObject({ status: 'booked' });
+
+  await page.goto('/track');
+  await page.getByLabel(/^Reference/).fill(one.number);
+  await page.getByLabel('Phone number you gave us').fill(one.phone);
+  await page.getByRole('button', { name: 'Find it' }).click();
+  await expect(page.locator('.journey h2')).toHaveText('Visit confirmed');
+  await expect(page.locator('.journey dl')).toContainText('10:30');
+});
+
+test('an order from a chat is written down once, takes its pieces once, and gives them back when it is cancelled', async ({ page }) => {
+  await signIn(page);
+  const p = await newProduct(page.request);
+  await page.reload();
+  await open(page, 'Orders');
+  await page.getByRole('button', { name: 'New order' }).click();
+  const box = page.locator('.dk-move');
+  await box.getByRole('button', { name: 'Save the order' }).click();
+  await expect(box.locator('.error').first()).toHaveText('Add what they want first.');
+  await box.getByLabel('What do they want?').fill(p.name_en);
+  await box.locator('.dk-search li button').first().click();
+  await box.locator('.choice', { hasText: /pick/i }).locator('input').check();
+  await box.getByLabel('Their name').fill('Chat Customer');
+  await box.getByLabel('Their phone number').fill(phoneNumber());
+  await box.getByLabel('Note for the team (optional)').fill('Ordered on WhatsApp');
+  await expect(box.locator('.dk-after')).toContainText('$20');
+  expect((await new AxeBuilder({ page }).include('.dk-move').analyze()).violations).toEqual([]);
+  // Nothing is kept aside while they are still talking.
+  expect(await stockOf(page.request, p.id)).toBe(5);
+  await box.getByRole('button', { name: 'Save the order' }).dblclick();
+  await expect(box).toHaveCount(0);
+  expect(await stockOf(page.request, p.id)).toBe(4);
+
+  await page.goto('/admin#Orders');
+  await page.reload();
+  const row = page.locator('.dk-list > li', { hasText: p.name_en });
+  await expect(row).toHaveCount(1);
+  await expect(row.locator('.dk-status')).toHaveText('Confirmed');
+  await row.locator('summary').click();
+  await expect(row).toContainText('Written down by staff');
+  await expect(row).toContainText(/IW-[A-Z0-9]{6}/);
+  page.on('dialog', (d) => void d.accept());
+  await row.getByLabel('Status').selectOption('cancelled');
+  await row.getByRole('button', { name: 'Save changes' }).click();
+  await expect.poll(() => stockOf(page.request, p.id)).toBe(5);
+});
+
+test('an alert that did not arrive stays in the desk until somebody has seen it', async ({ page, request }) => {
+  const { number } = await (await request.post('/api/repairs', { data: { key: crypto.randomUUID(), name: 'Lost Alert', phone: phoneNumber(), model: 'iPhone 12', services: ['battery'], date: inThreeDays(), time: '' } })).json();
+  const failed = await request.patch(`${rest}/notifications?ref=eq.${number}`, { headers: restHeaders, data: { last_error: 'HTTP 401', attempts: 3 } });
+  expect(await failed.json()).toHaveLength(1);
+  await signIn(page);
+  const line = page.locator('.dk-failed li', { hasText: number });
+  await expect(line).toContainText('HTTP 401');
+  await expect(line.getByRole('link', { name: 'Open it' })).toHaveAttribute('href', `#Repairs/${number}`);
+  await page.reload();
+  await expect(line).toBeVisible();
+  await line.getByRole('button', { name: 'I have seen it' }).click();
+  await expect(line).toHaveCount(0);
+  await open(page, 'Repairs');
+  await expect(page.locator('.dk-list > li', { hasText: number })).toBeVisible();
+});
+
+test('work that nobody touched for days asks for attention', async ({ page, request }) => {
+  const { number } = await (await request.post('/api/trade-ins', { data: { key: crypto.randomUUID(), name: 'Still Waiting', phone: phoneNumber(), model: 'iPhone 13', storage: '128GB', condition: 'good', battery: 'Not sure' } })).json();
+  expect((await request.patch(`${rest}/trade_in_requests?number=eq.${number}`, { headers: restHeaders, data: { updated_at: new Date(Date.now() - 4 * 86_400_000).toISOString() } })).ok()).toBe(true);
+  await signIn(page);
+  await page.evaluate(() => { location.hash = 'Trade-ins/late'; });
+  await expect(page.locator('.dk-list > li', { hasText: number })).toContainText('No news for 4 days');
+});
+
+test('staff never receive what goods cost or what the shop earns, and cannot wipe it by saving', async ({ page, browser, baseURL }) => {
+  await signIn(page);
+  const p = await newProduct(page.request, { cost_price: 12.34 });
+  const who = { email: `helper-${crypto.randomUUID().slice(0, 8)}@example.test`, password: 'first-password' };
+  expect((await page.request.post('/api/staff/desk', { data: { type: 'account', id: null, name: 'Helper', email: who.email, role: 'staff', active: true, password: who.password } })).ok()).toBe(true);
+
+  const helper = await browser.newContext({ baseURL, extraHTTPHeaders: { 'CF-Connecting-IP': `2001:db8::${crypto.randomUUID().slice(0, 4)}` } });
+  const there = await helper.newPage();
+  await signIn(there, who);
+  await expect(there.locator('.dk-figures')).toContainText('Collected');
+  await expect(there.locator('.dk-figures')).not.toContainText('Profit');
+  const seen = await (await helper.request.get('/api/staff/desk')).text();
+  expect(seen).toContain(p.name_en);
+  expect(seen).not.toContain('cost_price');
+  expect(seen).not.toContain('12.34');
+  expect(await (await helper.request.get('/api/staff/sales?days=7')).text()).not.toMatch(/profit|uncosted/);
+  expect((await helper.request.post('/api/staff/desk', { data: { type: 'product', id: p.id, product: { ...p.product, price: 21, cost_price: 1 } } })).ok()).toBe(true);
+  await there.reload();
+  await open(there, 'Products');
+  await there.locator('.dk-products button', { hasText: p.name_en }).click();
+  await expect(there.locator('.dk-edit').getByLabel('Price in $')).toHaveValue('21');
+  await expect(there.locator('.dk-edit').getByLabel(/cost/i)).toHaveCount(0);
+  await helper.close();
+
+  const { products } = await (await page.request.get('/api/staff/desk')).json();
+  expect(products.find((x: { id: number }) => x.id === p.id)).toMatchObject({ price: 21, cost_price: 12.34 });
+});
+
+test('the desk says what a product still misses, and the page of a pre-owned phone follows', async ({ page }) => {
+  await signIn(page);
+  const p = await newProduct(page.request, { name_en: `iPhone 12 mini ${crypto.randomUUID().slice(0, 6)}`, condition: 'used', price: 150, pieces: [{ quantity: 1 }] });
+  await page.evaluate(() => { location.hash = 'Products/finish'; });
+  await page.reload();
+  const row = page.locator('.dk-products button', { hasText: p.name_en });
+  await expect(row).toContainText('battery health');
+  await row.click();
+  const edit = page.locator('.dk-edit');
+  await edit.getByLabel('Battery health').fill('88%');
+  await edit.getByLabel(/^Marks/).fill('Two small scratches');
+  await edit.getByRole('button', { name: 'Checked today' }).click();
+  await edit.getByRole('button', { name: 'Save product' }).click();
+  await expect(edit).toHaveCount(0);
+  await expect(row).not.toContainText('battery health');
+  await page.goto(`/shop/${p.slug}`);
+  await expect(page.locator('.proof')).toContainText('Battery health88%');
+  await expect(page.locator('.proof')).toContainText('Checked on');
+});

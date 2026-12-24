@@ -1,20 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Locator, Page } from '@playwright/test';
-import { choose, expect, phoneNumber, signIn, test } from './helpers';
+import { choose, expect, newProduct, phoneNumber, signIn, test } from './helpers';
 
 const open = (page: Page, area: string) => page.locator('.dk-side nav').getByRole('link', { name: area }).click();
-/** A product of its own, so tests that sell never touch each other's stock. */
-async function newProduct(page: Page, over: object = {}) {
-  const name = `Test case ${crypto.randomUUID().slice(0, 8)}`;
-  const product = { name_en: name, description_en: '', brand: '', category_id: null, price: 20, compare_at_price: null, cost_price: 12, pieces: [{ quantity: 5 }], low_stock_threshold: 1, active: true, featured: false, best_seller: false, preorder: false, price_on_request: false, condition: 'new', storage_options: [], storage_prices: {}, colors: [], images: [], specs: [], compatible_models: [], ...over };
-  expect((await page.request.post('/api/staff/desk', { data: { type: 'product', id: null, product } })).ok()).toBe(true);
-  const { products } = await (await page.request.get('/api/staff/desk')).json();
-  return { ...products.find((p: { name_en: string }) => p.name_en === name), product } as { id: number; slug: string; name_en: string; stock: number; product: object };
-}
 
 test('staff move an order along, and the customer sees it without staff names', async ({ page, request }) => {
   const phone = phoneNumber();
-  const order = await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Desk Test', phone, payment_method: 'pickup', items: [{ slug: 'usb-c-power-adapter', qty: 1, storage: null, color: null }] } })).json();
+  const order = await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Desk Test', phone, payment_method: 'pickup', expected_total: 25, items: [{ slug: 'usb-c-power-adapter', qty: 1, storage: null, color: null }] } })).json();
   expect(order.number).toMatch(/^IW-/);
 
   await signIn(page);
@@ -48,7 +40,7 @@ test('staff move an order along, and the customer sees it without staff names', 
 });
 
 test('new orders are there as soon as staff look, and never disturb someone who is typing', async ({ page, request }) => {
-  const order = async () => (await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Just Now', phone: phoneNumber(), payment_method: 'pickup', items: [{ slug: 'usb-c-cable', qty: 1, storage: null, color: null }] } })).json()).number as string;
+  const order = async () => (await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Just Now', phone: phoneNumber(), payment_method: 'pickup', expected_total: 15, items: [{ slug: 'usb-c-cable', qty: 1, storage: null, color: null }] } })).json()).number as string;
   const comeBack = () => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
   await signIn(page);
   const first = await order();
@@ -87,7 +79,7 @@ test('too many tries are slowed down, for that visitor only', async ({ request }
 
 test('every piece in or out is in the stock book, and the shop follows', async ({ page, request }) => {
   await signIn(page);
-  const p = await newProduct(page);
+  const p = await newProduct(page.request);
   await page.reload();
   await open(page, 'Stock');
   const row = page.locator('.dk-stock > li', { hasText: p.name_en });
@@ -132,7 +124,7 @@ test('every piece in or out is in the stock book, and the shop follows', async (
 
 test('each colour and size is counted on its own, and whoever waits for one hears about that one', async ({ page, request }) => {
   await signIn(page);
-  const p = await newProduct(page, { storage_options: ['128GB', '256GB'], storage_prices: { '256GB': 30 }, colors: [{ name: 'Black', hex: '#1c1c1c' }, { name: 'Blue', hex: '#4a5a78' }], pieces: [{ storage: '128GB', color: 'Black', quantity: 1 }] });
+  const p = await newProduct(page.request, { storage_options: ['128GB', '256GB'], storage_prices: { '256GB': 30 }, colors: [{ name: 'Black', hex: '#1c1c1c' }, { name: 'Blue', hex: '#4a5a78' }], pieces: [{ storage: '128GB', color: 'Black', quantity: 1 }] });
   expect(p.stock).toBe(1);
   const phone = phoneNumber();
   expect((await request.post('/api/stock-alerts', { data: { slug: p.slug, phone, storage: '256GB', color: 'Blue' } })).ok()).toBe(true);
@@ -268,18 +260,18 @@ test('shop details typed in Settings show on the site', async ({ page, request }
   await expect(chat).toHaveAttribute('href', /^https:\/\/wa\.me\/96170555123\?/);
   await page.locator('footer').scrollIntoViewIfNeeded();
   await expect(page.locator('[data-chat]').getByRole('link')).toBeVisible();
-  // Ordering by chat: the message says which one, and links to it.
+  // Asking by chat: the message says which one, links to it, and does not pretend to be an order.
   await page.goto('/shop/iphone-15-pro');
   await choose(page, '512GB');
   await page.locator('.swatch', { hasText: 'Black titanium' }).locator('input').check();
   const message = async (link: Locator) => new URL((await link.getAttribute('href'))!).searchParams.get('text')!;
-  const order = await message(page.getByRole('link', { name: 'Order on WhatsApp' }));
-  expect(order).toContain('iPhone 15 Pro, 512GB, Black titanium, $999');
-  expect(order).toContain('/shop/iphone-15-pro?colour=Black+titanium');
+  const question = await message(page.getByRole('link', { name: 'Ask about this on WhatsApp' }));
+  expect(question).toContain('iPhone 15 Pro, 512GB, Black titanium, $999');
+  expect(question).toContain('/shop/iphone-15-pro?storage=512GB&colour=Black+titanium');
   await page.locator('.add').click();
   await page.goto('/checkout');
   await choose(page, 'In the city');
-  await expect.poll(() => message(page.getByRole('link', { name: 'Order on WhatsApp instead' }))).toMatch(/1 x iPhone 15 Pro, 512GB, Black titanium, \$999\n.*\/shop\/iphone-15-pro\nDeliver to: In the city$/);
+  await expect.poll(() => message(page.getByRole('link', { name: 'Ask about this on WhatsApp' }))).toMatch(/1 x iPhone 15 Pro, 512GB, Black titanium, \$999[\s\S]*This is a question, not an order yet\./);
 });
 
 test('staff have their own account, and a new password ends every other visit', async ({ page, browser, baseURL }) => {

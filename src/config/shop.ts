@@ -22,6 +22,10 @@ export interface Shop {
   freeDeliveryOver: number;
   /** A sale with a last day. When `ends` has passed, the database puts the old prices back: see src/middleware.ts. */
   sale: { title: string; ends: string } | null;
+  /** What the shop promises, one entry per line. */
+  terms: { warrantyNew: string[] | null; warrantyUsed: string[] | null; warrantyRepair: string[] | null; returns: string[] | null };
+  /** Customer accounts need emails that arrive, so the owner switches them on. Guests never need one. */
+  accounts: boolean;
 }
 
 /** The starting point. Staff fill in the rest under Settings in the staff desk: see src/lib/shop.ts. */
@@ -40,6 +44,8 @@ export const shop: Shop = {
   announcement: null,
   freeDeliveryOver: 0,
   sale: null,
+  terms: { warrantyNew: null, warrantyUsed: null, warrantyRepair: null, returns: null },
+  accounts: false,
 };
 
 export const whatsappLink = ({ whatsapp }: Pick<Shop, 'whatsapp'>, message: string): string | null =>

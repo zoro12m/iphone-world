@@ -3,7 +3,7 @@ import type { APIContext } from 'astro';
 import { photosFor } from './photos';
 import { count, listed } from './pieces';
 import { forgetShop } from './shop';
-import { isConfigured, select } from './supabase';
+import { isConfigured, select, selectAll } from './supabase';
 import type { Category, Product, RepairPrice, TradeInValue, Zone } from './types';
 
 export interface Catalog {
@@ -17,7 +17,7 @@ export interface Catalog {
 }
 
 const COLUMNS =
-  'id,slug,name_en,description_en,brand,category_id,price,compare_at_price,stock,featured,best_seller,preorder,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models,sort_order,pieces:product_stock(storage,color,stock)';
+  'id,slug,name_en,description_en,brand,category_id,price,compare_at_price,stock,featured,best_seller,preorder,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models,fits_all,arrives,sort_order,pieces:product_stock(storage,color,stock)';
 
 const FRESH_FOR = 30_000;
 let cached: { at: number; data: Catalog } | null = null;
@@ -37,9 +37,9 @@ const complete = (products: Product[], categories: Category[]) => {
 const example: Catalog = { ...(sample as unknown as Omit<Catalog, 'isSample'>), products: complete(sample.products as unknown as Product[], sample.categories), isSample: true };
 
 async function load(): Promise<Catalog> {
-  // Five small reads in parallel. No query runs once per product.
+  // Five small reads in parallel, and one more for every 500 products. No query runs once per product.
   const [products, categories, zones, repairPrices, tradeInValues] = await Promise.all([
-    select<Product>(`products?select=${COLUMNS}&active=is.true&order=sort_order,id&limit=500`),
+    selectAll<Product>(`products?select=${COLUMNS}&active=is.true&order=sort_order,id`),
     select<Category>('categories?select=id,slug,name_en,sort_order&active=is.true&order=sort_order,id'),
     select<Zone>('delivery_zones?select=id,name_en,fee,eta_en&active=is.true&order=sort_order,id'),
     select<RepairPrice>('repair_prices?select=model,service,price,minutes'),

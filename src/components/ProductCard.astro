@@ -6,6 +6,7 @@ import { fitsList } from '~/lib/fit';
 import { onSale } from '~/lib/kind';
 import { money, priceLabel } from '~/lib/money';
 import { small } from '~/lib/photos';
+import { otherSpecs, proofValue } from '~/lib/proof';
 import type { Product } from '~/lib/types';
 
 /** `twin`: the same product can be on the page twice, and only one of the two may move over to its own page. */
@@ -14,20 +15,22 @@ const { product: p, eager, level: Title = 'h3', twin } = Astro.props;
 const fits = fitsList(p);
 const sale = onSale(p);
 const flag = !isAvailable(p) ? 'Sold out' : p.preorder ? 'Pre-order' : sale ? `Save ${money(Number(p.compare_at_price) - Number(p.price))}` : isPreOwned(p) ? conditionLabel(p.condition) : null;
-const about = isPreOwned(p) || p.storage_options.length === 1 ? [p.storage_options[0], p.colors[0]?.name].filter(Boolean).join(', ') : p.storage_options.length > 1 ? `${p.storage_options[0]} to ${p.storage_options.at(-1)}` : (p.specs[0]?.value ?? p.description_en);
-const stock = !isAvailable(p) ? 'Tell me when it is back' : p.preorder ? 'Order before it arrives' : p.stock === 1 ? 'Last one' : p.stock === 2 ? 'Two left' : 'In stock';
+const battery = isPreOwned(p) && proofValue(p, 'Battery health');
+const about = p.storage_options.length > 1 ? `${p.storage_options[0]} to ${p.storage_options.at(-1)}`
+  : isPreOwned(p) || p.storage_options.length ? [p.storage_options[0], p.colors[0]?.name, battery && `battery ${battery}`].filter(Boolean).join(', ') : (otherSpecs(p)[0]?.value ?? p.description_en);
+const stock = !isAvailable(p) ? 'Tell me when it is back' : p.preorder ? (p.arrives ? `Expected ${p.arrives}` : 'Order before it arrives') : p.stock === 1 ? 'Last one' : p.stock === 2 ? 'Two left' : 'In stock';
 // The colours somebody can have today. All of them when it is sold out or not here yet.
 const inStock = p.colors.filter((c) => p.pieces.some((x) => x.color === c.name && x.stock > 0));
 const dots = isAvailable(p) && !p.preorder ? inStock : p.colors;
-// One size and one colour at most: nothing to choose, so it can go straight into the bag.
-const direct = isAvailable(p) && p.storage_options.length <= 1 && p.colors.length <= 1;
-const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_options[0] ? (p.storage_prices[p.storage_options[0]] ?? p.price) : p.price), priceOnRequest: p.price_on_request, image: p.images[0] ? small(p.images[0].url) : null, storage: p.storage_options[0] ?? null, color: p.colors[0]?.name ?? null, hex: p.colors[0]?.hex ?? null, qty: 1 };
+// One size and one colour at most: nothing to choose, so it can go straight into the bag. Without a price it is a question first.
+const direct = isAvailable(p) && !p.price_on_request && p.storage_options.length <= 1 && p.colors.length <= 1;
+const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_options[0] ? (p.storage_prices[p.storage_options[0]] ?? p.price) : p.price), priceOnRequest: false, image: p.images[0] ? small(p.images[0].url) : null, storage: p.storage_options[0] ?? null, color: p.colors[0]?.name ?? null, hex: p.colors[0]?.hex ?? null, qty: 1 };
 ---
 <article class="p-card">
   <div class="pic" style={twin ? undefined : `view-transition-name:p-${p.slug}`}>
     <Photo product={p} eager={eager} />
     {flag && <span class:list={['flag', { sale: flag.startsWith('Save'), out: flag === 'Sold out' }]}>{flag}</span>}
-    {fits && fits !== '*' && <p class="fits" data-made-for={fits} hidden><Icon name="check" size={15} /><span></span></p>}
+    {fits?.startsWith('|') && <p class="fits" data-made-for={fits} hidden><Icon name="check" size={15} /><span></span></p>}
   </div>
   <Title class="name"><a href={`/shop/${p.slug}`}>{p.name_en}</a></Title>
   <p class="about">{about}</p>
@@ -36,7 +39,7 @@ const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_
   <p class:list={['stock', { few: isAvailable(p) && !p.preorder && p.stock <= 2, out: !isAvailable(p) }]}>{stock}</p>
   {line
     ? <button class="btn quiet small go" type="button" data-add={JSON.stringify(line)}><Icon name="bag" size={19} /><span>Add to bag</span></button>
-    : <span class="btn quiet small go" aria-hidden="true">{isAvailable(p) ? 'Choose yours' : 'See details'}</span>}
+    : <span class="btn quiet small go" aria-hidden="true">{!isAvailable(p) ? 'See details' : p.price_on_request ? 'Ask the price' : 'Choose yours'}</span>}
 </article>
 <style>
   .p-card { position: relative; display: flex; flex-direction: column; height: 100%; }

@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './helpers';
 
-const pages = ['/', '/shop', '/shop/iphone-15-pro', '/shop/airpods-pro', '/contact', '/credits', '/privacy', '/repair', '/trade-in', '/track', '/account', '/checkout', '/admin', '/not-a-page'];
+const pages = ['/', '/shop', '/shop/iphone-15-pro', '/shop/iphone-12-pro-pre-owned', '/shop/airpods-pro', '/choose', '/choose?for=iPhone+15+Pro&need=phone&max=700', '/contact', '/credits', '/privacy', '/repair', '/trade-in', '/track', '/account', '/checkout', '/admin', '/not-a-page'];
 
 for (const path of pages) {
   test(`${path} is accessible and fits the screen`, async ({ page }, info) => {
@@ -9,10 +9,11 @@ for (const path of pages) {
     await page.goto(path);
     await page.waitForLoadState('networkidle');
     await expect(page.locator('h1')).toHaveCount(1);
-    for (const width of info.project.name === 'phone' ? [320, 393] : [768, 1440, 1920]) {
+    for (const width of info.project.name === 'phone' ? [320, 390] : [768, 1440, 1920]) {
       await page.setViewportSize({ width, height: 850 });
       // Measured once the page has settled: the browser can report the old width for a moment after a resize.
-      await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: `sideways scroll at ${width}px`, timeout: 3000 }).toBeLessThanOrEqual(0);
+      // Against the width of the screen, because a phone makes its own window wider when something does not fit.
+      await expect.poll(() => page.evaluate((screen) => Math.max(document.documentElement.scrollWidth, innerWidth) - screen, width), { message: `sideways scroll at ${width}px`, timeout: 3000 }).toBeLessThanOrEqual(0);
     }
     const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 4).map((n) => `${n.target.join(' ')} (${n.any[0]?.message ?? ''})`).join(' | ')}`)).toEqual([]);
