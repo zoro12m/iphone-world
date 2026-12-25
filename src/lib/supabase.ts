@@ -53,6 +53,26 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
 export const rpc = <T>(name: string, args: Record<string, unknown>) =>
   call<T>(`rpc/${name}`, { method: 'POST', body: JSON.stringify(args) });
 
+/** The answer of a function as it arrives, for one too large to read into objects here: the weekly copy. */
+export async function rpcBytes(name: string): Promise<Uint8Array> {
+  if (!isConfigured()) throw new DbError('not_configured', '', 503);
+  let res: Response;
+  let bytes: Uint8Array;
+  try {
+    res = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${name}`, {
+      method: 'POST',
+      headers: { ...headers(), 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.timeout(70_000),
+    });
+    bytes = new Uint8Array(await res.arrayBuffer());
+  } catch (error) {
+    throw new DbError('unreachable', String(error), 503);
+  }
+  if (!res.ok) throw new DbError('database_error', `HTTP ${res.status} ${new TextDecoder().decode(bytes.subarray(0, 500))}`, 502);
+  return bytes;
+}
+
 export const select = <T>(query: string) => call<T[]>(query);
 
 /** Every row of a long list, a page at a time. The order has to end with something unique, so no row is missed or seen twice. */

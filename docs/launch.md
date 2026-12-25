@@ -121,3 +121,38 @@ Add the domain to the Worker in Cloudflare, and set the build variable `SITE_URL
 Order something cheap, ask for a repair visit, track both with your phone number, confirm the visit in the staff desk and see
 it change. Then cancel both. Nothing you cancel counts as money.
 Cancelling an order puts the stock back.
+
+## 7. If the data is lost
+
+A copy is made every week: [how-it-works.md](how-it-works.md), Backups. Everything after the newest copy is lost, up to a week of work. The alerts on
+the shop's phone and the chats help to write the last orders down again.
+
+Something small went wrong, like a deleted product: take those rows out of the file by hand. Do not put the whole copy back over a shop that is running.
+
+The whole database is gone:
+
+1. Take the newest good copy: `/admin`, Settings, Backups. When the desk does not open, it is in Cloudflare under Storage & Databases, Workers KV, the
+   store of `BACKUPS`, under `copy/` and the date. A copy over 20 MB goes on under `part/` with the same date and 1, 2 and so on: put them together in
+   that order
+2. Make a new, empty Supabase project (two are free, so pause the broken one first if both places are taken) and run every file of `supabase/migrations` in it, as in step 1. Make no login yet and do not connect the site
+3. Turn the copy into SQL and run it. The connection string is in Supabase under Connect:
+
+   ```bash
+   node scripts/restore-backup.mjs iphone-world-2026-12-25.json > restore.sql
+   ```
+
+   ```bash
+   psql "<connection string>" -v ON_ERROR_STOP=1 -f restore.sql
+   ```
+
+   It works as a whole or not at all, and ends with "The copy is back". It refuses a database that has rows already
+4. Nobody can sign in yet. Set a new password for each person in the SQL Editor, and clear the line afterwards:
+
+   ```sql
+   update public.admins set password_hash = public.hash_password('a new password') where email = 'you@example.com' returning name;
+   ```
+
+5. Put the address and the public key of the new project in `cloudflare.config.ts` and its secret key in the Worker, then deploy
+6. Somebody who asked us to delete their details after that copy is in it again. Delete them once more
+
+`restore.sql` and the copy hold customers. Delete both when you are done, and never put them in this repository: everyone can read it.

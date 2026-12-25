@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext } from '@playwright/test';
 import { addPhone, choose, expect, rest, restHeaders as headers, shift, signIn, test } from './helpers';
@@ -180,4 +181,87 @@ test('when the database goes away, the shop stays open and says honestly what ha
   // The same form, once more, and it is one order.
   await page.locator('.cargo').click();
   await expect(page.getByRole('heading', { name: 'We have your order' })).toBeVisible();
+});
+
+test('the shop is copied every week, and only the owner can see, make and take a copy', async ({ page, request, browser }) => {
+  // The local stand-in for the private store at Cloudflare, and the job that runs every 15 minutes there.
+  const stores = '/cdn-cgi/local/explorer/api/storage/kv/namespaces';
+  const store = `${stores}/${(await (await request.get(stores)).json()).result[0].id}`;
+  const kept = async () => ((await (await request.get(`${store}/keys`)).json()).result as { name: string }[]).map((k) => k.name).filter((n) => n.startsWith('copy/'));
+  const job = async () => expect(await (await request.get('/cdn-cgi/local/scheduled?format=json')).json()).toMatchObject({ outcome: 'ok' });
+  const empty = async () => { for (const { name } of (await (await request.get(`${store}/keys`)).json()).result) await request.delete(`${store}/values/${encodeURIComponent(name)}`); };
+  const dashboard = async () => { await page.goto('/admin'); await expect(page.locator('.dk-figures')).toBeVisible(); };
+  const row = page.locator('.dk-team > li');
+  await empty();
+  await signIn(page);
+  await expect(page.getByRole('heading', { name: 'There is no backup of your shop yet' })).toBeVisible();
+  await page.getByRole('link', { name: 'Open backups' }).click();
+  await expect(page.getByText('No copy yet.')).toBeVisible();
+
+  // By itself, and not again fifteen minutes later.
+  await job();
+  await job();
+  expect(await kept()).toHaveLength(1);
+  await dashboard();
+  await expect(page.getByRole('heading', { name: /backup/ })).toHaveCount(0);
+
+  await page.goto('/admin#Settings/backups');
+  await expect(row).toHaveCount(1);
+  await page.getByRole('button', { name: 'Make a copy now' }).click();
+  await expect(page.getByText('The copy is saved.')).toBeVisible();
+  await expect(row).toHaveCount(2);
+  await expect(row.first()).toContainText(/\d+ products and \d+ orders?/);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  const [file] = await Promise.all([page.waitForEvent('download'), row.first().getByRole('button', { name: /^Download/ }).click()]);
+  expect(file.suggestedFilename()).toMatch(/^iphone-world-\d{4}-\d\d-\d\d\.json$/);
+  const text = await readFile(await file.path(), 'utf8');
+  const copy = JSON.parse(text);
+  const products = await (await request.get(`${rest}/products?select=id`, { headers })).json();
+  expect(copy.tables.products).toHaveLength(products.length);
+  expect(copy.complete).toBe(true);
+  expect(text).not.toContain('password_hash');
+
+  // A copy that is gone is said, and not saved as a file.
+  await empty();
+  await row.first().getByRole('button', { name: /^Download/ }).click();
+  await expect(page.getByRole('alert')).toHaveText('That copy is not there any more. Choose another one.');
+
+  // Something stopped the copies ten days ago. The owner hears it, and the next run makes up for it.
+  const old = new Date(Date.now() - 10 * 86_400_000).toISOString();
+  await request.put(`${store}/values/last`, { data: JSON.stringify({ at: old }) });
+  await dashboard();
+  await expect(page.getByRole('heading', { name: 'Your last backup is 10 days old' })).toBeVisible();
+  // The database does not answer: nothing half is kept, and the job tries again.
+  await request.get('http://127.0.0.1:54420/__away?on');
+  try { await job(); } finally { await request.get('http://127.0.0.1:54420/__away'); }
+  expect(await kept()).toEqual([]);
+  await job();
+  const [name] = await kept();
+  await dashboard();
+  await expect(page.getByRole('heading', { name: /backup/ })).toHaveCount(0);
+
+  // Staff do not learn what goods cost, so they get no copy either. Visitors get nothing at all.
+  const who = { email: `helper-${crypto.randomUUID().slice(0, 8)}@example.test`, password: 'a-good-password' };
+  expect((await page.request.post('/api/staff/desk', { data: { type: 'account', id: null, name: 'Helper', role: 'staff', active: true, ...who } })).ok()).toBe(true);
+  const other = await browser.newContext();
+  const helper = await other.newPage();
+  const take = `/api/staff/backup?copy=${encodeURIComponent(name.slice(5))}`;
+  for (const signedIn of [false, true]) {
+    if (signedIn) await signIn(helper, who);
+    const status = signedIn ? 403 : 401;
+    for (const answer of [await other.request.get('/api/staff/backup'), await other.request.get(take), await other.request.post('/api/staff/backup', { data: {} })]) {
+      expect(answer.status()).toBe(status);
+      expect(await answer.text()).not.toContain('tables');
+    }
+  }
+  expect((await (await other.request.get('/api/staff/desk')).json()).backup).toBeNull();
+  await helper.goto('/admin#Settings/backups');
+  await expect(helper.getByRole('heading', { name: 'Contact' })).toBeVisible();
+  await expect(helper.getByRole('link', { name: 'Backups' })).toHaveCount(0);
+  await other.close();
+  expect(await kept()).toEqual([name]);
+  expect((await page.request.get(take)).ok()).toBe(true);
+
+  await page.goto('/privacy');
+  await expect(page.locator('main')).toContainText('Once a week we save a copy');
 });

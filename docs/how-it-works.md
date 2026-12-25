@@ -152,6 +152,23 @@ New orders, repairs, trade-ins and questions are written to `notifications` toge
 after, and retried every 15 minutes by the scheduled job in `src/worker.ts`. They say what and which reference, without a name or
 phone number. One that did not arrive stays on the dashboard until staff send it again or say they have seen it.
 
+## Backups
+
+The free database plan makes no copies, so the site does. `src/lib/backup.ts` looks every 15 minutes whether the newest copy is a week old and
+then makes one. If that fails, it tries again 15 minutes later, and the logs of the Worker have a line `backup_failed`.
+
+- The database function `export_shop` writes every table into one text, all of it from the same moment. New tables come along by themselves. Left
+  out are the passwords of staff, wrong sign-ins, and alerts that were sent already
+- The copy goes to `BACKUPS`, a private store at Cloudflare. That is another company than the one with the database, so one accident cannot take
+  both. A copy without its proper end is not kept
+- The newest copy of each of the last 12 weeks stays, and always the newest three. Old ones go only after a new one is safe
+- The owner sees them in the desk under Settings, Backups, takes one home or makes one now. The dashboard warns when the newest is 8 days old or
+  older. Other staff see none of it, because a copy holds what goods cost
+- `scripts/restore-backup.mjs` turns a copy into SQL for an empty database. The test "comes back complete" does the whole way with every change:
+  copy, new database, compare every row, sign in, sell. The steps for a real emergency are in [launch.md](launch.md), step 7
+
+Not in a copy: the photos the shop uploaded, which the owner keeps, and customer accounts, which live with Supabase Auth. Their orders are in it.
+
 ## Counts
 
 `site_counts` holds how often, for each day: searches, searches that found nothing and their words, visits to the bag, taps on WhatsApp.

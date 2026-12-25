@@ -203,7 +203,7 @@ export default function Desk() {
       {state === 'again' && <Again onIn={() => { setState('in'); void load(); }} />}
       <header class="dk-top">
         <a class="dk-home" href="#Dashboard" aria-label="iPhone World desk, dashboard"><Mark /></a>
-        <button class="dk-find-all" type="button" aria-label="Search everything" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}><Ico name="search" size={20} /><span>Search orders, customers and products</span><kbd aria-hidden="true">{/Mac|iP/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd></button>
+        <button class="dk-find-all" type="button" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}><Ico name="search" size={20} /><span>Search orders, customers and products</span><kbd aria-hidden="true">{/Mac|iP/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd></button>
         <button class="btn lime dk-new" type="button" {...{ popovertarget: 'dk-new' }}><Ico name="plus" size={20} /><span>New</span></button>
         <div class="dk-pop" id="dk-new" ref={fresher} {...{ popover: 'auto' }}>
           <button type="button" onClick={start('Orders', 'add')}><Ico name="bag" /><span><b>Order</b><small>Somebody ordered by chat or by phone</small></span></button>

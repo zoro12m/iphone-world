@@ -41,6 +41,7 @@ same commit as the work.
 - What somebody typed or chose always wins: a form reads the link and the remembered iPhone in `useLayoutEffect`, and the cursor never
   leaves a field somebody is typing in
 - Counts of what visitors do never hold who it was. Anything new the site keeps also goes on the privacy page
+- A copy of the shop's data holds customers. It never goes into this repository, which everyone can read, and only the role `owner` can take one
 - Do not invent facts about the shop: contact details, warranty, returns, the state of a pre-owned phone, reviews, delivery times. The owner types them under
   Settings in the staff desk. Until then they stay `null` in `src/config/shop.ts`, and the site leaves them out
 - Product pictures: the shop's own photos, or pictures with a licence that allows a shop to use them, listed in

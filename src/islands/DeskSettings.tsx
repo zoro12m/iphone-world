@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'preact/hooks';
+import { send, SendError } from '~/client/send';
+import type { Copy } from '~/lib/backup';
 import { say, Tabs } from './desk-parts';
-import type { Member, Part, Screen } from './desk-types';
-import { Field, niceDate, Note, useSubmit, values } from './ui';
+import { justMade, type Member, type Part, type Screen } from './desk-types';
+import { Field, niceDate, niceTime, Note, useSubmit, values } from './ui';
 
 /** Says "Saved" for a moment after a form went through. */
 function useSaved() {
@@ -12,14 +14,15 @@ const touched = (e: Event) => (e.currentTarget as HTMLElement).setAttribute('dat
 
 export default function Settings({ data, save, place }: Screen) {
   const owner = data.staff.role === 'owner';
-  const at = place.show === 'password' || (owner && place.show === 'team') ? place.show : '';
+  const at = place.show === 'password' || (owner && ['team', 'backups'].includes(place.show)) ? place.show : '';
   return (
     <>
-      <Tabs area="Settings" label="Settings" at={at} items={[{ key: '', label: 'Shop details' }, { key: 'password', label: 'Your password' }, ...(owner ? [{ key: 'team', label: 'Who works here' }] : [])]} />
+      <Tabs area="Settings" label="Settings" at={at} items={[{ key: '', label: 'Shop details' }, { key: 'password', label: 'Your password' }, ...(owner ? [{ key: 'team', label: 'Who works here' }, { key: 'backups', label: 'Backups' }] : [])]} />
       <div class="dk-prices">
         {at === '' && <Details data={data} save={save} place={place} />}
         {at === 'password' && <Password save={save} />}
         {at === 'team' && <Team data={data} save={save} />}
+        {at === 'backups' && <Backups save={save} />}
       </div>
     </>
   );
@@ -128,5 +131,53 @@ function Account({ member: m, self, save, onDone }: { member?: Member; self?: bo
       {message && !Object.keys(fields).length && <Note>{message}</Note>}
       <p class="dk-links dk-wide"><button class="btn lime" disabled={busy}>{busy ? 'Saving' : m ? 'Save account' : 'Add account'}</button><button class="btn quiet" type="button" onClick={onDone}>Cancel</button></p>
     </form>
+  );
+}
+
+const count = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
+const size = (bytes: number) => (bytes < 1_000_000 ? `${Math.max(1, Math.round(bytes / 1000))} KB` : `${(bytes / 1_000_000).toFixed(1)} MB`);
+
+/** Fetched first and saved then, so a copy that cannot be read says so here instead of leaving half a file on the computer. */
+async function download({ at }: Copy) {
+  const res = await fetch(`/api/staff/backup?copy=${encodeURIComponent(at)}`).catch(() => null);
+  const file = res?.ok ? await res.blob().catch(() => null) : null;
+  if (!file) {
+    const answer = res && !res.ok ? ((await res.json().catch(() => null)) as { error?: string; message?: string } | null) : null;
+    throw new SendError(answer?.message ?? 'The file did not arrive. Check your internet, then try again.', answer?.error ?? 'offline');
+  }
+  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: `iphone-world-${at.slice(0, 10)}.json` });
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+}
+
+function Backups({ save }: { save: Part['save'] }) {
+  const [list, setList] = useState<Copy[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const [saved, done] = useSaved();
+  const { busy, message, run } = useSubmit();
+  const [fetching, setFetching] = useState('');
+  useEffect(() => { send<{ copies: Copy[] }>('staff/backup').then((r) => setList(r.copies), (e: SendError) => setProblem(e.message)); }, []);
+  const make = () => void run(async () => {
+    const copy = await save<Copy>({ path: 'backup' });
+    justMade.at = copy.at;
+    setList((old) => [copy, ...(old ?? [])]);
+    setProblem(null);
+    done();
+  });
+  const fetchOne = (c: Copy) => { setFetching(c.at); void run(() => download(c)).then(() => setFetching('')); };
+  return (
+    <section><h2>Backups</h2>
+      <p>Once a week the site saves a copy of everything in this desk: products, stock, orders, repairs, customers and settings. It keeps one for each of the last 12 weeks, in a private place away from the shop's own database. If something ever goes wrong, your developer can put a copy back.</p>
+      {problem && <Note>{problem}</Note>}
+      {!list && !problem && <p role="status">Looking for your copies</p>}
+      {list?.length === 0 && <p class="dk-none">No copy yet. The site makes the first one by itself within 15 minutes.</p>}
+      {list && list.length > 0 && <ul class="dk-team">{list.map((c) => (
+        <li key={c.at}><div><p><b>{niceTime(c.at)}</b><small>{count(c.products, 'product')} and {count(c.orders, 'order')}</small></p><p class="num">{size(c.bytes)}</p>
+          <button class="btn small quiet" type="button" disabled={busy} aria-label={`Download the copy of ${niceTime(c.at)}`} onClick={() => fetchOne(c)}>{fetching === c.at ? 'Fetching' : 'Download'}</button></div></li>
+      ))}</ul>}
+      {message && <Note>{message}</Note>}
+      <p class="dk-links"><button class="btn" type="button" disabled={busy} onClick={make}>{busy && !fetching ? 'Saving' : 'Make a copy now'}</button>{saved && <span role="status">The copy is saved.</span>}</p>
+      <p class="soft">A downloaded file holds the names, phone numbers and addresses of your customers, so keep it where nobody else can open it. Staff passwords and the photos you uploaded are not in it: keep your own photos too.</p>
+    </section>
   );
 }

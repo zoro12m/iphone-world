@@ -247,7 +247,7 @@ test('an open order has an address, shows what happened and who did it, and clos
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator('.dk-left')).toBeHidden();
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
+  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations).toEqual([]);
   await page.goBack();
   await expect(pane(page)).toHaveCount(0);
   await expect(page.locator('.dk-left')).toBeVisible();

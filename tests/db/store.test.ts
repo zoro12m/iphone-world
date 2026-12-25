@@ -1,4 +1,8 @@
+import { execFileSync } from 'node:child_process';
 import { createHmac, randomUUID } from 'node:crypto';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import pg from 'pg';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -654,5 +658,119 @@ describe('notifications', () => {
     const ids = claims.flatMap((c) => c.data.map((n: { id: number }) => n.id));
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toHaveLength(30);
+  });
+});
+
+describe('the weekly copy', () => {
+  const skipped = ['notifications', 'staff_login_attempts'];
+  const tables = async (db: pg.Pool) => (await db.query("select relname as name from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' order by 1")).rows.map((r) => r.name as string);
+  /** Everything in a table, without the passwords, in an order that does not depend on how it was written. */
+  const all = async (db: pg.Pool, table: string) => (await db.query(`select to_jsonb(t) - 'password_hash' as row from public.${table} t order by (to_jsonb(t) - 'password_hash')::text`)).rows.map((r) => r.row);
+  /** What people really type, and what breaks a badly written copy. */
+  const odd = 'O\'Neil "Nono" \\ $copy$ $1 %s {a} \u{1F69A}\n\u0628\u064a\u0631\u0648\u062a; drop table orders; --';
+
+  /** A shop where a bit of everything happened. */
+  async function busyShop() {
+    const customer = randomUUID();
+    await pool.query('insert into auth.users (id, email) values ($1, $2)', [customer, 'buyer@example.test']);
+    await setStock('iphone-15-pro', 5);
+    const { data: first } = await rpc('place_order', { p: order({ address: odd, notes: odd, promo: 'WELCOME10' }) });
+    await pool.query('update orders set user_id = $1 where number = $2', [customer, first.number]);
+    const { data: second } = await rpc('place_order', { p: order({ name: 'Other buyer' }) });
+    await rpc('staff_set_order_status', { p_number: second.number, p_status: 'cancelled', p_by: 'Rana' });
+    await rpc('book_repair', { p: { key: randomUUID(), name: 'Test buyer', phone: '03 123 456', model: 'iPhone 15', services: ['screen', 'battery'], date: '', time: '' } });
+    await rpc('request_trade_in', { p: { key: randomUUID(), name: 'Test buyer', phone: '03 123 456', model: 'iPhone 13', storage: '128GB', condition: 'good', battery: '', low: 100, high: 120, wanted: '' } });
+    await pool.query('insert into messages (name, phone, body) values ($1, $2, $3)', ['Test buyer', '03 123 456', odd]);
+    return { customer, number: first.number as string };
+  }
+
+  it('has every row of every table, and nobody can sign in with it', async () => {
+    const { customer } = await busyShop();
+    try {
+      const { ok, data } = await rpc('export_shop', {});
+      expect(ok).toBe(true);
+      // A table that is added later comes along by itself. Whoever wants to leave one out has to say so here and in the function.
+      expect(Object.keys(data.tables)).toEqual((await tables(pool)).filter((t) => !skipped.includes(t)));
+      for (const t of Object.keys(data.tables)) {
+        expect(data.rows[t], t).toBe((await pool.query(`select count(*)::int as n from public.${t}`)).rows[0].n);
+        expect(data.tables[t], t).toHaveLength(data.rows[t]);
+      }
+      expect(data).toMatchObject({ shop: 'iPhone World', format: 1, complete: true });
+      expect(data.tables.messages.map((m: { body: string }) => m.body)).toContain(odd);
+      expect(data.tables.admins.length).toBeGreaterThan(0);
+      expect(JSON.stringify(data)).not.toMatch(/password_hash|\$2[aby]\$/);
+    } finally { await pool.query('delete from orders'); await pool.query('delete from auth.users where id = $1', [customer]); }
+  });
+
+  it('is closed to visitors', async () => {
+    expect((await raw('rpc/export_shop', {}, null)).ok).toBe(false);
+  });
+
+  it('comes back complete in an empty database, once, and the shop goes on selling', { timeout: 30_000 }, async () => {
+    const { customer, number } = await busyShop();
+    const folder = mkdtempSync(join(tmpdir(), 'iw-copy-'));
+    const name = `iw_restore_${randomUUID().slice(0, 8)}`;
+    const psql = (...args: string[]) => execFileSync('psql', ['-h', '127.0.0.1', '-p', '54422', '-U', 'postgres', '-d', name, '-v', 'ON_ERROR_STOP=1', '-q', ...args], { stdio: 'pipe', encoding: 'utf8' });
+    const refused = (work: () => unknown) => { try { work(); } catch (e) { return String((e as { stderr: string }).stderr); } return 'it went through'; };
+    await pool.query(`create database ${name}`);
+    const db = new pg.Pool({ connectionString: `postgres://postgres@127.0.0.1:54422/${name}`, max: 2 });
+    try {
+      writeFileSync(join(folder, 'copy.json'), JSON.stringify((await rpc('export_shop', {})).data));
+      const sql = join(folder, 'restore.sql');
+      const write = () => writeFileSync(sql, execFileSync('node', ['scripts/restore-backup.mjs', join(folder, 'copy.json')], { maxBuffer: 1e8, stdio: 'pipe' }));
+      write();
+      const files = readdirSync('supabase/migrations').sort();
+      psql('-f', 'tests/support/supabase-shim.sql');
+      psql('-1', '-f', `supabase/migrations/${files[0]}`);
+      // Too early: half of the database is not there yet.
+      expect(refused(() => psql('-f', sql))).toContain('Run every file of supabase/migrations first');
+      for (const f of files.slice(1)) psql('-1', '-f', `supabase/migrations/${f}`);
+      psql('-f', sql);
+      const left = (await tables(pool)).filter((t) => !skipped.includes(t));
+      for (const t of left) {
+        const before = await all(pool, t);
+        // The customer's account is not in the copy, so the order stands on its own.
+        if (t === 'orders') before.forEach((o) => { o.user_id = null; });
+        const text = (rows: object[]) => rows.map((r) => JSON.stringify(r)).sort();
+        expect(text(await all(db, t)), t).toEqual(text(before));
+      }
+      expect((await db.query('select user_id from orders where number = $1', [number])).rows).toEqual([{ user_id: null }]);
+      expect((await db.query('select count(*)::int as n from notifications')).rows[0].n).toBe(0);
+
+      // Nobody gets in with the old password, and everybody can with a new one.
+      const login = async (p: string) => (await db.query('select staff_login($1, $2) as r', ['owner@example.test', p])).rows[0].r;
+      expect((await login('local-password')).id).toBeUndefined();
+      await db.query("update admins set password_hash = hash_password('a-new-password') where email = 'owner@example.test'");
+      expect((await login('a-new-password')).id).toBeGreaterThan(0);
+
+      // New rows get new numbers, stock goes down, and the book writes it.
+      const lines = async () => (await db.query('select count(*)::int as n from stock_movements')).rows[0].n as number;
+      const book = await lines();
+      const numbered = await db.query("select c.relname as t, a.attname as c, pg_get_serial_sequence('public.' || c.relname, a.attname) as s from pg_class c join pg_attribute a on a.attrelid = c.oid where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and a.attnum > 0 and pg_get_serial_sequence('public.' || c.relname, a.attname) is not null");
+      expect(numbered.rows.length).toBeGreaterThan(10);
+      for (const { t, c, s } of numbered.rows) expect((await db.query(`select nextval('${s}')::int > coalesce((select max(${c}) from public.${t}), 0) as free`)).rows[0].free, t).toBe(true);
+      const placed = (await db.query('select place_order($1) as r', [JSON.stringify(order())])).rows[0].r;
+      expect(placed.number).toMatch(/^IW-/);
+      expect(await lines()).toBe(book + 1);
+      expect((await db.query('select count(*)::int as n from products p where stock <> (select coalesce(sum(s.stock), 0) from product_stock s where s.product_id = p.id)')).rows[0].n).toBe(0);
+
+      // A second time it would double or replace a shop that is running.
+      expect(refused(() => psql('-f', sql))).toContain('A copy only goes into an empty shop');
+      expect((await db.query('select count(*)::int as n from orders')).rows[0].n).toBe(3);
+
+      // Half a file, or one where a row is missing, never becomes SQL.
+      const copy = JSON.parse(readFileSync(join(folder, 'copy.json'), 'utf8'));
+      copy.tables.products.pop();
+      writeFileSync(join(folder, 'copy.json'), JSON.stringify(copy));
+      expect(refused(write)).toContain('rows in products, but should have');
+      writeFileSync(join(folder, 'copy.json'), JSON.stringify(copy).slice(0, 5000));
+      expect(refused(write)).toContain('cannot be read as a copy');
+    } finally {
+      await db.end();
+      await pool.query(`drop database ${name} with (force)`);
+      rmSync(folder, { recursive: true });
+      await pool.query('delete from orders');
+      await pool.query('delete from auth.users where id = $1', [customer]);
+    }
   });
 });

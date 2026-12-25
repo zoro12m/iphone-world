@@ -37,13 +37,15 @@ export default defineConfig(({ mode }) => ({
         ? Object.fromEntries(localSecrets().map((name) => [name, bindings.secret()]))
         : process.env.SAMPLE_DATA ? {} : database()),
       ASSETS: bindings.assets(),
+      // The weekly copies of the shop: private, and not with Supabase, so one accident cannot take both. See src/lib/backup.ts.
+      BACKUPS: bindings.kv(),
       // Per visitor, per minute, in each Cloudflare location.
       LIMIT_WRITES: bindings.rateLimit({ namespace: '4101', simple: { limit: 10, period: 60 } }),
       LIMIT_LOOKUPS: bindings.rateLimit({ namespace: '4102', simple: { limit: 40, period: 60 } }),
       // Everybody in the shop shares one address, and counting the shelves is quick work.
       LIMIT_STAFF: bindings.rateLimit({ namespace: '4103', simple: { limit: 300, period: 60 } }),
     },
-    // Retries unsent shop notifications. Its regular database activity also keeps the free
+    // Makes the weekly copy when it is time, and retries unsent shop notifications. Its regular database activity also keeps the free
     // Supabase project from being paused after a week without traffic.
     triggers: [triggers.scheduled({ schedule: '*/15 * * * *' })],
   },

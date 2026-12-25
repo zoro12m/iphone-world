@@ -36,7 +36,11 @@ export interface DeskData {
   staff: { id: number; name: string; role: string };
   orders: Order[]; repairs: Booking[]; tradeIns: Trade[]; messages: Message[]; products: DeskProduct[]; categories: DeskCategory[]; alerts: Alert[]; failed: Notice[]; alertsOn: boolean;
   repairPrices: RepairPrice[]; tradeInValues: TradeInValue[]; zones: DeskZone[]; promos: Promo[]; settings: ShopSettings; team: Member[];
+  /** When the newest copy of all this was made. For the owner, and only where copies can be made. */
+  backup: { last: string | null } | null;
 }
+/** A copy this screen just made. The desk itself can take a minute to hear about it. */
+export const justMade = { at: '' };
 export interface Movement { id: number; product_id: number | null; product_name: string; storage: string | null; color: string | null; change: number; stock_after: number; reason: string; unit_price: number | null; note: string | null; ref: string | null; by_name: string | null; created_at: string }
 /** `profit` and `uncosted` are for the owner. `uncosted` is how many sold lines have no cost, so they are not in the profit. */
 interface Total { sales: number; deals: number; profit?: number; uncosted?: number; online: number; shop: number; repairs: number; fees: number }

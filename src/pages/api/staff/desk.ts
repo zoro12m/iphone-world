@@ -9,6 +9,7 @@ import { fullNumber } from '~/lib/phone';
 import { photosFor, small } from '~/lib/photos';
 import type { Product } from '~/lib/types';
 import { readSettings, type SettingRow } from '~/lib/shop';
+import { backupsOn, lastCopy } from '~/lib/backup';
 import { requireOwner, requireStaff } from '~/lib/staff';
 import { DbError, insert, remove, rpc, select, selectAll, update, upsert } from '~/lib/supabase';
 import { newPassword } from './password';
@@ -18,7 +19,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   const staff = await requireStaff(ctx);
   const owner = staff.role === 'owner';
   const message = 'messages?select=id,name,phone,body,read,created_at&order=created_at.desc,id.desc';
-  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team] = await Promise.all([
+  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy] = await Promise.all([
     openAndRecent('orders'),
     openAndRecent('repairs'),
     openAndRecent('tradeIns'),
@@ -38,8 +39,10 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     select<SettingRow>('settings?select=key,value'),
     // Who works here too.
     owner ? select('admins?select=id,email,name,role,active,last_login_at&order=id') : [],
+    // The desk works without this one, so a store that does not answer never closes it.
+    owner ? lastCopy().catch((error) => { console.error(JSON.stringify({ event: 'backup_unknown', error: String(error) })); return undefined; }) : null,
   ]);
-  return { staff, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null })), categories, alerts, failed, alertsOn: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team };
+  return { staff, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null })), categories, alerts, failed, alertsOn: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
 });
 
 const amount = z.number('Enter a number.').min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.');

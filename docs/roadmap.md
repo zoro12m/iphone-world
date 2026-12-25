@@ -70,7 +70,11 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
   - Pre-owned phones have titles of their own in Google. "+961 03 ..." also opens the right WhatsApp chat
   - Wrong input gets a clear reason everywhere, very long words break, and everything to tap on the desk is at least 24 px
   - The search of the desk takes the first letter after its shortcut, and the repair ticket fits when text gets more space
-- Tests: 65 for the database and the rules behind the shop, 143 in the browser on desktop and phone, including an accessibility
+- A weekly copy of the shop's data, 25 December 2026, because the free database has none. It makes itself, the owner can see, make and download
+  copies under Settings, Backups, and hears on the dashboard when they stop. **It waits for the owner's yes to go online**
+- The search button of the desk has the same name for a screen reader as the words on it. The scans now also use the first rules of WCAG 2.1,
+  which had been left out
+- Tests: 78 for the database and the rules behind the shop, 144 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening
@@ -133,7 +137,7 @@ The ten points from the owner's video, with the honest state of each.
 | Rollback | Cloudflare keeps earlier versions. Database changes only add things, so an older site version still works |
 | Not testing on the live database | Done. Tests use a local copy |
 | Webhooks | None yet. Needed when card payments arrive |
-| Backups | **Not done.** The free Supabase plan has no automatic backups. Export the tables weekly, or move to the paid plan. On the local copy, saving everything and putting it back into an empty database worked, with the same rows in all 21 tables |
+| Backups | Built and tested on 25 December 2026, **not online yet**. A copy of all data every week, 12 weeks back, in a private place at Cloudflare. Putting one back into an empty database is tested with every change. Uploaded photos are not in it |
 
 ## Photos
 
@@ -151,4 +155,7 @@ the iPhone 17 and 18 are chosen but not downloaded yet: the library limits how o
 - Cloudflare Workers: 100,000 requests a day, 10 ms of processing each. Files do not count. Measured on 25 December 2026: the first
   requests after an update take 20 to 47 ms, later ones 1 to 7 ms. None of about 480 requests was refused, and every version so far
   behaved the same. Look at it again when the shop has products and visitors: Workers, `new`, Metrics, CPU time
+- Cloudflare KV, for the weekly copies: 1 GB, and 1,000 writes, deletions and lists a day. It stops at the limit and does not charge. An order takes
+  about 1.6 KB in a copy, so 12 copies of 25,000 orders are half of it. Tried with that many: a copy takes 2.5 seconds. Look at the processing time
+  of the scheduled job from about 5,000 orders on
 - Supabase: 500 MB database, 1 GB of photos. The project pauses after a week without use; the scheduled job prevents that

@@ -29,7 +29,8 @@ What the owner decided, and what stays true:
 | New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 7 migrations. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. **It has a temporary password until they change it** |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET` and, since 24 December, `SUPABASE_SECRET_KEY` |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
-| Tests | 65 database and unit tests and 143 browser tests pass, 1 is skipped on purpose, no type errors |
+| Weekly copy of the data | **Built and tested, not online.** Waits for the owner's yes: see Next step |
+| Tests | 78 database and unit tests and 144 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -49,6 +50,7 @@ What the owner decided, and what stays true:
 | `src/components/Sale.astro` | Sale with a countdown |
 | `src/lib/supabase.ts`, `src/lib/catalog.ts` | Talking to the database, and the example products when there is no key |
 | `src/lib/staff.ts` | Staff sign-in |
+| `src/lib/backup.ts`, `scripts/restore-backup.mjs` | The weekly copy of the data, and putting one back |
 | `src/lib/pieces.ts`, `src/islands/Pieces.tsx` | Which colours and sizes there are and how many of each, for the shop and for the desk |
 | `src/lib/choice.ts`, `src/lib/colour.ts` | One size in one colour, with its price and stock: what the filters compare and the links open |
 | `src/lib/fit.ts`, `src/client/phone.ts` | What fits which iPhone, and remembering the visitor's answer |
@@ -91,6 +93,10 @@ What the owner decided, and what stays true:
   and broken connections, the database going away, wrong input, long words, keyboard only. What was fixed is in
   [docs/roadmap.md](docs/roadmap.md), under Done. It needed no database change. Online since 25 December with the owner's yes, and
   looked at there without writing anything
+
+25 December:
+
+- Built the weekly copy of the shop's data, because the owner asked for it. How it works is in [docs/how-it-works.md](docs/how-it-works.md), Backups
 
 ## 5. What failed, and why
 
@@ -158,6 +164,14 @@ signed in the same day. Only the hash was sent to the database. Never ask for th
 ```sql
 select last_login_at from public.admins;
 ```
+
+**Put the weekly copy online,** when the owner says yes. In this order:
+
+1. Make the store in Cloudflare, called `iphone-world-backups` under Workers KV, and write its number in `cloudflare.config.ts`:
+   `BACKUPS: bindings.kv({ id: '...' })`. The number is not a secret
+2. Apply `supabase/migrations/20261225082000_weekly_copy.sql` to `iphone-world`, and give the file the version Supabase recorded
+3. Push. Within 15 minutes the logs of the Worker `new` have a line `backup_made`, and the store has the first copy
+4. Compare its numbers of rows with the database, and look at the processing time of the job
 
 **After that, in this order:**
 

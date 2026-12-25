@@ -6,7 +6,7 @@ import { money } from '~/lib/money';
 import { unlisted } from '~/lib/pieces';
 import { proofLabels } from '~/lib/proof';
 import { dayName, Status, when } from './desk-parts';
-import { fresh, isBack, linkTo, nameOf, runsLow, toFinish, waited, type Area, type DeskData, type Part, type Sales, type Screen } from './desk-types';
+import { fresh, isBack, justMade, linkTo, nameOf, runsLow, toFinish, waited, type Area, type DeskData, type Part, type Sales, type Screen } from './desk-types';
 import { Ico, niceDate, niceTime, Note, useSubmit } from './ui';
 
 const spans = [[1, 'Today', 'yesterday'], [7, '7 days', 'the 7 days before'], [30, '30 days', 'the 30 days before']] as const;
@@ -51,6 +51,7 @@ export default function Dashboard({ data, save }: Screen) {
       <Ready data={data} />
       {!todo.length && <p class="dk-calm"><Ico name="check" />Nothing is waiting for you. New orders, repairs and messages show up here by themselves.</p>}
       {data.failed.length > 0 && <Failed data={data} save={save} />}
+      <Unsaved data={data} />
 
       <div class="dk-board">
         <section class="dk-sales">
@@ -156,6 +157,20 @@ function Failed({ data, save }: Part) {
       {message && <Note>{message}</Note>}
       <ul>{data.failed.map((n) => <li key={n.id}><p><b>{n.body.split('\n')[0]}</b><small>{niceTime(n.created_at)}. Tried {n.attempts === 1 ? 'once' : `${n.attempts} times`}, the answer was {n.last_error}</small></p>
         <p class="dk-links">{kinds[n.kind] && <a class="btn small quiet" href={`#${kinds[n.kind]}${n.ref && n.kind !== 'message' ? `/${n.ref}` : ''}`}>Open it</a>}<button class="btn small" type="button" disabled={busy} onClick={() => void run(() => save({ type: 'notice_again', id: n.id }))}>Send again</button><button class="link" type="button" onClick={() => void run(() => save({ type: 'notice_done', id: n.id }))}>I have seen it</button></p></li>)}</ul>
+    </section>
+  );
+}
+
+/** The site makes a copy every week by itself. The owner hears about it only when that stopped. */
+function Unsaved({ data }: { data: DeskData }) {
+  if (!data.backup || !(data.products.length || data.orders.length)) return null;
+  const last = [data.backup.last ?? '', justMade.at].sort().pop()!;
+  const days = last ? Math.floor((Date.now() - Date.parse(last)) / 86_400_000) : 0;
+  if (last && days < 8) return null;
+  return (
+    <section class="dk-failed"><h2>{last ? `Your last backup is ${days} days old` : 'There is no backup of your shop yet'}</h2>
+      <p>{last ? 'The site makes one every week, and something stopped it.' : 'The site makes the first one by itself within 15 minutes.'} You can make one yourself now.</p>
+      <p class="dk-links"><a class="btn small" href={linkTo('Settings', 'backups')}>Open backups</a></p>
     </section>
   );
 }
