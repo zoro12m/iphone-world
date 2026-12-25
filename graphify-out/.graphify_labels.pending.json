@@ -65,7 +65,7 @@
   "63": "Checkout",
   "64": "early.ts",
   "65": "ref_node_fs",
-  "66": "Icon.astro",
+  "66": "fit.ts",
   "67": "build-preview.mjs",
   "68": "gateway.mjs",
   "69": "build-icons.mjs",
@@ -75,5 +75,6 @@
   "73": "money.ts",
   "74": "terms.ts",
   "75": "submissionKey",
-  "76": "privacy.astro"
+  "76": "Footer.astro",
+  "77": "Sale.astro"
 }

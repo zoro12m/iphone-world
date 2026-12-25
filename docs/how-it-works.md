@@ -37,6 +37,8 @@ the site uses `src/data/sample.json` and says so on the page.
 Somebody who comes in for the first time has to understand it at once. The owner asked for that on 25 December 2026, so:
 
 - The first screen has two buttons and one question, and nothing else to choose. A test counts them
+- The question leads to what fits that iPhone. In a shop without accessories it leads to a repair, and only speaks of prices when the
+  owner has typed some
 - Right below are the parts of the shop, as pictures, all of them at once
 - No product is there twice. What costs less is in the sale, and the other rows leave it out. Only when nothing else fits the visitor's
   iPhone does a sale product come back in "For your iPhone"

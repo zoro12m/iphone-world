@@ -1,13 +1,13 @@
 ---
 import Curves from './Curves.astro';
 import Icon from './Icon.astro';
-import PhonePicker from './PhonePicker.astro';
+import PhonePicker, { type Props as Picker } from './PhonePicker.astro';
 import { whatsappLink } from '~/config/shop';
 import { getShop } from '~/lib/shop';
 
 /** The first screen: what the shop is for, two ways in, and the one question that makes the rest personal. Nothing else goes here. */
-interface Props { accessories: boolean }
-const { accessories } = Astro.props;
+type Props = Picker;
+const { next } = Astro.props;
 const shop = await getShop();
 const whatsapp = whatsappLink(shop, 'Hello iPhone World, I have a question');
 // The lines are fixed. Otherwise the headline takes two lines until its wide typeface arrives, and then pushes the page down.
@@ -28,7 +28,7 @@ const words = lines.flatMap((line) => line.map((word, i) => ({ word, last: i ===
       </div>
       {shop.address && <p class="where"><Icon name="pin" size={18} /><span>{shop.address.at(-1)}{shop.hours && `. ${shop.hours[0]}`}</span></p>}
     </div>
-    <PhonePicker accessories={accessories} />
+    <PhonePicker next={next} />
   </div>
 </section>
 

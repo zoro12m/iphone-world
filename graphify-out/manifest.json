@@ -84,9 +84,9 @@
     "semantic_hash": ""
   },
   "src/components/Hero.astro": {
-    "mtime": 1798196707.4883084,
-    "seen": 1798197329.922268,
-    "ast_hash": "daa791f1bf2689338be00202b8e4efd4",
+    "mtime": 1798197738.6022575,
+    "seen": 1798197871.0925362,
+    "ast_hash": "72da1bd7a676a4b2c182eae496385b2e",
     "semantic_hash": ""
   },
   "src/components/Icon.astro": {
@@ -426,9 +426,9 @@
     "semantic_hash": ""
   },
   "src/pages/index.astro": {
-    "mtime": 1798196969.3927286,
-    "seen": 1798197329.9224014,
-    "ast_hash": "d541b2c2b451b19c485c5e3e500e6f85",
+    "mtime": 1798197738.6028965,
+    "seen": 1798197871.0926762,
+    "ast_hash": "30b1fb3f6b4bad419e37af2af3f2ae80",
     "semantic_hash": ""
   },
   "src/pages/repair.astro": {
@@ -546,9 +546,9 @@
     "semantic_hash": ""
   },
   "docs/how-it-works.md": {
-    "mtime": 1798197051.1596088,
-    "seen": 1798197329.9224486,
-    "ast_hash": "2bed21ca632f84f35f5e793fc7f5f213",
+    "mtime": 1798197738.6037698,
+    "seen": 1798197871.0927236,
+    "ast_hash": "7f227548623344c65cee3cae0e0e8cd8",
     "semantic_hash": ""
   },
   "docs/launch.md": {
@@ -1278,9 +1278,9 @@
     "semantic_hash": ""
   },
   "src/components/PhonePicker.astro": {
-    "mtime": 1798196872.587183,
-    "seen": 1798197329.9222717,
-    "ast_hash": "8b4c78da3431efab82b8c27245b3dc3f",
+    "mtime": 1798197738.601665,
+    "seen": 1798197871.0925405,
+    "ast_hash": "4faf82ca86e0a0ab5d3f482f9bd44e84",
     "semantic_hash": ""
   },
   "src/components/Sale.astro": {
@@ -1302,9 +1302,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/whole-shop.spec.ts": {
-    "mtime": 1798197051.1593874,
-    "seen": 1798197329.9224355,
-    "ast_hash": "fe1ec899e2ec948b9b548fc66df92b08",
+    "mtime": 1798197738.6033516,
+    "seen": 1798197871.0927103,
+    "ast_hash": "1ddc4154a8d90227800678c31f344f57",
     "semantic_hash": ""
   },
   "supabase/migrations/20261224085027_sale_with_an_end.sql": {
@@ -1314,9 +1314,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798197524.8887534,
-    "seen": 1798197526.0698388,
-    "ast_hash": "c13749641486432046f576a553494dfb",
+    "mtime": 1798197738.6035898,
+    "seen": 1798197871.092728,
+    "ast_hash": "50ca7756a7cd43459a1121f93f5ba49e",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {

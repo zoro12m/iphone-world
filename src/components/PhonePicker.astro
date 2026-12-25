@@ -3,20 +3,25 @@ import { families } from '~/lib/fit';
 
 /**
  * "Which iPhone do you have?" One list and one button. The answer opens the shop with what fits it, and is remembered
- * in this browser. Without accessories in the shop it opens the repair prices instead.
+ * in this browser. Without accessories in the shop it leads to a repair, and speaks of prices only when there are some.
  */
-interface Props { accessories: boolean }
-const { accessories } = Astro.props;
+export interface Props { next: 'fits' | 'prices' | 'repair' }
+const { next } = Astro.props;
+const [promise, button] = {
+  fits: ['We show you only what fits it.', 'Show what fits'],
+  prices: ['We show you what a repair costs.', 'See repair prices'],
+  repair: ['Next, tell us what broke.', 'Continue'],
+}[next];
 ---
-<form class="picker" action={accessories ? '/shop' : '/repair'} data-picker>
+<form class="picker" action={next === 'fits' ? '/shop' : '/repair'} data-picker>
   <h2 id="which-iphone">Which iPhone do you have?</h2>
-  <p>{accessories ? 'We show you only what fits it.' : 'We show you what a repair costs.'}</p>
+  <p>{promise}</p>
   <div class="answer field">
-    <select name={accessories ? 'fits' : 'model'} aria-labelledby="which-iphone" autocomplete="off" required>
+    <select name={next === 'fits' ? 'fits' : 'model'} aria-labelledby="which-iphone" autocomplete="off" required>
       <option value="">Choose your iPhone</option>
       {families.map((f) => f.models.length > 1 ? <optgroup label={`iPhone ${f.name}`}>{f.models.map((m) => <option>{m}</option>)}</optgroup> : <option>{f.models[0]}</option>)}
     </select>
-    <button class="btn lime">{accessories ? 'Show what fits' : 'See repair prices'}</button>
+    <button class="btn lime">{button}</button>
   </div>
 </form>
 

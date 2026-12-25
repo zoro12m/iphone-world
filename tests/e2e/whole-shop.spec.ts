@@ -68,6 +68,7 @@ test('the home page never promises something for an iPhone when nothing fits it'
 });
 
 test('a shop without products still makes sense to a visitor', async ({ page, request }) => {
+  const prices = await (await request.get(`${rest}/repair_prices?select=*`, { headers })).json() as { id: number }[];
   const ids = (await (await request.get(`${table}?select=id&active=is.true`, { headers })).json()).map((p: { id: number }) => p.id);
   await show(request, ids, false);
   try {
@@ -91,6 +92,16 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
     await page.goto('/');
     await expect(page.locator('.repair').getByRole('link', { name: 'Book a repair' })).toBeVisible();
 
+    // And without repair prices nothing promises them.
+    expect((await request.delete(`${rest}/repair_prices?id=gt.0`, { headers })).ok()).toBe(true);
+    expect((await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } })).ok()).toBe(true);
+    await page.goto('/');
+    await expect(page.getByText('Next, tell us what broke.')).toBeVisible();
+    await expect(page.locator('main').getByText(/prices$|costs|From \$/)).toHaveCount(0);
+    await page.getByLabel('Which iPhone do you have?').selectOption('iPhone 18 Pro');
+    await page.getByRole('button', { name: 'Continue' }).click();
+    await expect(page.getByLabel('Which phone is it?')).toHaveValue('iPhone 18 Pro');
+
     // The footer is close here, so anything that arrives late pushes it around. Google calls up to 0.1 good.
     for (const path of ['/shop', '/checkout']) {
       const fresh = await page.context().newPage();
@@ -98,6 +109,8 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
       await fresh.close();
     }
   } finally {
+    await request.delete(`${rest}/repair_prices?id=gt.0`, { headers });
+    expect((await request.post(`${rest}/repair_prices`, { headers, data: prices })).ok()).toBe(true);
     await show(request, ids, true);
   }
 });

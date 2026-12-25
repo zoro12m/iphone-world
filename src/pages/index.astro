@@ -48,7 +48,7 @@ const schema = {
 };
 ---
 <Page title={shop.name} description="Buy new and pre-owned iPhones, book a repair or trade in your old iPhone at iPhone World." schema={schema}>
-  <Hero accessories={catalog.products.some(isAccessory)} />
+  <Hero next={catalog.products.some(isAccessory) ? 'fits' : catalog.repairPrices.length ? 'prices' : 'repair'} />
 
   {tiles.length > 1 && <section class="wrap tiles-section" aria-labelledby="browse">
     <h2 id="browse" class="sr">Browse the shop</h2>
