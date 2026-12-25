@@ -420,9 +420,9 @@
     "semantic_hash": ""
   },
   "src/pages/checkout.astro": {
-    "mtime": 1798109090.4129455,
-    "seen": 1798111111.801201,
-    "ast_hash": "080413268eda8143e1194373138536d0",
+    "mtime": 1798185021.851482,
+    "seen": 1798185196.9506545,
+    "ast_hash": "378cbcf7c62537eba5bb6207e00f3ead",
     "semantic_hash": ""
   },
   "src/pages/index.astro": {
@@ -450,9 +450,9 @@
     "semantic_hash": ""
   },
   "src/pages/shop/index.astro": {
-    "mtime": 1798149305.1054397,
-    "seen": 1798152143.4638224,
-    "ast_hash": "012f39d85e1779bfed9582466e93177c",
+    "mtime": 1798184980.4164882,
+    "seen": 1798185196.9506662,
+    "ast_hash": "f6df4fdaac0927735927ebfcde6da63a",
     "semantic_hash": ""
   },
   "src/pages/sitemap.xml.ts": {
@@ -492,9 +492,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/helpers.ts": {
-    "mtime": 1798110515.1218934,
-    "seen": 1798111111.8012314,
-    "ast_hash": "1a1ea84c962c79b502afc33a43518e2f",
+    "mtime": 1798184822.4610527,
+    "seen": 1798185196.950687,
+    "ast_hash": "cd8cee65b940096345393875e7e2125c",
     "semantic_hash": ""
   },
   "tests/e2e/order.spec.ts": {
@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798152151.479308,
-    "seen": 1798152152.693106,
-    "ast_hash": "6f86169ef722286d9ae47496de0c9426",
+    "mtime": 1798185191.3921854,
+    "seen": 1798185196.950708,
+    "ast_hash": "aa55efc305e214f72c7fe9595bba24ee",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -1302,9 +1302,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/whole-shop.spec.ts": {
-    "mtime": 1798149343.2802844,
-    "seen": 1798152143.4638638,
-    "ast_hash": "c68b8f2275a0444349d3b5da3f13cba3",
+    "mtime": 1798184830.7787786,
+    "seen": 1798185196.9506946,
+    "ast_hash": "c168881b3c0cbdbf27fc5976fb51828f",
     "semantic_hash": ""
   },
   "supabase/migrations/20261224085027_sale_with_an_end.sql": {
@@ -1314,9 +1314,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798152151.478988,
-    "seen": 1798152152.693108,
-    "ast_hash": "c4f36b2835a2b094a93e54382a0f4d95",
+    "mtime": 1798185191.3927286,
+    "seen": 1798185196.9507093,
+    "ast_hash": "a257ec90aa001ea9747abba6bbc10898",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {
@@ -1464,9 +1464,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/edges.spec.ts": {
-    "mtime": 1798151706.9300551,
-    "seen": 1798152143.4638503,
-    "ast_hash": "07c829083807e12f5acc880ecdfabb0b",
+    "mtime": 1798184830.779154,
+    "seen": 1798185196.950686,
+    "ast_hash": "b61132c9c5d4de0b3e5de45225f674df",
     "semantic_hash": ""
   },
   "tests/unit/phone.test.ts": {

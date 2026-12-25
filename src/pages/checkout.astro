@@ -31,4 +31,6 @@ const extras = products.filter((p) => isAccessory(p) && isAvailable(p) && !p.pre
   /* Only when the bag is empty. While paying, nothing should lead away. */
   .ideas { display: none; margin-top: clamp(36px, 5vw, 64px); }
   .page:has(:global(.co.empty)) .ideas { display: block; }
+  /* A shop without products has nothing to show below an empty bag. The bag keeps the same room before and after it has loaded, so the footer stays put. */
+  .page:not(:has(.ideas)) :global(.co:is([aria-busy='true'], .empty)) { min-height: 48svh; }
 </style>

@@ -1,23 +1,22 @@
-# Graph Report - iphone-world  (2026-12-24)
+# Graph Report - iphone-world  (2026-12-25)
 
 ## Corpus Check
-- 171 files · ~127,824 words
+- 171 files · ~128,099 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 5, .example 1, .webmanifest 1)
 
 ## Summary
-- 1285 nodes · 3517 edges · 67 communities (63 shown, 4 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 31 edges (avg confidence: 0.87)
+- 1285 nodes · 3519 edges · 63 communities (59 shown, 4 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 32 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bb77ef1f`
+- Built from commit: `22e373ab`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
 ## Community Hubs (Navigation)
 - desk-types.ts
-- dependencies
 - Checkout.tsx
 - build-sample.mjs
 - scripts
@@ -26,14 +25,12 @@
 - DeskProducts.tsx
 - Repair.tsx
 - public.orders
-- package.json
 - 20261224055924_checkout_repairs_trade_ins.sql
 - Hero.astro
 - desk-types.ts
 - Guide.tsx
-- edges.spec.ts
 - compilerOptions
-- helpers.ts
+- package.json
 - Page.astro
 - build-preview.mjs
 - Account.tsx
@@ -73,12 +70,11 @@
 - launch.md
 - Putting it online
 - fit.ts
-- photos.ts
+- money.ts
 - Checkout
 - notify.ts
 - Truck.tsx
 - early.ts
-- desk.spec.ts
 - Buy
 
 ## God Nodes (most connected - your core abstractions)
@@ -108,15 +104,11 @@
 ## Import Cycles
 - 2-file cycle: `src/islands/Desk.tsx -> src/islands/DeskLogin.tsx -> src/islands/Desk.tsx`
 
-## Communities (67 total, 4 thin omitted)
+## Communities (63 total, 4 thin omitted)
 
 ### Community 0 - "desk-types.ts"
 Cohesion: 0.09
 Nodes (41): send(), submit(), leave(), answer(), clock(), dayName(), dayOf(), Empty() (+33 more)
-
-### Community 1 - "dependencies"
-Cohesion: 0.20
-Nodes (10): dependencies, astro@^7.5.3, @astrojs/cloudflare@^15.0.0, @astrojs/preact@^6.1.7, @fontsource-variable/mona-sans@^5.3.1, preact@^11.3.0, zod@^4.6.7, @astrojs/cloudflare (+2 more)
 
 ### Community 2 - "Checkout.tsx"
 Cohesion: 0.15
@@ -150,10 +142,6 @@ Nodes (29): preact, IconName, icons, orderSteps, repairModels, repairName(), rep
 Cohesion: 0.10
 Nodes (21): order_items_order_idx, orders_created_idx, orders_number_idx, orders_phone_idx, public.order_items, public.orders, order_items_product_idx, orders_idempotency_idx (+13 more)
 
-### Community 10 - "package.json"
-Cohesion: 0.13
-Nodes (19): devDependencies, @astrojs/check@^0.9.12, cf@^1.4.0, pg@^8.23.1, supabase@^3.8.0, @types/pg@^8.23.1, typescript@^6.0.3, engines (+11 more)
-
 ### Community 11 - "20261224055924_checkout_repairs_trade_ins.sql"
 Cohesion: 0.11
 Nodes (23): notifications_due_idx, public.book_repair(), public.claim_notifications(), public.my_activity(), public.new_reference(), public.notifications, public.repair_bookings, public.repair_prices (+15 more)
@@ -170,17 +158,13 @@ Nodes (21): Alert, Booking, DeskCategory, DeskData, DeskZone, Member, Message, N
 Cohesion: 0.10
 Nodes (32): vitest@^5.1.2, vitest, Next, anything, Choice, choiceQuery(), choicesOf(), Match (+24 more)
 
-### Community 15 - "edges.spec.ts"
-Cohesion: 0.22
-Nodes (4): @playwright/test@^1.66.1, launchOptions, @playwright/test, bag
-
 ### Community 16 - "compilerOptions"
 Cohesion: 0.17
 Nodes (11): astro/tsconfigs/strict, compilerOptions, allowImportingTsExtensions, baseUrl, ignoreDeprecations, jsx, jsxImportSource, paths (+3 more)
 
-### Community 17 - "helpers.ts"
-Cohesion: 0.21
-Nodes (13): addPhone(), addToBag(), asOwner(), cards(), choose(), fillCheckout(), newProduct(), owner (+5 more)
+### Community 17 - "package.json"
+Cohesion: 0.05
+Nodes (54): dependencies, astro@^7.5.3, @astrojs/cloudflare@^15.0.0, @astrojs/preact@^6.1.7, @fontsource-variable/mona-sans@^5.3.1, preact@^11.3.0, zod@^4.6.7, devDependencies (+46 more)
 
 ### Community 19 - "Page.astro"
 Cohesion: 0.17
@@ -239,8 +223,8 @@ Cohesion: 0.19
 Nodes (14): astro, Catalog, complete(), example, getCatalog(), load(), photosFor(), count() (+6 more)
 
 ### Community 34 - "[slug].astro"
-Cohesion: 0.07
-Nodes (38): fits, inStock, Props, sale, toFinish(), lacks(), conditionLabel(), isPreOwned() (+30 more)
+Cohesion: 0.08
+Nodes (31): fits, inStock, Props, sale, toFinish(), lacks(), conditionLabel(), fitsList() (+23 more)
 
 ### Community 36 - "FitsRow.astro"
 Cohesion: 0.24
@@ -334,9 +318,9 @@ Nodes (7): 1. Database, 2. Website, 3. Customer sign-in, 4. Shop details, 5. Own
 Cohesion: 0.20
 Nodes (12): setPhone(), amounts, Guide(), Packed, pageCache, families, familyOf(), Fit (+4 more)
 
-### Community 60 - "photos.ts"
-Cohesion: 0.18
-Nodes (11): fitsList(), small(), srcset(), byModel, LibraryPhoto, photoCredits(), ProductImage, extras (+3 more)
+### Community 60 - "money.ts"
+Cohesion: 0.13
+Nodes (18): isPreOwned(), groupName(), cents, lowestPrice(), priceLabel(), whole, small(), srcset() (+10 more)
 
 ### Community 61 - "Checkout"
 Cohesion: 0.19
@@ -354,33 +338,29 @@ Nodes (4): Props, Truck(), TruckPhase, Wheel()
 Cohesion: 0.33
 Nodes (8): Filled, filled, isTick(), keep(), remember(), repeat(), tapped, waits()
 
-### Community 65 - "desk.spec.ts"
-Cohesion: 0.21
-Nodes (7): @axe-core/playwright@^4.14.1, @axe-core/playwright, headers(), signIn(), pages, areas, show()
-
 ### Community 66 - "Buy"
 Cohesion: 0.33
 Nodes (4): Buy(), add(), choose(), showColor()
 
 ## Knowledge Gaps
 - **2 isolated node(s):** `astro/tsconfigs/strict`, `JWT_SECRET`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 450 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 448 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **4 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `How it works` connect `How it works` to `Note`, `launch.md`?**
-  _High betweenness centrality (0.089) - this node is a cross-community bridge._
+- **Why does `preact` connect `Repair.tsx` to `desk-types.ts`, `Checkout.tsx`, `Note`, `DeskProducts.tsx`, `package.json`, `Account.tsx`, `TradeIn.tsx`, `DeskStock.tsx`, `DeskDashboard.tsx`, `Desk.tsx`, `Finder.tsx`, `fit.ts`, `Truck.tsx`?**
+  _High betweenness centrality (0.095) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `Desk()` (e.g. with `go()` and `runsLow()`) actually correct?**
   _`Desk()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `astro/tsconfigs/strict`, `JWT_SECRET` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `desk-types.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.0889894419306184 - nodes in this community are weakly interconnected._
-- **Why does `preact` connect `Repair.tsx` to `desk-types.ts`, `dependencies`, `Checkout.tsx`, `Note`, `DeskProducts.tsx`, `package.json`, `Account.tsx`, `TradeIn.tsx`, `DeskStock.tsx`, `DeskDashboard.tsx`, `Desk.tsx`, `Finder.tsx`, `fit.ts`, `Truck.tsx`?**
-  _High betweenness centrality (0.087) - this node is a cross-community bridge._
+- **Why does `money()` connect `desk-types.ts` to `Checkout.tsx`, `Note`, `DeskProducts.tsx`, `Repair.tsx`, `Guide.tsx`, `Account.tsx`, `shop/index.astro`, `TradeIn.tsx`, `DeskStock.tsx`, `pages/index.astro`, `[slug].astro`, `DeskDashboard.tsx`, `Desk.tsx`, `fit.ts`, `money.ts`, `Checkout`, `Buy`?**
+  _High betweenness centrality (0.071) - this node is a cross-community bridge._
 - **Should `build-sample.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.11857707509881422 - nodes in this community are weakly interconnected._
-- **Why does `money()` connect `desk-types.ts` to `Checkout.tsx`, `Note`, `DeskProducts.tsx`, `Repair.tsx`, `Guide.tsx`, `Account.tsx`, `shop/index.astro`, `TradeIn.tsx`, `DeskStock.tsx`, `pages/index.astro`, `[slug].astro`, `DeskDashboard.tsx`, `Desk.tsx`, `fit.ts`, `photos.ts`, `Checkout`, `Buy`?**
-  _High betweenness centrality (0.070) - this node is a cross-community bridge._
+- **Why does `How it works` connect `How it works` to `Note`, `launch.md`?**
+  _High betweenness centrality (0.065) - this node is a cross-community bridge._

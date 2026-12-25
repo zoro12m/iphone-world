@@ -99,7 +99,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
           <li class="gone" data-gone hidden><h2>Sold out for now</h2><p>Open one and leave your number, and we tell you when it is back.</p></li>
         </ul>
         <p class="unsure" data-unsure hidden><span></span> <a class="link" href="/contact">Ask us</a></p>
-        <div class="none" data-none hidden>
+        <div class="none" data-none hidden={here.length > 0}>
           {products.length ? (
             <h2>Nothing matches that</h2>
             <p data-why>Try a shorter word or fewer filters, or ask us to find it for you.</p>

@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 24 December 2026. Change this file in the same commit as the work it describes.
+Updated 25 December 2026. Change this file in the same commit as the work it describes.
 
 ## Done
 
@@ -62,7 +62,8 @@ Updated 24 December 2026. Change this file in the same commit as the work it des
   - In Safari the shop page could be pushed sideways on phones
   - On a slow connection a letter could get lost while typing, and filters or the chosen iPhone could be forgotten
   - A mistake found late took the cursor away, so a number of pieces could land on another colour
-  - The bag, the account and the filtered shop no longer jump while they load
+  - The bag, the account and the filtered shop no longer jump while they load. On 25 December the live site showed that this was not yet
+    true for a shop without products: the empty shop page and the empty bag moved the footer. Now they stay put too
   - When the shop's database does not answer, there is a page that says so instead of an empty one, and nobody is told that
     "nothing was sent" when that is not certain
   - Staff who are signed out while writing keep what they wrote, and a lost answer never adds a product twice
@@ -147,5 +148,7 @@ the iPhone 17 and 18 are chosen but not downloaded yet: the library limits how o
 
 ## Free plan limits
 
-- Cloudflare Workers: 100,000 requests a day, 10 ms of processing each. Files do not count
+- Cloudflare Workers: 100,000 requests a day, 10 ms of processing each. Files do not count. Measured on 25 December 2026: the first
+  requests after an update take 20 to 47 ms, later ones 1 to 7 ms. None of about 480 requests was refused, and every version so far
+  behaved the same. Look at it again when the shop has products and visitors: Workers, `new`, Metrics, CPU time
 - Supabase: 500 MB database, 1 GB of photos. The project pauses after a week without use; the scheduled job prevents that

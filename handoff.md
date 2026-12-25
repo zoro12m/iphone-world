@@ -22,7 +22,7 @@ What the owner decided, and what stays true:
 
 ## 2. Where things stand
 
-| What | State on 24 December 2026 |
+| What | State on 25 December 2026 |
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
@@ -89,7 +89,8 @@ What the owner decided, and what stays true:
   dashboard at `shop.iphoneworld.workers.dev/admin` belongs to the old shop and stays as it is. It needed no database change
 - Checked the whole site again, as the owner asked in a long written plan: every journey in the engines of Chrome, Safari and Firefox, slow
   and broken connections, the database going away, wrong input, long words, keyboard only. What was fixed is in
-  [docs/roadmap.md](docs/roadmap.md), under Done. It needed no database change
+  [docs/roadmap.md](docs/roadmap.md), under Done. It needed no database change. Online since 25 December with the owner's yes, and
+  looked at there without writing anything
 
 ## 5. What failed, and why
 
@@ -141,6 +142,8 @@ Do not try these again in the same way.
 | **FAILED** | `playwright test` directly, a second time | The first run bought the stock | `npm run test:e2e`, which resets the database first |
 | **FAILED** | Building the preview while the local site runs | Astro allows one local site at a time | Stop the local site first |
 | **FAILED** | A preview folder whose name starts with `_` | It cannot be published | The build script renames it |
+| **FAILED** | Checking only a shop that is full of products | The live shop is still empty, and its footer jumped where the full one did not | Look at an empty shop too: `whole-shop.spec.ts` |
+| **FAILED** | `git push` with "Claude doesn't have GitHub access", error 403 | The link between Claude and GitHub was gone, although reading still worked | The owner installs the Claude app on the repository and links GitHub again in the settings of Claude. It can take a while to work |
 | **FAILED** | Adding a style in a test to see what happens | The site's own rules refuse it without a word, so the test looked at the normal page | `test.use({ bypassCSP: true })`, and check that the style is there |
 | **FAILED** | Playwright's own WebKit and Firefox in a cloud session | They cannot be downloaded there | `apt install webkit2gtk-driver xvfb`, Firefox and geckodriver from conda-forge, and a small WebDriver script |
 

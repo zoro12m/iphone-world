@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext } from '@playwright/test';
-import { addPhone, choose, expect, rest, restHeaders as headers, signIn, test } from './helpers';
+import { addPhone, choose, expect, rest, restHeaders as headers, shift, signIn, test } from './helpers';
 
 // These change every product, so they run one after the other, when all other tests are done.
 test.describe.configure({ mode: 'serial' });
@@ -71,6 +71,13 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
     await expect(page.getByLabel('Which phone is it?')).toHaveValue('iPhone 18 Pro');
     await page.goto('/');
     await expect(page.locator('.repair').getByRole('link', { name: 'Book a repair' })).toBeVisible();
+
+    // The footer is close here, so anything that arrives late pushes it around. Google calls up to 0.1 good.
+    for (const path of ['/shop', '/checkout']) {
+      const fresh = await page.context().newPage();
+      expect.soft(await shift(fresh, path), path).toBeLessThan(0.1);
+      await fresh.close();
+    }
   } finally {
     await show(request, ids, true);
   }

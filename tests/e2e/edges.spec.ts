@@ -1,19 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { asOwner, expect, newProduct, phoneNumber, test } from './helpers';
-
-/** How far things on the page moved while it loaded, on a phone whose connection brings the scripts late. */
-async function shift(page: Page, path: string) {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.route('**/_astro/*.js', async (route) => { await new Promise((r) => setTimeout(r, 250)); await route.continue(); });
-  await page.addInitScript(() => {
-    const seen = window as unknown as { moved: number };
-    seen.moved = 0;
-    new PerformanceObserver((list) => { for (const e of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) if (!e.hadRecentInput) seen.moved += e.value; }).observe({ type: 'layout-shift', buffered: true });
-  });
-  await page.goto(path, { waitUntil: 'networkidle' });
-  await page.waitForTimeout(300);
-  return page.evaluate(() => (window as unknown as { moved: number }).moved);
-}
+import { asOwner, expect, newProduct, phoneNumber, shift, test } from './helpers';
 
 const bag = [{ slug: 'snake-texture-case', name: 'Snake-texture case', price: 29, priceOnRequest: false, image: null, storage: null, color: null, hex: null, qty: 1 }];
 
