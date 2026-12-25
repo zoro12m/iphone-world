@@ -49,6 +49,24 @@ test('a sale counts down on the home page, and its old prices come back when it 
   }
 });
 
+test('the home page never promises something for an iPhone when nothing fits it', async ({ page, request }) => {
+  const all = await (await request.get(`${table}?select=id,slug&active=is.true`, { headers })).json() as { id: number; slug: string }[];
+  const others = all.filter((p) => p.slug !== 'snake-texture-case').map((p) => p.id);
+  await show(request, others, false);
+  try {
+    await signIn(page);
+    expect((await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } })).ok()).toBe(true);
+    await page.goto('/');
+    const row = page.locator('[data-fits-row]');
+    await page.getByLabel('Which iPhone do you have?').selectOption('iPhone 18 Pro');
+    await expect(row.getByRole('heading', { name: 'Accessories', exact: true })).toBeVisible();
+    await expect(row.locator('.p-card')).toHaveCount(1);
+    await expect(row.getByText(/^Fits iPhone/)).toBeHidden();
+  } finally {
+    await show(request, others, true);
+  }
+});
+
 test('a shop without products still makes sense to a visitor', async ({ page, request }) => {
   const ids = (await (await request.get(`${table}?select=id&active=is.true`, { headers })).json()).map((p: { id: number }) => p.id);
   await show(request, ids, false);
@@ -67,8 +85,8 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
     await page.goto('/');
     await expect(page.locator('.tiles')).toHaveCount(0);
     // Without accessories, the picker leads to repair prices instead of an empty list.
-    await page.getByRole('radio', { name: 'iPhone 18 Pro', exact: true }).check();
-    await page.getByRole('button', { name: 'See repair prices for my iPhone 18 Pro' }).click();
+    await page.getByLabel('Which iPhone do you have?').selectOption('iPhone 18 Pro');
+    await page.getByRole('button', { name: 'See repair prices' }).click();
     await expect(page.getByLabel('Which phone is it?')).toHaveValue('iPhone 18 Pro');
     await page.goto('/');
     await expect(page.locator('.repair').getByRole('link', { name: 'Book a repair' })).toBeVisible();

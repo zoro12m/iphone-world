@@ -166,9 +166,10 @@ test('filters and the phone picker keep what was chosen before they work', async
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 
   release = await slowly(page, '/');
-  await page.locator('[data-picker] label', { hasText: /^17$/ }).click();
+  await page.getByLabel('Which iPhone do you have?').selectOption('iPhone 17');
   release();
-  await expect(page.locator('[data-picker] .models label', { hasText: /^iPhone 17$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'For your iPhone 17' })).toBeVisible();
+  await expect(page.getByLabel('Which iPhone do you have?')).toHaveValue('iPhone 17');
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 

@@ -32,6 +32,16 @@ Cloudflare for 60 seconds. If Supabase is down, customers get the last good copy
 then `src/pages/500.astro` says that the shop is not answering, with a button to try the same address again. Without Supabase settings
 the site uses `src/data/sample.json` and says so on the page.
 
+## The home page
+
+Somebody who comes in for the first time has to understand it at once. The owner asked for that on 25 December 2026, so:
+
+- The first screen has two buttons and one question, and nothing else to choose. A test counts them
+- Right below are the parts of the shop, as pictures, all of them at once
+- No product is there twice. What costs less is in the sale, and the other rows leave it out. Only when nothing else fits the visitor's
+  iPhone does a sale product come back in "For your iPhone"
+- No forms. Trade-in, the guide and questions have pages of their own, and the end of the page leads there
+
 ## The visitor's iPhone
 
 `src/client/phone.ts` keeps the answer to "Which iPhone do you have?" in the browser and tells every part of the page when it

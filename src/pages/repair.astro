@@ -17,8 +17,8 @@ const steps = [
 ---
 <Page title="Book a repair" description="Book an iPhone repair: screen, battery, camera, charging port, back glass and more.">
   <section class="top">
-    <div class="wrap"><h1>Tell us what broke</h1><p>Pick the problem, choose a day, and bring it in. You approve the price before we open the phone.</p></div>
     <div class="pic"><CurvedPhoto file="site-repair" alt="Hands repairing an open iPhone on a workbench" eager /></div>
+    <div class="wrap"><h1>Tell us what broke</h1><p>Pick the problem, choose a day, and bring it in. You approve the price before we open the phone.</p></div>
   </section>
   <section class="wrap book"><Repair client:load prices={repairPrices} values={tradeInValues} terms={repairTerms(shop)} auth={publicAuth(shop)} /></section>
   <section class="how">
@@ -40,7 +40,6 @@ const steps = [
   li > span { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 14px; border-radius: 50%; background: var(--lime); color: var(--moss); font-weight: 700; }
   h3 { font-size: 1.0625rem; }
   @media (max-width: 900px) {
-    .top { display: flex; flex-direction: column-reverse; }
     .top .wrap { min-height: 0; padding-block: 20px 30px; }
     .pic { position: static; }
     .pic :global(.curved) { height: 40vw; min-height: 0; }

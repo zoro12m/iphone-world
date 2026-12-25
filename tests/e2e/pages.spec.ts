@@ -90,14 +90,13 @@ test('the filters of the shop stay in reach, and work on a phone too', async ({ 
 
 test('say which iPhone you have, and the shop shows what fits it', async ({ page, isMobile }) => {
   await page.goto('/');
-  const go = page.locator('[data-go]');
-  await expect(go).toBeDisabled();
-  await page.getByRole('radio', { name: '15', exact: true }).check();
-  await page.getByRole('radio', { name: 'iPhone 15 Pro', exact: true }).check();
-  // Looking at another number does not change the answer.
-  await page.getByRole('radio', { name: '16', exact: true }).check();
-  await expect(page.getByRole('radio', { name: 'iPhone 16 Pro', exact: true })).toBeVisible();
-  await expect(go).toHaveText('Show what fits my iPhone 15 Pro');
+  const mine = page.getByLabel('Which iPhone do you have?'), go = page.getByRole('button', { name: 'Show what fits' });
+  // Without an answer the browser asks for it, and nothing opens.
+  await go.click();
+  await expect(mine).toBeFocused();
+  await expect(page).toHaveURL('/');
+  await expect(mine.locator('option').first()).toHaveText('Choose your iPhone');
+  await mine.selectOption('iPhone 15 Pro');
   await go.click();
 
   await expect(page).toHaveURL('/shop?fits=iPhone+15+Pro');
@@ -120,11 +119,39 @@ test('say which iPhone you have, and the shop shows what fits it', async ({ page
   await page.goto('/repair');
   await expect(page.getByLabel('Which phone is it?')).toHaveValue('iPhone 15 Pro');
   await page.goto('/');
-  await expect(page.getByRole('radio', { name: 'iPhone 15 Pro', exact: true })).toBeChecked();
+  await expect(mine).toHaveValue('iPhone 15 Pro');
   await expect(page.getByRole('heading', { name: 'For your iPhone 15 Pro' })).toBeVisible();
   await expect(page.locator('[data-fits-row] .p-card').first()).toContainText('Fits iPhone 15 Pro');
-  await page.getByRole('button', { name: 'Clear my choice' }).click();
-  await expect(go).toBeDisabled();
+  await mine.selectOption('Clear my choice');
+  await expect(mine).toHaveValue('');
+  await expect(mine.locator('option').first()).toHaveText('Choose your iPhone');
   await expect(page.locator('[data-my-phone]')).toBeHidden();
   await expect(page.locator('[data-fits-row]').getByRole('heading', { name: 'Accessories' })).toBeVisible();
+});
+
+test('the home page stays easy: little to choose from on the first screen, and no product twice', async ({ page }) => {
+  await page.goto('/');
+  const main = page.locator('main');
+  // Two ways in and one question. Something new belongs further down, or in the place of one of these.
+  await expect(main.locator('[data-hero]').locator('a:visible, button:visible, select:visible, input:visible')).toHaveCount(4);
+  // Then at once what the shop has, all of it on the screen without a swipe to the side.
+  const tiles = main.locator('.tiles a');
+  await expect(tiles).toHaveText(['New iPhones', 'Pre-owned iPhones', 'AirPods and audio', 'Chargers and cables', 'Cases and protection', 'Repairs']);
+  await expect(main.locator(':scope > section').nth(1).locator('.tiles')).toBeVisible();
+  const width = page.viewportSize()!.width;
+  for (const tile of await tiles.all()) { const box = (await tile.boundingBox())!; expect(box.x + box.width).toBeLessThanOrEqual(width); }
+  const products = await main.locator('.p-card .name a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+  expect(products.length).toBeGreaterThan(8);
+  expect(new Set(products).size).toBe(products.length);
+  const links = await main.locator('a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+  // The way to a part of the shop is there as a picture and next to its row. Nothing is there more often.
+  for (const href of new Set(links)) expect(links.filter((x) => x === href).length, href!).toBeLessThanOrEqual(3);
+});
+
+test('what is on top of a page also arrives first, so nothing pushes the words down', async ({ page }) => {
+  for (const path of ['/', '/repair', '/trade-in', '/contact']) {
+    await page.goto(path);
+    const turned = await page.locator('main').evaluate((main) => [...main.querySelectorAll('*')].filter((e) => { const s = getComputedStyle(e); return s.flexDirection.endsWith('reverse') || Number(s.order) < 0; }).map((e) => e.className));
+    expect(turned, path).toEqual([]);
+  }
 });

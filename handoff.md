@@ -14,6 +14,8 @@ What the owner decided, and what stays true:
 - Free plans only, for Cloudflare and Supabase
 - English only. No Arabic version: the owner said so on 24 December 2026
 - Real photos only. No 3D renders and no drawn phones
+- The site stays calm: somebody who comes in has to understand it at once. The owner said so on 25 December 2026. Something new on a page takes
+  the place of something else
 - The home page follows the owner's first shop: "Everything your iPhone needs." and "Which iPhone do you have?"
 - From Mobile Zone we take ideas, never the logo, photos, text or exact colours
 - The old shop stays open and untouched until the owner says **"switch"**
@@ -30,7 +32,7 @@ What the owner decided, and what stays true:
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET` and, since 24 December, `SUPABASE_SECRET_KEY` |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
-| Tests | 78 database and unit tests and 144 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 78 database and unit tests and 149 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -98,6 +100,8 @@ What the owner decided, and what stays true:
 
 - Built the weekly copy of the shop's data, because the owner asked for it. How it works is in [docs/how-it-works.md](docs/how-it-works.md), Backups.
   Its migration is `weekly_copy`, live with the owner's yes and identical to the tested copy
+- Made the home page calmer, because the owner asked for it. What it may hold is in [docs/how-it-works.md](docs/how-it-works.md), The home page.
+  Built and tested here, **not online yet**: it waits for the owner's yes
 
 ## 5. What failed, and why
 
@@ -131,6 +135,7 @@ Do not try these again in the same way.
 | Status | What was tried | Why it failed | What works |
 | --- | --- | --- | --- |
 | **FAILED** | Judging the animation with `npm run dev` only | In the production build the phone had no size and nothing moved | Always check the production build |
+| **FAILED** | `column-reverse` or `order: -1` to put a photo above the words on a phone | The words arrive first and are pushed down, but only now and then, on a slow start | The photo first in the page, and placed with the grid on large screens |
 | **FAILED** | `scroll-padding-top` for the fixed header | The page jumped while typing in the search box | `scroll-margin-top` on things inside `main` |
 | **FAILED** | Letting the headline wrap by itself | It went from 2 to 3 lines when the font arrived, and the page moved | Fixed lines with `<br />` |
 | **FAILED** | `onCancel` on a window with a file field in it | Closing the file picker sends `cancel` too, and it bubbles up to the window | Compare `e.target` with the window itself |

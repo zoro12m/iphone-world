@@ -19,8 +19,8 @@ Astro.cache.set(pageCache);
 <Page title="Trade in your iPhone" description="See what your old iPhone is worth and ask for an offer.">
   <section class="top">
     <div class="wrap">
-      <div><h1>What is your iPhone worth?</h1><p>Answer four questions, then bring the phone in. We check it in front of you and agree the price.</p></div>
       <img src="/photos/site-trade.webp" srcset="/photos/site-trade-500.webp 500w, /photos/site-trade.webp 1400w" sizes="(max-width: 900px) 100vw, 520px" width="1400" height="933" alt="Four iPhones in different colours held like a fan" fetchpriority="high" />
+      <div><h1>What is your iPhone worth?</h1><p>Answer four questions, then bring the phone in. We check it in front of you and agree the price.</p></div>
     </div>
   </section>
   <section class="wrap form"><TradeIn client:load prices={tradeInValues} phones={phones} /></section>
@@ -39,11 +39,12 @@ Astro.cache.set(pageCache);
   .top { padding-top: clamp(20px, 2.6vw, 36px); }
   .top .wrap { display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(24px, 5vw, 80px); align-items: center; }
   .top p { max-width: 42ch; margin-top: 14px; color: var(--text-soft); font-size: 1.125rem; }
-  .top img { width: 100%; aspect-ratio: 1.9; object-fit: cover; border-radius: 24px; }
+  /* First in the page, because it is on top on a small screen, and next to the words on a large one. */
+  .top img { grid-area: 1 / 2; width: 100%; aspect-ratio: 1.9; object-fit: cover; border-radius: 24px; }
   .form { padding-block: clamp(28px, 3.4vw, 48px) var(--section); }
   .before { background: var(--mist); padding-block: var(--section); }
   ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px clamp(24px, 4vw, 56px); margin-top: 24px; }
   li { display: grid; gap: 6px; align-content: start; }
   li p { color: var(--text-soft); }
-  @media (max-width: 900px) { .top .wrap { grid-template-columns: 1fr; } .top img { order: -1; aspect-ratio: 2.1; border-radius: 18px; } ul { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .top .wrap { grid-template-columns: 1fr; } .top img { grid-area: auto; aspect-ratio: 2.1; border-radius: 18px; } ul { grid-template-columns: 1fr; } }
 </style>

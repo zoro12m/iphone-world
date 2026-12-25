@@ -26,8 +26,8 @@ export function setPhone(next: string) {
   listeners.forEach((fn) => fn());
 }
 
-/** The same link, for this phone. */
-export const linkFor = (a: HTMLAnchorElement, key: 'fits' | 'model') => {
+/** The same link to the shop, with only what fits this phone. */
+export const linkFor = (a: HTMLAnchorElement) => {
   const page = a.getAttribute('href')!.split('?')[0];
-  a.setAttribute('href', model ? `${page}?${new URLSearchParams({ [key]: model })}` : page);
+  a.setAttribute('href', model ? `${page}?${new URLSearchParams({ fits: model })}` : page);
 };

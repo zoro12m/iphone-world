@@ -43,7 +43,7 @@ test('trade-in keeps the choices made on the home page', async ({ page }) => {
 });
 
 test('ask a question', async ({ page }) => {
-  await page.goto('/#ask');
+  await page.goto('/contact');
   await page.getByLabel('Your name').fill('Test Person');
   await page.getByLabel('Phone number').fill(phoneNumber());
   await page.getByLabel('Your question').fill('Do you fix iPads?');

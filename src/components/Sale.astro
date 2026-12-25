@@ -1,7 +1,5 @@
 ---
 import ProductCard from './ProductCard.astro';
-import { isAvailable } from '~/lib/catalog';
-import { onSale } from '~/lib/kind';
 import type { Shop } from '~/config/shop';
 import type { Product } from '~/lib/types';
 
@@ -9,25 +7,23 @@ import type { Product } from '~/lib/types';
  * Products with an old price, on ink. The countdown is only there when staff set a last day, and after that day the
  * database really puts the old prices back.
  */
-interface Props { products: Product[]; sale: Shop['sale'] }
-const { products, sale } = Astro.props;
-const saved = (p: Product) => (Number(p.compare_at_price) - Number(p.price)) / Number(p.compare_at_price);
-const items = products.filter((p) => onSale(p) && isAvailable(p)).sort((a, b) => saved(b) - saved(a)).slice(0, 4);
+interface Props { items: Product[]; sale: Shop['sale'] }
+const { items, sale } = Astro.props;
 const lastDay = sale && new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Beirut' }).format(new Date(sale.ends));
 const units = [['days', 'days'], ['hours', 'hours'], ['minutes', 'min'], ['seconds', 'sec']] as const;
 ---
 {items.length > 0 && (
   <section class="sale" data-sale>
     <div class="wrap grid">
-      <div class="say">
+      <div class:list={['say', { short: !sale }]}>
         <h2>{sale?.title || 'On sale now'}</h2>
-        {sale ? (
+        {sale && (
           <p>The last day is <time datetime={sale.ends}>{lastDay}</time>. After that, the old prices are back.</p>
           <div class="clock" data-ends={sale.ends} aria-hidden="true">
             {units.map(([unit, label]) => <span class="unit"><span class="digits" data-unit={unit}><i><b>0</b></i><i><b>0</b></i></span><small>{label}</small></span>)}
           </div>
-        ) : <p>These cost less than usual at the moment.</p>}
-        <a class="btn lime" href="/shop?show=deals">See everything on sale</a>
+        )}
+        <a class="btn lime" href="/shop?show=deals">See all on sale</a>
       </div>
       <ul class="cards swipe" style={`--n:${items.length}`}>{items.map((p) => <li><ProductCard product={p} twin /></li>)}</ul>
     </div>
@@ -54,8 +50,12 @@ const units = [['days', 'days'], ['hours', 'hours'], ['minutes', 'min'], ['secon
   .sale :global(.pic) { background: var(--graphite); }
   .sale :global(.dots i) { box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.4); }
   .sale :global(.go) { --bg: #fff; }
-  @media (max-width: 760px) { .sale .cards { gap: 12px; } }
-  @media (max-width: 1180px) { .grid { grid-template-columns: minmax(0, 1fr); } .sale .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (max-width: 1180px) {
+    .grid { grid-template-columns: minmax(0, 1fr); } .sale .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    /* One line, like the other headings. */
+    .short { grid-template-columns: 1fr auto; align-items: center; }
+  }
+  @media (max-width: 760px) { .grid { gap: 22px; } .sale .cards { gap: 12px; } .short h2 { font-size: 1.5rem; } .short .btn { min-height: 44px; padding-inline: 18px; } }
 </style>
 <script>
   const section = document.querySelector<HTMLElement>('[data-sale]');

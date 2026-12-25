@@ -3,18 +3,13 @@ import Curves from './Curves.astro';
 import Icon from './Icon.astro';
 import PhonePicker from './PhonePicker.astro';
 import { whatsappLink } from '~/config/shop';
-import { getCatalog, isAvailable } from '~/lib/catalog';
-import { onSale } from '~/lib/kind';
-import { getShop, saleIsOver } from '~/lib/shop';
+import { getShop } from '~/lib/shop';
 
-/** The first screen: what the shop is for, and the one question that makes the rest of it personal. */
+/** The first screen: what the shop is for, two ways in, and the one question that makes the rest personal. Nothing else goes here. */
 interface Props { accessories: boolean }
 const { accessories } = Astro.props;
-const [shop, { products }] = await Promise.all([getShop(), getCatalog()]);
+const shop = await getShop();
 const whatsapp = whatsappLink(shop, 'Hello iPhone World, I have a question');
-// One quiet line, and only while something really costs less.
-const deals = products.filter((p) => onSale(p) && isAvailable(p)).length;
-const until = shop.sale && !saleIsOver(shop) && new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Beirut' }).format(new Date(shop.sale.ends));
 // The lines are fixed. Otherwise the headline takes two lines until its wide typeface arrives, and then pushes the page down.
 const lines = [['Everything'], ['your', 'iPhone'], ['needs.']];
 const words = lines.flatMap((line) => line.map((word, i) => ({ word, last: i === line.length - 1 })));
@@ -31,11 +26,7 @@ const words = lines.flatMap((line) => line.map((word, i) => ({ word, last: i ===
           ? <a class="btn line" href={whatsapp} target="_blank" rel="noopener" data-chat-here><Icon name="whatsapp" size={20} /><span><span class="long">Message us on </span>WhatsApp</span></a>
           : <a class="btn line" href="/repair">Book a repair</a>}
       </div>
-      <ul class="quiet">
-        <li><a class="link" href="/choose">Not sure? Answer three questions</a></li>
-        {deals > 0 && <li><a class="link" href="/shop?show=deals">{deals === 1 ? 'One product costs' : `${deals} products cost`} less{until ? ` until ${until}` : ' now'}</a></li>}
-        {shop.address && <li class="where"><Icon name="pin" size={18} /><span>{shop.address.at(-1)}{shop.hours && `. ${shop.hours[0]}`}</span></li>}
-      </ul>
+      {shop.address && <p class="where"><Icon name="pin" size={18} /><span>{shop.address.at(-1)}{shop.hours && `. ${shop.hours[0]}`}</span></p>}
     </div>
     <PhonePicker accessories={accessories} />
   </div>
@@ -49,10 +40,10 @@ const words = lines.flatMap((line) => line.map((word, i) => ({ word, last: i ===
 
 <style>
   .hero { position: relative; overflow: clip; background: var(--mist); }
-  .grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: center; padding-block: clamp(40px, 5.4vw, 84px); }
+  .grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: center; padding-block: clamp(40px, 4.6vw, 72px); }
   h1 { white-space: nowrap; font-size: clamp(2.45rem, 5.5vw, 5.1rem); line-height: 1; letter-spacing: -0.025em; }
-  .say > p { max-width: 42ch; margin-top: clamp(16px, 1.8vw, 24px); color: var(--text-soft); font-size: clamp(1.0625rem, 1.3vw, 1.1875rem); }
-  .quiet { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 18px; font-size: 1rem; } .where { display: flex; align-items: center; gap: 7px; color: var(--text-soft); }
+  h1 + p { max-width: 42ch; margin-top: clamp(16px, 1.8vw, 24px); color: var(--text-soft); font-size: clamp(1.0625rem, 1.3vw, 1.1875rem); }
+  .where { display: flex; align-items: center; gap: 7px; margin-top: 18px; color: var(--text-soft); }
   .go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(22px, 2.4vw, 34px); }
 
   /* Each word rises out of its own line, once. */

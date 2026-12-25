@@ -4,24 +4,24 @@ import FitsRow from '~/components/FitsRow.astro';
 import Hero from '~/components/Hero.astro';
 import Icon from '~/components/Icon.astro';
 import ProductCard from '~/components/ProductCard.astro';
-import QuickHelp from '~/components/QuickHelp.astro';
-import Reach from '~/components/Reach.astro';
 import Sale from '~/components/Sale.astro';
 import Trust from '~/components/Trust.astro';
 import { repairs } from '~/config/services';
-import Ask from '~/islands/Ask';
-import TradeIn from '~/islands/TradeIn';
 import Page from '~/layouts/Page.astro';
 import { getCatalog, isAvailable, pageCache } from '~/lib/catalog';
 import { getShop } from '~/lib/shop';
-import { groupOf, groups, isAccessory, ownCategories } from '~/lib/kind';
+import { groupOf, groups, isAccessory, onSale, ownCategories } from '~/lib/kind';
 import { money } from '~/lib/money';
 import type { Product } from '~/lib/types';
 
 Astro.cache.set(pageCache);
 const [catalog, shop] = await Promise.all([getCatalog(), getShop()]);
+// Every product is on this page once at most. What costs less comes first, and the other rows leave it out.
+const saved = (p: Product) => 1 - Number(p.price) / Number(p.compare_at_price);
+const deals = catalog.products.filter((p) => onSale(p) && isAvailable(p)).sort((a, b) => saved(b) - saved(a)).slice(0, 4);
+const shown = new Set(deals);
 const rank = (p: Product) => Number(isAvailable(p)) * 4 + Number(p.featured) * 2 + Number(p.best_seller);
-const pick = (test: (p: Product) => boolean, n = 4) => catalog.products.filter(test).sort((a, b) => rank(b) - rank(a)).slice(0, n);
+const pick = (test: (p: Product) => boolean, n = 4) => catalog.products.filter((p) => !shown.has(p) && test(p)).sort((a, b) => rank(b) - rank(a)).slice(0, n);
 const rows: { title: string; href: string; all: string; note?: string; items: Product[] }[] = [
   { title: 'New iPhones', href: '/shop?show=new', all: 'See all new iPhones', items: pick((p) => groupOf(p) === 'new') },
   { title: 'Pre-owned iPhones', href: '/shop?show=pre-owned', all: 'See all pre-owned', note: 'Ask for photos and the battery reading of the exact phone before you buy.', items: pick((p) => groupOf(p) === 'pre-owned') },
@@ -49,9 +49,6 @@ const schema = {
 ---
 <Page title={shop.name} description="Buy new and pre-owned iPhones, book a repair or trade in your old iPhone at iPhone World." schema={schema}>
   <Hero accessories={catalog.products.some(isAccessory)} />
-  <div class="reasons"><div class="wrap"><Trust /></div></div>
-  <FitsRow products={catalog.products} />
-  <Sale products={catalog.products} sale={shop.sale} />
 
   {tiles.length > 1 && <section class="wrap tiles-section" aria-labelledby="browse">
     <h2 id="browse" class="sr">Browse the shop</h2>
@@ -62,6 +59,10 @@ const schema = {
     </ul>
   </section>}
 
+  <FitsRow products={catalog.products} shown={shown} />
+  <div class="promises"><div class="wrap"><Trust /></div></div>
+  <Sale items={deals} sale={shop.sale} />
+
   {rows.slice(0, 1).map((r) => (
     <section class="wrap row">
       <div class="head"><h2>{r.title}</h2><a class="link" href={r.href}>{r.all}</a></div>
@@ -70,53 +71,47 @@ const schema = {
   ))}
 
   <section class="repair">
+    {/* First, because it is on top on a small screen. When it came after the words, it pushed them down while the page was arriving. */}
+    <div class="repair-photo"><CurvedPhoto file="site-repair" alt="Hands repairing an open iPhone on a workbench" /></div>
     <div class="wrap repair-grid">
       <div class="repair-text">
         <h2>Broken iPhone? Pick the problem.</h2>
         <p>Choose a day and bring it in. You approve the price before we open the phone.</p>
         <ul class="fixes">
-          {repairs.map((r) => (
+          {repairs.slice(0, 4).map((r) => (
             <li><a href={`/repair?fix=${r.slug}`}><Icon name={r.slug} size={24} /><span>{r.name}{from(r.slug) && <small class="num">{from(r.slug)}</small>}</span></a></li>
           ))}
         </ul>
         <a class="btn lime" href="/repair">Book a repair</a>
       </div>
     </div>
-    <div class="repair-photo"><CurvedPhoto file="site-repair" alt="Hands repairing an open iPhone on a workbench" /></div>
   </section>
 
-  {rows.slice(1, 2).map((r) => (
+  {rows.slice(1).map((r) => (
     <section class="wrap row">
       <div class="head"><h2>{r.title}</h2><a class="link" href={r.href}>{r.all}</a>{r.note && <p>{r.note}</p>}</div>
       <div class="cards swipe">{r.items.map((p) => <ProductCard product={p} />)}</div>
     </section>
   ))}
 
-  {catalog.tradeInValues.length > 0 && (
-    <section class="trade">
-      <div class="wrap">
-        <div class="head"><h2>What is your old iPhone worth?</h2><p>Use it as part of the payment. Get an estimate now, then we check the phone in front of you and agree the price.</p></div>
-        <div class="wide"><TradeIn client:media="(min-width: 761px)" prices={catalog.tradeInValues} short /></div>
-        <a class="btn narrow" href="/trade-in">Get an estimate</a>
-      </div>
-    </section>
-  )}
-
-  {rows.slice(2).map((r) => (
-    <section class="wrap row">
-      <div class="head"><h2>{r.title}</h2><a class="link" href={r.href}>{r.all}</a></div>
-      <div class="cards swipe">{r.items.map((p) => <ProductCard product={p} />)}</div>
-    </section>
-  ))}
-
-  <section class="wrap contact" id="ask">
-    <div>
-      <h2>Not sure what to choose?</h2>
-      <p>Tell us what you need, and we will answer on the number you leave.</p>
-      <Reach />
-      <QuickHelp />
+  {/* The two questions left at the end of the page. Each opens a page of its own, so no form waits here. */}
+  <section class="last">
+    <div class="wrap">
+      {catalog.tradeInValues.length > 0 && <div>
+        <h2>What is your old iPhone worth?</h2>
+        <p>Use it as part of the payment. We check the phone in front of you and agree the price.</p>
+        <a class="btn" href="/trade-in">Get an estimate</a>
+      </div>}
+      {catalog.products.length > 0 ? <div>
+        <h2>Not sure what to choose?</h2>
+        <p>Answer three questions and see what suits you. Or ask us, and we answer on the number you leave.</p>
+        <span class="both"><a class="btn" href="/choose">Help me choose</a><a class="btn line" href="/contact">Ask us</a></span>
+      </div> : <div>
+        <h2>Do you have a question?</h2>
+        <p>Write to us, and we answer on the number you leave.</p>
+        <a class="btn" href="/contact">Ask us</a>
+      </div>}
     </div>
-    <div><Ask client:media="(min-width: 761px)" /></div>
   </section>
 </Page>
 
@@ -128,14 +123,7 @@ const schema = {
   .tile img { width: 100%; height: 100%; object-fit: cover; transition: transform 420ms var(--out); }
   @media (hover: hover) and (pointer: fine) { .tiles a:hover img { transform: scale(1.06); } .tiles a:hover { text-decoration: underline; text-underline-offset: 0.3em; } }
 
-  .reasons { background: var(--mist); }
-  /* A phone has these forms on their own pages, one tap away, so the home page stays short. */
-  .narrow { display: none; }
-  /* On a small screen products come right after the first screen, and the reasons after them. */
-  @media (max-width: 900px) {
-    :global(main:has(> [data-hero])) { display: flex; flex-direction: column; }
-    :global(main > [data-hero]) { order: -2; } :global(main > [data-fits-row]) { order: -1; }
-  }
+  .promises { background: var(--mist); }
   .row { padding-block: var(--section); }
 
   .repair { position: relative; overflow: clip; background: var(--ink); color: #fff; --focus: var(--lime); }
@@ -149,31 +137,24 @@ const schema = {
   .fixes small { display: block; color: #b9bfbc; font-size: 0.9063rem; font-weight: 420; }
   @media (hover: hover) { .fixes a:hover { border-color: var(--lime); } }
 
-  .trade { background: var(--mist); padding-block: var(--section); }
-
-  .contact { display: grid; grid-template-columns: 1fr 1.25fr; gap: clamp(28px, 6vw, 96px); padding-bottom: var(--section); align-items: start; }
-  /* With few products or no trade-in values, this follows a coloured band directly. */
-  :is(.repair, .trade) + .contact { padding-top: var(--section); }
-  .contact > div { display: grid; gap: 14px; }
-  .contact > div > p { color: var(--text-soft); font-size: 1.0625rem; }
+  .last { background: var(--mist); padding-block: var(--section); }
+  .last > div { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 40px clamp(32px, 6vw, 96px); }
+  .last > div > div { display: grid; justify-items: start; align-content: start; gap: 12px; }
+  .last p { max-width: 48ch; margin-bottom: 8px; color: var(--text-soft); font-size: 1.0625rem; }
+  .both { display: flex; flex-wrap: wrap; gap: 12px; }
 
   @media (max-width: 900px) {
-    .repair { display: flex; flex-direction: column-reverse; }
     .repair-grid { grid-template-columns: 1fr; }
     .repair-text { padding-inline-end: 0; padding-block: 26px 44px; }
     .repair-photo { position: static; }
-    .contact { grid-template-columns: 1fr; }
   }
   @media (max-width: 760px) {
-    /* A short page: the footer and the row at the bottom of the screen already go to contact, and the repair page has every problem. */
-    .contact, .trade .wide, .row .head p, .fixes li:nth-child(n + 5) { display: none; }
-    .narrow { display: flex; }
+    .row .head p { display: none; }
     .repair-photo :global(.curved) { height: 170px; min-height: 0; }
-    /* One row to swipe through, like the products. */
-    .tiles { display: flex; justify-content: start; gap: 12px; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); scrollbar-width: none; overscroll-behavior-x: contain; }
-    .tiles::-webkit-scrollbar { display: none; }
-    .tiles li { flex: 0 0 clamp(96px, 28.5vw, 150px); scroll-snap-align: start; }
-    .tiles a { gap: 8px; font-size: 0.9375rem; }
+    /* All of them at once, so nobody has to swipe to find out what the shop does. */
+    .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 12px; }
+    .tiles:has(> li:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tiles a { gap: 8px; align-content: start; font-size: 0.9375rem; }
     .tile { border-radius: 14px; }
     .fixes { gap: 0 16px; }
     .fixes a { gap: 10px; min-height: 62px; }

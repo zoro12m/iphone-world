@@ -212,7 +212,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
       fit.hidden = !myPhone();
       fit.toggleAttribute('data-no', !yes);
       fit.querySelector('span')!.textContent = yes ? `Fits your ${myPhone()}` : `Not made for your ${myPhone()}.`;
-      linkFor(fit.querySelector('a')!, 'fits');
+      linkFor(fit.querySelector('a')!);
     };
     show();
     onPhone(show);

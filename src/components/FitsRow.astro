@@ -9,11 +9,17 @@ import type { Product } from '~/lib/types';
  * Accessories, and as soon as we know the visitor's iPhone, the ones for that iPhone. The page is the same for
  * everyone, so the cards for the other models wait in a <template>, which costs nothing until it is opened.
  */
-interface Props { products: Product[] }
+interface Props {
+  products: Product[];
+  /** Shown somewhere else on the page already. They only come here when nothing else fits an iPhone. */
+  shown: Set<Product>;
+}
+const { products, shown } = Astro.props;
 const rank = (p: Product) => Number(p.best_seller) * 2 + Number(p.featured);
-const ranked = Astro.props.products.filter((p) => isAccessory(p) && isAvailable(p)).sort((a, b) => rank(b) - rank(a));
-const first = ranked.slice(0, 4);
-const perModel = iphones.map((m) => bestFor(ranked, m));
+const ranked = products.filter((p) => isAccessory(p) && isAvailable(p)).sort((a, b) => rank(b) - rank(a));
+const rest = ranked.filter((p) => !shown.has(p));
+const first = rest.slice(0, 4);
+const perModel = iphones.map((m) => { const own = bestFor(rest, m); return own.length ? own : bestFor(ranked, m); });
 const cards = [...new Set([...first, ...perModel.flat()])];
 /** For each iPhone, the places of its cards in the list above. */
 const places = Object.fromEntries(iphones.map((m, i) => [m, perModel[i].map((p) => cards.indexOf(p))]));
@@ -40,7 +46,8 @@ const places = Object.fromEntries(iphones.map((m, i) => [m, perModel[i].map((p) 
     const places = JSON.parse(row.dataset.places!) as Record<string, number[]>;
     const title = row.querySelector('[data-title]')!, all = row.querySelector<HTMLAnchorElement>('[data-all]')!;
     const show = () => {
-      const model = myPhone(), mine = places[model];
+      // Nothing for this iPhone yet: the row stays what it was, and does not promise anything.
+      const model = myPhone(), mine = places[model]?.length ? places[model] : null;
       list.replaceChildren(...(mine ? mine.map((i) => cards[i]) : cards.slice(0, first)));
       list.scrollLeft = 0;
       title.textContent = mine ? `For your ${model}` : 'Accessories';

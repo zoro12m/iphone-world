@@ -2,156 +2,59 @@
 import { families } from '~/lib/fit';
 
 /**
- * "Which iPhone do you have?" A number first, then the exact model. The answer opens the shop with what fits it,
- * and is remembered in this browser. Without accessories in the shop it opens the repair prices instead.
+ * "Which iPhone do you have?" One list and one button. The answer opens the shop with what fits it, and is remembered
+ * in this browser. Without accessories in the shop it opens the repair prices instead.
  */
 interface Props { accessories: boolean }
 const { accessories } = Astro.props;
 ---
 <form class="picker" action={accessories ? '/shop' : '/repair'} data-picker>
-  <h2>Which iPhone do you have?</h2>
-  <p>{accessories ? "Pick your model and we'll only show what fits it." : 'Pick your model to see what a repair costs.'}</p>
-
-  <fieldset class="rail" data-rail>
-    <legend class="sr">Generation</legend>
-    <div class="families" data-families>
-      {/* Not a part of the form, so it stays out of the address. */}
-      {families.map((f, i) => <label class="family"><input type="radio" name="family" value={f.name} form="not-sent" checked={i === 0} /><span>{f.name}</span></label>)}
-    </div>
-    <button class="more" type="button" tabindex="-1" aria-hidden="true" data-more><svg width="20" height="20" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></svg></button>
-  </fieldset>
-
-  <fieldset class="models">
-    <legend class="sr">Model</legend>
-    {families.map((f, i) => (
-      <div data-family={f.name} data-on={String(i === 0)}>
-        {f.models.map((m) => <label class="chip"><input type="radio" name={accessories ? 'fits' : 'model'} value={m} required /><span>{m}</span></label>)}
-      </div>
-    ))}
-  </fieldset>
-
-  <button class="btn lime wide" data-go data-say={accessories ? 'Show what fits my' : 'See repair prices for my'}>{accessories ? 'Show what fits' : 'See repair prices'}</button>
-  <p class="also">
-    {accessories && <a class="link" href="/repair" data-mine="model">Repair prices</a>}
-    <a class="link" href="/trade-in" data-mine="model">What is it worth?</a>
-    <button class="link" type="button" data-forget hidden>Clear my choice</button>
-  </p>
+  <h2 id="which-iphone">Which iPhone do you have?</h2>
+  <p>{accessories ? 'We show you only what fits it.' : 'We show you what a repair costs.'}</p>
+  <div class="answer field">
+    <select name={accessories ? 'fits' : 'model'} aria-labelledby="which-iphone" autocomplete="off" required>
+      <option value="">Choose your iPhone</option>
+      {families.map((f) => f.models.length > 1 ? <optgroup label={`iPhone ${f.name}`}>{f.models.map((m) => <option>{m}</option>)}</optgroup> : <option>{f.models[0]}</option>)}
+    </select>
+    <button class="btn lime">{accessories ? 'Show what fits' : 'See repair prices'}</button>
+  </div>
 </form>
 
 <style>
-  .picker { position: relative; display: grid; padding: clamp(20px, 2.2vw, 32px); border-radius: 30px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -42px rgb(28 28 28 / 0.5); }
+  .picker { position: relative; padding: clamp(20px, 2.6vw, 38px); border-radius: 30px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -42px rgb(28 28 28 / 0.5); }
   h2 { font-size: clamp(1.375rem, 1.9vw, 1.75rem); }
-  .picker > p { color: var(--text-soft); }
-  .picker > h2 + p { margin-top: 6px; }
-
-  .rail { position: relative; margin: 14px calc(clamp(20px, 2.2vw, 32px) * -1) 0; }
-  .families { position: relative; display: flex; overflow-x: auto; scrollbar-width: none; padding: 4px clamp(10px, 1.4vw, 20px); scroll-padding-inline: 60px; mask-image: linear-gradient(90deg, transparent, #000 var(--start, 0px), #000 calc(100% - var(--end, 0px) * 1.7), transparent calc(100% - var(--end, 0px))); }
-  .families::-webkit-scrollbar { display: none; }
-  .rail[data-start] { --start: 44px; }
-  .rail[data-end] { --end: 58px; }
-  .family { position: relative; flex: none; display: grid; place-items: center; min-width: 48px; min-height: 60px; padding: 0 clamp(9px, 0.9vw, 13px); cursor: pointer; }
-  .family input, .chip input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .family > span { color: #6b716e; font-size: clamp(1.8rem, 2.5vw, 2.3rem); font-weight: 800; font-stretch: 125%; line-height: 1; letter-spacing: -0.02em; transition: color 160ms; }
-  .family > span::after { content: ''; position: absolute; inset: auto 10px 3px; height: 8px; border-bottom: 3px solid var(--lime); border-radius: 0 0 50% 50% / 0 0 100% 100%; clip-path: inset(0 100% 0 0); transition: clip-path 260ms var(--out); }
-  .family input:checked + span { color: var(--ink); }
-  .family input:checked + span::after { clip-path: inset(0); }
-  .family input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 4px; border-radius: 8px; }
-  .more { position: absolute; inset: 10px 14px auto auto; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--mist); transition: opacity 160ms, transform 140ms var(--out); }
-  .more svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-  .more:active { transform: scale(0.93); }
-  .rail:not([data-end]) .more { opacity: 0; visibility: hidden; }
-
-  /* The groups share one place, as tall as the largest, so the button below never moves. */
-  .models { display: grid; margin-block: 14px 20px; }
-  .models > div { grid-area: 1 / 1; display: flex; flex-wrap: wrap; align-content: start; gap: 8px; }
-  .models > div:not([data-on='true']) { visibility: hidden; }
-  .chip { position: relative; }
-  .chip > span { display: grid; place-items: center; min-height: 44px; padding: 0 17px; border-radius: 22px; background: #fff; box-shadow: inset 0 0 0 1.5px #a5aaa7; font-weight: 560; transition: background-color 140ms, color 140ms, box-shadow 140ms, transform 140ms var(--out); }
-  .chip input:checked + span { background: var(--ink); color: #fff; box-shadow: none; }
-  .chip input:active + span { transform: scale(0.96); }
-  .chip input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 3px; }
-  .btn[disabled] { opacity: 1; background: var(--mist); color: var(--text-soft); }
-  .btn[disabled]::before { display: none; }
-  .picker > .also { display: flex; flex-wrap: wrap; gap: 2px 22px; max-width: none; margin-top: 12px; color: var(--ink); }
-  .also > * { display: inline-grid; align-items: center; min-height: 40px; }
-  .also button { margin-inline-start: auto; padding: 0; color: var(--text-soft); }
-
-  @media (hover: hover) and (pointer: fine) {
-    .family:hover > span { color: var(--ink); }
-    .chip:hover input:not(:checked) + span { box-shadow: inset 0 0 0 1.5px var(--ink); }
-    .more:hover { background: var(--line); }
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .models > div[data-on='true'] .chip { animation: chip-in 220ms var(--out) both; }
-    .models > div[data-on='true'] .chip:nth-child(2) { animation-delay: 25ms; } .models > div[data-on='true'] .chip:nth-child(n + 3) { animation-delay: 50ms; }
-  }
-  @keyframes chip-in { from { opacity: 0; transform: translateY(5px); } }
-  @media (scripting: none) { .rail { display: none; } .models > div:not([data-on='true']) { visibility: visible; } .models > div { grid-area: auto; margin-bottom: 8px; } }
-  @media (max-width: 760px) {
-    .picker { border-radius: 24px; }
-    .chip > span { padding-inline: 14px; }
-    .also button { margin-inline-start: 0; }
-  }
+  p { margin-top: 6px; color: var(--text-soft); }
+  .answer { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+  .answer select { flex: 1 1 220px; width: auto; min-height: 54px; font-weight: 580; }
+  .answer .btn { flex: 1 0 auto; min-height: 54px; border-radius: 27px; }
+  @media (max-width: 760px) { .picker { border-radius: 24px; } }
 </style>
 
 <script>
-  import { linkFor, myPhone, setPhone } from '~/client/phone';
+  import { myPhone, setPhone } from '~/client/phone';
 
   const form = document.querySelector<HTMLFormElement>('[data-picker]')!;
-  const $ = <T extends HTMLElement>(s: string) => form.querySelector<T>(s)!;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const rail = $('[data-rail]'), row = $('[data-families]'), go = $<HTMLButtonElement>('[data-go]'), forget = $('[data-forget]');
-  const families = [...form.querySelectorAll<HTMLInputElement>('[name=family]')];
-  const models = [...form.querySelectorAll<HTMLInputElement>('.models input')];
-  const groups = [...form.querySelectorAll<HTMLElement>('[data-family]')];
-  const curves = document.querySelector('[data-curves]');
-  const nothingYet = 'Pick your model above';
+  const list = form.querySelector('select')!, nothing = list.options[0], ask = nothing.text;
+  const curves = document.querySelector<SVGElement>('[data-curves]');
 
-  const edges = () => {
-    rail.toggleAttribute('data-start', row.scrollLeft > 4);
-    rail.toggleAttribute('data-end', row.scrollLeft < row.scrollWidth - row.clientWidth - 4);
-  };
-  const centre = (el: HTMLElement, calm = still) =>
-    row.scrollTo({ left: el.offsetLeft - (row.clientWidth - el.offsetWidth) / 2, behavior: calm ? 'auto' : 'smooth' });
-
-  function open(name: string, calm = still) {
-    const radio = families.find((f) => f.value === name);
-    if (!radio) return;
-    radio.checked = true;
-    for (const g of groups) g.dataset.on = String(g.dataset.family === name);
-    centre(radio.closest('label')!, calm);
-  }
   function show() {
-    const model = myPhone();
-    for (const m of models) m.checked = m.value === model;
-    const known = models.some((m) => m.checked);
-    go.disabled = !known;
-    go.textContent = known ? `${go.dataset.say} ${model}` : nothingYet;
-    forget.hidden = !known;
-    form.querySelectorAll<HTMLAnchorElement>('[data-mine]').forEach((a) => linkFor(a, 'model'));
-    return models.find((m) => m.checked)?.closest<HTMLElement>('[data-family]')?.dataset.family;
+    list.value = myPhone();
+    // Remembered from an older list, and not in this one any more.
+    if (list.selectedIndex < 0) list.value = '';
+    // The same line takes the answer back, so that needs no button of its own.
+    nothing.text = list.value ? 'Clear my choice' : ask;
   }
-  form.addEventListener('change', (e) => {
-    const input = e.target as HTMLInputElement;
-    if (input.name === 'family') return open(input.value);
-    setPhone(input.value);
+  list.addEventListener('change', () => {
+    setPhone(list.value);
     show();
     // The answer sends a light along the curves behind the card.
-    if (curves && !still) {
-      curves.removeAttribute('data-light');
-      curves.getBoundingClientRect();
-      (curves as SVGElement).style.setProperty('--wait', '0ms');
-      curves.setAttribute('data-light', '');
-    }
+    if (!curves || !list.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    curves.removeAttribute('data-light');
+    curves.getBoundingClientRect();
+    curves.style.setProperty('--wait', '0ms');
+    curves.setAttribute('data-light', '');
   });
-  forget.addEventListener('click', () => { setPhone(''); show(); families.find((f) => f.checked)?.focus(); });
-  $('[data-more]').addEventListener('click', () => row.scrollBy({ left: row.clientWidth * 0.7, behavior: still ? 'auto' : 'smooth' }));
-  row.addEventListener('scroll', edges, { passive: true });
-  new ResizeObserver(edges).observe(row);
-
-  const chosen = show();
-  if (chosen) open(chosen, true);
+  show();
   // Coming back with the browser's Back button: the browser fills in old answers by itself, so set ours again.
-  addEventListener('pageshow', (e) => { if (e.persisted) { const f = show(); if (f) open(f, true); } });
-  edges();
+  addEventListener('pageshow', (e) => { if (e.persisted) show(); });
 </script>

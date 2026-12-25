@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useState } from 'preact/hooks';
-import { myPhone, onPhone } from '~/client/phone';
+import { myPhone } from '~/client/phone';
 import { send, submissionKey } from '~/client/send';
 import { money } from '~/lib/money';
 import { batteries, conditions, estimate, leftToPay } from '~/lib/trade-in';
@@ -11,8 +11,6 @@ import './trade-in.css';
 export interface Next { name: string; storage: string; price: number; href: string }
 interface Props {
   prices: TradeInValue[];
-  /** The short version for the home page: estimate only, then a link to the full form. */
-  short?: boolean;
   /** Phones that are there now, for "what would I pay". */
   phones?: Next[];
 }
@@ -21,7 +19,7 @@ const key = submissionKey('trade-in');
 const OTHER = 'Another model';
 const label = (p: Next) => [p.name, p.storage].filter(Boolean).join(', ');
 
-export default function TradeIn({ prices, short = false, phones = [] }: Props) {
+export default function TradeIn({ prices, phones = [] }: Props) {
   const models = useMemo(() => [...new Set(prices.map((p) => p.model))], [prices]);
   const [model, setModel] = useState(models[0] ?? OTHER);
   const sizes = prices.filter((p) => p.model === model);
@@ -37,13 +35,12 @@ export default function TradeIn({ prices, short = false, phones = [] }: Props) {
   // choose something: `useEffect` comes after the next picture, and would put the remembered one over their choice.
   useLayoutEffect(() => {
     const asked = new URLSearchParams(location.search);
-    const know = (wanted: string) => { if (models.includes(wanted)) setModel(wanted); };
-    know(asked.get('model') ?? myPhone());
-    if (short) onPhone(() => know(myPhone()));
+    const phone = asked.get('model') ?? myPhone();
+    if (models.includes(phone)) setModel(phone);
     if (asked.get('storage')) setStorage(asked.get('storage')!);
     if (conditions.some((c) => c.slug === asked.get('condition'))) setCondition(asked.get('condition')!);
-    const phone = phones.find((p) => label(p) === asked.get('for'));
-    if (phone) setWanted(label(phone));
+    const next = phones.find((p) => label(p) === asked.get('for'));
+    if (next) setWanted(label(next));
   }, []);
 
   const range = size ? estimate(Number(size.value), condition, battery) : { low: 0, high: 0 };
@@ -74,13 +71,12 @@ export default function TradeIn({ prices, short = false, phones = [] }: Props) {
     );
   }
 
-  const link = `/trade-in?${new URLSearchParams({ model, storage: size?.storage ?? '', condition })}`;
   return (
-    <form method="post" class={short ? 'ti short' : 'ti'} onSubmit={submit} ref={form} noValidate>
+    <form method="post" class="ti" onSubmit={submit} ref={form} noValidate>
       <div class="ti-ask">
         <Field label="Your iPhone" name="model" value={model} onChange={(e) => setModel((e.target as unknown as HTMLSelectElement).value)}>
           {models.map((m) => <option key={m}>{m}</option>)}
-          {!short && <option>{OTHER}</option>}
+          <option>{OTHER}</option>
         </Field>
         {size ? (
           <fieldset>
@@ -105,18 +101,16 @@ export default function TradeIn({ prices, short = false, phones = [] }: Props) {
             ))}
           </div>
         </fieldset>
-        {!short && (
-          <fieldset>
-            <legend class="label">Battery health</legend>
-            <p class="hint">Settings, Battery, Battery Health</p>
-            <div class="choices">
-              {batteries.map((b) => (
-                <label class="choice" key={b.slug}><input type="radio" name="battery" checked={battery === b.slug} onChange={() => setBattery(b.slug)} /><span>{b.name}</span></label>
-              ))}
-            </div>
-          </fieldset>
-        )}
-        {!short && phones.length > 0 && (
+        <fieldset>
+          <legend class="label">Battery health</legend>
+          <p class="hint">Settings, Battery, Battery Health</p>
+          <div class="choices">
+            {batteries.map((b) => (
+              <label class="choice" key={b.slug}><input type="radio" name="battery" checked={battery === b.slug} onChange={() => setBattery(b.slug)} /><span>{b.name}</span></label>
+            ))}
+          </div>
+        </fieldset>
+        {phones.length > 0 && (
           <Field label="What would you like for it? (optional)" name="wanted" value={wanted} onChange={(e) => setWanted((e.target as unknown as HTMLSelectElement).value)}>
             <option value="">I do not know yet</option>
             {phones.map((p) => <option key={label(p)} value={label(p)}>{label(p)}: {money(p.price)}</option>)}
@@ -140,14 +134,10 @@ export default function TradeIn({ prices, short = false, phones = [] }: Props) {
           </div>
         )}
         <p class="ti-small">This is an estimate of today. The price depends on the glass, the battery and whether everything works, and we confirm it after we check the phone.</p>
-        {short ? <a class="btn wide" href={link}>Continue with this phone</a> : (
-          <>
-            <Field label="Your name" name="name" autocomplete="name" error={fields.name} required />
-            <Field label="Phone number" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />
-            {message && <Note>{message}</Note>}
-            <button class="btn wide" disabled={busy}>{busy ? 'Sending' : 'Ask for an offer'}</button>
-          </>
-        )}
+        <Field label="Your name" name="name" autocomplete="name" error={fields.name} required />
+        <Field label="Phone number" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />
+        {message && <Note>{message}</Note>}
+        <button class="btn wide" disabled={busy}>{busy ? 'Sending' : 'Ask for an offer'}</button>
       </div>
     </form>
   );

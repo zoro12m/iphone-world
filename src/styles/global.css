@@ -88,7 +88,11 @@ p { text-wrap: pretty; max-width: 62ch; }
 .head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px 24px; margin-bottom: clamp(20px, 2.4vw, 32px); }
 .head p { grid-column: 1 / -1; max-width: 64ch; color: var(--text-soft); }
 .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 20px; }
-@media (max-width: 1040px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 1040px) {
+  .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  /* These rows have four at most, so none of them stands alone below the others. */
+  .cards.swipe { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+}
 @media (max-width: 760px) {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 12px; }
   /* One row to swipe through, so a phone reaches the next part of the page sooner. The next card peeks in. */

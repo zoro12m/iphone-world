@@ -72,9 +72,14 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
   - The search of the desk takes the first letter after its shortcut, and the repair ticket fits when text gets more space
 - A weekly copy of the shop's data, 25 December 2026, because the free database has none. It makes itself, the owner can see, make and download
   copies under Settings, Backups, and hears on the dashboard when they stop. Online with the owner's yes
+- A calmer home page, 25 December 2026, because the owner wants a new visitor to understand it at once. On a phone the first screen has 13
+  things to tap instead of 23: "Which iPhone do you have?" is one list now, and two links are gone. The parts of the shop come right after
+  it, no product is there twice, the long forms at the end are two short questions, and the four promises say what they mean in one line.
+  **It waits for the owner's yes to go online**
+- On small screens the photo of the repair and trade-in pages could push the words down while the page was arriving. Now it arrives first
 - The search button of the desk has the same name for a screen reader as the words on it. The scans now also use the first rules of WCAG 2.1,
   which had been left out
-- Tests: 78 for the database and the rules behind the shop, 144 in the browser on desktop and phone, including an accessibility
+- Tests: 78 for the database and the rules behind the shop, 149 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening

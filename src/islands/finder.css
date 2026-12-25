@@ -1,7 +1,7 @@
 .finder { position: relative; display: flex; align-items: center; width: 100%; }
 .finder-icon { position: absolute; z-index: 1; left: 15px; width: 20px; height: 20px; fill: none; stroke: var(--text-soft); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
 .finder input { width: 100%; min-height: 44px; padding: 0 16px 0 44px; border: 1.5px solid #c9cec7; border-radius: 22px; background: #fff; color: var(--text); font-size: 1rem; transition: background-color 140ms, box-shadow 140ms, border-color 140ms; }
-.finder input::placeholder { color: var(--text-soft); opacity: 1; }
+.finder input::placeholder { color: var(--text-soft); opacity: 1; text-overflow: ellipsis; }
 .finder input:focus { outline: 0; background: #fff; border-color: var(--ink); box-shadow: 0 0 0 3px var(--lime); }
 .finder input::-webkit-search-cancel-button { appearance: none; }
 .finder-list, .finder-none { position: absolute; z-index: 60; inset: calc(100% + 8px) 0 auto; min-width: min(420px, calc(100vw - 2 * var(--gutter))); padding: 10px; border-radius: 20px; background: #fff; color: var(--text); box-shadow: 0 0 0 1px var(--line), 0 24px 60px -20px rgb(28 28 28 / 0.4); transform-origin: 50% 0; animation: finder-in 180ms var(--out); }
