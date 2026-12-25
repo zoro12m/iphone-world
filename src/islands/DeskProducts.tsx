@@ -6,7 +6,7 @@ import { nameLedgerPhone } from '~/lib/ledger-names';
 import { count, listed } from '~/lib/pieces';
 import { proofLabels, proofValue, type ProofLabel } from '~/lib/proof';
 import { plain, readyFor, readyIphones } from '~/lib/ready';
-import { FromLedger, ledgerWork, type Alike } from './DeskLedger';
+import { aboutPhone, FromLedger, ledgerWork, type Alike } from './DeskLedger';
 import { ask, Empty, Heads, say, sorted, sure, Tabs, unsaved, type Sort } from './desk-parts';
 import { linkTo, runsLow, toFinish, type DeskProduct, type Go, type Part, type Screen } from './desk-types';
 import { gridRows, PieceGrid } from './Pieces';
@@ -108,6 +108,7 @@ export default function Products({ data, save, go, place }: Screen) {
   const [open, setOpen] = useState<Draft | null>(null);
   /** The phones of the ledger that the open form puts in the shop. */
   const [putting, setPutting] = useState<Alike | null>(null);
+  const [many, setMany] = useState<Alike[] | null>(null);
   // A link can open one product, or the form for a new one.
   useEffect(() => {
     const p = data.products.find((x) => String(x.id) === pick);
@@ -124,7 +125,7 @@ export default function Products({ data, save, go, place }: Screen) {
   const work = ledgerWork(data);
   const tabs = <Tabs area="Products" label="Show" at={show} items={[{ key: '', label: 'Everything', n: data.products.length }, ...(finish || unfinished.length ? [{ key: 'finish', label: 'To finish', n: unfinished.length }] : []), ...(show === 'hidden' || data.products.some((p) => !p.active) ? [{ key: 'hidden', label: 'Hidden from the shop', n: data.products.filter((p) => !p.active).length }] : []), ...(data.ledger?.link?.lookedAt || show === 'ledger' ? [{ key: 'ledger', label: 'From your ledger', n: work.waiting.length }] : []), { key: 'categories', label: 'Categories' }]} />;
   if (show === 'categories') return <>{tabs}<Categories data={data} save={save} />{editor}</>;
-  if (show === 'ledger') return <>{tabs}<FromLedger data={data} save={save} onEdit={(p) => setOpen(edit(p))} onPut={(phones) => { setPutting(phones); setOpen(fromLedger(phones, data.products)); }} />{editor}</>;
+  if (show === 'ledger') return <>{tabs}<FromLedger data={data} save={save} onEdit={(p) => setOpen(edit(p))} onMany={setMany} onPut={(phones) => { setPutting(phones); setOpen(fromLedger(phones, data.products)); }} />{editor}{many && <PutAll list={many} data={data} save={save} onClose={() => setMany(null)} />}</>;
   if (!data.products.length) return <>{tabs}<Empty title="No products yet" action={<p class="dk-links">{work.waiting.length > 0 && <a class="btn lime" href={linkTo('Products', 'ledger')}>See the phones in your ledger</a>}<button class={work.waiting.length ? 'btn quiet' : 'btn lime'} type="button" onClick={() => setOpen(blank)}>Add a product</button></p>}>Choose the iPhone, tap the sizes and colours you have, and type the price. It is in the shop as soon as you save it.</Empty>{editor}</>;
   const about = (p: DeskProduct) => [p.condition === 'used' && 'Pre-owned', p.condition === 'refurbished' && 'Refurbished', p.ledger && 'From your ledger', p.preorder && 'Pre-order', p.featured && 'On the home page', !p.active && 'Hidden from the shop'].filter(Boolean).join(', ');
   return (
@@ -150,6 +151,94 @@ export default function Products({ data, save, go, place }: Screen) {
       </ul>
       {editor}
     </>
+  );
+}
+
+/** What the form says, the way the shop keeps it. Throws with a sentence when something is missing or cannot be. */
+function productOf(d: Draft, { was, owner, fit }: { was: Draft; owner: boolean; fit: 'all' | 'some' | 'unknown' }) {
+  const sizes = d.sizes.filter((s) => s.size.trim()), colors = d.colors.filter((c) => c.name.trim());
+  const several = Math.max(1, sizes.length) * Math.max(1, colors.length) > 1;
+  const number = (v: string, wrong: string, empty: number | null = null) => {
+    if (v.trim() === '' && empty === null) throw new SendError(wrong, 'form');
+    const n = v.trim() === '' ? empty! : Number(v);
+    if (!Number.isFinite(n) || n < 0) throw new SendError(wrong, 'form');
+    return n;
+  };
+  const optional = (v: string, wrong: string) => (v.trim() === '' ? null : number(v, wrong));
+  const whole = (v: string, wrong: string) => { const n = number(v, wrong); if (!Number.isInteger(n)) throw new SendError(wrong, 'form'); return n; };
+  if (!d.name_en.trim()) throw new SendError('Enter a product name.', 'form');
+  if (new Set(sizes.map((s) => s.size.trim())).size < sizes.length) throw new SendError('Two storage sizes have the same name.', 'form');
+  if (new Set(colors.map((c) => c.name.trim())).size < colors.length) throw new SendError('Two colours have the same name.', 'form');
+  const renamed = (list: Line[], name: (i: number) => string) => Object.fromEntries(list.flatMap((x, i) => (x.was && x.was !== name(i) ? [[x.was, name(i)]] : [])));
+  return {
+    name_en: d.name_en, description_en: d.description_en, brand: d.brand, category_id: d.category_id, condition: d.condition,
+    price: number(d.price, 'Enter a price.', d.price_on_request ? 0 : null), compare_at_price: optional(d.compare_at_price, 'Check the old price.'),
+    // Every purchase has a cost of its own. Only one that is typed here goes over all pieces on the shelf.
+    ...(owner && (d.id === null || d.cost_price !== was.cost_price) ? { cost_price: optional(d.cost_price, 'Check your cost.') } : {}),
+    low_stock_threshold: whole(d.low_stock_threshold, 'Enter when it counts as running low.'),
+    active: d.active, featured: d.featured, best_seller: d.best_seller, preorder: d.preorder, arrives: d.preorder ? d.arrives : '', price_on_request: d.price_on_request,
+    storage_options: sizes.map((s) => s.size.trim()),
+    storage_prices: Object.fromEntries(sizes.filter((s) => s.price.trim() !== '').map((s) => [s.size.trim(), number(s.price, `Check the price for ${s.size}.`)])),
+    // A photo keeps its colour while that colour is on the list, also under another name.
+    colors: colors.map(({ name, hex }) => ({ name: name.trim(), hex })), images: d.images.map((i) => ({ ...i, color: (colors.find((c) => c.name === i.color) ?? colors.find((c) => c.was === i.color))?.name.trim() ?? null })),
+    specs: d.specs.filter((s) => s.label.trim() && s.value.trim()), compatible_models: fit === 'some' ? [...new Set(d.fits.split(',').map((m) => m.trim()).filter(Boolean))] : [], fits_all: fit === 'all',
+    // Only a new product starts with a number here. Later every piece goes through Stock.
+    ...(d.id === null
+      ? { pieces: sizes.length || colors.length
+        ? (sizes.length ? sizes : [null]).flatMap((s) => (colors.length ? colors : [null]).map((c) => ({
+          storage: s?.size.trim() ?? '', color: c?.name.trim() ?? '',
+          quantity: several ? (d.counts[`${s?.line ?? ''}|${c?.line ?? ''}`]?.trim() ? whole(d.counts[`${s?.line ?? ''}|${c?.line ?? ''}`], 'Check how many you have of each.') : 0) : whole(d.stock, 'Enter how many you have in stock.'),
+        })))
+        : [{ storage: '', color: '', quantity: whole(d.stock, 'Enter how many you have in stock.') }] }
+      : { renamed: { sizes: renamed(sizes, (i) => sizes[i].size.trim()), colors: renamed(colors, (i) => colors[i].name.trim()) } }),
+  };
+}
+
+/**
+ * Several phones of the ledger at once. Everything but the price is known already: the model, the size, the colour and the battery come from the
+ * ledger. Photos and details follow under To finish.
+ */
+function PutAll({ list, data, save, onClose }: { list: Alike[]; onClose(): void } & Part) {
+  const box = useRef<HTMLDialogElement>(null);
+  const { busy, message, form, run } = useSubmit();
+  const [rows, setRows] = useState(() => list.map((group) => { const draft = fromLedger(group, data.products); return { group, draft, price: draft.price, on: draft.price !== '' }; }));
+  const chosen = rows.filter((r) => r.on), n = chosen.reduce((sum, r) => sum + r.group.length, 0);
+  const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((now) => now.map((r, at) => (at === i ? { ...r, ...patch } : r)));
+  useLayoutEffect(() => box.current?.showModal(), []);
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      if (chosen.some((r) => !(Number(r.price) > 0))) throw new SendError('Type a price for every phone you ticked, or untick it.', 'form');
+      const items = chosen.map(({ group, draft, price }) => ({ phones: group.map((f) => f.id), product: productOf({ ...draft, price }, { was: draft, owner: false, fit: 'unknown' }) }));
+      // The Worker takes some at a time. What is in the shop already leaves the list here, so trying again sends only the rest.
+      let put = 0;
+      const missed: string[] = [];
+      while (items.length) {
+        const part = items.splice(0, 8);
+        const done = await save<{ put: string[] }>({ path: 'ledger', type: 'many', items: part });
+        for (const it of part) if (it.phones.every((id) => done.put.includes(id))) put += it.phones.length; else missed.push(it.product.name_en);
+        setRows((now) => now.filter((r) => !part.some((it) => it.phones[0] === r.group[0].id)));
+      }
+      say(missed.length ? `Not in the shop yet: ${missed.join(', ')}. Your ledger changed in the meantime, so look at the list again.` : `${put} ${put === 1 ? 'phone is' : 'phones are'} in the shop`, missed.length > 0);
+      onClose();
+    });
+  };
+  return (
+    <dialog class="dk-move dk-many" ref={box} onClose={onClose} aria-labelledby="dk-many-title">
+      <form method="post" ref={form} noValidate onSubmit={submit}>
+        <header><h2 id="dk-many-title">Put several in the shop</h2><button class="btn small quiet" type="button" onClick={() => box.current?.close()}>Close</button></header>
+        <p class="soft">Check the price of each one. The rest comes from your ledger, and you can add photos and details later.</p>
+        <ul>{rows.map((r, i) => {
+          const f = r.group[0], name = `${r.group.length > 1 ? `${r.group.length} × ` : ''}${r.draft.name_en}`;
+          return <li key={f.id}>
+            <label class="dk-check"><input type="checkbox" checked={r.on} onChange={() => set(i, { on: !r.on })} /><span><b>{name}</b><small>{[f.is_new ? 'New' : 'Pre-owned', aboutPhone(f)].filter(Boolean).join(', ')}</small>{!f.is_new && f.imei && <small>IMEI {f.imei}</small>}</span></label>
+            <label class="field"><span class="sr">Price of {name} in $</span><input type="number" min="0" step="any" inputMode="decimal" placeholder="Price" value={r.price} onInput={(e) => { const price = (e.target as HTMLInputElement).value; set(i, { price, on: price !== '' }); }} /></label>
+          </li>;
+        })}</ul>
+        {message && <Note>{message}</Note>}
+        <footer><p class="dk-after num" aria-live="polite">{n === 1 ? '1 phone' : `${n} phones`}</p><button class="btn lime" disabled={busy || !n}>{busy ? 'Saving' : 'Put in the shop'}</button></footer>
+      </form>
+    </dialog>
   );
 }
 
@@ -218,40 +307,7 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
     // Sizes and colours are quick to tap, so the numbers are quick to forget.
     if (d.id === null && several && !counted && d.active && !d.preorder && !await ask({ title: 'You have not said how many you have', text: 'Without a number for each size and colour, the shop shows this product as sold out.', yes: 'Save it as sold out', no: 'Go back and count' })) return;
     void run(async () => {
-      const number = (v: string, wrong: string, empty: number | null = null) => {
-        if (v.trim() === '' && empty === null) throw new SendError(wrong, 'form');
-        const n = v.trim() === '' ? empty! : Number(v);
-        if (!Number.isFinite(n) || n < 0) throw new SendError(wrong, 'form');
-        return n;
-      };
-      const optional = (v: string, wrong: string) => (v.trim() === '' ? null : number(v, wrong));
-      const whole = (v: string, wrong: string) => { const n = number(v, wrong); if (!Number.isInteger(n)) throw new SendError(wrong, 'form'); return n; };
-      if (!d.name_en.trim()) throw new SendError('Enter a product name.', 'form');
-      if (new Set(sizes.map((s) => s.size.trim())).size < sizes.length) throw new SendError('Two storage sizes have the same name.', 'form');
-      if (new Set(colors.map((c) => c.name.trim())).size < colors.length) throw new SendError('Two colours have the same name.', 'form');
-      const renamed = (list: Line[], name: (i: number) => string) => Object.fromEntries(list.flatMap((x, i) => (x.was && x.was !== name(i) ? [[x.was, name(i)]] : [])));
-      const product = {
-        name_en: d.name_en, description_en: d.description_en, brand: d.brand, category_id: d.category_id, condition: d.condition,
-        price: number(d.price, 'Enter a price.', d.price_on_request ? 0 : null), compare_at_price: optional(d.compare_at_price, 'Check the old price.'),
-        // Every purchase has a cost of its own. Only one that is typed here goes over all pieces on the shelf.
-        ...(owner && (d.id === null || d.cost_price !== draft.cost_price) ? { cost_price: optional(d.cost_price, 'Check your cost.') } : {}),
-        low_stock_threshold: whole(d.low_stock_threshold, 'Enter when it counts as running low.'),
-        active: d.active, featured: d.featured, best_seller: d.best_seller, preorder: d.preorder, arrives: d.preorder ? d.arrives : '', price_on_request: d.price_on_request,
-        storage_options: sizes.map((s) => s.size.trim()),
-        storage_prices: Object.fromEntries(sizes.filter((s) => s.price.trim() !== '').map((s) => [s.size.trim(), number(s.price, `Check the price for ${s.size}.`)])),
-        // A photo keeps its colour while that colour is on the list, also under another name.
-        colors: colors.map(({ name, hex }) => ({ name: name.trim(), hex })), images: d.images.map((i) => ({ ...i, color: (colors.find((c) => c.name === i.color) ?? colors.find((c) => c.was === i.color))?.name.trim() ?? null })),
-        specs: d.specs.filter((s) => s.label.trim() && s.value.trim()), compatible_models: fit === 'some' ? [...new Set(d.fits.split(',').map((m) => m.trim()).filter(Boolean))] : [], fits_all: fit === 'all',
-        // Only a new product starts with a number here. Later every piece goes through Stock.
-        ...(d.id === null
-          ? { pieces: sizes.length || colors.length
-            ? (sizes.length ? sizes : [null]).flatMap((s) => (colors.length ? colors : [null]).map((c) => ({
-              storage: s?.size.trim() ?? '', color: c?.name.trim() ?? '',
-              quantity: several ? (d.counts[`${s?.line ?? ''}|${c?.line ?? ''}`]?.trim() ? whole(d.counts[`${s?.line ?? ''}|${c?.line ?? ''}`], 'Check how many you have of each.') : 0) : whole(d.stock, 'Enter how many you have in stock.'),
-            })))
-            : [{ storage: '', color: '', quantity: whole(d.stock, 'Enter how many you have in stock.') }] }
-          : { renamed: { sizes: renamed(sizes, (i) => sizes[i].size.trim()), colors: renamed(colors, (i) => colors[i].name.trim()) } }),
-      };
+      const product = productOf(d, { was: draft, owner, fit });
       let { id } = d;
       if (id === null && unsure.current && !phones) {
         // The answer to the first try got lost. When the product is there already, this saves the same one again and adds no second one.

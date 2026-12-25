@@ -42,7 +42,7 @@ new phones and accessories by the piece: the shop.
 ## The parts, in this order
 
 1. **Phones from the ledger into the shop.** A list in the desk: phones that are in the ledger and not in the shop yet. Model, size, colour, battery and new
-   or used are filled in, staff add the price and photos. When a phone is sold in the ledger, it leaves the shop by itself. The Worker looks every 15
+   or used are filled in, staff add the price and photos. Several can go in at once, where only the price of each is asked. When a phone is sold in the ledger, it leaves the shop by itself. The Worker looks every 15
    minutes, when the desk opens, and once more right before somebody orders such a phone, so one phone is never sold twice. The names in the
    ledger are typed by hand ("17 pro", "17 Pro"), so the desk suggests the model and staff confirm it. The IMEI stays in the desk.
 2. **Buying stock.** A page in the desk: supplier, day, what came in (model, size, colour, how many, cost of each, IMEI for phones), what was paid and
@@ -61,6 +61,14 @@ The owner tries everything in the trial copy first ([trial/README.md](../trial/R
    version number it got there
 2. Add the address of the ledger to the Worker `new` as the secret `LEDGER_URL`. It is not in this repository, because everybody can read that
 3. Push. The desk then shows "Buying" in the menu and "Your ledger" under Settings
+
+Rehearsed on 25 December 2026. The live database was read, not changed: its tables, columns, rules, functions and indexes have the same fingerprint as
+a local one made from the nine files that are live. The three new ones went on such a copy with products, orders and a stock book in it. Each took less than
+a tenth of a second, and stock, orders and book were the same before and after. A second run of the same file is refused as a whole. Between step 1 and
+step 3 the site of today runs on the new database: all 160 of its own browser tests pass there
+
+The way back, when something is wrong after step 3: in Cloudflare, open the Worker `new`, Deployments, and go back to the version before. The database can
+stay as it is, because the site of today works with it. Do not take the three migrations out again: new purchases and requests would be lost
 
 After that the owner links the two, at `/admin` under Settings, Your ledger. The page leads through it: an email for the website, a mail to confirm, and
 "Website" under Employee management with **Sell phone**, **Money in** and **Money out** ticked, and nothing else. Nobody else can do this, and nobody should

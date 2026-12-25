@@ -8,14 +8,15 @@ import Sale from '~/components/Sale.astro';
 import Trust from '~/components/Trust.astro';
 import { repairs } from '~/config/services';
 import Page from '~/layouts/Page.astro';
-import { getCatalog, isAvailable, pageCache } from '~/lib/catalog';
+import { getCatalog, isAvailable, isGone, pageCache } from '~/lib/catalog';
 import { getShop } from '~/lib/shop';
 import { groupOf, groups, isAccessory, onSale, ownCategories } from '~/lib/kind';
 import { money } from '~/lib/money';
 import type { Product } from '~/lib/types';
 
 Astro.cache.set(pageCache);
-const [catalog, shop] = await Promise.all([getCatalog(), getShop()]);
+const [found, shop] = await Promise.all([getCatalog(), getShop()]);
+const catalog = { ...found, products: found.products.filter((p) => !isGone(p)) };
 // Every product is on this page once at most. What costs less comes first, and the other rows leave it out.
 const saved = (p: Product) => 1 - Number(p.price) / Number(p.compare_at_price);
 const deals = catalog.products.filter((p) => onSale(p) && isAvailable(p)).sort((a, b) => saved(b) - saved(a)).slice(0, 4);

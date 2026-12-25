@@ -1,5 +1,6 @@
 import { cache } from 'cloudflare:workers';
 import sample from '~/data/sample.json';
+import { isPhone } from './kind';
 import type { APIContext } from 'astro';
 import { photosFor } from './photos';
 import { count, listed } from './pieces';
@@ -103,3 +104,5 @@ export const conditionLabel = (condition: string) =>
   ({ new: 'New', used: 'Pre-owned', refurbished: 'Refurbished' })[condition] ?? condition;
 
 export const isAvailable = (p: Pick<Product, 'stock' | 'preorder'>) => p.preorder || p.stock > 0;
+/** A pre-owned phone that is sold does not come back, so nobody should wait for it. */
+export const isGone = (p: Pick<Product, 'stock' | 'preorder' | 'condition' | 'name_en'>) => isPreOwned(p) && isPhone(p) && !isAvailable(p);

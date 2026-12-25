@@ -107,8 +107,10 @@ const walks = {
     if (small) await page.locator('#tabs [data-view-to=shop]').click();
     await shop.locator('a[href="/shop"]').filter({ visible: true }).first().click();
     await page.waitForFunction(() => document.getElementById('at').textContent === '/shop');
-    await shop.locator('a[href="/shop/iphone-13"]').first().waitFor();
+    await shop.locator('[data-grid] a[href="/shop/iphone-17-pro"]').first().waitFor();
     is(await shop.locator('a[href="/shop/iphone-15-pro-max"]').count() === 0, 'A phone that was sold in the ledger is still in the shop');
+    // It is there, and somebody ordered it.
+    is(await shop.locator('a[href="/shop/iphone-13"]').count() === 0, 'A pre-owned phone that is ordered is still in the list');
     // A new one in the ledger comes to the desk, and from there into the shop.
     if (small) await page.locator('#tabs [data-view-to=ledger]').click();
     await ledger.locator('#toast, .toast').first().waitFor({ state: 'hidden' }).catch(() => {});
@@ -122,6 +124,17 @@ const walks = {
     await at.step('add');
     await desk.getByText(/14 pro max/i).first().waitFor();
     await at.shoot('new-phone');
+    // All that wait go in the shop together, those without a price once they have one.
+    await tap(desk, 'Put several in the shop');
+    const many = desk.getByRole('dialog', { name: 'Put several in the shop' });
+    for (const price of await many.getByRole('spinbutton').all()) if (!(await price.inputValue())) await price.fill('250');
+    await at.shoot('several');
+    await tap(many, 'Put in the shop');
+    await many.waitFor({ state: 'hidden' });
+    await desk.getByText(/phones are in the shop/).waitFor();
+    await page.locator(small ? '#tabs [data-view-to=shop]' : '.pick [data-view-to=shop]').click();
+    await shop.locator('a[href="/shop"]').filter({ visible: true }).first().click();
+    await shop.locator('[data-grid] a[href="/shop/iphone-14-pro-max"]').first().waitFor();
   },
   async goods(at) {
     const { desk, page, tap } = at;

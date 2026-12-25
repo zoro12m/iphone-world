@@ -56,7 +56,8 @@ test('shop filters, search and shareable links', async ({ page }) => {
   // Other tests add products of their own, so those are left out of the counts.
   const own = cards(page).filter({ hasNotText: /Test case|mini/ });
   await page.goto('/shop?show=pre-owned');
-  await expect(own).toHaveCount(6);
+  // Six in the example data, and the yellow iPhone 11 is sold.
+  await expect(own).toHaveCount(5);
   await page.getByRole('radio', { name: 'All accessories' }).check();
   await expect(page).toHaveURL(/show=accessories/);
   await page.getByLabel('Search products').fill('case');

@@ -133,8 +133,12 @@ test('promo codes', async ({ page }) => {
   await expect(page.locator('.sum dd')).toHaveText('$799');
 });
 
-test('a sold-out product offers a reminder instead of a button', async ({ page }) => {
-  await page.goto('/shop/iphone-11-yellow-pre-owned');
+test('a sold-out product offers a reminder instead of a button', async ({ page, browser, baseURL }) => {
+  const staff = await browser.newContext({ baseURL });
+  await asOwner(staff.request);
+  const p = await newProduct(staff.request, { pieces: [] });
+  await staff.close();
+  await page.goto(`/shop/${p.slug}`);
   await expect(page.locator('.add')).toHaveCount(0);
   await page.getByLabel('Phone number').fill(phoneNumber());
   await page.getByRole('button', { name: 'Tell me when it is back' }).click();

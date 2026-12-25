@@ -20,6 +20,8 @@ interface Props {
     storageOptions: string[]; storagePrices: Record<string, number>; colors: Color[]; images: { url: string; color: string | null }[];
     /** Every colour in every size, with how many there are. */
     pieces: Piece[];
+    /** A pre-owned phone that is sold does not come back: the page with others. */
+    gone: string | null;
   };
 }
 
@@ -91,11 +93,11 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
   };
   const label = p.priceOnRequest ? 'Ask for price' : money(price);
   // The message is a question that is ready to send: what it is, which one, and a link that opens the same one.
-  const asks = !available ? 'when will you have this again?' : p.priceOnRequest ? 'what does this cost today?' : p.preorder ? 'when does this arrive?' : 'do you still have this?';
+  const asks = p.gone ? 'do you have another one like this?' : !available ? 'when will you have this again?' : p.priceOnRequest ? 'what does this cost today?' : p.preorder ? 'when does this arrive?' : 'do you still have this?';
   const one = choiceQuery({ storage: p.storageOptions.length > 1 ? storage ?? '' : '', color: p.colors.length > 1 ? color?.name ?? '' : '' });
   const which = [`${qty > 1 ? `${qty} x ` : ''}${p.name}`, storage, color?.name, available && !p.priceOnRequest && money(price * qty)].filter(Boolean).join(', ');
   const chat = whatsappLink({ whatsapp }, `Hello iPhone World, ${asks}\n${which}\n${url}${one && `?${one}`}`);
-  const stock = !available ? 'Sold out for now' : p.preorder ? 'On pre-order' : here === 1 ? 'In stock, last one' : here === 2 ? 'In stock, two left' : 'In stock';
+  const stock = p.gone ? 'Sold' : !available ? 'Sold out for now' : p.preorder ? 'On pre-order' : here === 1 ? 'In stock, last one' : here === 2 ? 'In stock, two left' : 'In stock';
 
   return (
     <div class="buy">
@@ -147,6 +149,8 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
           {p.preorder && <p class="soft">{p.arrives ? `Expected ${p.arrives}. ` : 'It is not here yet. We call you with the day it arrives. '}You pay nothing now, only when you get it.</p>}
           {p.priceOnRequest && <p class="soft">We call you with the price first. Nothing is final until you say yes.</p>}
         </div>
+      ) : p.gone ? (
+        <div class="buy-gone"><p>This phone is sold.{p.gone.includes('show=') && ' There are others to look at.'}</p><a class="btn lime wide" href={p.gone}>{p.gone.includes('show=') ? 'See our other pre-owned iPhones' : 'See what we have now'}</a></div>
       ) : (
         <>
           {instead.length > 0 && (

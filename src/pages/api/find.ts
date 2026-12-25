@@ -1,5 +1,5 @@
 import { json } from '~/lib/api';
-import { getCatalog, isAvailable, isPreOwned } from '~/lib/catalog';
+import { getCatalog, isAvailable, isGone, isPreOwned } from '~/lib/catalog';
 import { repairName, repairs } from '~/config/services';
 import { groupName } from '~/lib/kind';
 import { money, priceLabel } from '~/lib/money';
@@ -31,7 +31,7 @@ export const GET: APIRoute = async () => {
   const best = new Map<string, number>();
   for (const t of tradeInValues) best.set(t.model, Math.max(best.get(t.model) ?? 0, Number(t.value)));
   const answers: Answer[] = [
-    ...[...products].sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a))).map((p): Answer => ({
+    ...products.filter((p) => !isGone(p)).sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a))).map((p): Answer => ({
       t: 'Products', n: p.name_en, h: `/shop/${p.slug}`, i: p.images[0] && small(p.images[0].url),
       d: isAvailable(p) ? `${isPreOwned(p) ? 'Pre-owned, ' : ''}${priceLabel(p)}` : 'Sold out for now',
       k: [p.brand, groupName(p), isPreOwned(p) ? 'used second hand' : 'new', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' '),

@@ -126,8 +126,9 @@ create table public.purchase_lines (
   quantity integer not null check (quantity > 0),
   unit_cost numeric(10, 2) not null check (unit_cost >= 0),
   imeis text[] not null default '{}',
-  -- What the pieces that were there before cost, so undoing the purchase can go back to it.
-  cost_before numeric(12, 4)
+  -- What the pieces that were there before cost, and what the product cost on average, so undoing the purchase can go back to both.
+  cost_before numeric(12, 4),
+  product_cost_before numeric(10, 2)
 );
 create index purchase_lines_purchase_idx on public.purchase_lines (purchase_id);
 create index purchase_lines_product_idx on public.purchase_lines (product_id) where product_id is not null;
@@ -261,8 +262,8 @@ begin
       raise exception 'choose_piece';
     end if;
     select cost into v_before from public.product_stock where product_id = pr.id and storage = v_storage and color = v_color;
-    insert into public.purchase_lines (purchase_id, product_id, name, storage, color, quantity, unit_cost, imeis, cost_before)
-      values (b.id, pr.id, pr.name_en, v_storage, v_color, it.quantity, it.unit_cost, coalesce(it.imeis, '{}'), v_before);
+    insert into public.purchase_lines (purchase_id, product_id, name, storage, color, quantity, unit_cost, imeis, cost_before, product_cost_before)
+      values (b.id, pr.id, pr.name_en, v_storage, v_color, it.quantity, it.unit_cost, coalesce(it.imeis, '{}'), v_before, pr.cost_price);
     perform public.change_stock(pr.id, v_storage, v_color, it.quantity, jsonb_build_object('reason', 'received', 'ref', b.number, 'by', v_by,
       'note', nullif(concat_ws(', ', v_name, case when cardinality(it.imeis) > 0 then 'IMEI ' || array_to_string(it.imeis, ', ') end), '')), 0, it.unit_cost);
   end loop;
@@ -335,9 +336,10 @@ begin
       raise exception 'pieces_sold' using detail = concat_ws(', ', l.name, nullif(l.storage, ''), nullif(l.color, ''));
     end if;
     perform public.change_stock(l.product_id, l.storage, l.color, -l.quantity, jsonb_build_object('reason', 'edited', 'ref', b.number, 'by', p_by, 'note', 'The purchase was undone'));
-    update public.product_stock set cost = case when s.stock = l.quantity then l.cost_before when s.cost is not null then greatest(0, (s.stock * s.cost - l.quantity * l.unit_cost) / (s.stock - l.quantity)) end
+    -- When nobody knew what the earlier pieces cost, they had taken over the cost of these. That goes away with them.
+    update public.product_stock set cost = case when s.stock = l.quantity or (l.cost_before is null and s.cost = l.unit_cost) then l.cost_before when s.cost is not null then greatest(0, (s.stock * s.cost - l.quantity * l.unit_cost) / (s.stock - l.quantity)) end
       where product_id = l.product_id and storage = l.storage and color = l.color;
-    perform public.set_product_cost(l.product_id, l.cost_before);
+    perform public.set_product_cost(l.product_id, l.product_cost_before);
   end loop;
   for pay in select id from public.purchase_payments where purchase_id = b.id and undone_at is null loop
     perform public.undo_payment(pay.id);

@@ -15,6 +15,8 @@ const schema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('stop') }),
   z.object({ type: z.literal('look') }),
   z.object({ type: z.literal('new'), phones, product }),
+  // A few at a time: each takes two questions to the database, and the free plan of Cloudflare allows 50 and little work in one request.
+  z.object({ type: z.literal('many'), items: z.array(z.object({ phones, product })).min(1).max(8) }),
   z.object({ type: z.literal('add'), phones, product_id: field.id, storage: field.text(20), color: field.text(40), counted: z.boolean() }),
   z.object({ type: z.literal('take_out'), phone }),
   z.object({ type: z.literal('skip'), phones, skipped: z.boolean() }),
@@ -25,6 +27,9 @@ const schema = z.discriminatedUnion('type', [
   // The customer got another phone of the same kind.
   z.object({ type: z.literal('swap'), from: phone, to: phone }),
 ]);
+
+/** Those phones, the way the Data API reads a list. */
+const these = (ids: string[]) => `ledger_phones?id=in.(${encodeURIComponent(ids.map((id) => `"${id.replace(/[\\"]/g, '\\$&')}"`).join(','))})`;
 
 /** Phones of the shop's money ledger, and the link to it: src/lib/ledger.ts. */
 export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
@@ -56,6 +61,26 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       await clearPages(ctx);
       return { id };
     }
+    case 'many': {
+      const put: string[] = [];
+      try {
+        for (const it of c.items) {
+          const { cost_price: _cost, ...rest } = it.product;
+          try {
+            await rpc<number>('ledger_put', { p_phones: it.phones, p: { product: { ...rest, slug: await newSlug('products', rest.name_en) } }, p_by: by });
+            put.push(...it.phones);
+          } catch (error) {
+            // One that was sold in the meantime does not stop the others. The desk says which.
+            if (!(error instanceof DbError) || !['phone_gone', 'phone_in_shop'].includes(error.reason)) throw error;
+            // Sent before, and the answer got lost: it is where it should be.
+            if (error.reason === 'phone_in_shop') put.push(...(await select<{ id: string }>(`${these(it.phones)}&product_id=not.is.null&select=id`)).map((f) => f.id));
+          }
+        }
+      } finally {
+        if (put.length) await clearPages(ctx);
+      }
+      return { put };
+    }
     case 'add': {
       const { product_id, storage, color, counted } = c;
       const id = await rpc<number>('ledger_put', { p_phones: c.phones, p: { product_id, storage, color, counted }, p_by: by });
@@ -67,8 +92,7 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       await clearPages(ctx);
       return { ok: true };
     case 'skip': {
-      const list = c.phones.map((id) => `"${id.replace(/[\\"]/g, '\\$&')}"`).join(',');
-      if (!(await update(`ledger_phones?id=in.(${encodeURIComponent(list)})&product_id=is.null`, { skipped: c.skipped })).length) throw new DbError('not_found', '', 404);
+      if (!(await update(`${these(c.phones)}&product_id=is.null`, { skipped: c.skipped })).length) throw new DbError('not_found', '', 404);
       return { ok: true };
     }
     case 'again':

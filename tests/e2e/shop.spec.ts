@@ -33,10 +33,33 @@ test('a colour is only found in a size that is there, and what is sold out comes
   await expect(cards(page)).toHaveCount(0);
   await page.getByRole('button', { name: /^Also what is sold out: 1 product/ }).click();
   await expect(cardOf(page, 'iphone-14-pro')).toContainText('Sold out for now');
-  // The cheapest pre-owned one is sold out, so it comes after everything that is not.
-  await page.goto('/shop?show=pre-owned&sort=low');
+});
+
+test('what is sold out comes last, however cheap it is', async ({ page, browser, baseURL }) => {
+  const staff = await browser.newContext({ baseURL });
+  await asOwner(staff.request);
+  const p = await newProduct(staff.request, { name_en: `iPhone 8 ${crypto.randomUUID().slice(0, 6)}`, price: 1, pieces: [] });
+  await staff.close();
+  await page.goto('/shop?show=new&sort=low');
+  await expect(cards(page).last()).toContainText(p.name_en);
   await expect(cards(page).last()).toContainText('Tell me when it is back');
   await expect(cards(page).first()).not.toContainText('Sold out');
+});
+
+test('a pre-owned phone that is sold leaves the lists, and its page says so and shows the others', async ({ page, request }) => {
+  await page.goto('/shop?show=pre-owned');
+  await expect(cards(page).first()).toBeVisible();
+  await expect(cardOf(page, 'iphone-11-yellow-pre-owned')).toHaveCount(0);
+  await expect(cardOf(page, 'iphone-11-pre-owned')).toHaveCount(1);
+  expect(JSON.stringify(await (await request.get('/api/find')).json())).not.toContain('iphone-11-yellow-pre-owned');
+  // Somebody who kept the link still learns what became of it.
+  await page.goto('/shop/iphone-11-yellow-pre-owned');
+  await expect(page.locator('.buy-stock')).toHaveText('Sold');
+  await expect(page.locator('.buy-gone')).toHaveText('This phone is sold. There are others to look at.See our other pre-owned iPhones');
+  await expect(page.locator('.buy')).not.toContainText('when it is back');
+  await expect(page.locator('.add')).toHaveCount(0);
+  await page.getByRole('link', { name: 'See our other pre-owned iPhones' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pre-owned iPhones');
 });
 
 test('looking for a present leaves your own iPhone alone, unless you say so', async ({ page }) => {

@@ -575,6 +575,20 @@ describe('buying stock', () => {
     expect((await pay(number, 1)).data.message).toBe('not_found');
   });
 
+  it('leaves nothing behind when it is undone and nobody knew what the earlier pieces cost', async () => {
+    const small = { storage: '256GB', color: 'Blue titanium' }, forget = (cost: number | null) => pool.query("update products set cost_price = $1 where slug = 'iphone-15-pro'", [cost]);
+    for (const known of [null, 690]) {
+      await rpc('staff_move_stock', { p: { product_id: await id(phone), reason: 'counted', pieces: [{ ...small, quantity: 3 }], key: randomUUID() } });
+      await pool.query('update product_stock s set cost = null from products p where p.id = s.product_id and p.slug = $1', [phone]);
+      await forget(known);
+      const { number } = (await buy([await line(phone, 2, 700, small)])).data;
+      expect([(await costs(phone))['256GB Blue titanium'], await average(phone)]).toEqual([700, 700]);
+      await rpc('undo_purchase', { p_number: number, p_by: 'Rana' });
+      expect([(await costs(phone))['256GB Blue titanium'], await average(phone), await stock(phone)]).toEqual([null, known, 3]);
+      await rpc('staff_move_stock', { p: { product_id: await id(phone), reason: 'counted', pieces: [{ ...small, quantity: 0 }], key: randomUUID() } });
+    }
+  });
+
   it('stays when some of its pieces are gone, and follows a colour that gets another name', async () => {
     const { number } = (await buy([await line(cable, 5, 12)], { paid: 60 })).data;
     await rpc('staff_move_stock', { p: { product_id: await id(cable), reason: 'counted', pieces: [{ quantity: 4 }], key: randomUUID() } });

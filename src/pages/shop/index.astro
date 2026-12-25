@@ -3,7 +3,7 @@ import Icon from '~/components/Icon.astro';
 import ProductCard from '~/components/ProductCard.astro';
 import SwingHero from '~/components/SwingHero.astro';
 import Page from '~/layouts/Page.astro';
-import { getCatalog, isPreOwned, pageCache } from '~/lib/catalog';
+import { getCatalog, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { choicesOf, pack, suits } from '~/lib/choice';
 import { colourFamilies, colourFamily } from '~/lib/colour';
 import { families, fitsList, iphones } from '~/lib/fit';
@@ -12,10 +12,11 @@ import { money } from '~/lib/money';
 import { oldShopLink } from '~/lib/old-links';
 import type { Product } from '~/lib/types';
 
-const { products } = await getCatalog();
-const moved = oldShopLink(Astro.url, products);
+const { products: every } = await getCatalog();
+const moved = oldShopLink(Astro.url, every);
 if (moved) return Astro.redirect(moved, 308);
 Astro.cache.set(pageCache);
+const products = every.filter((p) => !isGone(p));
 
 /** The show at the top is for people who come to look around. A link to something in particular opens on the products. */
 const looking = !['show', 'q', 'size', 'colour', 'max', 'stock', 'sort', 'fits'].some((k) => Astro.url.searchParams.has(k));

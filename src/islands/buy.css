@@ -28,6 +28,7 @@
   .buy-bar .btn { flex: none; }
 }
 .buy-instead { display: grid; gap: 10px; } .buy-instead p { font-weight: 620; } .buy-instead div { display: flex; flex-wrap: wrap; gap: 8px; }
+.buy-gone { display: grid; gap: 14px; padding: 24px; border-radius: 20px; background: var(--mist); } .buy-gone p { font-weight: 560; }
 .buy-alert { display: grid; gap: 16px; padding: 24px; border-radius: 20px; background: var(--mist); }
 /* The label rolls up and the confirmation follows it, so the button itself says what happened. */
 .btn.add { display: grid; justify-items: center; align-items: center; }

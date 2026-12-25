@@ -54,7 +54,7 @@ export default function Check({ data, save, place }: Screen) {
       {message && <Note>{message}</Note>}
       {sent ? <Sent rows={ledger.requests} /> : <>
         {found.length ? <section class="dk-differs"><h2>{some(found.length, 'thing is', 'things are')} not the same in both</h2><ul>{found.map((d, i) => <Row key={i} data={data} save={save} d={d} />)}</ul></section>
-          : <p class="dk-calm">Everything matches. Your shop and your ledger say the same.</p>}
+          : <p class="dk-calm" data-old={Boolean(link.problem) || undefined}>{link.problem ? `Everything matched when the site last saw your ledger, ${ago(link.lookedAt!)}.` : 'Everything matches. Your shop and your ledger say the same.'}</p>}
         <Sides data={data} />
       </>}
     </>
@@ -120,7 +120,7 @@ function Sides({ data }: { data: DeskData }) {
   return (
     <section class="dk-sides"><table><caption class="sr">Your shop and your ledger next to each other</caption><thead><tr><td /><th scope="col">In the shop</th><th scope="col">In your ledger</th></tr></thead>
       <tbody>
-        <tr><th scope="row">Phones for sale<small>Now</small></th><td class="num">{free.length}</td><td class="num">{free.length + kept + waiting.length + skipped.length}{aside && <small>{waiting.length ? <a class="link" href={linkTo('Products', 'ledger')}>{aside}</a> : aside}</small>}</td></tr>
+        <tr><th scope="row">Phones for sale<small>{link!.problem ? 'The last time' : 'Now'}</small></th><td class="num">{free.length}</td><td class="num">{free.length + kept + waiting.length + skipped.length}{aside && <small>{waiting.length ? <a class="link" href={linkTo('Products', 'ledger')}>{aside}</a> : aside}</small>}</td></tr>
         {lines.map((l) => <tr key={l.kind}><th scope="row">{names[l.kind][0]}<small>Last 30 days</small></th><td class="num">{money(l.site.money)}<small>{some(l.site.n, names[l.kind][1])}</small></td><td class="num">{money(l.ledger.money)}<small>{some(l.ledger.n, names[l.kind][1])}{l.waits > 0 && `, ${l.waits} on the way`}</small></td></tr>)}
       </tbody></table>
       {['income', 'expense'].some((k) => !link!.allowed.includes(k)) && data.staff.role === 'owner' && <p class="soft">Your ledger does not let the website write down everything yet. <a class="link" href={linkTo('Settings', 'ledger')}>See what to tick</a></p>}

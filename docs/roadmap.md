@@ -106,7 +106,12 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
   for up to a minute, with the names of customers on it. A test that failed once led there. **Not online yet**
 - A trial copy, 25 December 2026, because the owner wants to try new work before it goes live. One private page with the shop, the desk and the ledger next to
   each other, on made-up data, with steps to try. It needs no database and no server of its own, and costs nothing
-- Tests: 110 for the database and the rules behind the shop, 170 in the browser on desktop and phone, including an accessibility
+- A second look at everything as somebody who sees it for the first time, 25 December 2026, because the owner wants it clear, easy and exact before it goes live.
+  **Not online yet.** Several phones of the ledger go in the shop at once. A pre-owned phone that is sold leaves the lists, and its page says "Sold" and shows
+  the others, where it used to promise that it comes back. Undoing a purchase puts the cost back that was there before, also when nobody knew one. The page
+  "Ledger" no longer says that everything matches while the link is broken. On a phone, orders say who and where without being cut off, customers say
+  what the amount is, and the words above a list say that they sort it
+- Tests: 148 for the database and the rules behind the shop, 188 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening

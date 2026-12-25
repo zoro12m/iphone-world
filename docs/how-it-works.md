@@ -190,10 +190,12 @@ silence never takes a phone out of the shop.
 
 **Into the shop.** Names in the ledger are typed by hand. `src/lib/ledger-names.ts` reads "17promax, 256, orange" as an iPhone 17 Pro Max with 256GB in Cosmic
 orange. Staff see both, and confirm. New phones that are the same go in together, a pre-owned one always becomes a product of its own. When the
-product is there already, the desk asks whether the phone was counted by hand before, so nothing counts twice.
+product is there already, the desk asks whether the phone was counted by hand before, so nothing counts twice. "Put several in the shop" lists all
+that wait, with the price of the ledger to check; photos and details follow under To finish. One that is sold in the meantime stays out, and the others go in.
 
 **Out of the shop.** A phone that is sold in the ledger takes its piece along, and the stock book says "Left your ledger" with the IMEI. A pre-owned phone
-also takes its page along. While a phone is in the ledger, it cannot be written down as sold in the desk: that would count it twice.
+also takes its page along. A pre-owned phone that is ordered but still in the ledger is sold too: it leaves the lists, the search and the home page, and
+its own page says so and leads to the others (`isGone` in `src/lib/catalog.ts`). While a phone is in the ledger, it cannot be written down as sold in the desk: that would count it twice.
 
 **Orders.** When a bag holds a phone of the ledger and the last look is older than a minute, `place_order` answers `look_first`. The Worker looks, waits at
 most 5 seconds, and orders again. When the ledger does not answer, a look from the last half hour still counts. After that nothing is ordered and the

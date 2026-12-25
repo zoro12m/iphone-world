@@ -40,6 +40,22 @@ test('staff move an order along, and the customer sees it without staff names', 
   expect(html).not.toContain('cost_price');
 });
 
+test('the list of orders on a phone says who it is and where it goes', async ({ page, request }) => {
+  const city = 'Al Mina, Tripoli', name = `Rana ${crypto.randomUUID().slice(0, 4)}`;
+  const { number } = await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name, phone: phoneNumber(), payment_method: 'cod', zone_id: 1, city, address: 'Street 1', expected_total: 332, items: [{ slug: 'iphone-12', qty: 1, storage: '128GB', color: 'Black' }] } })).json();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  await page.goto('/admin#Orders');
+  const who = page.locator('.dk-list li', { hasText: number }).locator('.dk-who');
+  await expect(who).toContainText(`${name}`);
+  await expect(who).toContainText(city, { useInnerText: true });
+  // All of it is there, not cut off at the end.
+  expect(await who.evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(0);
+  // The number is one tap away.
+  await page.locator('.dk-list li', { hasText: number }).locator('a').click();
+  await expect(page.getByRole('link', { name: /^Call / })).toBeVisible();
+});
+
 test('new orders are there as soon as staff look, and never disturb someone who is typing', async ({ page, request }) => {
   const order = async () => (await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Just Now', phone: phoneNumber(), payment_method: 'pickup', expected_total: 15, items: [{ slug: 'usb-c-cable', qty: 1, storage: null, color: null }] } })).json()).number as string;
   const comeBack = () => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });

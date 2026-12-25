@@ -4,7 +4,7 @@ import Photo from '~/components/Photo.astro';
 import ProductCard from '~/components/ProductCard.astro';
 import Buy from '~/islands/Buy';
 import Page from '~/layouts/Page.astro';
-import { conditionLabel, getCatalog, isAvailable, isPreOwned, pageCache } from '~/lib/catalog';
+import { conditionLabel, getCatalog, isAvailable, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { choiceQuery } from '~/lib/choice';
 import { bestFor, fitsList, fitsText, fitUnknown, modelOf } from '~/lib/fit';
 import { groupName, groupOf, isAccessory, isPhone } from '~/lib/kind';
@@ -36,7 +36,7 @@ const rows = [
   { title: `Goes with your ${model}`, href: `/shop?${new URLSearchParams({ fits: model ?? '' })}`, all: 'See all that fits', items: goesWith },
   { title: phone ? 'Other iPhones' : 'You may also like', href: '/shop', all: 'See the whole shop', items: related },
 ].filter((r) => r.items.length);
-const used = isPreOwned(product);
+const used = isPreOwned(product), gone = isGone(product);
 const proof = used ? proofOf(product) : [];
 const terms = productTerms(shop, product.condition);
 // Two used phones can have the same name, so the title says which one this is.
@@ -63,7 +63,7 @@ const schema = product.price_on_request ? undefined : (() => {
     ...(color && { color }), ...(storage && { size: storage }), ...(photos.length && { image: pictures(color) }),
     offers: {
       '@type': 'Offer', price: Number(product.storage_prices[storage] ?? product.price), priceCurrency: 'USD', url: query ? `${page}?${query}` : page,
-      availability: `https://schema.org/${product.preorder ? 'PreOrder' : stock > 0 ? 'InStock' : 'OutOfStock'}`,
+      availability: `https://schema.org/${product.preorder ? 'PreOrder' : stock > 0 ? 'InStock' : gone ? 'SoldOut' : 'OutOfStock'}`,
       itemCondition: `https://schema.org/${{ new: 'NewCondition', used: 'UsedCondition', refurbished: 'RefurbishedCondition' }[product.condition]}`,
     },
   });
@@ -77,6 +77,8 @@ const schema = product.price_on_request ? undefined : (() => {
 const forIsland = {
   slug: product.slug, name: product.name_en, price: Number(product.price), compareAt: product.compare_at_price, pieces: product.pieces,
   preorder: product.preorder, arrives: product.arrives, priceOnRequest: product.price_on_request, storageOptions: product.storage_options,
+  // Where to look when a pre-owned phone is sold.
+  gone: gone ? (others.some((p) => groupOf(p) === group.slug) ? `/shop?show=${group.slug}` : '/shop') : null,
   storagePrices: product.storage_prices, colors: product.colors, images: photos.map((i) => ({ url: small(i.url), color: i.color })),
 };
 const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
@@ -109,7 +111,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
           {fits?.startsWith('|') && <p class="fit" data-fit={fits} hidden><Icon name="check" size={20} /><span></span><a class="link" href="/shop" data-what-fits>See what fits</a></p>}
         </div>
         <Buy client:load product={forIsland} whatsapp={shop.whatsapp} url={page} />
-        {used && phone && (
+        {used && phone && !gone && (
           <section class="proof">
             <h2>This exact phone</h2>
             {proof.length > 0 && <dl>{proof.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}

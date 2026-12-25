@@ -214,7 +214,7 @@ function Work<T extends Person>({ area, kind, rows, heads, tabs, empty, action, 
             return (
               <li key={r.number}><a id={`dk-${r.number}`} href={linkTo(area, words ? '' : tab, r.number)} aria-current={r.number === picked ? 'true' : undefined} data-new={fresh.has(r.status) || undefined}>
                 <span class="dk-what"><b>{what}</b><small class="num">{r.number}</small></span>
-                <span class="dk-who">{r.customer_name}<small>{[r.phone, where].filter(Boolean).join(', ')}</small></span>
+                <span class="dk-who">{r.customer_name}<small><i>{r.phone}{where && ', '}</i>{where}</small></span>
                 <span class="dk-when">{at ?? <>{dayName(r.created_at)}<small>{when(r.created_at).split(', ').at(-1)}</small></>}</span>
                 <span class="dk-state"><Status status={r.status} />{late > 0 && <small data-late>No news for {late} days</small>}</span>
                 <strong class="num">{side}</strong></a></li>

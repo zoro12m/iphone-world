@@ -64,18 +64,20 @@ export function LedgerTrouble({ data }: { data: DeskData }) {
 }
 
 /** The phones of the ledger under Products: put them in the shop, or say that they are not for it. */
-export function FromLedger({ data, save, onPut, onEdit }: Part & { onPut(group: Alike): void; onEdit(p: DeskProduct): void }) {
+export function FromLedger({ data, save, onPut, onMany, onEdit }: Part & { onPut(group: Alike): void; onMany(groups: Alike[]): void; onEdit(p: DeskProduct): void }) {
   const [joining, setJoining] = useState<{ group: Alike; to?: DeskProduct } | null>(null);
   const { busy, message, run } = useSubmit();
   const link = data.ledger?.link, { waiting, skipped, here } = ledgerWork(data);
   if (!link?.lookedAt) return <Empty title="Your ledger is not connected" action={data.staff.role === 'owner' && <a class="btn lime" href={linkTo('Settings', 'ledger')}>Connect your ledger</a>}>Once it is, the phones you add there show up here by themselves.</Empty>;
   const product = (f: LedgerPhone) => data.products.find((p) => p.id === f.product_id);
+  // Those that are a product of their own. One more of a new model goes to the others of its kind.
+  const own = alike(waiting).filter(([f]) => !(f.is_new && sameProduct(data, f)));
   const title = (group: Alike) => <div class="dk-title"><b>{group.length > 1 && `${group.length} × `}{nameLedgerPhone(group[0]).name}</b><small>{[group[0].is_new ? 'New' : 'Pre-owned', aboutPhone(group[0])].filter(Boolean).join(', ')}</small><small>{imeis(group)}</small></div>;
   const add = (group: Alike, to: DeskProduct, piece: { storage: string; color: string }) =>
     attempt(() => save({ path: 'ledger', type: 'add', phones: ids(group), product_id: to.id, ...piece, counted: false }), `${nameOf(to)}: ${some(group.length, 'phone')} added`);
   return (
     <>
-      <div class="dk-find dk-looked"><p class="soft">{link.problem ? troubles[link.problem] : `The site looked at your ledger ${ago(link.lookedAt)}.`}</p><button class="btn quiet" type="button" disabled={busy} onClick={() => void run(() => look(save))}>{busy ? 'Looking' : 'Look now'}</button></div>
+      <div class="dk-find dk-looked"><p class="soft">{link.problem ? troubles[link.problem] : `The site looked at your ledger ${ago(link.lookedAt)}.`}</p><button class="btn quiet" type="button" disabled={busy} onClick={() => void run(() => look(save))}>{busy ? 'Looking' : 'Look now'}</button>{own.length > 1 && <button class="btn lime" type="button" onClick={() => onMany(own)}>Put several in the shop</button>}</div>
       {message && <Note>{message}</Note>}
       {waiting.length ? <ul class="dk-ledger">{alike(waiting).map((group) => {
         const [f] = group, to = f.is_new ? sameProduct(data, f) : undefined, piece = to && pieceOf(to, f);

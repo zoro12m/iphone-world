@@ -26,15 +26,15 @@ What the owner decided, and what stays true:
 
 | What | State on 25 December 2026 |
 | --- | --- |
-| Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is empty, because the database is |
+| Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is almost empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | 9 of the 12 migrations: `ledger_phones`, `buying_stock` and `ledger_requests` wait for the owner's yes. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | 9 of the 12 migrations: `ledger_phones`, `buying_stock` and `ledger_requests` wait for the owner's yes. Read on 25 December in the evening: 1 product, 1 order. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, and `PUSH_KEY` since 25 December |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
-| Buying stock, and the link with the owner's ledger | Built and tested here, **not online**: the three migrations, the secret `LEDGER_URL` and the push wait for the owner's yes |
+| Buying stock, and the link with the owner's ledger | Built and tested here, **not online**: the three migrations, the secret `LEDGER_URL` and the push wait for the owner's yes. Going online is rehearsed, with a way back: [docs/ledger-link.md](docs/ledger-link.md), Going online |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". **The owner tries the four parts there first**, before anything goes online. How it is made: [trial/README.md](trial/README.md) |
-| Tests | 147 database and unit tests and 183 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 148 database and unit tests and 188 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -135,7 +135,10 @@ What the owner decided, and what stays true:
 - Fixed the desk opening again after signing out, when an answer came late: `leave` in `src/islands/Desk.tsx`. The live site still has this mistake until the
   next push
 - Reviewed the code of the ledger, because the owner asked for it. That repository is private and this one is not, so what was found was told to the owner and is
-  not written here. Nothing was changed in it
+  not written here
+- Then the owner asked to look for everything that can be better in both systems, to work on it until it is sure, and only then to go live. What changed on this side is in
+  [docs/roadmap.md](docs/roadmap.md), under Done, "A second look". The ledger has its changes on a branch of its own, only on the computer of that session, with notes in its own
+  repository. **Publishing either of them waits for the owner's yes.** Publishing the ledger is a yes of its own: a push to its `main` puts it online
 
 ## 5. What failed, and why
 

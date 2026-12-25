@@ -27,7 +27,7 @@ export default function Customers({ go, place }: Screen) {
       <ul class="dk-people">{people.map((c) => (
         <li key={c.phone}><p><b>{c.name}</b><small>{[c.phone, c.city].filter(Boolean).join(', ')}</small></p>
           <p class="dk-links">{([['Orders', c.orders, 'order', 'orders'], ['Repairs', c.repairs, 'repair', 'repairs'], ['Trade-ins', c.trades, 'trade-in', 'trade-ins']] as const).map(([area, n, one, more]) => n > 0 && <button key={area} class="link" type="button" onClick={() => go(area, c.phone)}>{n} {n === 1 ? one : more}</button>)}{!(c.orders + c.repairs + c.trades) && <span class="soft">Cancelled</span>}</p>
-          <p class="soft">{dayName(c.last)}</p><strong class="num">{money(Number(c.spent))}</strong>
+          <p class="soft">{dayName(c.last)}</p><strong class="num"><small>Paid</small>{money(Number(c.spent))}</strong>
           <a class="btn small quiet" href={chat(c.phone, `Hello ${c.name}, this is iPhone World. `)} target="_blank" rel="noopener" aria-label={`WhatsApp ${c.name}`}>WhatsApp</a></li>
       ))}</ul>
       {!people.length && <p class="dk-none">Nobody matches that.</p>}

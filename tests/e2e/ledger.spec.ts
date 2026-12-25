@@ -177,6 +177,70 @@ test('a pre-owned phone goes in the shop with its price, and leaves when the led
   expect((await request.get(`/shop/${mine.slug}`)).status()).toBe(200);
 });
 
+test('several phones go in the shop at once, each with its price', async ({ page, request }) => {
+  const mine = phone({ asking: 41000 }), other = phone({ n: '15 pro', asking: 0, color: 'black titanium', battery: '91' }), left = phone({ n: '12', asking: 25000 });
+  const pair = [phone({ isNew: true, n: '17 pro', color: 'Silver', battery: '', asking: 120000 }), phone({ isNew: true, n: '17 pro', color: 'Silver', battery: '', asking: 120000 })];
+  // More than go in one request.
+  const more = Array.from({ length: 8 }, () => phone({ n: '11', asking: 15000, color: 'black', storage: '64' }));
+  await linked(request, mine, other, left, ...pair, ...more);
+  await signIn(page);
+  await page.goto('/admin#Products/ledger');
+  await page.getByRole('button', { name: 'Put several in the shop' }).click();
+  const box = page.getByRole('dialog', { name: 'Put several in the shop' });
+  const line = (text: string) => box.getByRole('listitem').filter({ hasText: text });
+  await expect(box.getByRole('listitem')).toHaveCount(12);
+  await expect(line(mine.imei)).toContainText('iPhone 13 Pro');
+  await expect(line(mine.imei).getByRole('spinbutton')).toHaveValue('410');
+  // A phone without a price in the ledger is not ticked, and typing one ticks it.
+  await expect(line(other.imei).getByRole('checkbox')).not.toBeChecked();
+  await expect(box.locator('footer')).toContainText('12 phones');
+  await line(other.imei).getByRole('checkbox').check();
+  await box.getByRole('button', { name: 'Put in the shop' }).click();
+  await expect(box.locator('.notice')).toContainText('Type a price for every phone you ticked');
+  await line(other.imei).getByRole('spinbutton').fill('639');
+  await line(left.imei).getByRole('checkbox').uncheck();
+  await clean(page, '.dk-many');
+
+  // One is sold in the ledger while the window is open: the others still go in.
+  await has(request, other, left, ...pair, ...more);
+  await box.getByRole('button', { name: 'Put in the shop' }).click();
+  await expect(box).toBeHidden();
+  await expect(page.locator('.dk-said')).toContainText('Not in the shop yet: iPhone 13 Pro.');
+  await expect(row(page, left.imei).getByRole('button', { name: 'Put in the shop' })).toBeVisible();
+  await expect(page.locator('.dk-ledger').first().locator('> li')).toHaveCount(1);
+  // Only one kind waits now, so there is nothing to do at once.
+  await expect(page.getByRole('button', { name: 'Put several in the shop' })).toHaveCount(0);
+
+  const { products, ledger } = await desk(request);
+  const of = (f: Phone) => products.find((p: { id: number }) => p.id === ledger.phones.find((l: { id: string }) => l.id === f.id).product_id);
+  expect(of(other)).toMatchObject({ name_en: 'iPhone 15 Pro', price: 639, stock: 1, condition: 'used', active: true, ledger: true });
+  expect(of(other).specs).toContainEqual({ label: 'Battery health', value: '91%' });
+  expect(of(pair[0])).toMatchObject({ name_en: 'iPhone 17 Pro', price: 1200, stock: 2, condition: 'new' });
+  expect(of(pair[1]).id).toBe(of(pair[0]).id);
+  expect(new Set(more.map((f) => of(f).slug)).size).toBe(8);
+  expect((await request.get(`/shop/${of(other).slug}`)).status()).toBe(200);
+});
+
+test('an answer that gets lost on the way puts no phone in the shop twice, and the desk does not say that it is missing', async ({ page, request }) => {
+  const one = phone({ asking: 41000 }), two = phone({ n: '12', asking: 25000, color: 'black' });
+  await linked(request, one, two);
+  await signIn(page);
+  await page.goto('/admin#Products/ledger');
+  await page.getByRole('button', { name: 'Put several in the shop' }).click();
+  const box = page.getByRole('dialog', { name: 'Put several in the shop' });
+  let lost = 0;
+  await page.route('**/api/staff/ledger', async (route) => { if (lost) return route.continue(); lost++; await route.fetch(); await route.abort(); });
+  await box.getByRole('button', { name: 'Put in the shop' }).click();
+  await expect(box.locator('.notice')).toBeVisible();
+  await box.getByRole('button', { name: 'Put in the shop' }).click();
+  await expect(box).toBeHidden();
+  await expect(page.locator('.dk-said')).toContainText('2 phones are in the shop');
+  const { ledger, products } = await desk(request);
+  for (const f of [one, two]) expect(products.filter((p: { id: number }) => p.id === ledger.phones.find((l: { id: string }) => l.id === f.id).product_id)).toHaveLength(1);
+  const book = await (await request.get(`${rest}/stock_movements?select=change&product_id=in.(${ledger.phones.map((l: { product_id: number }) => l.product_id).join(',')})`, { headers })).json();
+  expect(book).toEqual([{ change: 1 }, { change: 1 }]);
+});
+
 test('new phones that are the same go in together, and more of them with one tap', async ({ page, request }) => {
   const same = { isNew: true, n: '17 pro max', color: 'Cosmic Orange', battery: '', asking: 0 };
   const three = [phone(same), phone({ ...same, n: '17promax' }), phone({ ...same, storage: '256GB', color: 'orange' })];
@@ -296,6 +360,13 @@ test('an order says which phone to hand over, and the ledger writes the sale dow
   await clean(page, '.dk-pane');
   await page.goto('/admin#Ledger');
   await expect(page.locator('.dk-calm')).toHaveText('Everything matches. Your shop and your ledger say the same.');
+  // While the ledger does not answer, nobody knows whether it still does.
+  await made(request, { away: true });
+  await look(request);
+  await page.reload();
+  await expect(page.locator('.dk-calm')).toHaveText(/^Everything matched when the site last saw your ledger, (a moment|\d+ minutes?) ago\.$/);
+  await expect(page.locator('.dk-looked')).toContainText('Your ledger did not answer.');
+  await made(request, { away: false });
   const book = await (await request.get(`${rest}/stock_movements?select=reason,change&product_name=eq.${encodeURIComponent(name)}&order=id`, { headers })).json();
   expect(book).toEqual([{ reason: 'added', change: 1 }, { reason: 'order', change: -1 }]);
 });
@@ -562,6 +633,10 @@ test('fits on a small phone', async ({ page, request }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
   await page.goto('/admin#Products/ledger');
+  await page.getByRole('button', { name: 'Put several in the shop' }).click();
+  const many = page.getByRole('dialog', { name: 'Put several in the shop' });
+  expect(await many.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);
+  await many.getByRole('button', { name: 'Close' }).click();
   await row(page, 'iPhone 13 Pro').getByRole('button', { name: 'Put in the shop' }).click();
   expect(await page.locator('.dk-edit').evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);
 });
