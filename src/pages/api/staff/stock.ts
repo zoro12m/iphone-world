@@ -28,6 +28,8 @@ const move = z.object({
   unit_price: price,
   unit_cost: price,
   note: field.text(300),
+  /** Whether the owner's money ledger is asked to write this sale down too. */
+  ledger: z.boolean().default(false),
 }).refine((m) => m.reason === 'counted' || m.pieces.every((x) => x.quantity > 0), { path: ['pieces'], message: 'Enter how many.' });
 
 /** Pieces in or out. The database works out the new stock and writes the line in the book, both or neither. */
@@ -36,7 +38,7 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
   const m = await body(ctx.request, move, 60_000);
   // Only the owner sees what goods cost, so only the owner can change it here.
   const unit_cost = staff.role === 'owner' ? m.unit_cost : null;
-  const result = await rpc<{ stock: number }>('staff_move_stock', { p: { ...m, unit_cost, by: staff.name || `staff ${staff.id}` } });
+  const result = await rpc<{ stock: number }>('staff_move_and_tell', { p: { ...m, unit_cost, by: staff.name || `staff ${staff.id}` } });
   await clearPages(ctx);
   return result;
 });

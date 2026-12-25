@@ -3,7 +3,7 @@ import { send } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { repairName } from '~/config/services';
 import { money } from '~/lib/money';
-import { nameOf, statusName, type Area, type Customer, type DeskData, type Go } from './desk-types';
+import { canOpen, nameOf, statusName, type Area, type Customer, type DeskData, type Go } from './desk-types';
 import { Ico } from './ui';
 
 interface Hit { icon: IconName; title: string; note?: string; side?: string; run(): void }
@@ -12,7 +12,7 @@ interface Group { name: string; hits: Hit[] }
 /** Parts of the desk that have no name of their own in the menu. */
 const places: [string, IconName, Area, string?][] = [
   ['Dashboard', 'chart', 'Dashboard'], ['Orders', 'bag', 'Orders'], ['Repairs', 'repair', 'Repairs'], ['Trade-ins', 'trade', 'Trade-ins'], ['Messages', 'chat', 'Messages'],
-  ['Stock', 'box', 'Stock'], ['Running low', 'box', 'Stock', 'low'], ['Everything that came in and went out', 'box', 'Stock', 'book'], ['Products', 'shop', 'Products'], ['Categories', 'shop', 'Products', 'categories'],
+  ['Stock', 'box', 'Stock'], ['Running low', 'box', 'Stock', 'low'], ['Everything that came in and went out', 'box', 'Stock', 'book'], ['Buying', 'cash', 'Buying'], ['What to buy', 'cash', 'Buying', 'buy'], ['What stands still', 'cash', 'Buying', 'still'], ['Suppliers', 'cash', 'Buying', 'suppliers'], ['Check your ledger', 'approve', 'Ledger'], ['Products', 'shop', 'Products'], ['Categories', 'shop', 'Products', 'categories'],
   ['Repair prices', 'tag', 'Prices'], ['Trade-in values', 'tag', 'Prices', 'trade-in'], ['Delivery areas', 'tag', 'Prices', 'delivery'], ['Sale', 'tag', 'Prices', 'sale'], ['Promo codes', 'tag', 'Prices', 'codes'],
   ['Customers', 'people', 'Customers'], ['Shop details, warranty and opening hours', 'settings', 'Settings'], ['Your password', 'settings', 'Settings', 'password'], ['Who works here', 'settings', 'Settings', 'team'],
 ];
@@ -43,6 +43,7 @@ export default function Search({ data, go, onClose }: { data: DeskData; go: Go; 
     { icon: 'plus', title: 'New order', note: 'From a chat or a call', run: open('Orders', '', 'add') },
     { icon: 'plus', title: 'Add a product', run: open('Products', '', 'add') },
     { icon: 'box', title: 'Sell or receive goods', note: 'At the counter', run: open('Stock') },
+    ...(canOpen('Buying', data) ? [{ icon: 'cash' as const, title: 'Write down a purchase', note: 'Goods from a supplier', run: open('Buying', '', 'add') }] : []),
   ];
   const part = ([title, icon, area, show]: (typeof places)[number]): Hit => ({ icon, title, run: open(area, show) });
   const groups: Group[] = (words ? [
@@ -52,10 +53,10 @@ export default function Search({ data, go, onClose }: { data: DeskData; go: Go; 
     { name: 'Products', hits: top(data.products, (p) => has(nameOf(p), p.brand), (p) => ({ icon: 'shop', title: nameOf(p), note: p.price_on_request ? 'Price on request' : money(Number(p.price)), side: p.stock ? `${p.stock} in stock` : 'Sold out', run: open('Products', '', String(p.id)) })) },
     { name: 'Customers', hits: people.words === words ? people.found.slice(0, 5).map((c) => ({ icon: 'people', title: c.name, note: [c.phone, c.city].filter(Boolean).join(', '), side: Number(c.spent) ? money(Number(c.spent)) : undefined, run: open('Customers', c.phone) })) : [] },
     { name: 'Do something', hits: starts.filter((s) => has(s.title, s.note)) },
-    { name: 'Go to', hits: places.filter(([title, , area]) => has(title, area)).slice(0, 5).map(part) },
+    { name: 'Go to', hits: places.filter(([title, , area]) => canOpen(area, data) && has(title, area)).slice(0, 5).map(part) },
     // The desk holds the latest finished work. The lists themselves find everything older.
-    { name: 'Older work', hits: words.length > 2 ? (['Orders', 'Repairs', 'Trade-ins'] as const).map((a) => ({ icon: 'search' as const, title: `Look for "${text.trim()}" in all ${a.toLowerCase()}`, run: open(a, text.trim()) })) : [] },
-  ] satisfies Group[] : [{ name: 'Do something', hits: starts }, { name: 'Go to', hits: places.filter(([, , , show]) => !show).map(part) }]).filter((g) => g.hits.length);
+    { name: 'Older work', hits: words.length > 2 ? (['Orders', 'Repairs', 'Trade-ins', 'Buying'] as const).filter((a) => canOpen(a, data)).map((a) => ({ icon: 'search' as const, title: `Look for "${text.trim()}" in all ${a === 'Buying' ? 'purchases' : a.toLowerCase()}`, run: open(a, text.trim()) })) : [] },
+  ] satisfies Group[] : [{ name: 'Do something', hits: starts }, { name: 'Go to', hits: places.filter(([, , area, show]) => canOpen(area, data) && !show).map(part) }]).filter((g) => g.hits.length);
   const hits = groups.flatMap((g) => g.hits);
   const chosen = Math.min(at, hits.length - 1);
   const move = (to: number) => { setAt((to + hits.length) % hits.length); requestAnimationFrame(() => list.current?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest' })); };

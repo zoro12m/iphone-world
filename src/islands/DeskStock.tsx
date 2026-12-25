@@ -4,7 +4,7 @@ import { money } from '~/lib/money';
 import { listed, pieceName, unlisted } from '~/lib/pieces';
 import type { Piece } from '~/lib/types';
 import { attempt, Empty, Heads, say, sorted, Tabs, type Sort } from './desk-parts';
-import { isBack, linkTo, looseName, nameOf, runsLow, type DeskProduct, type Movement, type Part, type Screen } from './desk-types';
+import { canOpen, isBack, isRef, linkTo, looseName, nameOf, runsLow, type Area, type DeskProduct, type Movement, type Part, type Screen } from './desk-types';
 import { gridRows, PieceGrid, Shelf } from './Pieces';
 import { chat, niceDate, niceTime, Note, useSubmit } from './ui';
 
@@ -36,14 +36,15 @@ export default function Stock({ data, save, place: { show } }: Screen) {
   const book = show === 'book', view = show in test ? show : '';
   const found = sorted(products.filter((p) => test[view](p) && nameOf(p).toLowerCase().includes(text.toLowerCase().trim())), sort, (p, by) => (by === 'name' ? nameOf(p) : by === 'price' ? Number(p.price) : p.stock));
   const sum = (worth: (p: DeskProduct, storage: string) => number) => products.reduce((n, p) => n + p.pieces.reduce((m, x) => m + worth(p, x.storage) * x.stock, 0), 0);
-  const costs = sum((p) => Number(p.cost_price ?? 0));
-  const noCost = products.filter((p) => p.cost_price == null && p.stock > 0).length;
+  // Two deliveries of the same thing can cost different amounts, so each size and colour has a cost of its own.
+  const costs = products.reduce((n, p) => n + p.pieces.reduce((m, x) => m + Number(x.cost ?? 0) * x.stock, 0), 0);
+  const noCost = products.filter((p) => p.pieces.some((x) => x.stock > 0 && x.cost == null)).length;
 
   if (!products.length) return <Empty title="Nothing in stock yet" action={<a class="btn lime" href={linkTo('Products', '', 'add')}>Add a product</a>}>Add your first product, and every piece that comes in or goes out is written down here.</Empty>;
   return (
     <>
       <Tabs area="Stock" label="Show" at={book ? 'book' : view} items={[...views.filter(([v], i) => i < 4 || v === view || products.some(test[v])).map(([key, label]) => ({ key, label, n: products.filter(test[key]).length })), { key: 'book', label: 'In and out' }]} />
-      {book ? <Book refresh={data} /> : <>
+      {book ? <Book data={data} /> : <>
       <dl class="dk-figures">
         <div><dt>Pieces</dt><dd class="num">{sum(() => 1).toLocaleString('en-US')}<small>{products.length === 1 ? '1 product' : `${products.length} products`}</small></dd></div>
         {owner && <div><dt>What they cost you</dt><dd class="num">{noCost && !costs ? 'Not known' : money(costs)}<small>{noCost ? `${noCost} without a cost yet` : 'Every product has a cost'}</small></dd></div>}
@@ -62,19 +63,23 @@ export default function Stock({ data, save, place: { show } }: Screen) {
             <span class="dk-title"><b>{nameOf(p)}</b><small>{[!p.active && 'Not in the shop', waits.get(p.id) && `${waits.get(p.id)} waiting for it`].filter(Boolean).join(', ')}</small></span>
             <span class="dk-price num">{p.price_on_request ? 'On request' : money(Number(p.price))}</span>
             <span class="dk-count num" data-low={runsLow(p) || p.stock === 0 || undefined}><b>{p.stock}</b><small>{p.stock === 0 ? 'sold out' : runsLow(p) ? 'running low' : 'in stock'}</small></span>
-            <span class="dk-links"><button class="btn small" type="button" disabled={p.stock === 0} aria-label={`Sell ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'sold' })}>Sell</button><button class="btn small quiet" type="button" aria-label={`Receive ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'received' })}>Receive</button><button class="link" type="button" aria-label={`Other change for ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'counted' })}>Other</button></span>
+            <span class="dk-links"><button class="btn small" type="button" disabled={p.stock === 0} aria-label={`Sell ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'sold' })}>Sell</button>{owner ? <a class="btn small quiet" href={linkTo('Buying', '', `add-${p.id}`)} aria-label={`Receive ${p.name_en}`}>Receive</a> : <button class="btn small quiet" type="button" aria-label={`Receive ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'received' })}>Receive</button>}<button class="link" type="button" aria-label={`Other change for ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'counted' })}>Other</button></span>
             <Shelf product={p} />
           </li>
         ))}</ul></> : <p class="dk-none">{text ? 'Nothing matches that.' : 'Nothing here right now.'}</p>}
       </>}
-      {open && <Move key={open.product.id} {...open} owner={owner} save={save} onClose={() => setOpen(null)} />}
+      {open && <Move key={open.product.id} {...open} data={data} save={save} onClose={() => setOpen(null)} />}
     </>
   );
 }
 
 const keyOf = (x: Pick<Piece, 'storage' | 'color'>) => `${x.storage}|${x.color}`;
 
-function Move({ product: p, reason: first, owner, save, onClose }: { product: DeskProduct; reason: Reason; owner: boolean; save: Part['save']; onClose(): void }) {
+/** Whether this device writes sales at the counter in the ledger too. It keeps the last choice. */
+const toLedger = { get: () => { try { return localStorage.getItem('dk-to-ledger') === 'yes'; } catch { return false; } }, set: (on: boolean) => { try { localStorage.setItem('dk-to-ledger', on ? 'yes' : 'no'); } catch { /* It is asked again next time. */ } } };
+
+function Move({ product: p, reason: first, data, save, onClose }: Part & { product: DeskProduct; reason: Reason; onClose(): void }) {
+  const owner = data.staff.role === 'owner';
   const box = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState<Reason>(first);
   const [on, off] = useMemo(() => [listed(p), unlisted(p)], []);
@@ -90,7 +95,7 @@ function Move({ product: p, reason: first, owner, save, onClose }: { product: De
   // The price of the size, until somebody types another one.
   const [typedPrice, setPrice] = useState<string | null>(null);
   const price = typedPrice ?? String(Number(p.storage_prices[one?.storage ?? ''] ?? p.price));
-  const [cost, setCost] = useState(p.cost_price == null ? '' : String(Number(p.cost_price)));
+  const [ledger, setLedger] = useState(toLedger.get);
   const [note, setNote] = useState('');
   // One key for this window, so a second try after a lost connection is not counted twice.
   const key = useMemo(() => crypto.randomUUID(), []);
@@ -110,6 +115,8 @@ function Move({ product: p, reason: first, owner, save, onClose }: { product: De
     ? typed.reduce<number | null>((sum, x) => (sum === null || x.quantity === null ? null : sum + x.quantity - (reason === 'counted' ? x.stock : 0)), p.stock)
     : !one || n === null ? null : reason === 'counted' ? n : there + (reason === 'received' || reason === 'returned' ? n : -n);
   const paid = reason === 'sold' || reason === 'returned';
+  // Money that came in or went out over the counter. Phones of the ledger are sold in the ledger itself.
+  const canTell = !p.ledger && Boolean(data.ledger?.link?.allowed.includes(reason === 'sold' ? 'income' : 'expense')) && paid;
   const question = reasons.find(([r]) => r === reason)![2];
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
@@ -122,7 +129,7 @@ function Move({ product: p, reason: first, owner, save, onClose }: { product: De
       if (!several && after < 0) throw wrong('quantity', `You only have ${there} in stock.`);
       await save({
         path: 'stock', key, product_id: p.id, reason, note, pieces: pieces.map(({ storage, color, quantity }) => ({ storage, color, quantity })),
-        unit_price: paid && price.trim() ? Number(price) : null, unit_cost: reason === 'received' && cost.trim() ? Number(cost) : null,
+        unit_price: paid && price.trim() ? Number(price) : null, ledger: canTell && ledger,
       });
       say(`${p.name_en}: stock is saved`);
       onClose();
@@ -154,14 +161,15 @@ function Move({ product: p, reason: first, owner, save, onClose }: { product: De
             {fields.pieces && <p class="error">{fields.pieces}</p>}
           </fieldset>
         )}
-        {(!several || reason === 'received') && (
+        {!several && (
           <div class="dk-3">
-            {!several && <label class="field"><span>{question}</span><input name="quantity" type="number" min="0" step="1" inputMode="numeric" value={amount} aria-invalid={fields.quantity ? 'true' : undefined} onInput={(e) => setAmount((e.target as HTMLInputElement).value)} />{fields.quantity && <span class="error">{fields.quantity}</span>}</label>}
+            <label class="field"><span>{question}</span><input name="quantity" type="number" min="0" step="1" inputMode="numeric" value={amount} aria-invalid={fields.quantity ? 'true' : undefined} onInput={(e) => setAmount((e.target as HTMLInputElement).value)} />{fields.quantity && <span class="error">{fields.quantity}</span>}</label>
             {paid && <label class="field"><span>Price for one, in $</span><input name="unit_price" type="number" min="0" step="any" inputMode="decimal" value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value)} /></label>}
-            {owner && reason === 'received' && <label class="field"><span>What one cost you, in $</span><input name="unit_cost" type="number" min="0" step="any" inputMode="decimal" value={cost} onInput={(e) => setCost((e.target as HTMLInputElement).value)} /></label>}
           </div>
         )}
         <label class="field"><span>Note (optional)</span><input name="note" maxLength={200} placeholder={paid ? 'IMEI, or who bought it' : reason === 'received' ? 'Supplier or IMEI' : 'What happened'} value={note} onInput={(e) => setNote((e.target as HTMLInputElement).value)} /></label>
+        {owner && reason === 'received' && <p class="soft">To write down what it cost and who it is from, <a class="link" href={linkTo('Buying', '', `add-${p.id}`)}>use Buying</a>.</p>}
+        {canTell && <label class="dk-check"><input type="checkbox" name="ledger" checked={ledger} onChange={(e) => { const on = (e.target as HTMLInputElement).checked; setLedger(on); toLedger.set(on); }} /><span>Write it in {owner ? 'my' : 'the'} ledger too</span></label>}
         {message && !Object.keys(fields).length && <Note>{message}</Note>}
         <footer><p class="dk-after num" aria-live="polite">{several || !one || all.length === 1 ? 'In stock' : pieceName(one)}: <b>{before}</b>{after !== null && after !== before && <> becomes <b data-low={after < 0 || undefined}>{after}</b></>}</p><button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Save'}</button></footer>
       </form>
@@ -183,7 +191,7 @@ function Waiting({ data, save }: Part) {
 }
 
 /** The stock book: every piece in or out, who did it and why. */
-function Book({ refresh }: { refresh: unknown }) {
+function Book({ data }: { data: Part['data'] }) {
   const [rows, setRows] = useState<Movement[] | null>(null);
   const [text, setText] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -192,14 +200,15 @@ function Book({ refresh }: { refresh: unknown }) {
     let current = true;
     const t = setTimeout(() => send<Movement[]>(`staff/stock${text.trim() ? `?${new URLSearchParams({ q: text })}` : ''}`).then((r) => { if (current) { setRows(r); setProblem(null); } }, (e: SendError) => current && setProblem(e.message)), text ? 350 : 0);
     return () => { current = false; clearTimeout(t); };
-  }, [text, refresh]);
+  }, [text, data]);
+  const place = (ref: string) => (ref.startsWith('BU') ? 'Buying' : 'Orders') as Area;
   return (
     <>
       <div class="dk-find"><label class="field"><span class="sr">Search in and out</span><input type="search" placeholder="Product, colour, IMEI, supplier or order" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} /></label></div>
       {problem && <Note>{problem}</Note>}
       {rows && (rows.length ? (
         <div class="dk-scroll"><table class="dk-book"><thead><tr><th scope="col">When</th><th scope="col">Product</th><th scope="col">What</th><th scope="col">Pieces</th><th scope="col">Then in stock</th></tr></thead>
-          <tbody>{rows.slice(0, shown).map((m) => <tr key={m.id}><td>{niceTime(m.created_at)}<small>{m.by_name ?? (m.reason === 'order' ? 'The website' : m.reason === 'ledger' ? 'By itself' : '')}</small></td><th scope="row">{m.product_name}<small>{pieceName({ storage: m.storage ?? '', color: m.color ?? '' })}</small></th><td>{whatHappened(m)}<small>{[m.ref, m.unit_price != null && `${money(Number(m.unit_price))} each`, m.note].filter(Boolean).join(', ')}</small></td><td class="num" data-in={m.change > 0 || undefined}>{m.change > 0 ? `+${m.change}` : m.change === 0 ? '0' : `−${-m.change}`}</td><td class="num">{m.stock_after}</td></tr>)}</tbody></table></div>
+          <tbody>{rows.slice(0, shown).map((m) => <tr key={m.id}><td>{niceTime(m.created_at)}<small>{m.by_name ?? (m.reason === 'order' ? 'The website' : m.reason === 'ledger' ? 'By itself' : '')}</small></td><th scope="row">{m.product_name}<small>{pieceName({ storage: m.storage ?? '', color: m.color ?? '' })}</small></th><td>{whatHappened(m)}<small>{m.ref && (isRef(m.ref) && canOpen(place(m.ref), data) ? <a class="link" href={linkTo(place(m.ref), '', m.ref)}>{m.ref}</a> : m.ref)}{m.ref && (m.unit_price != null || m.note) && ', '}{[m.unit_price != null && `${money(Number(m.unit_price))} each`, m.note].filter(Boolean).join(', ')}</small></td><td class="num" data-in={m.change > 0 || undefined}>{m.change > 0 ? `+${m.change}` : m.change === 0 ? '0' : `−${-m.change}`}</td><td class="num">{m.stock_after}</td></tr>)}</tbody></table></div>
       ) : <p class="dk-none">{text ? 'Nothing matches that.' : 'Nothing yet. The next piece that comes in or goes out is written down here.'}</p>)}
       {rows && rows.length > shown && <p><button class="btn small quiet" type="button" onClick={() => setShown(shown + 40)}>Show more</button></p>}
     </>
@@ -210,7 +219,10 @@ function Book({ refresh }: { refresh: unknown }) {
 function download(products: DeskProduct[], owner: boolean) {
   // A name that starts like a formula gets a quote in front, so a spreadsheet never runs it.
   const cell = (v: string | number | null) => `"${String(v ?? '').replace(/^[=+@-]/, "'$&").replaceAll('"', '""')}"`;
-  const line = (p: DeskProduct, x: Piece, inShop: boolean) => [p.name_en, p.condition, x.storage, x.color, x.stock, Number(p.storage_prices[x.storage] ?? p.price), ...(owner ? [p.cost_price == null ? null : Number(p.cost_price), p.cost_price == null ? null : Number(p.cost_price) * x.stock] : []), inShop ? 'yes' : 'no'];
+  const line = (p: DeskProduct, x: Piece, inShop: boolean) => {
+    const cost = p.pieces.find((y) => y.storage === x.storage && y.color === x.color)?.cost ?? null;
+    return [p.name_en, p.condition, x.storage, x.color, x.stock, Number(p.storage_prices[x.storage] ?? p.price), ...(owner ? [cost === null ? null : Number(cost), cost === null ? null : Number(cost) * x.stock] : []), inShop ? 'yes' : 'no'];
+  };
   const lines = [['Product', 'Condition', 'Storage', 'Colour', 'In stock', 'Price', ...(owner ? ['Your cost', 'Worth at cost'] : []), 'In the shop'], ...products.flatMap((p) => [...listed(p).map((x) => line(p, x, p.active)), ...unlisted(p).map((x) => line(p, x, false))])];
   const url = URL.createObjectURL(new Blob([`\uFEFF${lines.map((l) => l.map(cell).join(',')).join('\r\n')}`], { type: 'text/csv' }));
   Object.assign(document.createElement('a'), { href: url, download: `iphone-world-stock-${new Date().toLocaleDateString('en-CA')}.csv` }).click();

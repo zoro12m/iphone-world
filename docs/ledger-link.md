@@ -1,7 +1,7 @@
 # Linking the shop with the money ledger
 
-A plan, written on 25 December 2026. The owner has to say yes to each part. **Part 1 is built and tested, and waits for the owner's yes to go online.**
-Parts 2, 3 and 4 are not built.
+A plan, written on 25 December 2026. The owner has to say yes to each part. **All four parts are built and tested on made-up data, and wait for the owner's
+yes to go online.** How they work is in [how-it-works.md](how-it-works.md), from "Buying stock" on.
 
 The owner asked for it: stock and buying stock matter most, and the two systems should confirm to each other what happened. This file holds no
 figures of the shop, because everybody can read this repository.
@@ -32,7 +32,7 @@ What follows from that:
 
 - A request is booked when the owner taps Approve, in their open ledger. Nothing on a server books it, so the shop says "waiting" until then
 - The id of a request is made once for each order and never changes, so trying again cannot book it twice
-- Parts 1 and 3 need no change in the ledger. Part 2 needs a new kind of request there, and rules that the owner puts online by hand
+- No part needs a change in the ledger. This was tried in Google's own Firestore emulator, with the rules of the ledger and with the code of this site
 
 ## One rule
 
@@ -45,28 +45,31 @@ new phones and accessories by the piece: the shop.
    or used are filled in, staff add the price and photos. When a phone is sold in the ledger, it leaves the shop by itself. The Worker looks every 15
    minutes, when the desk opens, and once more right before somebody orders such a phone, so one phone is never sold twice. The names in the
    ledger are typed by hand ("17 pro", "17 Pro"), so the desk suggests the model and staff confirm it. The IMEI stays in the desk.
-   How it works is in [how-it-works.md](how-it-works.md), Phones of the ledger
 2. **Buying stock.** A page in the desk: supplier, day, what came in (model, size, colour, how many, cost of each, IMEI for phones), what was paid and
-   what is still owed. Saving it puts the pieces on the shelf through `staff_move_stock`. Each purchase keeps its own cost: today a new
-   delivery changes the cost of the old pieces too, because a product has only one `cost_price`. The payment goes to the ledger as a request
+   what is still owed. Saving it puts the pieces on the shelf. Each purchase keeps its own cost, and the pieces of one size and colour cost their average.
+   The payment goes to the ledger as a request, when the owner leaves that ticked
 3. **Sales confirm each other.** A delivered order with a phone from the ledger sends `phoneSale`, and one with accessories `income`. The order
    shows "waiting", "in the ledger" with the receipt number, or "declined". Orders that wait longer than a day show on the dashboard
 4. **The daily check.** One page that compares both: phones, pieces, sales, and says exactly what differs. With it: how long each phone lies there, what
    runs out soon at the speed it sells, and how much money is in the stock. Costs only for the owner
 
-## Part 1: going online
+## Going online
 
 Each step needs the owner's yes, in this order:
 
-1. Put the migration `ledger_phones` on the live database, and give the local file the version number it got there
+1. Put the migrations `ledger_phones`, `buying_stock` and `ledger_requests` on the live database, one after the other, and give each local file the
+   version number it got there
 2. Add the address of the ledger to the Worker `new` as the secret `LEDGER_URL`. It is not in this repository, because everybody can read that
-3. Push. The desk then shows "Your ledger" under Settings
+3. Push. The desk then shows "Buying" in the menu and "Your ledger" under Settings
 
 After that the owner links the two, at `/admin` under Settings, Your ledger. The page leads through it: an email for the website, a mail to confirm, and
-"Website" under Employee management with only **Sell phone** ticked. Nobody else can do this, and nobody should ask for the password of the ledger.
+"Website" under Employee management with **Sell phone**, **Money in** and **Money out** ticked, and nothing else. Nobody else can do this, and nobody should
+ask for the password of the ledger. With only Sell phone ticked, phones work and the rest stays quiet: the desk says what is not ticked.
 
 What the owner should know:
 
+- What the site asks for waits in the ledger until the owner approves it there, like the request of an employee. The desk shows what became of each one
+- When a phone is bought in the ledger, its money is written down there already. So a purchase with a phone in it leaves "in my ledger too" off by itself
 - A phone that an employee sold stays in the shop until the owner approves the sale in the ledger. So approve those soon
 - The ledger writes its list of phones anew when the owner saves something. A page of the ledger whose employees have not loaded yet does not. Then the
   next save does it
@@ -74,7 +77,9 @@ What the owner should know:
 
 ## Watch out for
 
-- Free plan of Firestore: [50,000 reads and 20,000 writes a day](https://firebase.google.com/pricing). Looking every 15 minutes is about 100 reads a day
+- Free plan of Firestore: [50,000 reads and 20,000 writes a day](https://firebase.google.com/pricing). A look reads
+  two documents and each request that waits for an answer. With the desk open for ten hours and ten requests waiting, that is about 7,000 a day
+- A free Worker may ask other servers 50 times in one visit. So what waits for the ledger goes there together, at most six at a time
 - No Cloud Functions: they need the [paid plan](https://firebase.google.com/docs/projects/billing/firebase-pricing-plans)
 - When Firebase does not answer, the shop goes on, says how old its knowledge is, and does not sell a linked phone it could not check
 - Costs are not in what an employee may read. The owner types them in the desk, or the ledger gets a second view for them later

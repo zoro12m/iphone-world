@@ -84,7 +84,7 @@ test('every piece in or out is in the stock book, and the shop follows', async (
   await page.reload();
   await open(page, 'Stock');
   const row = page.locator('.dk-stock > li', { hasText: p.name_en });
-  const move = page.locator('.dk-move');
+  const move = page.locator('.dk-move'), bought = page.locator('.dk-purchase');
 
   await row.getByRole('button', { name: /^Sell/ }).click();
   await move.getByLabel('How many did you sell?').fill('9');
@@ -98,10 +98,13 @@ test('every piece in or out is in the stock book, and the shop follows', async (
   await expect(move).toHaveCount(0);
   await expect(row.locator('.dk-count')).toHaveText('1running low');
 
-  await row.getByRole('button', { name: /^Receive/ }).click();
-  await move.getByLabel('How many came in?').fill('10');
-  await move.getByLabel('What one cost you, in $').fill('11');
-  await move.getByRole('button', { name: 'Save' }).click();
+  // The owner writes down what it cost at once, and comes back to the stock.
+  await row.getByRole('link', { name: /^Receive/ }).click();
+  await bought.getByLabel('How many?').fill('10');
+  await bought.getByLabel('One cost, in $').fill('11');
+  await bought.getByRole('button', { name: 'Save the purchase' }).click();
+  await expect(page.locator('.dk-pane')).toContainText(p.name_en);
+  await open(page, 'Stock');
   await expect(row.locator('.dk-count')).toHaveText('11in stock');
 
   // The IMEI finds the sale again, with who sold it.
@@ -142,7 +145,8 @@ test('each colour and size is counted on its own, and whoever waits for one hear
   await expect(waits.getByRole('link', { name: /message/i })).toHaveCount(0);
 
   // One delivery with two of them.
-  await row.getByRole('button', { name: /^Receive/ }).click();
+  await row.getByRole('button', { name: /^Other/ }).click();
+  await move.getByRole('radio', { name: 'Received' }).check();
   await move.getByRole('button', { name: 'Save' }).click();
   await expect(move.locator('.error')).toHaveText('Enter how many came in.');
   await move.getByLabel('256GB, Blue').fill('2');
@@ -341,7 +345,7 @@ test('promo codes and delivery areas can be added and taken away', async ({ page
   expect((await request.post('/api/quote', { data: bag })).status()).not.toBe(200);
 });
 
-const areas = ['Dashboard', 'Orders', 'Orders/done', 'Repairs', 'Trade-ins', 'Messages', 'Customers', 'Stock', 'Stock/book', 'Products', 'Products/categories', 'Prices', 'Prices/trade-in', 'Prices/delivery', 'Prices/sale', 'Prices/codes', 'Settings', 'Settings/password', 'Settings/team'];
+const areas = ['Dashboard', 'Orders', 'Orders/done', 'Repairs', 'Trade-ins', 'Messages', 'Customers', 'Stock', 'Stock/book', 'Buying', 'Buying/buy', 'Buying/still', 'Buying/suppliers', 'Products', 'Products/categories', 'Prices', 'Prices/trade-in', 'Prices/delivery', 'Prices/sale', 'Prices/codes', 'Settings', 'Settings/password', 'Settings/team'];
 for (const width of [360, 1280]) {
   test(`the desk is accessible and fits at ${width}px`, async ({ page }) => {
     test.setTimeout(90_000);

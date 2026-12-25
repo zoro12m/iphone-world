@@ -4,8 +4,10 @@ import { send, SendError } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { logo } from '~/config/logo';
 import { ask, Asker, Said, unsaved } from './desk-parts';
-import { fresh, isRef, linkTo, runsLow, type Area, type DeskData, type Go, type Place, type Save } from './desk-types';
+import { canOpen, fresh, isRef, linkTo, runsLow, type Area, type DeskData, type Go, type Place, type Save } from './desk-types';
 import { stopAndLeave } from './DeskAlerts';
+import Buying from './DeskBuying';
+import Check, { differencesOf } from './DeskCheck';
 import Customers from './DeskCustomers';
 import Dashboard from './DeskDashboard';
 import Login from './DeskLogin';
@@ -22,7 +24,7 @@ import './desk.css';
 const menuParts: [Area, IconName][][] = [
   [['Dashboard', 'chart']],
   [['Orders', 'bag'], ['Repairs', 'repair'], ['Trade-ins', 'trade'], ['Messages', 'chat'], ['Customers', 'people']],
-  [['Stock', 'box'], ['Products', 'shop'], ['Prices', 'tag']],
+  [['Stock', 'box'], ['Buying', 'cash'], ['Products', 'shop'], ['Prices', 'tag'], ['Ledger', 'approve']],
   [['Settings', 'settings']],
 ];
 const areas = menuParts.flat();
@@ -62,7 +64,7 @@ export default function Desk() {
   const [state, setState] = useState<'loading' | 'out' | 'again' | 'in'>('loading');
   const [problem, setProblem] = useState<string | null>(null);
   const [place, setPlace] = useState<Place>({ area: 'Dashboard', show: '', pick: '', n: 0 });
-  const { area } = place;
+  const area = data && !canOpen(place.area, data) ? 'Dashboard' : place.area;
   const [searching, setSearching] = useState(false);
   const fresher = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
@@ -213,17 +215,19 @@ export default function Desk() {
   if (state === 'out') return <Login onIn={() => { setState('loading'); void load(); }} />;
   if (!data) return <div class="dk-wait">{problem ? <><Note>{problem}</Note><button class="btn" type="button" onClick={() => load()}>Try again</button></> : <><Mark /><p role="status">Opening the desk</p></>}</div>;
 
-  const name = data.staff.name || 'Staff';
+  const name = data.staff.name || 'Staff', owner = data.staff.role === 'owner';
+  const odd = differencesOf(data).length;
   const badge = (a: Area) => <>
     {(counts[a] ?? 0) > 0 && <b class="num">{counts[a]}<span class="sr"> new</span></b>}
+    {a === 'Ledger' && odd > 0 && <b class="num" data-low>{odd}<span class="sr"> not the same</span></b>}
     {a === 'Stock' && low > 0 && <b class="num" data-low>{low}<span class="sr"> running low</span></b>}
   </>;
   const links = (
     <>
       <nav aria-label="Desk">{menuParts.map((part) => (
-        <ul key={part[0][0]}>{part.map(([a, icon]) => <li key={a}><a href={`#${a}`} aria-current={a === area ? 'page' : undefined}><Ico name={icon} size={20} /><span>{a}</span>{badge(a)}</a></li>)}</ul>
+        <ul key={part[0][0]}>{part.filter(([a]) => canOpen(a, data)).map(([a, icon]) => <li key={a}><a href={`#${a}`} aria-current={a === area ? 'page' : undefined}><Ico name={icon} size={20} /><span>{a}</span>{badge(a)}</a></li>)}</ul>
       ))}</nav>
-      <div class="dk-me"><i aria-hidden="true">{name.trim().slice(0, 1).toUpperCase()}</i><span><b>{name}</b><small>{data.staff.role === 'owner' ? 'Owner' : 'Staff'}</small></span>
+      <div class="dk-me"><i aria-hidden="true">{name.trim().slice(0, 1).toUpperCase()}</i><span><b>{name}</b><small>{owner ? 'Owner' : 'Staff'}</small></span>
         <a href="/" target="_blank" rel="noopener">See the shop</a><button type="button" onClick={leave}>Sign out</button></div>
     </>
   );
@@ -239,7 +243,8 @@ export default function Desk() {
         <button class="btn lime dk-new" type="button" {...{ popovertarget: 'dk-new' }}><Ico name="plus" size={20} /><span>New</span></button>
         <div class="dk-pop" id="dk-new" ref={fresher} {...{ popover: 'auto' }}>
           <button type="button" onClick={start('Orders', 'add')}><Ico name="bag" /><span><b>Order</b><small>Somebody ordered by chat or by phone</small></span></button>
-          <button type="button" onClick={start('Stock')}><Ico name="box" /><span><b>Sale or delivery of goods</b><small>Sold at the counter, or new pieces</small></span></button>
+          <button type="button" onClick={start('Stock')}><Ico name="box" /><span><b>{owner ? 'Sale at the counter' : 'Sale or delivery of goods'}</b><small>{owner ? 'Somebody bought it in the shop' : 'Sold at the counter, or new pieces'}</small></span></button>
+          {owner && <button type="button" onClick={start('Buying', 'add')}><Ico name="cash" /><span><b>Purchase</b><small>Goods came in from a supplier</small></span></button>}
           <button type="button" onClick={start('Products', 'add')}><Ico name="shop" /><span><b>Product</b><small>Something new for the shop</small></span></button>
         </div>
       </header>
@@ -260,6 +265,8 @@ export default function Desk() {
         {area === 'Trade-ins' && <TradeIns {...part} />}
         {area === 'Messages' && <Messages {...part} />}
         {area === 'Stock' && <Stock {...part} />}
+        {area === 'Buying' && <Buying {...part} />}
+        {area === 'Ledger' && <Check {...part} />}
         {area === 'Products' && <Products {...part} />}
         {area === 'Prices' && <Prices {...part} />}
         {area === 'Customers' && <Customers {...part} />}

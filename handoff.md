@@ -28,12 +28,12 @@ What the owner decided, and what stays true:
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | 9 of the 10 migrations: `ledger_phones` waits for the owner's yes. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | 9 of the 12 migrations: `ledger_phones`, `buying_stock` and `ledger_requests` wait for the owner's yes. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, and `PUSH_KEY` since 25 December |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
-| Phones from the owner's ledger | Built and tested here, **not online**: the migration `ledger_phones`, the secret `LEDGER_URL` and the push wait for the owner's yes |
-| Tests | 110 database and unit tests and 170 browser tests pass, 1 is skipped on purpose, no type errors |
+| Buying stock, and the link with the owner's ledger | Built and tested here, **not online**: the three migrations, the secret `LEDGER_URL` and the push wait for the owner's yes |
+| Tests | 147 database and unit tests and 182 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -56,7 +56,9 @@ What the owner decided, and what stays true:
 | `src/lib/staff.ts` | Staff sign-in |
 | `src/lib/push.ts`, `src/lib/devices.ts`, `src/lib/notify.ts` | Alerts on the phones of the staff: locking and signing, who hears them, sending and trying again |
 | `src/client/alerts.ts`, `src/islands/DeskAlerts.tsx`, `public/desk-sw.js`, `public/desk.webmanifest` | Turning them on in the desk, showing them, and the desk as an app |
-| `src/lib/ledger.ts`, `firestore.ts`, `ledger-names.ts`, `locked.ts`, `src/pages/api/staff/ledger.ts`, `src/islands/DeskLedger.tsx` | The phones of the owner's money ledger: reading them, understanding their names, keeping the login locked, and the desk for it |
+| `src/lib/ledger.ts`, `firestore.ts`, `ledger-names.ts`, `locked.ts`, `src/pages/api/staff/ledger.ts`, `src/islands/DeskLedger.tsx` | The owner's money ledger: reading its phones, sending it sales and payments, understanding its names, keeping the login locked, and the desk for it |
+| `src/lib/ledger-check.ts`, `src/islands/DeskCheck.tsx` | Comparing the shop with the ledger, and the page that says what differs |
+| `src/lib/buying.ts`, `src/pages/api/staff/buying.ts`, `src/islands/DeskBuying.tsx` | Purchases, suppliers, payments, what to buy and what stands still |
 | `src/lib/backup.ts`, `scripts/restore-backup.mjs` | The weekly copy of the data, and putting one back |
 | `src/lib/pieces.ts`, `src/islands/Pieces.tsx` | Which colours and sizes there are and how many of each, for the shop and for the desk |
 | `src/lib/choice.ts`, `src/lib/colour.ts` | One size in one colour, with its price and stock: what the filters compare and the links open |
@@ -123,6 +125,9 @@ What the owner decided, and what stays true:
 - Built part 1 of the link with the owner's money ledger, because they said yes to it: phones that are added there show up in the desk. How it works is in
   [docs/how-it-works.md](docs/how-it-works.md), Phones of the ledger. It was tried only with a made-up ledger, in `tests/support/gateway.mjs`. The
   real one was looked at once and never changed
+- Built parts 2, 3 and 4 of the same plan, because the owner said "do the rest now": buying stock, sales and payments that the ledger confirms, and the page that
+  compares both. The owner did not want part 1 online by itself. What the site sends was tried in Google's Firestore emulator with a copy of the ledger's own
+  rules, and all of it was accepted. That copy holds a number of the owner's account, so it is not in this repository
 
 ## 5. What failed, and why
 
@@ -183,6 +188,7 @@ Do not try these again in the same way.
 | **FAILED** | `git push` with "Claude doesn't have GitHub access", error 403 | The link between Claude and GitHub was gone, although reading still worked | The owner installs the Claude app on the repository and links GitHub again in the settings of Claude. It can take a while to work |
 | **FAILED** | Adding a style in a test to see what happens | The site's own rules refuse it without a word, so the test looked at the normal page | `test.use({ bypassCSP: true })`, and check that the style is there |
 | **FAILED** | Reading Google's pages about Firebase in a cloud session | The network rules block `firebase.google.com` | Google's own discovery documents on `googleapis.com`, and the source of `@firebase/auth` from npm |
+| **FAILED** | The newest Firestore emulator (1.23) in a cloud session | It needs Java 25, and the session has 21 | Version 1.19.8 of the same file, from `storage.googleapis.com/firebase-preview-drop/emulator/` |
 | **FAILED** | Playwright's own WebKit and Firefox in a cloud session | They cannot be downloaded there | `apt install webkit2gtk-driver xvfb`, Firefox and geckodriver from conda-forge, and a small WebDriver script |
 
 ## 6. Next step
@@ -194,8 +200,8 @@ The owner has their own password since 25 December. The desk has no "forgot my p
 and send the database only the hash. Never ask for the password or the key in the chat.
 
 **The big work: stock, buying stock, and the link with the owner's money ledger.** The owner asked for it on 25 December. The plan with its four parts is
-in [docs/ledger-link.md](docs/ledger-link.md). Part 1 is built and waits for a yes to go online: the steps are there, under "Part 1: going online". First the
-database, then the secret, then the push. After that the owner links the two under Settings. Parts 2, 3 and 4 each need a yes before they are built.
+in [docs/ledger-link.md](docs/ledger-link.md). All four are built and wait for one yes to go online: the steps are there, under "Going online". First the
+three migrations, then the secret, then the push. After that the owner links the two under Settings, and ticks Sell phone, Money in and Money out for the website.
 
 The owner once typed the login of the ledger into the chat. It is stored nowhere and not used for the link. They were asked to change that password.
 

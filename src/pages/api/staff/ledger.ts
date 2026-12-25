@@ -3,7 +3,7 @@ import { ApiError, body, endpoint, field } from '~/lib/api';
 import { clearPages } from '~/lib/catalog';
 import { ledgerOn, look, mailAgain, startLink, stopLink } from '~/lib/ledger';
 import { requireOwner, requireStaff } from '~/lib/staff';
-import { DbError, rpc, update } from '~/lib/supabase';
+import { DbError, rpc, select, update } from '~/lib/supabase';
 import { newSlug, product } from './desk';
 
 const phone = z.string().min(1).max(80);
@@ -18,6 +18,12 @@ const schema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('add'), phones, product_id: field.id, storage: field.text(20), color: field.text(40), counted: z.boolean() }),
   z.object({ type: z.literal('take_out'), phone }),
   z.object({ type: z.literal('skip'), phones, skipped: z.boolean() }),
+  // About what the ledger was asked to write down: ask once more, say that a difference is fine, or send what it never heard of.
+  z.object({ type: z.literal('again'), id: z.uuid() }),
+  z.object({ type: z.literal('fine'), id: z.uuid() }),
+  z.object({ type: z.literal('send'), ref: z.string().regex(/^(IW|RP)-[A-Z0-9]{4,12}$/), /** Somebody wrote it in the ledger by hand. */ there: z.boolean().default(false) }),
+  // The customer got another phone of the same kind.
+  z.object({ type: z.literal('swap'), from: phone, to: phone }),
 ]);
 
 /** Phones of the shop's money ledger, and the link to it: src/lib/ledger.ts. */
@@ -65,5 +71,26 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       if (!(await update(`ledger_phones?id=in.(${encodeURIComponent(list)})&product_id=is.null`, { skipped: c.skipped })).length) throw new DbError('not_found', '', 404);
       return { ok: true };
     }
+    case 'again':
+    case 'fine': {
+      const [r] = await select<{ payment_id: number | null }>(`ledger_requests?select=payment_id&id=eq.${c.id}&over=is.false`);
+      if (!r) throw new DbError('not_found', '', 404);
+      // What the shop pays its suppliers is the owner's business only.
+      if (r.payment_id !== null) requireOwner(staff);
+      if (c.type === 'fine') await update(`ledger_requests?id=eq.${c.id}`, { fine: true });
+      else {
+        await rpc('ledger_ask_again', { p_id: c.id });
+        await look({ seconds: 6 });
+      }
+      return { ok: true };
+    }
+    case 'send':
+      await rpc('ledger_send', { p_ref: c.ref, p_there: c.there });
+      if (!c.there) await look({ seconds: 6 });
+      return { ok: true };
+    case 'swap':
+      await rpc('ledger_swap', { p_from: c.from, p_to: c.to, p_by: by });
+      await clearPages(ctx);
+      return { ok: true };
   }
 });

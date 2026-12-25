@@ -28,20 +28,23 @@ same commit as the work.
 - Prices, stock and totals come from the database, never from the browser
 - Never select or return `cost_price` outside the staff desk
 - Stock is counted for each colour and storage size in `product_stock`. `products.stock` is their sum, never typed by hand
-- Stock changes only through `place_order`, `staff_set_order_status`, `staff_move_stock` and the functions for phones of the ledger (`ledger_sync`,
-  `ledger_put`, `ledger_take_out`), which all use `change_stock`, and through `staff_save_product` for the first pieces of a new product. So the stock book stays complete.
+- Stock changes only through `place_order`, `staff_set_order_status`, `staff_move_stock`, purchases (`save_purchase`, `undo_purchase`) and the functions for phones
+  of the ledger (`ledger_sync`, `ledger_put`, `ledger_take_out`, `ledger_swap`), which all use `change_stock`, and through `staff_save_product` for the first pieces
+  of a new product. So the stock book stays complete.
   Lines in `stock_movements` are never changed or deleted
 - Nothing in `public` is granted to `anon` or `authenticated`. The Worker uses the secret key
 - A countdown is only for a sale that really ends: `end_sale` puts the old prices back
 - An order carries the total the customer saw. When the database works out another one, nothing is ordered until they agree
 - Money counts as earned when it is collected: an order on the day it is delivered, a repair on the day it is picked up
-- What goods cost and what the shop earns is only for the role `owner`. For other staff it never leaves the server
+- What goods cost, what the shop owes its suppliers and what it earns is only for the role `owner`. For other staff it never leaves the server
+- Every purchase keeps its own cost: `product_stock.cost` is the average of what lies there, and new goods never change the cost of a sale of the past
 - An accessory fits every iPhone only when `fits_all` says so. Without it and without a list, the site says nobody has checked
 - Size, colour, price and stock in a filter always have to be true of the same piece: `src/lib/choice.ts`
 - What somebody typed or chose always wins: a form reads the link and the remembered iPhone in `useLayoutEffect`, and the cursor never
   leaves a field somebody is typing in
 - Counts of what visitors do never hold who it was. Anything new the site keeps also goes on the privacy page
-- The money ledger of the owner is only read, with a login of the site's own. Test with the made-up one in `tests/support/gateway.mjs`, never with the real
+- The site never changes anything in the money ledger of the owner. With a login of its own it reads the phones and asks for a sale or a payment to be written down, and
+  the owner approves or declines it there. Each request has one number for ever, so it cannot count twice. Test with the made-up one in `tests/support/gateway.mjs`, never with the real
   one. Its address, its logins and its figures never go into this repository
 - An IMEI shows in the staff desk only, never in the shop
 - When the ledger does not answer, no phone leaves the shop, and none of its phones is sold after half an hour of silence

@@ -35,6 +35,8 @@ async function setStock(slug: string, n: number, storage = slug === 'iphone-15-p
   await pool.query('insert into product_stock (product_id, storage, color, stock) select id, $2, $3, $4 from products where slug = $1', [slug, storage, color, n]);
   await pool.query('update products set stock = $2 where slug = $1', [slug, n]);
 }
+/** What one piece cost, for all of the product, like when the owner types it. */
+const setCost = (slug: string, value: number | null) => pool.query('with p as (update products set cost_price = $2 where slug = $1 returning id) update product_stock s set cost = $2 from p where s.product_id = p.id', [slug, value]);
 /** What is on the shelf of each size and colour, without the empty places. */
 const shelf = async (slug: string) => Object.fromEntries((await pool.query("select concat_ws(' ', nullif(s.storage, ''), nullif(s.color, '')) as name, s.stock from product_stock s join products p on p.id = s.product_id where p.slug = $1 and s.stock > 0 order by 1", [slug])).rows.map((r) => [r.name, r.stock])) as Record<string, number>;
 
@@ -47,7 +49,7 @@ afterEach(async () => {
   expect((await pool.query('select slug, stock from products p where stock <> (select coalesce(sum(s.stock), 0) from product_stock s where s.product_id = p.id)')).rows).toEqual([]);
 });
 // The browser tests use the same database, so everything they may have left behind goes as well.
-beforeEach(() => pool.query("delete from ledger_link; delete from ledger_phones; delete from orders; delete from repair_bookings; delete from trade_in_requests; delete from notifications; delete from staff_login_attempts; delete from stock_movements; delete from settings where key = 'freeDeliveryOver'; update promo_codes set used_count = 0"));
+beforeEach(() => pool.query("delete from ledger_link; delete from ledger_requests; delete from ledger_phones; delete from purchases; delete from suppliers; delete from orders; delete from repair_bookings; delete from trade_in_requests; delete from notifications; delete from staff_login_attempts; delete from stock_movements; delete from settings where key = 'freeDeliveryOver'; update promo_codes set used_count = 0"));
 
 describe('checkout', () => {
   it('sells the last phone once when 60 people order at the same moment', async () => {
@@ -228,7 +230,7 @@ describe('shop settings and sales', () => {
 
   it('counts an order as money only when it is delivered, with the delivery fee and the goods apart', async () => {
     await setStock('iphone-15-pro', 10);
-    await pool.query("update products set cost_price = 700 where slug = 'iphone-15-pro'");
+    await setCost('iphone-15-pro', 700);
     const a = (await rpc('place_order', { p: order() })).data;
     const b = (await rpc('place_order', { p: order({ phone: '+961 3 123 456', name: 'Same buyer' }) })).data;
     const gone = (await rpc('place_order', { p: order() })).data;
@@ -258,17 +260,18 @@ describe('shop settings and sales', () => {
     // Taken back after all: it leaves the sales again, once.
     await deliver(a.number, 'cancelled');
     expect((await sales()).totals.now).toMatchObject({ deals: 0, sales: 0, fees: 0, profit: 0 });
-    await pool.query("update products set cost_price = null where slug = 'iphone-15-pro'");
+    await setCost('iphone-15-pro', null);
   });
 
   it('says how many lines of the profit have no cost, instead of hiding them', async () => {
     await setStock('usb-c-cable', 5);
     await setStock('iphone-15-pro', 5);
-    await pool.query("update products set cost_price = 700 where slug = 'iphone-15-pro'; update products set cost_price = null where slug = 'usb-c-cable'");
+    await setCost('iphone-15-pro', 700);
+    await setCost('usb-c-cable', null);
     const o = (await rpc('place_order', { p: order({ items: [{ slug: 'iphone-15-pro', qty: 1, storage: '256GB', color: 'Blue titanium' }, { slug: 'usb-c-cable', qty: 2 }] }) })).data;
     await deliver(o.number);
     expect((await sales()).totals.now).toMatchObject({ profit: 99, uncosted: 1 });
-    await pool.query("update products set cost_price = null where slug = 'iphone-15-pro'");
+    await setCost('iphone-15-pro', null);
   });
 
   it('finds a customer by name, town or number, also outside the latest ones', async () => {
@@ -414,7 +417,8 @@ describe('stock book', () => {
   beforeEach(async () => {
     await setStock('usb-c-cable', 10);
     await setStock('iphone-15-pro', 10);
-    await pool.query("delete from stock_movements; update products set cost_price = null where slug = 'usb-c-cable'");
+    await setCost('usb-c-cable', null);
+    await pool.query('delete from stock_movements');
   });
 
   it('writes down every order and every cancelled one, with its reference', async () => {
@@ -463,6 +467,148 @@ describe('stock book', () => {
       await other.query('rollback');
       other.release();
     }
+  });
+});
+
+describe('buying stock', () => {
+  const phone = 'iphone-15-pro', cable = 'usb-c-cable';
+  const id = async (slug: string) => (await pool.query('select id from products where slug = $1', [slug])).rows[0].id as number;
+  const today = async (shift = 0) => (await pool.query("select to_char(shop_day() + $1::int, 'YYYY-MM-DD') d", [shift])).rows[0].d as string;
+  const line = async (slug: string, quantity: number, unit_cost: number, over: object = {}) => ({ product_id: await id(slug), storage: '', color: '', quantity, unit_cost, ...over });
+  const buy = async (lines: object[], over: object = {}) => rpc('save_purchase', { p: { key: randomUUID(), supplier: 'Wholesaler', day: await today(), paid: 0, by: 'Rana', lines, ...over } });
+  const costs = async (slug: string) => Object.fromEntries((await pool.query("select concat_ws(' ', nullif(s.storage, ''), nullif(s.color, '')) as name, s.cost::float from product_stock s join products p on p.id = s.product_id where p.slug = $1 order by 1", [slug])).rows.map((r) => [r.name, r.cost]));
+  const average = async (slug: string) => (await pool.query('select cost_price::float c from products where slug = $1', [slug])).rows[0].c as number | null;
+  const purchase = async (number: string) => (await pool.query('select total::float, paid::float, owed::float, undone_at is not null as undone, to_char(pay_by, \'YYYY-MM-DD\') pay_by from purchases where number = $1', [number])).rows[0];
+  const pay = async (number: string, amount: number, over: object = {}) => rpc('pay_purchase', { p_number: number, p_key: randomUUID(), p_amount: amount, p_day: await today(), p_note: '', p_ledger: false, p_by: 'Rana', ...over });
+
+  beforeEach(async () => {
+    await setStock(cable, 10);
+    await setStock(phone, 0);
+    await setCost(cable, 6);
+    await setCost(phone, null);
+    await pool.query('delete from stock_movements');
+  });
+  afterAll(async () => { await setCost(cable, null); await setCost(phone, null); });
+
+  it('puts the pieces on the shelf, and keeps what the ones before them cost', async () => {
+    const { data } = await buy([await line(cable, 10, 8)], { paid: 80 });
+    expect(data.number).toMatch(/^BU-[A-Z0-9]{6}$/);
+    expect(await stock(cable)).toBe(20);
+    // Ten at 6 and ten at 8.
+    expect(await costs(cable)).toEqual({ '': 7 });
+    expect(await average(cable)).toBe(7);
+    expect(await purchase(data.number)).toEqual({ total: 80, paid: 80, owed: 0, undone: false, pay_by: null });
+    // The book has the price of this delivery, and a sale after it the average.
+    await rpc('staff_move_stock', { p: { product_id: await id(cable), reason: 'sold', pieces: [{ quantity: 1 }], unit_price: 15, key: randomUUID() } });
+    expect((await pool.query('select reason, change, unit_cost::float, ref, note from stock_movements order by id')).rows).toEqual([
+      { reason: 'received', change: 10, unit_cost: 8, ref: data.number, note: 'Wholesaler' }, { reason: 'sold', change: -1, unit_cost: 7, ref: null, note: null }]);
+    expect((await rpc('staff_sales', { p_days: 1 })).data.totals.now).toMatchObject({ shop: 15, profit: 8 });
+  });
+
+  it('gives every size its own cost, and an order remembers the right one', async () => {
+    const small = { storage: '256GB', color: 'Blue titanium' }, big = { storage: '512GB', color: 'Blue titanium' };
+    await buy([await line(phone, 2, 700, small), await line(phone, 1, 850, big), await line(phone, 1, 710, { ...small, color: 'Black titanium' })], { paid: 2960 });
+    expect(await costs(phone)).toEqual({ '256GB Black titanium': 710, '256GB Blue titanium': 700, '512GB Blue titanium': 850 });
+    expect(await average(phone)).toBe(740);
+    const { number } = (await rpc('place_order', { p: order({ items: [{ slug: phone, qty: 1, ...big }, { slug: phone, qty: 2, ...small }] }) })).data;
+    expect((await pool.query('select storage, unit_cost::float c from order_items i join orders o on o.id = i.order_id where o.number = $1 order by 1', [number])).rows).toEqual([{ storage: '256GB', c: 700 }, { storage: '512GB', c: 850 }]);
+    // Cancelled, they come back at what that size costs.
+    await rpc('staff_set_order_status', { p_number: number, p_status: 'cancelled', p_by: 'x' });
+    expect(await costs(phone)).toEqual({ '256GB Black titanium': 710, '256GB Blue titanium': 700, '512GB Blue titanium': 850 });
+    // A colour that comes in without a price counts like the others of that size.
+    await rpc('staff_move_stock', { p: { product_id: await id(phone), reason: 'received', pieces: [{ storage: '512GB', color: 'Natural titanium', quantity: 1 }], key: randomUUID() } });
+    expect((await costs(phone))['512GB Natural titanium']).toBe(850);
+  });
+
+  it('is written down once, however often it is sent, and all of it or nothing', async () => {
+    const lines = [await line(cable, 3, 8), await line(phone, 1, 700, { storage: '256GB', color: 'Blue titanium' })], key = randomUUID();
+    const numbers = await Promise.all(Array.from({ length: 8 }, () => buy(lines, { key })));
+    expect(new Set(numbers.map((r) => r.data.number)).size).toBe(1);
+    expect(await stock(cable)).toBe(13);
+    for (const [wrong, reason] of [
+      [[await line(cable, 1, 8), await line(phone, 1, 700, { storage: '256GB', color: 'Pink' })], 'choose_piece'],
+      [[await line(cable, 0, 8)], 'bad_amount'], [[await line(cable, 1, -1)], 'bad_amount'], [[], 'bad_amount'],
+      [[await line(cable, 1, 8, { imeis: ['1', '2'] })], 'too_many_imeis'],
+    ] as [object[], string][]) expect((await buy(wrong)).data.message).toBe(reason);
+    expect((await buy([await line(cable, 1, 8)], { paid: 9 })).data).toMatchObject({ message: 'paid_too_much', details: '8' });
+    expect((await buy([await line(cable, 1, 8)], { supplier: ' ', paid: 5 })).data.message).toBe('choose_supplier');
+    expect((await buy([await line(cable, 1, 8)], { day: await today(1) })).data.message).toBe('day_ahead');
+    expect(await stock(cable)).toBe(13);
+    expect((await pool.query('select count(*)::int n from purchases')).rows[0].n).toBe(1);
+    // Nobody sold these to the shop, so there is nothing to owe.
+    expect((await buy([await line(cable, 1, 0)], { supplier: '' })).ok).toBe(true);
+  });
+
+  it('keeps count of what is owed, and never takes more than that', async () => {
+    const soon = await today(5);
+    const { number } = (await buy([await line(cable, 10, 8)], { paid: 30, pay_by: soon, phone: '03 111 222' })).data;
+    expect(await purchase(number)).toEqual({ total: 80, paid: 30, owed: 50, undone: false, pay_by: soon });
+    expect((await pay(number, 51)).data).toMatchObject({ message: 'paid_too_much', details: '50.00' });
+    const key = randomUUID();
+    await Promise.all(Array.from({ length: 6 }, () => pay(number, 20, { p_key: key })));
+    expect((await purchase(number)).owed).toBe(30);
+    // Two people pay the rest at the same moment.
+    expect((await Promise.all([pay(number, 30), pay(number, 30)])).filter((r) => r.ok)).toHaveLength(1);
+    expect(await purchase(number)).toMatchObject({ paid: 80, owed: 0, pay_by: null });
+    // The same supplier in other letters is the same supplier.
+    await buy([await line(cable, 1, 8)], { supplier: 'WHOLESALER' });
+    const { suppliers, owed, month } = (await rpc('staff_buying', {})).data;
+    expect(suppliers).toEqual([expect.objectContaining({ name: 'Wholesaler', phone: '03 111 222', purchases: 2, bought: 88, owed: 8 })]);
+    expect({ owed, month }).toEqual({ owed: 8, month: 88 });
+    const [last] = (await pool.query('select id from purchase_payments order by id desc limit 1')).rows;
+    await Promise.all([rpc('undo_payment', { p_id: last.id }), rpc('undo_payment', { p_id: last.id })]);
+    expect(await purchase(number)).toMatchObject({ paid: 50, owed: 30 });
+  });
+
+  it('can be undone while its pieces are there, as if it never happened', async () => {
+    const small = { storage: '256GB', color: 'Blue titanium' };
+    const { number } = (await buy([await line(cable, 5, 120), await line(cable, 5, 12), await line(phone, 2, 700, { ...small, imeis: ['356700000000001', '356700000000002'] })], { paid: 2060 })).data;
+    expect(await average(cable)).toBe(36);
+    const found = (await rpc('staff_buying', { p_words: '356700000000002' })).data.purchases;
+    expect(found.map((b: { number: string }) => b.number)).toEqual([number]);
+    expect((await rpc('staff_buying', { p_words: '%' })).data.purchases).toEqual([]);
+    await rpc('undo_purchase', { p_number: number, p_by: 'Rana' });
+    await rpc('undo_purchase', { p_number: number, p_by: 'Rana' });
+    expect([await stock(cable), await stock(phone)]).toEqual([10, 0]);
+    expect([await costs(cable), await average(cable)]).toEqual([{ '': 6 }, 6]);
+    expect(await purchase(number)).toEqual({ total: 2060, paid: 0, owed: 0, undone: true, pay_by: null });
+    expect((await pay(number, 1)).data.message).toBe('not_found');
+  });
+
+  it('stays when some of its pieces are gone, and follows a colour that gets another name', async () => {
+    const { number } = (await buy([await line(cable, 5, 12)], { paid: 60 })).data;
+    await rpc('staff_move_stock', { p: { product_id: await id(cable), reason: 'counted', pieces: [{ quantity: 4 }], key: randomUUID() } });
+    expect((await rpc('undo_purchase', { p_number: number, p_by: 'x' })).data).toMatchObject({ message: 'pieces_sold', details: 'USB-C to USB-C cable' });
+    expect(await stock(cable)).toBe(4);
+    const { slug: _slug, id: _id, stock: _stock, ...rest } = (await pool.query('select * from products where slug = $1', [phone])).rows[0];
+    const other = (await buy([await line(phone, 1, 700, { storage: '256GB', color: 'Blue titanium' })], { paid: 700 })).data.number;
+    const colors = rest.colors.map((c: { name: string }) => (c.name === 'Blue titanium' ? { ...c, name: 'Deep blue' } : c)), { cost_price: _cost, ...same } = rest;
+    await rpc('staff_save_product', { p_id: _id, p: { ...same, colors, renamed: { sizes: {}, colors: { 'Blue titanium': 'Deep blue' } } }, p_by: 'x' });
+    expect((await costs(phone))['256GB Deep blue']).toBe(700);
+    expect((await rpc('undo_purchase', { p_number: other, p_by: 'x' })).ok).toBe(true);
+    expect(await stock(phone)).toBe(0);
+    await rpc('staff_save_product', { p_id: _id, p: { ...same, renamed: { sizes: {}, colors: { 'Deep blue': 'Blue titanium' } } }, p_by: 'x' });
+  });
+
+  it('takes a cost that somebody types for every piece, and says how fast things sell', async () => {
+    const small = { storage: '256GB', color: 'Blue titanium' };
+    await buy([await line(phone, 4, 700, small), await line(phone, 1, 850, { ...small, storage: '512GB' })], { paid: 3650 });
+    const { id: _id, slug: _slug, stock: _stock, ...rest } = (await pool.query('select * from products where slug = $1', [phone])).rows[0];
+    await rpc('staff_save_product', { p_id: _id, p: { ...rest, cost_price: 640 }, p_by: 'x' });
+    expect(await costs(phone)).toMatchObject({ '256GB Blue titanium': 640, '512GB Blue titanium': 640 });
+    const { number } = (await rpc('place_order', { p: order({ items: [{ slug: phone, qty: 3, ...small }] }) })).data;
+    await rpc('staff_move_stock', { p: { product_id: _id, reason: 'returned', pieces: [{ ...small, quantity: 1 }], key: randomUUID() } });
+    await rpc('staff_move_stock', { p: { product_id: _id, reason: 'damaged', pieces: [{ ...small, quantity: 1 }], key: randomUUID() } });
+    const speed = async () => (await rpc('stock_speed', {})).data.find((s: { product_id: number; storage: string }) => s.product_id === _id && s.storage === '256GB');
+    expect(await speed()).toMatchObject({ month: 2, season: 2, color: 'Blue titanium', sold_at: expect.any(String), since: expect.any(String) });
+    await pool.query("update stock_movements set created_at = now() - interval '40 days' where ref = $1", [number]);
+    expect(await speed()).toMatchObject({ month: 0, season: 2 });
+    await rpc('staff_set_order_status', { p_number: number, p_status: 'cancelled', p_by: 'x' });
+  });
+
+  it('is closed to visitors', async () => {
+    for (const path of ['suppliers', 'purchases', 'purchase_lines', 'purchase_payments', 'rpc/staff_buying', 'rpc/stock_speed']) expect([401, 403]).toContain((await raw(path, undefined, null)).status);
+    for (const table of ['purchases', 'purchase_lines', 'purchase_payments']) expect((await fetch(`${API}/${table}?id=gt.0`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })).status).toBe(403);
   });
 });
 
@@ -875,6 +1021,206 @@ describe('phones of the ledger', () => {
     await pool.query('delete from ledger_phones');
   });
 
+  describe('and what goes back to it', () => {
+    interface Asked { id: string; kind: string; amount: number; ref: string; phone: string | null; status: string; over: boolean; note: string; receipt: number | null; fine: boolean }
+    const asked = async (all = false) => (await pool.query(`select id, kind, amount::float, ref, phone_id as phone, status, over, note, receipt_no as receipt, fine from ledger_requests ${all ? '' : 'where not over'} order by created_at, kind desc, phone_id`)).rows as Asked[];
+    const short = async (all = false) => (await asked(all)).map((r) => [r.kind, r.amount, r.phone, r.status]);
+    const status = (number: string, to: string) => rpc('staff_set_order_status', { p_number: number, p_status: to, p_by: 'Rana' });
+    /** As if two minutes went by. */
+    const send = async () => { await pool.query('update ledger_requests set next_try_at = now() where tries = 0'); return (await rpc('claim_ledger_requests', {})).data as { id: string; kind: string; cents: number; name: string; phone_id: string; buyer: string; buyer_phone: string; note: string }[]; };
+    const told = (...answers: object[]) => rpc('ledger_told', { p: answers });
+    const missing = async () => (await rpc('ledger_missing', {})).data as { ref: string; kind: string; amount: number }[];
+    const may = (...kinds: string[]) => pool.query('update ledger_link set allowed = $1', [kinds]);
+    const both = { items: [{ slug, qty: 2, storage: '256GB', color: 'Blue titanium' }, { slug: 'usb-c-cable', qty: 2 }] };
+
+    beforeEach(async () => { await may('phoneSale', 'income', 'expense'); await setStock('usb-c-cable', 20); });
+
+    it('asks for each phone and for the rest once an order is delivered, and it adds up to the total', async () => {
+      await shelfOfThree();
+      const { number, total } = (await buy({ ...both, promo_code: 'test10' })).data;
+      await status(number, 'confirmed');
+      expect(await asked()).toEqual([]);
+      await status(number, 'delivered');
+      const all = await asked();
+      expect(all.map((r) => [r.kind, r.phone, r.amount])).toEqual([['phoneSale', '1', 799], ['phoneSale', '2', expect.any(Number)]]);
+      expect(all.reduce((n, r) => n + r.amount, 0)).toBeCloseTo(total, 2);
+      expect(all.every((r) => r.ref === number && r.status === 'new')).toBe(true);
+      // Nothing leaves for two minutes, and then with the name in the ledger and whoever bought it.
+      expect((await rpc('claim_ledger_requests', {})).data).toEqual([]);
+      const out = await send();
+      expect(out[0]).toMatchObject({ kind: 'phoneSale', cents: 79900, name: '13 pro', phone_id: '1', buyer: 'Test buyer', buyer_phone: '03 123 456', note: `Order ${number} on the website` });
+      // Handed out once. The next try comes by itself, later.
+      expect((await rpc('claim_ledger_requests', {})).data).toEqual([]);
+    });
+
+    it('sends what is not a phone of the ledger as money in, without the customer', async () => {
+      await setStock(slug, 1);
+      const { number, total } = (await buy({ items: [{ slug, qty: 1, storage: '256GB', color: 'Blue titanium' }, { slug: 'usb-c-cable', qty: 2 }] })).data;
+      await status(number, 'delivered');
+      const [r, ...more] = await asked();
+      expect(more).toEqual([]);
+      expect(r).toMatchObject({ kind: 'income', amount: total, phone: null });
+      expect(r.note).toMatch(new RegExp(`^Order ${number} on the website: 1 x iPhone 15 Pro, 2 x USB-C to USB-C cable, delivery$`));
+      expect((await send())[0]).toMatchObject({ buyer: '', buyer_phone: '', name: '' });
+    });
+
+    it('forgets a wrong tap, and asks to undo what the ledger knows already', async () => {
+      await shelfOfThree();
+      const { number } = (await buy()).data;
+      await status(number, 'delivered');
+      await status(number, 'confirmed');
+      expect(await asked(true)).toEqual([]);
+      await status(number, 'delivered');
+      const [sale, fee] = await send();
+      await told({ id: sale.id, status: 'sent' }, { id: fee.id, status: 'sent' });
+      // Undone and done again before the ledger heard of it: nothing happened.
+      await status(number, 'out_for_delivery');
+      expect(await short()).toEqual([['correction', 0, null, 'new'], ['correction', 0, null, 'new']]);
+      await status(number, 'delivered');
+      expect(await short(true)).toEqual([['phoneSale', 799, '1', 'sent'], ['income', 3, null, 'sent']]);
+      await told({ id: sale.id, status: 'approved', receipt_no: 1042 });
+      await cancel(number);
+      const undo = await asked();
+      expect(undo.map((r) => [r.kind, r.ref])).toEqual([['correction', number], ['correction', number]]);
+      expect(undo.map((r) => r.note).join()).toContain('the sale of 13 pro of $799.00');
+      expect((await send()).map((r) => [r.kind, r.cents])).toEqual([['correction', 0], ['correction', 0]]);
+    });
+
+    it('takes the answers, and asks once more only when somebody wants to', async () => {
+      await shelfOfThree();
+      const { number } = (await buy()).data;
+      await status(number, 'delivered');
+      const [sale, rest] = await send();
+      await told({ id: sale.id, problem: 'not_allowed' });
+      expect((await asked())[0]).toMatchObject({ status: 'new' });
+      await told({ id: sale.id, status: 'sent' }, { id: rest.id, status: 'approved', booked: 2, receipt_no: null });
+      await pool.query('update ledger_requests set fine = true where id = $1', [rest.id]);
+      await told({ id: rest.id, status: 'approved', booked: 2 });
+      expect((await asked()).find((r) => r.id === rest.id)!.fine).toBe(true);
+      await told({ id: rest.id, status: 'voided' }, { id: sale.id, status: 'declined' });
+      expect((await asked()).map((r) => [r.kind, r.status, r.fine])).toEqual(expect.arrayContaining([['phoneSale', 'declined', false], ['income', 'voided', false]]));
+      expect(await missing()).toEqual([]);
+      await rpc('ledger_ask_again', { p_id: sale.id });
+      expect((await rpc('ledger_ask_again', { p_id: sale.id })).data.message).toBe('not_found');
+      expect(await short()).toEqual(expect.arrayContaining([['phoneSale', 799, '1', 'new']]));
+      const again = (await rpc('claim_ledger_requests', {})).data;
+      expect(again.map((r: { kind: string; id: string }) => [r.kind, r.id === sale.id])).toEqual([['phoneSale', false]]);
+      // Somebody wrote it in the ledger by hand after saying no.
+      await told({ id: again[0].id, status: 'declined' });
+      await has(phone('2', { is_new: true }));
+      await rpc('claim_ledger_requests', {});
+      expect((await asked()).find((r) => r.kind === 'phoneSale')!.status).toBe('by_hand');
+      expect((await rpc('ledger_ask_again', { p_id: again[0].id })).data.message).toBe('not_found');
+    });
+
+    it('asks for nothing that the ledger does not let the site write, and finds it later', async () => {
+      await may('phoneSale');
+      await shelfOfThree();
+      const { number } = (await buy(both)).data;
+      await status(number, 'delivered');
+      expect((await asked()).map((r) => r.kind)).toEqual(['phoneSale', 'phoneSale']);
+      expect(await missing()).toEqual([]);
+      await may('phoneSale', 'income');
+      const [left] = await missing();
+      expect(left).toMatchObject({ ref: number, kind: 'income' });
+      await rpc('ledger_send', { p_ref: number });
+      expect(await missing()).toEqual([]);
+      expect((await rpc('claim_ledger_requests', {})).data.map((r: { kind: string }) => r.kind)).toEqual(['income']);
+      expect((await rpc('ledger_send', { p_ref: 'IW-NOBODY' })).data.message).toBe('not_found');
+    });
+
+    it('sends nothing about a sale that somebody wrote in the ledger by hand', async () => {
+      await may('phoneSale');
+      const { number } = (await rpc('place_order', { p: order({ items: [{ slug: 'usb-c-cable', qty: 2 }] }) })).data;
+      await status(number, 'delivered');
+      await may('phoneSale', 'income');
+      expect(await missing()).toHaveLength(1);
+      await rpc('ledger_send', { p_ref: number, p_there: true });
+      expect(await missing()).toEqual([]);
+      expect((await rpc('claim_ledger_requests', {})).data).toEqual([]);
+      expect((await asked()).map((r) => r.status)).toEqual(['by_hand']);
+    });
+
+    it('never tells the ledger of a phone that was written down there by hand', async () => {
+      await shelfOfThree();
+      const { number } = (await buy()).data;
+      await has(phone('2', { is_new: true }));
+      await status(number, 'delivered');
+      expect(await short()).toEqual([['income', 3, null, 'new']]);
+      expect(await missing()).toEqual([]);
+    });
+
+    it('sends repairs when they are collected, with the price at that moment', async () => {
+      const { number } = (await rpc('book_repair', { p: { key: randomUUID(), name: 'A', phone: '03123456', model: 'iPhone 13', services: ['screen', 'battery'] } })).data;
+      const set = (to: string, quote: number | null) => rpc('staff_update_repair', { p_number: number, p_status: to, p_quote: quote, p_by: 'x' });
+      await set('ready', 90);
+      expect(await asked()).toEqual([]);
+      await set('collected', 90);
+      expect(await asked()).toEqual([expect.objectContaining({ kind: 'income', amount: 90, ref: number, note: `Repair ${number}: iPhone 13, battery, screen` })]);
+      await set('collected', 85);
+      expect(await short()).toEqual([['income', 85, null, 'new']]);
+      const [r] = await send();
+      await told({ id: r.id, status: 'sent' });
+      await set('collected', 80);
+      expect(await short()).toEqual(expect.arrayContaining([['income', 80, null, 'new'], ['correction', 0, null, 'new']]));
+    });
+
+    it('sends a sale at the counter and a payment to a supplier only when somebody says so', async () => {
+      const cable = await id('usb-c-cable');
+      const move = (over: object) => rpc('staff_move_and_tell', { p: { product_id: cable, reason: 'sold', pieces: [{ quantity: 2 }], unit_price: 15, by: 'Rana', key: randomUUID(), ...over } });
+      await move({});
+      expect(await asked()).toEqual([]);
+      const key = randomUUID();
+      await Promise.all(Array.from({ length: 6 }, () => move({ ledger: true, key })));
+      expect(await asked()).toEqual([expect.objectContaining({ kind: 'income', amount: 30, note: 'Sold in the shop: 2 x USB-C to USB-C cable, by Rana' })]);
+      await move({ ledger: true, reason: 'returned', pieces: [{ quantity: 1 }] });
+      await move({ ledger: true, reason: 'damaged', pieces: [{ quantity: 1 }] });
+      expect((await asked()).map((r) => [r.kind, r.amount])).toEqual(expect.arrayContaining([['income', 30], ['expense', 15]]));
+      await pool.query('delete from ledger_requests');
+      const day = (await pool.query("select to_char(shop_day() - 1, 'YYYY-MM-DD') d")).rows[0].d;
+      const { number } = (await rpc('save_purchase', { p: { key: randomUUID(), supplier: 'Wholesaler', day, paid: 30, ledger: true, by: 'Rana', lines: [{ product_id: cable, storage: '', color: '', quantity: 10, unit_cost: 6 }] } })).data;
+      await rpc('pay_purchase', { p_number: number, p_key: randomUUID(), p_amount: 10, p_day: day, p_note: '', p_ledger: false, p_by: 'x' });
+      const [paid, ...none] = await asked();
+      expect(none).toEqual([]);
+      expect(paid).toMatchObject({ kind: 'expense', amount: 30, ref: number, note: expect.stringMatching(new RegExp(`^Paid to Wholesaler for ${number}, on \\d\\d \\w{3} \\d{4}$`)) });
+      const [out] = await send();
+      await told({ id: out.id, status: 'approved' });
+      await rpc('undo_purchase', { p_number: number, p_by: 'x' });
+      expect(await short()).toEqual([['correction', 0, null, 'new']]);
+    });
+
+    it('lets somebody hand over another phone of the same kind', async () => {
+      await shelfOfThree();
+      const { number } = (await buy()).data;
+      const swap = (from: string, to: string) => rpc('ledger_swap', { p_from: from, p_to: to, p_by: 'Rana' });
+      expect((await swap('2', '1')).data.message).toBe('phone_gone');
+      expect((await swap('1', '2')).ok).toBe(true);
+      expect([(await row('1')).order, (await row('2')).order]).toEqual([null, number]);
+      expect(await stock(slug)).toBe(2);
+      await status(number, 'delivered');
+      expect((await asked())[0]).toMatchObject({ kind: 'phoneSale', phone: '2' });
+      await swap('2', '1');
+      expect((await asked()).filter((r) => r.kind === 'phoneSale').map((r) => r.phone)).toEqual(['1']);
+      // The one that was kept was sold in the ledger, so the customer gets the other: two are gone now.
+      await has(phone('2', { is_new: true }));
+      expect(await stock(slug)).toBe(2);
+      await swap('1', '2');
+      expect(await stock(slug)).toBe(1);
+      expect(await row('1')).toMatchObject({ gone: true, taken: true, order: null });
+    });
+
+    it('does nothing without a ledger, and is closed to visitors', async () => {
+      await pool.query('delete from ledger_link');
+      await setStock(slug, 1);
+      const { number } = (await buy()).data;
+      await status(number, 'delivered');
+      await rpc('ledger_send', { p_ref: number });
+      expect(await asked(true)).toEqual([]);
+      expect(await missing()).toEqual([]);
+      for (const path of ['ledger_requests', 'rpc/ledger_missing', 'rpc/claim_ledger_requests']) expect([401, 403]).toContain((await raw(path, undefined, null)).status);
+    });
+  });
+
   it('follows a size or colour that gets another name, and a product that is deleted', async () => {
     await has(phone('1'));
     const { data: product } = await put('1', { product: own('d') });
@@ -933,7 +1279,13 @@ describe('the weekly copy', () => {
     await rpc('request_trade_in', { p: { key: randomUUID(), name: 'Test buyer', phone: '03 123 456', model: 'iPhone 13', storage: '128GB', condition: 'good', battery: '', low: 100, high: 120, wanted: '' } });
     await pool.query('insert into messages (name, phone, body) values ($1, $2, $3)', ['Test buyer', '03 123 456', odd]);
     // A phone of the ledger that somebody ordered, and the login for the ledger, which stays here.
-    await pool.query("insert into ledger_link (email, project, token) values ('site@example.test', '{}', 'locked-token')");
+    await pool.query("insert into ledger_link (email, project, token, allowed) values ('site@example.test', '{}', 'locked-token', '{income}')");
+    // Goods from a supplier, half paid, and a sale that the ledger was asked about.
+    const { rows: [cable] } = await pool.query("select id from products where slug = 'usb-c-cable'");
+    const bought = await rpc('save_purchase', { p: { key: randomUUID(), supplier: 'O\'Neil "Nono" $1', phone: '03 555 666', day: new Date().toLocaleDateString('en-CA'), note: odd, paid: 20, pay_by: null, ledger: false, by: 'Rana', lines: [{ product_id: cable.id, storage: '', color: '', quantity: 10, unit_cost: 4, imeis: [] }] } });
+    expect(bought.ok, JSON.stringify(bought.data)).toBe(true);
+    await rpc('staff_set_order_status', { p_number: first.number, p_status: 'delivered', p_by: 'Rana' });
+    expect((await pool.query('select count(*)::int as n from ledger_requests')).rows[0].n).toBeGreaterThan(0);
     await pool.query("insert into ledger_phones (id, name, imei, product_id, piece_storage, piece_color, order_id) select 'a', '15 pro', '350000000000009', p.id, '256GB', 'Blue titanium', o.id from products p, orders o where p.slug = 'iphone-15-pro' and o.number = $1", [first.number]);
     return { customer, number: first.number as string };
   }

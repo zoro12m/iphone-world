@@ -5,6 +5,7 @@ import { lastVisitDay, orderSteps, repairName, repairSteps, tradeInSteps } from 
 import { money } from '~/lib/money';
 import { ask, attempt, dayName, Empty, say, Status, sure, Tabs, when } from './desk-parts';
 import { closed, fresh, linkTo, statusName, waited, type Area, type Booking, type Customer, type Order, type Part, type Person, type Screen, type Trade } from './desk-types';
+import { InLedger } from './DeskCheck';
 import { aboutPhone } from './DeskLedger';
 import NewOrder from './DeskOrder';
 import { chat, Ico, niceDate, Note, useSubmit } from './ui';
@@ -44,7 +45,7 @@ export function Orders({ data, save, go, place }: Screen) {
               {o.email && <p><a class="link" href={`mailto:${o.email}`}>{o.email}</a></p>}
               {o.notes && <blockquote>{o.notes}</blockquote>}
             </>}
-            extra={<OrderNote order={o} save={save} />}
+            extra={<><InLedger data={data} number={o.number} /><OrderNote order={o} save={save} /></>}
             foot={owner && o.status === 'cancelled' && <button class="link dk-bad" type="button" onClick={() => sure({ title: `Delete ${o.number} for good?`, text: 'It disappears from the customer\'s list too. This cannot be undone.', yes: 'Delete it' }, () => { close(); return save({ type: 'order_delete', number: o.number }); }, `${o.number} is deleted`)}>Delete this order</button>}>
             <h3>What they ordered</h3>
             <ul class="dk-sum">
@@ -69,7 +70,8 @@ function HandOver({ data, order }: { data: Part['data']; order: Order }) {
   return (
     <div class="dk-hand"><h3>{done ? 'They got' : 'Give them'} {mine.length === 1 ? 'this phone' : 'these phones'}</h3>
       <ul class="dk-sum">{mine.map((f) => <li key={f.id}><span>{data.products.find((p) => p.id === f.product_id)?.name_en ?? f.name}<small>{aboutPhone(f)}</small></span><span class="num">{f.imei ? `IMEI ${f.imei}` : 'No IMEI'}</span></li>)}</ul>
-      {done && mine.some((f) => !f.gone_at) && <p class="notice">Write this sale in your ledger too. The phone is still in it.</p>}
+      {done && mine.some((f) => !f.gone_at && !data.ledger!.requests.some((r) => r.phone_id === f.id)) && <p class="notice">Your ledger does not know about this sale yet. <a class="link" href="#Ledger">See what to do</a></p>}
+      {!done && mine.some((f) => f.gone_at) && <p class="notice">{mine.length === 1 ? 'This phone' : 'One of these phones'} has left your ledger. <a class="link" href="#Ledger">See what to do</a></p>}
     </div>
   );
 }
@@ -112,7 +114,7 @@ export function Repairs({ data, save, go, place }: Screen) {
       empty={<Empty title="No repairs booked yet">When somebody asks for a visit on the site, it appears here. You confirm the day and the time.</Empty>}
       line={(r) => ({ what: `${r.model}: ${r.services.map(repairName).join(', ')}`, side: side(r), when: r.preferred_date ? <>{dayName(r.preferred_date)}<small>{r.preferred_time || 'No time yet'}</small></> : 'No day chosen' })}
       pane={(r, close) => (
-        <Pane key={r.number} row={r} close={close} all="All repairs" go={go} side={side(r)} steps={repairSteps} last={['cancelled']} print words={words(r)} amount={{ label: 'Price for the customer', value: r.quote }}
+        <Pane key={r.number} row={r} close={close} all="All repairs" go={go} side={side(r)} steps={repairSteps} last={['cancelled']} print extra={<InLedger data={data} number={r.number} />} words={words(r)} amount={{ label: 'Price for the customer', value: r.quote }}
           visit={{ date: r.preferred_date, time: r.preferred_time, others: others(r) }} onSave={(status, amount, visit) => save({ type: 'repair', number: r.number, status, amount, date: visit?.date || null, time: visit?.time ?? '' })}>
           <h3>{r.model}</h3>
           <ul class="dk-sum">{r.services.map((s) => <li key={s}><span>{repairName(s)}</span></li>)}

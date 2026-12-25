@@ -3,7 +3,7 @@ import { ApiError } from './api';
 import { fromBase64, toBase64 } from './base64';
 import { clearPagesNow } from './catalog';
 import { env } from './env';
-import { phonesIn, plainFields } from './firestore';
+import { allowedIn, answersIn, phonesIn, plainFields, requestsFor, type ToSend } from './firestore';
 import { lockText, unlockText } from './locked';
 import { staffSecret } from './staff';
 import { DbError, isConfigured, remove, rpc, select, update, upsert } from './supabase';
@@ -12,17 +12,18 @@ import type { Receipt } from './types';
 /**
  * The phones of the shop's money ledger. That is a system of its own, on Firebase, with every phone and its IMEI: docs/ledger-link.md.
  *
- * The site is an employee there, with a login of its own that may see the phones in stock, without what they cost. It only reads.
- * The owner of the ledger decides in the ledger what this login may do, and can switch it off there at any moment.
+ * The site is an employee there, with a login of its own that may see the phones in stock, without what they cost. It never changes the books:
+ * it asks, like any employee, and nothing counts until the owner says yes in the ledger. What this login may ask for is decided there as well,
+ * and it can be switched off there at any moment.
  */
 
 /** Why the ledger did not show its phones. The desk has a sentence for each: src/islands/DeskLedger.tsx. */
 export type Trouble = 'no_answer' | 'signed_out' | 'not_verified' | 'not_added' | 'not_allowed' | 'no_list';
 class LedgerError extends Error { constructor(readonly trouble: Trouble, detail = '') { super(detail || trouble); } }
 
-interface Link { email: string; project: { key: string; id: string }; token: string; rev: number; looked_at: string | null; tried_at: string; problem: Trouble | null }
+interface Link { email: string; project: { key: string; id: string }; token: string; rev: number; looked_at: string | null; tried_at: string; problem: Trouble | null; allowed: string[]; created_at: string }
 /** What the desk shows about it. The email and what it takes to sign in stay with the owner and with the Worker. */
-export interface LedgerState { email?: string; lookedAt: string | null; problem: Trouble | null }
+export interface LedgerState { email?: string; lookedAt: string | null; problem: Trouble | null; /** What it may ask the ledger to write down: phoneSale, income, expense. */ allowed: string[]; /** Where the ledger opens, for its owner. */ url?: string }
 
 export const ledgerOn = () => Boolean(env.LEDGER_URL && URL.canParse(env.LEDGER_URL) && isConfigured());
 const home = () => new URL(env.LEDGER_URL!).origin;
@@ -71,46 +72,55 @@ async function signIn(link: Link, patience: AbortSignal): Promise<string> {
   }
 }
 /** Google signed it and it came straight from there, so it only has to be read. */
-const saysOf = (id: string): { email_verified?: boolean } => { try { return JSON.parse(new TextDecoder().decode(fromBase64(id.split('.')[1]))); } catch { return {}; } };
+const saysOf = (id: string): { email_verified?: boolean; sub?: string } => { try { return JSON.parse(new TextDecoder().decode(fromBase64(id.split('.')[1]))); } catch { return {}; } };
 
-/** Asks the ledger for its phones, and finds out what is missing when it says no. */
+/** The documents of the ledger: their name at Google, and one question about them. */
+const inside = (link: Link) => `projects/${encodeURIComponent(link.project.id)}/databases/(default)/documents`;
+const firestore = <T>(link: Link, path: string, id: string, patience: AbortSignal, send?: object) => ask<T>(`${google('firestore.googleapis.com')}/v1/${inside(link)}${path}`, patience,
+  { ...(send && { method: 'POST', body: JSON.stringify(send) }), headers: { Authorization: `Bearer ${id}`, ...(send && { 'Content-Type': 'application/json' }) } });
+
+/** Asks the ledger for its phones and for what the site may do, and finds out what is missing when it says no. */
 async function read(link: Link, patience: AbortSignal) {
-  const document = (path: string, id: string) => ask<object>(`${google('firestore.googleapis.com')}/v1/projects/${encodeURIComponent(link.project.id)}/databases/(default)/documents/${path}`, patience, { headers: { Authorization: `Bearer ${id}` } });
+  const document = (path: string, id: string) => firestore<object>(link, `/${path}`, id, patience);
+  const mine = `staff/${encodeURIComponent(link.email)}`;
   let id = pass && pass.for === link.token && pass.until > Date.now() ? pass.id : null;
   for (;;) {
     const fresh = !id;
     id ??= await signIn(link, patience);
     try {
-      const found = phonesIn(await document('staffView/phones', id));
+      const [list, me] = await Promise.all([document('staffView/phones', id), document(mine, id)]);
+      const found = phonesIn(list);
       if (!found) throw new LedgerError('no_answer', 'the list of phones looks different now');
-      return found;
+      return { ...found, allowed: allowedIn(me), id };
     } catch (error) {
       if (!(error instanceof Refused) || ![401, 403, 404].includes(error.status)) throw error;
       // The pass can be from before the email was confirmed, or from before the owner changed something.
       if (!fresh) { id = null; continue; }
       if (error.status === 404) throw new LedgerError('no_list');
       if (saysOf(id).email_verified === false) throw new LedgerError('not_verified');
-      const me = await document(`staff/${encodeURIComponent(link.email)}`, id).then((d) => plainFields((d as { fields?: object }).fields), (e) => { if (e instanceof Refused && (e.status === 404 || e.status === 403)) return null; throw e; });
+      const me = await document(mine, id).then((d) => plainFields((d as { fields?: object }).fields), (e) => { if (e instanceof Refused && (e.status === 404 || e.status === 403)) return null; throw e; });
       throw new LedgerError(me ? 'not_allowed' : 'not_added');
     }
   }
 }
 
-const current = async () => (await select<Link>('ledger_link?select=email,project,token,rev,looked_at,tried_at,problem'))[0] ?? null;
+const current = async () => (await select<Link>('ledger_link?select=email,project,token,rev,looked_at,tried_at,problem,allowed,created_at'))[0] ?? null;
 
 /**
- * Looks at the ledger, and tells the database what it has now. `every` is how many seconds have to lie between two looks, so many open
- * desks do not each ask. Returns null when nobody has to look, and otherwise why it did not work.
+ * Looks at the ledger, and tells the database what it has now. After that it sends what the ledger should write down, and fetches the answers,
+ * unless a customer is waiting (`talk`). `every` is how many seconds have to lie between two looks, so many open desks do not each ask.
+ * Returns null when nobody has to look, and otherwise why it did not work.
  */
-export async function look({ every = 0, seconds = 10 } = {}): Promise<{ problem: Trouble | null } | null> {
+export async function look({ every = 0, seconds = 10, talk = true } = {}): Promise<{ problem: Trouble | null } | null> {
   if (!ledgerOn()) return null;
   const now = Date.now();
   // Whoever writes the time down first is the one who looks.
   const [link] = await update<Link>(`ledger_link?tried_at=lte.${new Date(now - every * 1000).toISOString()}`, { tried_at: new Date(now).toISOString() });
   if (!link) return null;
+  const patience = within(seconds);
   let found: Awaited<ReturnType<typeof read>>;
   try {
-    found = await read(link, within(seconds));
+    found = await read(link, patience);
   } catch (error) {
     if (!(error instanceof LedgerError || error instanceof Refused)) throw error;
     const problem = error instanceof LedgerError ? error.trouble : 'no_answer';
@@ -120,7 +130,44 @@ export async function look({ every = 0, seconds = 10 } = {}): Promise<{ problem:
   }
   const { shop } = await rpc<{ shop: boolean }>('ledger_sync', { p_rev: found.rev, p_phones: found.phones });
   if (shop) await clearPagesNow();
+  if (String([...found.allowed].sort()) !== String([...link.allowed].sort())) await update('ledger_link?only_one=is.true', { allowed: found.allowed });
+  // The phones are up to date by now, whatever happens here. A request that did not get through is tried again by itself.
+  if (talk) await tell(link, found.id, patience).catch((error) => console.error(JSON.stringify({ event: 'ledger_not_told', error: String(error) })));
   return { problem: null };
+}
+
+/** Sends the ledger what is waiting for it, and asks what the owner decided about what is there already. */
+async function tell(link: Link, id: string, patience: AbortSignal) {
+  const me = { email: link.email, uid: saysOf(id).sub ?? '' };
+  const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const [waiting, open] = await Promise.all([
+    rpc<ToSend[]>('claim_ledger_requests', { p_limit: 6 }),
+    // What the owner still has to decide, and once a day what was approved: an entry can be changed or taken out there later. A login only sees
+    // its own requests, so those of an earlier link are left alone.
+    select<{ id: string }>(`ledger_requests?select=id&over=is.false&sent_at=gte.${encodeURIComponent(link.created_at)}&or=(status.eq.sent,and(status.eq.approved,checked_at.lt.${since(1)},created_at.gt.${since(35)}))&order=checked_at&limit=100`),
+  ]);
+  const commit = (list: ToSend[]) => firestore(link, ':commit', id, patience, requestsFor(list, inside(link), me));
+  const send = async (r: ToSend) => {
+    try {
+      await commit([r]);
+      return { id: r.id, status: 'sent' };
+    } catch (error) {
+      if (!(error instanceof Refused)) return { id: r.id, problem: 'no_answer' };
+      // It got there the last time, and only the answer was lost.
+      if (error.status === 409 || (error.status === 403 && r.again && await firestore(link, `/staffRequests/${r.id}`, id, patience).then(() => true, () => false))) return { id: r.id, status: 'sent' };
+      return { id: r.id, problem: error.status === 403 ? 'not_allowed' : 'no_answer' };
+    }
+  };
+  const [sent, answers] = await Promise.all([
+    // All of them in one go, because the free plan of the Worker counts every question. The ledger takes all or none, so when it says no,
+    // some go by themselves, and only a wrong one stays behind. The rest is up again in five minutes.
+    waiting.length ? commit(waiting).then(() => waiting.map((r) => ({ id: r.id, status: 'sent' })), (error) => (error instanceof Refused ? Promise.all(waiting.slice(0, 3).map(send)) : waiting.map((r) => ({ id: r.id, problem: 'no_answer' })))) : [],
+    open.length ? firestore<unknown>(link, ':batchGet', id, patience, { documents: open.map((r) => `${inside(link)}/staffRequests/${r.id}`), mask: { fieldPaths: ['status', 'amount', 'receipt.sale.receiptNo'] } }).then(answersIn, (error) => {
+      console.error(JSON.stringify({ event: 'ledger_answers_not_read', error: String(error) }));
+      return [];
+    }) : [],
+  ]);
+  if (sent.length || answers.length) await rpc('ledger_told', { p: [...sent, ...answers] });
 }
 
 /** Looks while the desk opens, without making anybody wait. */
@@ -132,7 +179,7 @@ export function lookSoon(ctx: APIContext) {
 
 export async function ledgerState(owner: boolean): Promise<LedgerState | null> {
   const link = await current();
-  return link && { ...(owner ? { email: link.email } : {}), lookedAt: link.looked_at, problem: link.problem };
+  return link && { ...(owner ? { email: link.email, url: env.LEDGER_URL } : {}), lookedAt: link.looked_at, problem: link.problem, allowed: link.allowed };
 }
 
 /** How old, in seconds, what we know of the ledger may be when somebody orders one of its phones: normally, and when it does not answer. */
@@ -149,7 +196,7 @@ export async function placeOrder(order: Record<string, unknown>): Promise<Receip
   } catch (error) {
     if (!(error instanceof DbError && error.reason === 'look_first')) throw error;
   }
-  await look({ seconds: 5 });
+  await look({ seconds: 5, talk: false });
   return rpc<Receipt>('place_order', { p: { ...order, ledger_age: STILL_GOOD } });
 }
 
@@ -188,7 +235,7 @@ export async function startLink(email: string) {
     const password = `${toBase64(crypto.getRandomValues(new Uint8Array(30)))}aA1!`;
     const made = await ask<{ idToken: string; refreshToken: string }>(`${google(auth)}:signUp?key=${encodeURIComponent(apiKey)}`, within(8), post({ email, password, returnSecureToken: true }));
     const token = await lockText(JSON.stringify({ refresh: made.refreshToken, password } satisfies Login), staffSecret(), use);
-    await upsert('ledger_link', 'only_one', { only_one: true, email, project: { key: apiKey, id: projectId }, token, rev: 0, looked_at: null, tried_at: new Date().toISOString(), problem: 'not_verified', created_at: new Date().toISOString() });
+    await upsert('ledger_link', 'only_one', { only_one: true, email, project: { key: apiKey, id: projectId }, token, rev: 0, looked_at: null, tried_at: new Date().toISOString(), problem: 'not_verified', allowed: [], created_at: new Date().toISOString() });
     await sendMail(apiKey, made.idToken);
   } catch (error) {
     throw explain(error);
@@ -224,4 +271,6 @@ export async function stopLink() {
     console.error(JSON.stringify({ event: 'ledger_login_left', error: (error as Error).message }));
   }
   await remove('ledger_link?only_one=is.true');
+  // Nobody can send these any more, or read what becomes of them.
+  await update('ledger_requests?over=is.false&status=in.(new,sent)', { over: true });
 }

@@ -94,8 +94,14 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
   which had been left out
 - Phones of the owner's money ledger in the staff desk, 25 December 2026, because the owner wants the two systems to work together. A phone that is
   added there shows up in the desk by itself, with model, size, colour, battery and IMEI. Staff add the price and photos. When it is sold there, it
-  leaves the shop, and before an order the site asks the ledger once more, so nobody buys it twice. The site only reads, and never sees a cost.
+  leaves the shop, and before an order the site asks the ledger once more, so nobody buys it twice. The site never sees a cost.
   **Not online yet:** it waits for the owner's yes
+- Buying stock, 25 December 2026: a page of its own in the desk, for the owner only. A purchase says what came in, from whom, what each piece cost, the IMEI of
+  phones, what is paid and what is still owed, and puts the pieces on the shelf. New goods do not change the cost of the old ones any more. The dashboard
+  reminds of payments that are due. "What to buy" lists what runs out at the speed it sells, "Standing still" what nobody buys. **Not online yet**
+- The shop and the ledger confirm each other, 25 December 2026. A delivered order, a collected repair and a payment to a supplier are sent to the ledger as a
+  request, and the desk shows whether it waits, is in the ledger with its receipt number, or was declined. The page "Ledger" says exactly what the two do not
+  say the same about, with a button to put it right. Tried in Google's Firestore emulator with the rules of the ledger. **Not online yet**
 - Tests: 110 for the database and the rules behind the shop, 170 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
@@ -121,12 +127,12 @@ Needs the owner:
 The owner asked on 25 December 2026 to work on stock and buying stock, and to link the shop with their money ledger. The plan has four parts, in
 [ledger-link.md](ledger-link.md). It comes before the rest:
 
-1. Phones from the ledger into the shop. Built and tested, waits for the owner's yes to go online
-2. Buying stock: suppliers, what came in, what each piece cost, what is still owed. Waits for a yes
-3. Sales confirm each other. Waits for a yes
-4. The daily check that compares both. Waits for a yes
+1. Phones from the ledger into the shop
+2. Buying stock: suppliers, what came in, what each piece cost, what is still owed
+3. Sales confirm each other
+4. The daily check that compares both
 
-Then, in this order:
+All four are built and tested, and wait for the owner's yes to go online. Then, in this order:
 
 1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
 2. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing

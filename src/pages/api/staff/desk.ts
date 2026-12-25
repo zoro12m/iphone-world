@@ -23,7 +23,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   // While the desk opens, the site looks whether the ledger changed. What it finds is on the screen the next time the desk loads.
   lookSoon(ctx);
   const message = 'messages?select=id,name,phone,body,read,created_at&order=created_at.desc,id.desc';
-  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones] = await Promise.all([
+  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills] = await Promise.all([
     openAndRecent('orders'),
     openAndRecent('repairs'),
     openAndRecent('tradeIns'),
@@ -31,7 +31,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     selectAll(`${message}&read=is.false`),
     select(`${message}&read=is.true&limit=60`),
     // What the goods cost is the owner's business only, so for others it never leaves the database.
-    selectAll<Product>(`products?select=id,slug,name_en,description_en,brand,category_id,price,compare_at_price,${owner ? 'cost_price,' : ''}stock,low_stock_threshold,active,featured,best_seller,preorder,arrives,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models,fits_all,pieces:product_stock(storage,color,stock)&order=sort_order,id`),
+    selectAll<Product>(`products?select=id,slug,name_en,description_en,brand,category_id,price,compare_at_price,${owner ? 'cost_price,' : ''}stock,low_stock_threshold,active,featured,best_seller,preorder,arrives,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models,fits_all,pieces:product_stock(storage,color,stock${owner ? ',cost' : ''})&order=sort_order,id`),
     select('categories?select=id,slug,name_en,sort_order,active&order=sort_order,id'),
     selectAll('stock_alerts?select=id,product_id,phone,storage,color,created_at&notified=is.false&order=created_at,id'),
     // Alerts for the shop's own phone that did not arrive. The order itself is safe: it is in the lists above.
@@ -50,10 +50,15 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     ledgerOn() ? ledgerState(owner) : null,
     // Phones that are in the ledger now, and those that an order took lately, so staff know which one to hand over.
     ledgerOn() ? selectAll<{ product_id: number | null; gone_at: string | null }>(`ledger_phones?select=id,name,imei,storage,color,battery,is_new,asking,first_seen,gone_at,skipped,product_id,piece_storage,piece_color,order:orders(number,status)&or=(gone_at.is.null,and(order_id.not.is.null,gone_at.gt.${new Date(Date.now() - 60 * 86_400_000).toISOString()}))&order=first_seen.desc,id`) : [],
+    // What the ledger was asked to write down: everything that is not settled, and the last 60 days. What suppliers got is for the owner.
+    ledgerOn() ? selectAll(`ledger_requests?select=id,kind,amount,booked,note,ref,status,receipt_no,problem,tries,fine,phone_id,created_at,answered_at&over=is.false${owner ? '' : '&payment_id=is.null'}&or=(status.in.(new,sent,declined,voided),created_at.gt.${new Date(Date.now() - 60 * 86_400_000).toISOString()})&order=created_at.desc,id`) : [],
+    ledgerOn() ? rpc('ledger_missing', {}) : [],
+    // Money for suppliers that is due in the next days, or is late.
+    owner ? select(`purchases?select=number,owed,pay_by,supplier:suppliers(name)&owed=gt.0&pay_by=lte.${new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10)}&order=pay_by`) : [],
   ]);
   const fromLedger = new Set(phones.filter((f) => !f.gone_at).map((f) => f.product_id));
   return { staff, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
-    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, ledger: ledgerOn() ? { link, phones } : null, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
+    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
 });
 
 const amount = z.number('Enter a number.').min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.');

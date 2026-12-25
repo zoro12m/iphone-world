@@ -27,8 +27,6 @@ export function ledgerWork({ ledger }: DeskData) {
   return {
     waiting: free.filter((f) => !f.skipped), skipped: free.filter((f) => f.skipped),
     here: phones.filter((f) => !f.gone_at && f.product_id && f.order?.status !== 'delivered'),
-    // The customer has it, and the ledger does not know yet.
-    sold: phones.filter((f) => !f.gone_at && f.order?.status === 'delivered'),
   };
 }
 
@@ -39,15 +37,15 @@ export const aboutPhone = (f: LedgerPhone) => {
   const { storage, color, battery } = nameLedgerPhone(f);
   return [storage, color?.name, battery && `battery ${battery}`].filter(Boolean).join(', ');
 };
-const ago = (iso: string) => { const minutes = Math.floor((Date.now() - Date.parse(iso)) / 60_000); return minutes < 1 ? 'a moment ago' : minutes < 60 ? `${some(minutes, 'minute')} ago` : `on ${niceTime(iso)}`; };
+export const ago = (iso: string) => { const minutes = Math.floor((Date.now() - Date.parse(iso)) / 60_000); return minutes < 1 ? 'a moment ago' : minutes < 60 ? `${some(minutes, 'minute')} ago` : `on ${niceTime(iso)}`; };
 
 /** What is wrong, and what to do about it. */
-const troubles: Record<Trouble, string> = {
+export const troubles: Record<Trouble, string> = {
   no_answer: 'Your ledger did not answer. The site keeps trying by itself.',
   signed_out: 'The login of the website does not work any more. Stop the link, then connect again.',
   not_verified: 'The mail is not confirmed yet. Open it and tap the link in it.',
   not_added: 'The website is not under Employee management in your ledger yet, or with another email.',
-  not_allowed: 'The website is under Employee management, but it cannot see your phones. Turn on Active and Sell phone for it.',
+  not_allowed: 'The website is under Employee management, but it cannot see your phones. Turn on Active for it, and tick Sell phone.',
   no_list: 'Your ledger has not made its list of phones yet. Open the website under Employee management and save it once more.',
 };
 const look = (save: Part['save']) => save({ path: 'ledger', type: 'look' });
@@ -69,7 +67,7 @@ export function LedgerTrouble({ data }: { data: DeskData }) {
 export function FromLedger({ data, save, onPut, onEdit }: Part & { onPut(group: Alike): void; onEdit(p: DeskProduct): void }) {
   const [joining, setJoining] = useState<{ group: Alike; to?: DeskProduct } | null>(null);
   const { busy, message, run } = useSubmit();
-  const link = data.ledger?.link, { waiting, skipped, here, sold } = ledgerWork(data);
+  const link = data.ledger?.link, { waiting, skipped, here } = ledgerWork(data);
   if (!link?.lookedAt) return <Empty title="Your ledger is not connected" action={data.staff.role === 'owner' && <a class="btn lime" href={linkTo('Settings', 'ledger')}>Connect your ledger</a>}>Once it is, the phones you add there show up here by themselves.</Empty>;
   const product = (f: LedgerPhone) => data.products.find((p) => p.id === f.product_id);
   const title = (group: Alike) => <div class="dk-title"><b>{group.length > 1 && `${group.length} × `}{nameLedgerPhone(group[0]).name}</b><small>{[group[0].is_new ? 'New' : 'Pre-owned', aboutPhone(group[0])].filter(Boolean).join(', ')}</small><small>{imeis(group)}</small></div>;
@@ -79,10 +77,6 @@ export function FromLedger({ data, save, onPut, onEdit }: Part & { onPut(group: 
     <>
       <div class="dk-find dk-looked"><p class="soft">{link.problem ? troubles[link.problem] : `The site looked at your ledger ${ago(link.lookedAt)}.`}</p><button class="btn quiet" type="button" disabled={busy} onClick={() => void run(() => look(save))}>{busy ? 'Looking' : 'Look now'}</button></div>
       {message && <Note>{message}</Note>}
-      {sold.length > 0 && (
-        <section class="dk-failed"><h2>Sold on the site, still in your ledger</h2><p>Write {sold.length === 1 ? 'this sale' : 'these sales'} in your ledger too. Then {sold.length === 1 ? 'it leaves' : 'they leave'} this list by {sold.length === 1 ? 'itself' : 'themselves'}.</p>
-          <ul>{sold.map((f) => <li key={f.id}><p><b>{nameLedgerPhone(f).name}</b><small>{[aboutPhone(f), imeis([f])].filter(Boolean).join(', ')}</small></p><p class="dk-links"><a class="btn small quiet" href={linkTo('Orders', '', f.order!.number)}>Open {f.order!.number}</a></p></li>)}</ul></section>
-      )}
       {waiting.length ? <ul class="dk-ledger">{alike(waiting).map((group) => {
         const [f] = group, to = f.is_new ? sameProduct(data, f) : undefined, piece = to && pieceOf(to, f);
         // One tap is enough when nobody can have counted these before.
@@ -195,7 +189,7 @@ export function LedgerSettings({ data, save }: Part) {
   const quit = <button class="btn quiet" type="button" disabled={busy} onClick={() => void stop()}>{link?.lookedAt ? 'Stop the link' : 'Start over'}</button>;
   return (
     <section><h2>Your ledger</h2>
-      <p>Phones you add in your ledger show up in this desk by themselves. You add the price and the photos, and they are in the shop. When you sell one in your ledger, it leaves the shop, so nobody buys it twice.</p>
+      <p>Phones you add in your ledger show up in this desk by themselves. You add the price and the photos, and they are in the shop. When you sell one in your ledger, it leaves the shop, so nobody buys it twice. When the site sells one, your ledger is asked to write it down.</p>
       {!link && <>
         <form method="post" class="dk-form" ref={form} noValidate onSubmit={start}>
           <div class="dk-wide"><Field label="An email address for the website" name="email" type="email" autocomplete="off" placeholder="yourname+website@gmail.com" hint="Your ledger wants another address than your own. With Gmail, write +website before the @: the mail still arrives in your own inbox." error={fields.email} /></div>
@@ -207,7 +201,7 @@ export function LedgerSettings({ data, save }: Part) {
         <div class="dk-here"><p><b>Three things are left to do</b></p>
           <ol class="dk-steplist">
             <li data-done={link.problem !== 'not_verified' || undefined}>Open the mail your ledger just sent to {link.email}, and tap the link in it. {link.problem === 'not_verified' && <button class="link" type="button" onClick={() => attempt(() => save({ path: 'ledger', type: 'mail' }), 'The mail is on its way again')}>Send it again</button>}</li>
-            <li>In your ledger, open <b>Employee management</b> and tap <b>Add employee</b>. Write <b>Website</b> as the name and <b>{link.email}</b> as the email. <button class="link" type="button" onClick={() => attempt(() => navigator.clipboard.writeText(link.email!), 'The email is copied')}>Copy the email</button><br />Leave <b>Active</b> on, tick only <b>Sell phone</b>, and save.</li>
+            <li>In your ledger, open <b>Employee management</b> and tap <b>Add employee</b>. Write <b>Website</b> as the name and <b>{link.email}</b> as the email. <button class="link" type="button" onClick={() => attempt(() => navigator.clipboard.writeText(link.email!), 'The email is copied')}>Copy the email</button><br />Leave <b>Active</b> on, tick <b>Sell phone</b>, <b>Money in</b> and <b>Money out</b>, and save.</li>
             <li>Come back here and tap <b>Check now</b>.</li>
           </ol>
           {link.problem && link.problem !== 'not_verified' && <p class="notice">{troubles[link.problem]}</p>}
@@ -219,10 +213,16 @@ export function LedgerSettings({ data, save }: Part) {
         <div class="dk-here" data-on={!link.problem || undefined}><p><b>{link.problem ? 'The site cannot see your ledger' : 'Your ledger is connected'}</b></p>
           <p>{link.problem ? `${troubles[link.problem]} It last saw it ${ago(link.lookedAt)}.` : `The site looked ${ago(link.lookedAt)} and found ${some(data.ledger!.phones.filter((f) => !f.gone_at).length, 'phone')}. It looks again every 15 minutes, when somebody opens this desk, and before a customer orders one.`}</p>
           {message && <Note>{message}</Note>}
-          <p class="dk-links">{check}<a class="btn quiet" href={linkTo('Products', 'ledger')}>See the phones</a>{quit}</p>
+          <p class="dk-links">{check}<a class="btn quiet" href="#Ledger">Compare the two</a>{quit}</p>
         </div>
       )}
-      <p class="soft">The site only reads the phones you have in stock: the model, IMEI, storage, colour, battery and the price you ask. It never sees what a phone cost you, your cash or your customers, and it changes nothing in your ledger. Customers never see an IMEI.</p>
+      {link?.lookedAt && (
+        <div class="dk-maywrite"><h3>What your ledger lets the website ask for</h3>
+          <ul class="dk-sum">{([['phoneSale', 'Sell phone', 'A phone that was sold on the site'], ['income', 'Money in', 'Accessories, repairs and delivery'], ['expense', 'Money out', 'What you pay your suppliers']] as const).map(([key, tick, text]) => <li key={key}><span><b>{tick}</b><small>{text}</small></span><span class="dk-status" data-kind={link.allowed.includes(key) ? 'new' : 'gone'}>{link.allowed.includes(key) ? 'Yes' : 'Not ticked'}</span></li>)}</ul>
+          {link.allowed.length < 3 && <p class="soft">To change this, open the website under Employee management in your ledger, tick what is missing, save, and tap Look now here.</p>}
+        </div>
+      )}
+      <p class="soft">The site reads the phones you have in stock: the model, IMEI, storage, colour, battery and the price you ask. It never sees what a phone cost you there, your cash or your customers. What it sends is a request, like one from an employee: nothing changes in your ledger until you approve it. The sale of a phone comes with the name and number of who bought it, for the receipt. Customers never see an IMEI.</p>
     </section>
   );
 }

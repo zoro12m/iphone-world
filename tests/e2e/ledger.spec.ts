@@ -6,7 +6,8 @@ import { asOwner, choose, expect, newProduct, phoneNumber, rest, restHeaders as 
 test.describe.configure({ mode: 'default' });
 
 const website = 'shop+website@example.test';
-interface Made { rev: number; mails: { to: string; language: string }[]; logins: { email: string; verified: boolean }[]; asked: number }
+interface Asked { kind: string; amount: number; name: string; note: string; phoneId: string; buyerName: string; buyerPhone: string; status: string }
+interface Made { requests: Record<string, Asked>; rev: number; mails: { to: string; language: string }[]; logins: { email: string; verified: boolean }[]; asked: number }
 const made = async (request: APIRequestContext, change: object = {}) => (await (await request.post('http://127.0.0.1:54420/__ledger', { data: JSON.stringify(change) })).json()) as Made;
 /** A phone as the ledger writes it: money in cents, and names the way people type them. */
 const phone = (over: object = {}) => { const id = crypto.randomUUID(); return { id, isNew: false, asking: 45000, n: '13 pro', imei: `35${String(Math.floor(Math.random() * 1e13)).padStart(13, '0')}`, color: 'blue', storage: '256', battery: '88', ...over }; };
@@ -20,11 +21,22 @@ const has = async (request: APIRequestContext, ...phones: Phone[]) => { await ma
 const desk = async (request: APIRequestContext) => (await request.get('/api/staff/desk')).json();
 const lookedAgo = (request: APIRequestContext, minutes: number) => link(request, { looked_at: new Date(Date.now() - minutes * 60_000).toISOString() });
 
-/** Signed in as the owner, with a ledger that is linked and has these phones. */
+/** What the owner ticks for the website in the ledger. */
+const may = (request: APIRequestContext, ...what: string[]) => made(request, { staff: { [website]: { active: true, ...Object.fromEntries(what.map((k) => [k, true])) } } });
+/** The site sends what waits, without the two minutes in which somebody can still change their mind, and reads the answers. */
+const talk = async (request: APIRequestContext) => { expect((await request.patch(`${rest}/ledger_requests?status=eq.new`, { headers, data: { next_try_at: '2026-01-01T00:00:00Z' } })).ok()).toBe(true); await look(request); };
+/** What the ledger was asked about an order, a repair or a purchase. */
+const asked = async (request: APIRequestContext, ref: string) => Object.entries((await made(request)).requests).map(([id, r]) => ({ id, ...r })).filter((r) => r.note.includes(ref));
+const decide = (request: APIRequestContext, ...what: { id: string; status: string; amount?: number }[]) => made(request, { decide: what });
+const deliver = async (request: APIRequestContext, number: string) => { for (const status of ['confirmed', 'delivered']) expect((await request.post('/api/staff/desk', { data: { type: 'order', number, status } })).ok()).toBe(true); };
+
+/** Signed in as the owner, with a ledger that is linked and has these phones. The website may sell phones there, and nothing else. */
 async function linked(request: APIRequestContext, ...phones: Phone[]) {
   await asOwner(request);
-  await made(request, { away: false, forget: true, staff: { [website]: { active: true, phoneSale: true } }, phones });
+  await made(request, { away: false, forget: true, requests: {}, staff: { [website]: { active: true, phoneSale: true } }, phones });
   await post(request, { type: 'stop' });
+  // Orders and phones that the test before left behind would show up as differences here.
+  for (const table of ['ledger_requests', 'ledger_phones']) expect((await request.delete(`${rest}/${table}?id=not.is.null`, { headers })).ok()).toBe(true);
   expect((await post(request, { type: 'start', email: website })).ok()).toBe(true);
   await made(request, { verify: website });
   await look(request);
@@ -76,7 +88,7 @@ test('the owner links the ledger, and hears at every step what is still missing'
   await expect(box.locator('li').first()).toHaveAttribute('data-done', 'true');
   await made(request, { staff: { [website]: { active: true, phoneSale: false } } });
   await check();
-  await expect(box.locator('.notice')).toContainText('Turn on Active and Sell phone');
+  await expect(box.locator('.notice')).toContainText('Turn on Active for it, and tick Sell phone');
   await made(request, { staff: { [website]: { active: true, phoneSale: true } } });
   await check();
   await expect(box).toContainText('Your ledger is connected');
@@ -240,7 +252,7 @@ test('a phone that was counted by hand before is not counted twice', async ({ pa
   expect(after.pieces.find((x: { storage: string }) => x.storage === '128GB').stock).toBe(2);
 });
 
-test('an order says which phone to hand over, and reminds until the ledger knows', async ({ page, request }) => {
+test('an order says which phone to hand over, and the ledger writes the sale down once the owner approves', async ({ page, request }) => {
   const f = phone({ n: '12 mini' });
   await linked(request, f);
   const { slug, name } = await inShop(request, f);
@@ -260,21 +272,30 @@ test('an order says which phone to hand over, and reminds until the ledger knows
   await expect(row(page, f.imei).getByRole('link', { name: `Ordered, ${number}` })).toBeVisible();
   await expect(row(page, f.imei).getByRole('button', { name: /^Take/ })).toHaveCount(0);
 
-  for (const status of ['confirmed', 'delivered']) expect((await request.post('/api/staff/desk', { data: { type: 'order', number, status } })).ok()).toBe(true);
+  await deliver(request, number);
   // It is sold out now, and nobody has to buy it again.
   expect((await desk(request)).products.find((p: { slug: string }) => p.slug === slug)).toMatchObject({ stock: 0, active: true, ledger: true });
-  await page.goto('/admin');
+  const line = page.locator('.dk-inledger li');
   await page.reload();
-  await page.getByRole('link', { name: '1 sale to write in your ledger' }).click();
-  await expect(page.locator('.dk-failed')).toContainText('Sold on the site, still in your ledger');
-  await clean(page, '.dk-main');
-  await page.getByRole('link', { name: `Open ${number}` }).click();
-  await expect(page.locator('.dk-hand')).toContainText('Write this sale in your ledger too');
-  // The owner writes the sale there. Nothing leaves the shop a second time.
-  await has(request);
+  await page.goto(`/admin#Orders/${number}`);
+  await expect(line).toHaveText('Phone sale of $450On its way');
+  // The ledger gets the exact name it has, and who bought it for the receipt. Nothing about cost.
+  await talk(request);
+  const [sale, ...more] = await asked(request, number);
+  expect(more).toEqual([]);
+  expect(sale).toMatchObject({ kind: 'phoneSale', amount: 45000, name: '12 mini', phoneId: f.id, buyerName: 'Buys Online', status: 'Pending' });
   await page.reload();
+  await expect(line).toHaveText('Phone sale of $450Waits for a yes');
+  // The owner approves it there. The phone leaves the ledger, and nothing leaves the shop a second time.
+  await decide(request, { id: sale.id, status: 'Approved' });
+  await look(request);
+  await page.reload();
+  await expect(line).toHaveText('Phone sale of $450Receipt 1001In the ledger');
   await expect(page.locator('.dk-hand')).toContainText(f.imei);
   await expect(page.locator('.dk-hand .notice')).toHaveCount(0);
+  await clean(page, '.dk-pane');
+  await page.goto('/admin#Ledger');
+  await expect(page.locator('.dk-calm')).toHaveText('Everything matches. Your shop and your ledger say the same.');
   const book = await (await request.get(`${rest}/stock_movements?select=reason,change&product_name=eq.${encodeURIComponent(name)}&order=id`, { headers })).json();
   expect(book).toEqual([{ reason: 'added', change: 1 }, { reason: 'order', change: -1 }]);
 });
@@ -332,7 +353,7 @@ test('staff can put phones in the shop, but the link belongs to the owner', asyn
   expect((await request.post('/api/staff/desk', { data: { type: 'account', id: null, email, name: 'Rana', role: 'staff', active: true, password: 'staff-password' } })).ok()).toBe(true);
   await signIn(page, { email, password: 'staff-password' });
   const seen = await (await page.request.get('/api/staff/desk')).json();
-  expect(Object.keys(seen.ledger.link).sort()).toEqual(['lookedAt', 'problem']);
+  expect(Object.keys(seen.ledger.link).sort()).toEqual(['allowed', 'lookedAt', 'problem']);
   for (const data of [{ type: 'start', email: 'a@example.test' }, { type: 'mail' }, { type: 'stop' }]) expect((await page.request.post('/api/staff/ledger', { data })).status()).toBe(403);
   await page.goto('/admin#Settings/ledger');
   await expect(page.getByRole('link', { name: 'Your ledger' })).toHaveCount(0);
@@ -343,13 +364,201 @@ test('staff can put phones in the shop, but the link belongs to the owner', asyn
   await visitor.dispose();
 });
 
+/** Somebody orders accessories, and gets them. */
+async function accessories(request: APIRequestContext, qty = 2) {
+  const p = await newProduct(request);
+  const { number } = await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Buys A Case', phone: phoneNumber(), payment_method: 'pickup', expected_total: 20 * qty, items: [{ slug: p.slug, qty }] } })).json();
+  expect(number).toMatch(/^IW-/);
+  await deliver(request, number);
+  return { number: number as string, name: p.name_en };
+}
+const everything = ['phoneSale', 'income', 'expense'];
+const differs = (page: Page) => page.locator('.dk-differs > ul > li');
+const compare = async (page: Page) => { await page.goto('/admin#Ledger'); await page.reload(); await expect(page.locator('.dk-sides')).toBeVisible(); };
+
+test('what the ledger declines, takes out or books differently shows up until somebody sorts it out', async ({ page, request }) => {
+  await linked(request);
+  await may(request, ...everything);
+  await look(request);
+  const one = await accessories(request), two = await accessories(request, 3), three = await accessories(request, 1);
+  await talk(request);
+  const [a] = await asked(request, one.number), [b] = await asked(request, two.number), [c] = await asked(request, three.number);
+  // The buyer of a case is nobody's business in the ledger.
+  expect(a).toMatchObject({ kind: 'income', amount: 4000, note: `Order ${one.number} on the website: 2 x ${one.name}`, buyerName: '', buyerPhone: '' });
+  await decide(request, { id: a.id, status: 'Declined' }, { id: b.id, status: 'Approved', amount: 5500 }, { id: c.id, status: 'Approved' });
+  await look(request);
+  await signIn(page);
+  await page.getByRole('link', { name: '2 things are not the same in your ledger' }).click();
+  await expect(differs(page)).toHaveCount(2);
+  await expect(differs(page).filter({ hasText: one.number })).toContainText('Money in of $40 was declined in your ledger');
+  await expect(differs(page).filter({ hasText: two.number })).toContainText('$60 here, $55 in your ledger');
+  await clean(page, '.dk-main');
+  await expect(page.locator('.dk-sides tr', { hasText: 'Other money in' })).toContainText('$1203 sales$752 sales');
+
+  await differs(page).filter({ hasText: two.number }).getByRole('button', { name: 'It is fine' }).click();
+  await expect(differs(page)).toHaveCount(1);
+  await differs(page).getByRole('button', { name: 'Send it again' }).click();
+  await expect(page.locator('.dk-calm')).toBeVisible();
+  await talk(request);
+  const again = (await asked(request, one.number)).filter((r) => r.status === 'Pending');
+  expect(again).toHaveLength(1);
+  expect(again[0].id).not.toBe(a.id);
+  await decide(request, { id: again[0].id, status: 'Approved' });
+  await look(request);
+  await page.goto('/admin#Ledger/sent');
+  await page.reload();
+  // The new request took the place of the one that was declined.
+  await expect(page.locator('.dk-asked > li')).toHaveCount(3);
+  await expect(page.locator('.dk-asked > li').first()).toContainText(one.number);
+  await expect(page.locator('.dk-asked > li').first()).toContainText('In the ledger');
+  await clean(page, '.dk-main');
+});
+
+test('work that was finished before the ledger let the site ask can be sent, or was written there by hand', async ({ page, request }) => {
+  await linked(request);
+  const one = await accessories(request), two = await accessories(request, 1);
+  await talk(request);
+  expect(await asked(request, one.number)).toEqual([]);
+  await signIn(page);
+  // Nobody is told about money that the ledger does not let the site speak of.
+  await compare(page);
+  await expect(page.locator('.dk-calm')).toBeVisible();
+  await expect(page.locator('.dk-sides')).toContainText('does not let the website write down everything yet');
+  await page.getByRole('link', { name: 'See what to tick' }).click();
+  await expect(page.locator('.dk-maywrite li', { hasText: 'Money in' })).toContainText('Not ticked');
+  await clean(page, '.dk-main');
+  await may(request, ...everything);
+  await look(request);
+  await compare(page);
+  await expect(differs(page)).toHaveCount(2);
+  await differs(page).filter({ hasText: one.number }).getByRole('button', { name: 'Send it' }).click();
+  await expect(differs(page)).toHaveCount(1);
+  await expect.poll(async () => (await asked(request, one.number)).map((r) => r.amount)).toEqual([4000]);
+  await differs(page).getByRole('button', { name: 'I wrote it there already' }).click();
+  await expect(page.locator('.dk-calm')).toBeVisible();
+  await talk(request);
+  expect(await asked(request, two.number)).toEqual([]);
+  await page.goto(`/admin#Orders/${two.number}`);
+  await expect(page.locator('.dk-inledger li')).toContainText('Written there by hand');
+});
+
+test('an order whose phone was sold in the shop gets another one of the same', async ({ page, request }) => {
+  const f = phone(), g = phone();
+  await linked(request, f, g);
+  const { id, slug } = await inShop(request, f);
+  expect((await post(request, { type: 'add', phones: [g.id], product_id: id, storage: '256GB', color: 'Sierra blue', counted: false })).ok()).toBe(true);
+  const { number } = await (await buy(request, slug)).json();
+  const mine = (await desk(request)).ledger.phones.find((x: { order: { number: string } | null }) => x.order?.number === number);
+  const other = mine.id === f.id ? g : f;
+  await has(request, other);
+  await signIn(page);
+  await compare(page);
+  await expect(differs(page)).toContainText(`The phone for ${number} has left your ledger`);
+  await clean(page, '.dk-main');
+  await differs(page).getByRole('button', { name: `Give them IMEI ${other.imei}` }).click();
+  await expect(page.locator('.dk-calm')).toBeVisible();
+  await page.goto(`/admin#Orders/${number}`);
+  await expect(page.locator('.dk-hand')).toContainText(`IMEI ${other.imei}`);
+  // One piece was left, and it is promised now.
+  expect((await desk(request)).products.find((p: { id: number }) => p.id === id).stock).toBe(0);
+});
+
+test('what is paid to a supplier, sold at the counter and undone again reaches the ledger when somebody ticks it', async ({ page, request }) => {
+  await linked(request);
+  await may(request, ...everything);
+  await look(request);
+  await signIn(page);
+  const p = await newProduct(page.request);
+  await page.goto(`/admin#Buying//add-${p.id}`);
+  await page.reload();
+  const form = page.locator('.dk-purchase'), tick = form.getByLabel('Write what I paid in my ledger too');
+  await form.getByLabel('How many?').fill('4');
+  await form.getByLabel('One cost, in $').fill('6.25');
+  await form.getByLabel('Supplier').fill('Ledger Supplies');
+  await expect(tick).toBeChecked();
+  await form.getByRole('button', { name: 'Save the purchase' }).click();
+  await expect(page.locator('.dk-inledger li')).toContainText('Money out of $25On its way');
+  const number = (await page.locator('.dk-pane h2').textContent())!;
+  await talk(request);
+  const [out] = await asked(request, number);
+  expect(out).toMatchObject({ kind: 'expense', amount: 2500 });
+  await decide(request, { id: out.id, status: 'Approved' });
+  await look(request);
+  // It was a mistake. What the ledger has already cannot be taken back by the site, so it asks.
+  expect((await request.post('/api/staff/buying', { data: { type: 'undo', number } })).ok()).toBe(true);
+  await talk(request);
+  expect((await asked(request, number)).map((r) => [r.kind, r.amount, r.status]).sort()).toEqual([['correction', 0, 'Pending'], ['expense', 2500, 'Approved']]);
+
+  await page.goto('/admin#Stock');
+  await page.reload();
+  const row = page.locator('.dk-stock > li', { hasText: p.name_en }), move = page.locator('.dk-move');
+  await row.getByRole('button', { name: /^Sell/ }).click();
+  await expect(move.getByLabel('Write it in my ledger too')).not.toBeChecked();
+  await move.getByLabel('Write it in my ledger too').check();
+  await move.getByRole('button', { name: 'Save' }).click();
+  await expect(move).toHaveCount(0);
+  await talk(request);
+  expect(await asked(request, p.name_en)).toMatchObject([{ kind: 'income', amount: 2000 }]);
+  // The device keeps the choice.
+  await row.getByRole('button', { name: /^Sell/ }).click();
+  await expect(move.getByLabel('Write it in my ledger too')).toBeChecked();
+  await move.getByLabel('Write it in my ledger too').uncheck();
+});
+
+test('a ledger that does not answer gets nothing twice, and hears about it later', async ({ page, request }) => {
+  const f = phone();
+  await linked(request, f);
+  const { slug } = await inShop(request, f);
+  const { number } = await (await buy(request, slug)).json();
+  await made(request, { away: true });
+  await deliver(request, number);
+  for (let i = 0; i < 3; i += 1) await talk(request);
+  await signIn(page);
+  await page.goto(`/admin#Orders/${number}`);
+  await expect(page.locator('.dk-inledger li')).toContainText(/On its way|Does not get through/);
+  await made(request, { away: false });
+  await talk(request);
+  await talk(request);
+  expect(await asked(request, number)).toHaveLength(1);
+  await page.reload();
+  await expect(page.locator('.dk-inledger li')).toContainText('Waits for a yes');
+});
+
+test('staff see whether both match, but nothing that the shop pays', async ({ page, request }) => {
+  const f = phone();
+  await linked(request, f);
+  await may(request, ...everything);
+  await look(request);
+  const p = await newProduct(request);
+  expect((await request.post('/api/staff/buying', { data: { type: 'purchase', key: crypto.randomUUID(), supplier: 'Secret Supplies', phone: '', day: new Date().toLocaleDateString('en-CA'), note: '', paid: 77, pay_by: null, ledger: true, lines: [{ product_id: p.id, storage: '', color: '', quantity: 7, unit_cost: 11, imeis: [] }] } })).ok()).toBe(true);
+  await talk(request);
+  const [out] = await asked(request, 'BU-');
+  await decide(request, { id: out.id, status: 'Declined' });
+  await look(request);
+  const paid = (await desk(request)).ledger.requests.find((r: { kind: string }) => r.kind === 'expense');
+  const email = `${crypto.randomUUID().slice(0, 8)}@example.test`;
+  expect((await request.post('/api/staff/desk', { data: { type: 'account', id: null, email, name: 'Rana', role: 'staff', active: true, password: 'staff-password' } })).ok()).toBe(true);
+  await signIn(page, { email, password: 'staff-password' });
+  await expect(page.locator('.dk-side nav').getByRole('link', { name: 'Ledger' })).toBeVisible();
+  await compare(page);
+  await expect(page.locator('.dk-calm')).toBeVisible();
+  await expect(page.locator('.dk-sides')).not.toContainText('Paid to suppliers');
+  await expect(page.getByRole('link', { name: 'Open your ledger' })).toHaveCount(0);
+  expect(JSON.stringify(await desk(page.request))).not.toMatch(/Secret Supplies|expense"\s*,\s*"amount|BU-/);
+  for (const data of [{ type: 'again', id: paid.id }, { type: 'fine', id: paid.id }]) expect((await page.request.post('/api/staff/ledger', { data })).status()).toBeGreaterThanOrEqual(400);
+  expect((await desk(request)).ledger.requests.find((r: { kind: string }) => r.kind === 'expense')).toMatchObject({ status: 'declined', fine: false });
+  // Customers read on the privacy page that their name goes on the receipt.
+  await page.goto('/privacy');
+  await expect(page.locator('main')).toContainText('your name and phone number also go on its receipt');
+});
+
 test('fits on a small phone', async ({ page, request }) => {
   await linked(request, phone({ n: '17 pro max', isNew: true, color: 'orange' }), phone({ n: '17 pro max', isNew: true, color: 'orange' }), phone());
   await page.setViewportSize({ width: 320, height: 640 });
   await signIn(page);
-  for (const place of ['Products/ledger', 'Settings/ledger']) {
+  for (const [place, part] of [['Products/ledger', '.dk-ledger'], ['Settings/ledger', '.dk-here'], ['Ledger', '.dk-sides'], ['Ledger/sent', '.dk-empty, .dk-asked']]) {
     await page.goto(`/admin#${place}`);
-    await expect(page.locator(place.startsWith('P') ? '.dk-ledger' : '.dk-here')).toBeVisible();
+    await expect(page.locator(part)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
   await page.goto('/admin#Products/ledger');

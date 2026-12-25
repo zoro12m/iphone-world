@@ -82,6 +82,8 @@ export function dayName(iso: string): string {
   if (near) return String(near[0]);
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
 }
+/** The same day in the middle of a sentence: today, or Sun 27 Dec. */
+export const onDay = (iso: string) => dayName(iso).replace(/^(Yesterday|Today|Tomorrow)$/, (s) => s.toLowerCase());
 export const when = (iso: string) => `${dayName(iso)}, ${clock(new Date(iso))}`;
 
 export interface Sort { by: string; down: boolean }

@@ -14,8 +14,8 @@ const files = new Map();
 const telegram = [];
 /** What arrived for each phone of the tests, still locked. */
 const pushed = new Map();
-/** A made-up money ledger, and the parts of Google it runs on. The tests fill it: phones, employees, who opened the mail, and whether it answers. */
-const ledger = { rev: 1, phones: [], staff: {}, logins: new Map(), mails: [], away: false, asked: 0 };
+/** A made-up money ledger, and the parts of Google it runs on. The tests fill it: phones, employees, who opened the mail, whether it answers, and what its owner decides. */
+const ledger = { rev: 1, phones: [], staff: {}, requests: {}, logins: new Map(), mails: [], away: false, asked: 0 };
 /** Set by a test: the database does not answer until it is switched on again. */
 let away = false;
 
@@ -88,7 +88,18 @@ createServer(async (req, res) => {
   if (url.pathname === '/__telegram') return reply(200, telegram);
 
   if (url.pathname === '/__ledger') {
-    const { verify, forget, ...change } = data();
+    const { verify, forget, decide, ...change } = data();
+    // What the owner does with a request in the ledger. A phone that is not there any more, or has another name by now, cannot be sold.
+    for (const { id, ...to } of decide ?? []) {
+      const r = ledger.requests[id];
+      if (to.status === 'Approved' && r.kind === 'phoneSale') {
+        if (!ledger.phones.some((f) => f.id === r.phoneId && f.n === r.name)) return reply(409, { message: 'Phone unavailable or changed' });
+        ledger.phones = ledger.phones.filter((f) => f.id !== r.phoneId);
+        ledger.rev += 1;
+        r.receipt = { sale: { receiptNo: 1000 + Object.values(ledger.requests).filter((x) => x.receipt).length + 1 } };
+      }
+      Object.assign(r, to);
+    }
     if (change.phones || change.staff) change.rev = ledger.rev + 1;
     Object.assign(ledger, change);
     if (verify) ledger.logins.get(verify).verified = true;
@@ -106,11 +117,31 @@ createServer(async (req, res) => {
       ledger.asked += 1;
       // The rules of the ledger: a confirmed email, and an employee who may sell phones.
       const { user, verified } = holder(req.headers.authorization?.slice(7) ?? '');
+      const documents = 'projects/made-up-ledger/databases/(default)/documents';
       const what = decodeURIComponent(path.replace('v1/projects/made-up-ledger/databases/(default)/documents/', ''));
       if (!user) return refuse(401, 'Request had invalid authentication credentials.', 'UNAUTHENTICATED');
       const me = ledger.staff[user.email];
       const value = (v) => (v === null ? { nullValue: null } : Array.isArray(v) ? { arrayValue: v.length ? { values: v.map(value) } : {} } : typeof v === 'object' ? { mapValue: { fields: fields(v) } } : typeof v === 'boolean' ? { booleanValue: v } : Number.isInteger(v) ? { integerValue: String(v) } : typeof v === 'number' ? { doubleValue: v } : { stringValue: v });
       const fields = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, value(v)]));
+      const plain = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => { const [[type, x]] = Object.entries(v); return [k, type === 'integerValue' ? Number(x) : x]; }));
+      const mine = (r) => r && me?.active && verified && r.email === user.email && r.uid === user.id;
+      // The same rules as the real ledger has, tried there with Google's own emulator. All of a commit counts, or none of it.
+      if (what.endsWith('documents:commit')) {
+        const wanted = data().writes.map((w) => ({ id: w.update.name.slice(`${documents}/staffRequests/`.length), r: { ...plain(w.update.fields), ...Object.fromEntries((w.updateTransforms ?? []).map((t) => [t.fieldPath, t.setToServerValue])) }, fresh: w.currentDocument?.exists === false }));
+        if (wanted.some((w) => w.fresh && ledger.requests[w.id])) return refuse(409, 'Document already exists.', 'ALREADY_EXISTS');
+        const keys = 'amount buyerName buyerPhone buyerTitle email kind name note phoneId status submitted uid', short = { note: 300, name: 120, phoneId: 80, buyerName: 100, buyerPhone: 32 };
+        const good = ({ id, r }) => /^[a-z0-9-]{36}$/.test(id) && Object.keys(r).sort().join(' ') === keys && mine(r) && r.status === 'Pending' && r.submitted === 'REQUEST_TIME' && ['phoneSale', 'income', 'expense', 'correction'].includes(r.kind) && (r.kind === 'correction' || me[r.kind] === true)
+          && Number.isInteger(r.amount) && r.amount >= 0 && (r.amount > 0 || r.kind === 'correction') && Object.entries(short).every(([k, n]) => typeof r[k] === 'string' && r[k].length <= n) && (r.kind !== 'phoneSale' || r.phoneId);
+        if (!wanted.every(good)) return refuse(403, 'Missing or insufficient permissions.', 'PERMISSION_DENIED');
+        for (const { id, r } of wanted) ledger.requests[id] = r;
+        return reply(200, { writeResults: wanted.map(() => ({ updateTime: new Date().toISOString() })), commitTime: new Date().toISOString() });
+      }
+      if (what.endsWith('documents:batchGet')) {
+        const names = data().documents, asked = names.map((n) => ledger.requests[n.split('/').pop()]);
+        if (!asked.every(mine)) return refuse(403, 'Missing or insufficient permissions.', 'PERMISSION_DENIED');
+        return reply(200, asked.map(({ status, amount, receipt }, i) => ({ found: { name: names[i], fields: fields({ status, amount, ...(receipt && { receipt }) }) }, readTime: new Date().toISOString() })));
+      }
+      if (what.startsWith('staffRequests/')) { const r = ledger.requests[what.slice(14)]; return mine(r) ? reply(200, { name: `${documents}/${what}`, fields: fields(r) }) : refuse(403, 'Missing or insufficient permissions.', 'PERMISSION_DENIED'); }
       const found = what === `staff/${user.email}` && verified ? me && { ...me } : what === 'staffView/phones' && verified && me?.active && me.phoneSale ? { rev: ledger.rev, items: ledger.phones } : null;
       if (found === null) return refuse(403, 'Missing or insufficient permissions.', 'PERMISSION_DENIED');
       return found ? reply(200, { name: `projects/made-up-ledger/databases/(default)/documents/${what}`, fields: fields(found) }) : refuse(404, `Document "${what}" not found.`, 'NOT_FOUND');

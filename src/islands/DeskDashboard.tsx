@@ -6,6 +6,7 @@ import { money } from '~/lib/money';
 import { unlisted } from '~/lib/pieces';
 import { proofLabels } from '~/lib/proof';
 import { AlertCard } from './DeskAlerts';
+import { differencesOf } from './DeskCheck';
 import { LedgerTrouble, ledgerWork } from './DeskLedger';
 import { dayName, Status, when } from './desk-parts';
 import { fresh, isBack, justMade, linkTo, nameOf, runsLow, toFinish, waited, type Area, type DeskData, type Part, type Sales, type Screen } from './desk-types';
@@ -37,7 +38,8 @@ export default function Dashboard({ data, save, alerts }: Screen) {
     ['trade', isNew(data.tradeIns), 'trade-in to price', 'trade-ins to price', 'Trade-ins', 'new'],
     ['chat', data.messages.filter((m) => !m.read).length, 'message to answer', 'messages to answer', 'Messages'],
     ['shop', ledger.waiting.length, 'phone in your ledger to put in the shop', 'phones in your ledger to put in the shop', 'Products', 'ledger'],
-    ['cash', ledger.sold.length, 'sale to write in your ledger', 'sales to write in your ledger', 'Products', 'ledger'],
+    ['approve', differencesOf(data).length, 'thing is not the same in your ledger', 'things are not the same in your ledger', 'Ledger'],
+    ['cash', data.bills.length, 'payment to a supplier is due', 'payments to suppliers are due', 'Buying'],
     ['clock', late(data.orders), 'order without news for 2 days', 'orders without news for 2 days', 'Orders', 'late'],
     ['clock', late(data.repairs), 'repair without news for 2 days', 'repairs without news for 2 days', 'Repairs', 'late'],
     ['clock', late(data.tradeIns), 'trade-in without news for 2 days', 'trade-ins without news for 2 days', 'Trade-ins', 'late'],

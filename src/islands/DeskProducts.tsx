@@ -122,7 +122,7 @@ export default function Products({ data, save, go, place }: Screen) {
   const cols: [string, string][] = [['', ''], ['name', 'Product'], ['category', 'Category'], ['stock', 'In stock'], ['price', 'Price'], ...(owner ? [['earns', 'You earn'] as [string, string]] : [])];
   const editor = open && <Editor key={putting?.[0].id ?? open.id ?? 'new'} draft={open} phones={putting ?? undefined} data={data} save={save} go={go} onClose={close} onCopy={(d) => setOpen({ ...d, id: null, name_en: `${d.name_en} copy`, stock: '0', counts: {}, active: false })} />;
   const work = ledgerWork(data);
-  const tabs = <Tabs area="Products" label="Show" at={show} items={[{ key: '', label: 'Everything', n: data.products.length }, ...(finish || unfinished.length ? [{ key: 'finish', label: 'To finish', n: unfinished.length }] : []), ...(show === 'hidden' || data.products.some((p) => !p.active) ? [{ key: 'hidden', label: 'Hidden from the shop', n: data.products.filter((p) => !p.active).length }] : []), ...(data.ledger?.link?.lookedAt || show === 'ledger' ? [{ key: 'ledger', label: 'From your ledger', n: work.waiting.length + work.sold.length }] : []), { key: 'categories', label: 'Categories' }]} />;
+  const tabs = <Tabs area="Products" label="Show" at={show} items={[{ key: '', label: 'Everything', n: data.products.length }, ...(finish || unfinished.length ? [{ key: 'finish', label: 'To finish', n: unfinished.length }] : []), ...(show === 'hidden' || data.products.some((p) => !p.active) ? [{ key: 'hidden', label: 'Hidden from the shop', n: data.products.filter((p) => !p.active).length }] : []), ...(data.ledger?.link?.lookedAt || show === 'ledger' ? [{ key: 'ledger', label: 'From your ledger', n: work.waiting.length }] : []), { key: 'categories', label: 'Categories' }]} />;
   if (show === 'categories') return <>{tabs}<Categories data={data} save={save} />{editor}</>;
   if (show === 'ledger') return <>{tabs}<FromLedger data={data} save={save} onEdit={(p) => setOpen(edit(p))} onPut={(phones) => { setPutting(phones); setOpen(fromLedger(phones, data.products)); }} />{editor}</>;
   if (!data.products.length) return <>{tabs}<Empty title="No products yet" action={<p class="dk-links">{work.waiting.length > 0 && <a class="btn lime" href={linkTo('Products', 'ledger')}>See the phones in your ledger</a>}<button class={work.waiting.length ? 'btn quiet' : 'btn lime'} type="button" onClick={() => setOpen(blank)}>Add a product</button></p>}>Choose the iPhone, tap the sizes and colours you have, and type the price. It is in the shop as soon as you save it.</Empty>{editor}</>;
@@ -232,7 +232,9 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
       const renamed = (list: Line[], name: (i: number) => string) => Object.fromEntries(list.flatMap((x, i) => (x.was && x.was !== name(i) ? [[x.was, name(i)]] : [])));
       const product = {
         name_en: d.name_en, description_en: d.description_en, brand: d.brand, category_id: d.category_id, condition: d.condition,
-        price: number(d.price, 'Enter a price.', d.price_on_request ? 0 : null), compare_at_price: optional(d.compare_at_price, 'Check the old price.'), ...(owner ? { cost_price: optional(d.cost_price, 'Check your cost.') } : {}),
+        price: number(d.price, 'Enter a price.', d.price_on_request ? 0 : null), compare_at_price: optional(d.compare_at_price, 'Check the old price.'),
+        // Every purchase has a cost of its own. Only one that is typed here goes over all pieces on the shelf.
+        ...(owner && (d.id === null || d.cost_price !== draft.cost_price) ? { cost_price: optional(d.cost_price, 'Check your cost.') } : {}),
         low_stock_threshold: whole(d.low_stock_threshold, 'Enter when it counts as running low.'),
         active: d.active, featured: d.featured, best_seller: d.best_seller, preorder: d.preorder, arrives: d.preorder ? d.arrives : '', price_on_request: d.price_on_request,
         storage_options: sizes.map((s) => s.size.trim()),
@@ -283,7 +285,7 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
         <div class="dk-3">
           <label class="field"><span>Price in $</span><input type="number" min="0" step="any" inputMode="decimal" {...text('price')} /></label>
           <label class="field"><span>Old price, if it is reduced</span><input type="number" min="0" step="any" inputMode="decimal" {...text('compare_at_price')} /></label>
-          {owner && <label class="field"><span>Your cost (private)</span><input type="number" min="0" step="any" inputMode="decimal" {...text('cost_price')} /></label>}
+          {owner && <label class="field"><span>Your cost (private)</span><input type="number" min="0" step="any" inputMode="decimal" {...text('cost_price')} />{d.id !== null && d.cost_price !== draft.cost_price && <span class="hint">For all {draft.stock} pieces you have</span>}</label>}
         </div>
         <label class="field"><span>Short description</span><textarea maxLength={2000} value={d.description_en} onInput={(e) => set({ description_en: (e.target as HTMLTextAreaElement).value })} /></label></section>
         <fieldset><legend class="label">Storage sizes</legend>

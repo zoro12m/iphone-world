@@ -13,14 +13,14 @@ export const gridRows = (sizes: Named[], colors: Named[], now?: (size: string, c
   }));
 
 /** A number to type for every size and colour. */
-export const PieceGrid = ({ rows, values, onValue, wrong }: { rows: Row[]; values: Record<string, string>; onValue(key: string, value: string): void; wrong?: boolean }) => (
+export const PieceGrid = ({ rows, values, onValue, wrong, name = 'pieces' }: { rows: Row[]; name?: string; values: Record<string, string>; onValue(key: string, value: string): void; wrong?: boolean }) => (
   <ul class="dk-cells">
     {rows.map((r) => (
       <li key={r.id}>
         {r.name && <span class="dk-tone">{r.hex && <i style={`background:${r.hex}`} />}{r.name}</span>}
         <div>{r.cells.map((c) => (
           <label key={c.key}><span aria-hidden="true">{c.name || 'Pieces'}</span>
-            <input name="pieces" type="number" min="0" step="1" inputMode="numeric" aria-label={c.label} aria-invalid={wrong ? 'true' : undefined} value={values[c.key] ?? ''} onInput={(e) => onValue(c.key, (e.target as HTMLInputElement).value)} />
+            <input name={name} type="number" min="0" step="1" inputMode="numeric" aria-label={c.label} aria-invalid={wrong ? 'true' : undefined} value={values[c.key] ?? ''} onInput={(e) => onValue(c.key, (e.target as HTMLInputElement).value)} />
             {c.now !== undefined && <small class="num">{c.now} now</small>}</label>
         ))}</div>
       </li>

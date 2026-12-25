@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { phonesIn, plainValue } from '../../src/lib/firestore';
+import { allowedIn, answersIn, phonesIn, plainValue, requestsFor } from '../../src/lib/firestore';
 import { lockText, unlockText } from '../../src/lib/locked';
 
 /** The way Firestore sends it. */
@@ -11,9 +11,10 @@ describe('the phones in an answer of the ledger', () => {
     expect(phonesIn(list([phone(), phone({ id: { stringValue: 'b2' }, isNew: { booleanValue: true }, asking: { integerValue: '0' }, battery: { nullValue: null } })]))).toEqual({
       rev: 7,
       phones: [
-        { id: 'a1', name: '13 pro', imei: '350000000000001', storage: '256', color: 'blue', battery: '88', is_new: false, asking: 450.5 },
+        // The name keeps its spaces: the ledger refuses the sale of a phone under another name.
+        { id: 'a1', name: ' 13 pro ', imei: '350000000000001', storage: '256', color: 'blue', battery: '88', is_new: false, asking: 450.5 },
         // Nobody typed a price or a battery.
-        { id: 'b2', name: '13 pro', imei: '350000000000001', storage: '256', color: 'blue', battery: '', is_new: true, asking: null },
+        { id: 'b2', name: ' 13 pro ', imei: '350000000000001', storage: '256', color: 'blue', battery: '', is_new: true, asking: null },
       ],
     });
     // Everything is sold. Firestore leaves the values out then.
@@ -24,6 +25,29 @@ describe('the phones in an answer of the ledger', () => {
   });
   it('read every kind of value', () => {
     expect(plainValue({ mapValue: { fields: { a: { doubleValue: 1.5 }, b: { arrayValue: { values: [{ booleanValue: true }, { nullValue: null }] } }, c: { mapValue: {} } } } })).toEqual({ a: 1.5, b: [true, null], c: {} });
+  });
+});
+
+describe('what goes to the ledger', () => {
+  const says = (fields: object) => ({ fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, typeof v === 'boolean' ? { booleanValue: v } : { stringValue: v }])) });
+  it('is only what its owner ticked for the site', () => {
+    expect(allowedIn(says({ active: true, phoneSale: true, income: true, expense: false, phoneBuy: true }))).toEqual(['phoneSale', 'income']);
+    expect(allowedIn(says({ active: false, phoneSale: true }))).toEqual([]);
+    for (const none of [null, {}, says({ phoneSale: true })]) expect(allowedIn(none)).toEqual([]);
+  });
+  it('has exactly the fields the ledger takes, and its time is written there', () => {
+    const { writes: [write, ...more] } = requestsFor([{ id: 'r1', kind: 'phoneSale', cents: 45000, name: ' 13 pro ', note: 'Order IW-A', phone_id: 'a1', buyer: 'Rana', buyer_phone: '03 123 456', again: false }], 'projects/x/databases/(default)/documents', { email: 'site@example.test', uid: 'u1' });
+    expect(more).toEqual([]);
+    expect(write.update.name).toBe('projects/x/databases/(default)/documents/staffRequests/r1');
+    expect(Object.fromEntries(Object.entries(write.update.fields).map(([k, v]) => [k, Object.values(v)[0]]))).toEqual({ email: 'site@example.test', uid: 'u1', kind: 'phoneSale', amount: '45000', name: ' 13 pro ', note: 'Order IW-A', phoneId: 'a1', buyerName: 'Rana', buyerPhone: '03 123 456', buyerTitle: '', status: 'Pending' });
+    expect([write.updateTransforms, write.currentDocument]).toEqual([[{ fieldPath: 'submitted', setToServerValue: 'REQUEST_TIME' }], { exists: false }]);
+  });
+  it('comes back with what the owner decided, and anything else is left alone', () => {
+    const found = (id: string, status: string, amount: number, receiptNo?: number) => ({ found: { name: `projects/x/databases/(default)/documents/staffRequests/${id}`, fields: { status: { stringValue: status }, amount: { integerValue: String(amount) }, ...(receiptNo && { receipt: { mapValue: { fields: { sale: { mapValue: { fields: { receiptNo: { integerValue: String(receiptNo) } } } } } } } }) } }, readTime: 'x' });
+    expect(answersIn([found('a', 'Approved', 45050, 1042), found('b', 'Pending', 300), found('c', 'Declined', 300), found('d', 'Voided', 300), found('e', 'Something new', 300), { missing: 'x' }])).toEqual([
+      { id: 'a', status: 'approved', booked: 450.5, receipt_no: 1042 }, { id: 'b', status: 'sent', booked: 3, receipt_no: null }, { id: 'c', status: 'declined', booked: 3, receipt_no: null }, { id: 'd', status: 'voided', booked: 3, receipt_no: null },
+    ]);
+    expect(answersIn({ error: {} })).toEqual([]);
   });
 });
 

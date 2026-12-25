@@ -2,6 +2,7 @@
 import Page from '~/layouts/Page.astro';
 import { backupsOn } from '~/lib/backup';
 import { env } from '~/lib/env';
+import { ledgerOn } from '~/lib/ledger';
 import { getShop } from '~/lib/shop';
 import { pageCache } from '~/lib/catalog';
 import { whatsappLink } from '~/config/shop';
@@ -22,6 +23,7 @@ const parts: [string, string[]][] = [
   ['Where it is kept', [
     `This site runs on Cloudflare, and your details are stored with Supabase.${env.PUSH_KEY || env.TELEGRAM_BOT_TOKEN ? ` A short note about each new order, repair, trade-in or question also reaches our own phones, through ${[env.PUSH_KEY && 'the alerts of Apple, Google, Mozilla or Microsoft', env.TELEGRAM_BOT_TOKEN && 'Telegram'].filter(Boolean).join(' and through ')}. Your name, phone number and address are not in it.` : ''}`,
     ...(backupsOn() ? ['Once a week we save a copy, so nothing is lost if something breaks. Cloudflare keeps these copies for us, closed to everyone else, for about three months. What we correct or delete for you is gone from every copy after that time.'] : []),
+    ...(ledgerOn() ? ['When you buy a phone from us, your name and phone number also go on its receipt in the cash book of the shop, which we keep with Firebase, a service of Google.'] : []),
     'To stop abuse, we count how often forms are sent from one internet address within a minute.',
   ]],
   ['In your browser', ['Your bag, the iPhone you picked and your sign-in stay in your own browser, so they are there when you come back. Clearing your browser data removes them. This site has no advertising or tracking cookies.']],

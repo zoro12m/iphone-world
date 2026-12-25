@@ -4,6 +4,7 @@ import { fitUnknown } from '~/lib/fit';
 import { isAccessory } from '~/lib/kind';
 import { listed, pieceName } from '~/lib/pieces';
 import type { LedgerState } from '~/lib/ledger';
+import type { LedgerRequest, Unsent } from '~/lib/ledger-check';
 import { proofLabels, proofValue } from '~/lib/proof';
 import type { ShopSettings } from '~/lib/shop';
 import type { Color, Piece, RepairPrice, TradeInValue } from '~/lib/types';
@@ -18,10 +19,10 @@ export type { Person };
 export interface Message { id: number; name: string; phone: string; body: string; read: boolean; created_at: string }
 export interface DeskProduct {
   id: number; slug: string; name_en: string; description_en: string; brand: string; category_id: number | null; price: number; compare_at_price: number | null;
-  /** Only the owner gets this. */
+  /** What one cost on average. Only the owner gets this, and what the pieces of each size and colour cost. */
   cost_price?: number | null;
   /** All pieces together, also those the shop does not offer because their colour or size is not on the list. */
-  stock: number; pieces: Piece[]; low_stock_threshold: number; active: boolean; featured: boolean; best_seller: boolean; preorder: boolean; arrives: string; price_on_request: boolean; condition: 'new' | 'used' | 'refurbished';
+  stock: number; pieces: (Piece & { cost?: number | null })[]; low_stock_threshold: number; active: boolean; featured: boolean; best_seller: boolean; preorder: boolean; arrives: string; price_on_request: boolean; condition: 'new' | 'used' | 'refurbished';
   storage_options: string[]; storage_prices: Record<string, number>; colors: Color[]; images: { url: string; color: string | null; model?: string | null }[];
   specs: { label: string; value: string }[]; compatible_models: string[]; fits_all: boolean;
   /** What customers see first: the shop's own photo, or a licensed one of the same model. */
@@ -49,7 +50,9 @@ export interface DeskData {
   alertsOn: boolean; pushKey: string | null; devices: { id: number; label: string; created_at: string }[];
   repairPrices: RepairPrice[]; tradeInValues: TradeInValue[]; zones: DeskZone[]; promos: Promo[]; settings: ShopSettings; team: Member[];
   /** The link with the money ledger and its phones. Null where there is no ledger to link. */
-  ledger: { link: LedgerState | null; phones: LedgerPhone[] } | null;
+  ledger: { link: LedgerState | null; phones: LedgerPhone[]; /** What the ledger was asked to write down. */ requests: LedgerRequest[]; /** Finished work it never heard of. */ missing: Unsent[] } | null;
+  /** For the owner: what is due to suppliers within three days, or late. */
+  bills: { number: string; owed: number; pay_by: string; supplier: { name: string } | null }[];
   /** When the newest copy of all this was made. For the owner, and only where copies can be made. */
   backup: { last: string | null } | null;
 }
@@ -65,11 +68,13 @@ export interface Customer { name: string; phone: string; city: string | null; or
 
 /** Sends a change and loads the desk again, so the screen always shows what the database has. */
 export type Save = <T = void>(change: Record<string, unknown>) => Promise<T>;
-export type Area = 'Dashboard' | 'Orders' | 'Repairs' | 'Trade-ins' | 'Messages' | 'Stock' | 'Products' | 'Prices' | 'Customers' | 'Settings';
+export type Area = 'Dashboard' | 'Orders' | 'Repairs' | 'Trade-ins' | 'Messages' | 'Stock' | 'Buying' | 'Products' | 'Prices' | 'Ledger' | 'Customers' | 'Settings';
 /** Opens a part of the desk: which tab or words to show there, and which order, repair or product to open. */
 export type Go = (area: Area, show?: string, pick?: string) => void;
-/** An order, repair or trade-in has a reference, so its address can do without the tab: "#Orders/IW-ABC234". */
-export const isRef = (text: string) => /^(IW|RP|TI)-[A-Z0-9]+$/i.test(text);
+/** Buying says what goods cost, so it is for the owner. The ledger is there once it is linked. */
+export const canOpen = (area: Area, { staff, ledger }: Pick<DeskData, 'staff' | 'ledger'>) => (area === 'Buying' ? staff.role === 'owner' : area === 'Ledger' ? Boolean(ledger?.link?.lookedAt) : true);
+/** An order, repair, trade-in or purchase has a reference, so its address can do without the tab: "#Orders/IW-ABC234". */
+export const isRef = (text: string) => /^(IW|RP|TI|BU)-[A-Z0-9]+$/i.test(text);
 export const linkTo = (area: Area, show = '', pick = '') => `#${(!show && isRef(pick) ? [area, pick] : [area, show, pick]).map(encodeURIComponent).join('/').replace(/\/+$/, '')}`;
 export interface Part { data: DeskData; save: Save }
 /** What every screen of the desk gets. */
