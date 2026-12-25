@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-25)
 
 ## Corpus Check
-- 190 files · ~148,352 words
+- 190 files · ~148,367 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 5, .webmanifest 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `a1e40713`
+- Built from commit: `7f835ac2`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -367,16 +367,16 @@ Nodes (18): Empty(), Customers(), in_(), Orders(), side(), Repairs(), side(), wo
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `preact` connect `Note` to `desk-types.ts`, `package.json`, `Checkout.tsx`, `DeskProducts.tsx`, `Repair.tsx`, `DeskPrices.tsx`, `Finder.tsx`, `choice.ts`, `DeskAlerts.tsx`, `DeskStock.tsx`, `astro`, `Desk.tsx`, `TradeIn.tsx`, `pendulums`, `money`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
+  _High betweenness centrality (0.072) - this node is a cross-community bridge._
 - **What connects `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8188` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `desk-types.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.05364314400458979 - nodes in this community are weakly interconnected._
 - **Why does `How it works` connect `How it works` to `DeskPrices.tsx`, `launch.md`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
+  _High betweenness centrality (0.062) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.10666666666666667 - nodes in this community are weakly interconnected._
 - **Why does `money()` connect `money` to `desk-types.ts`, `Checkout.tsx`, `Note`, `DeskProducts.tsx`, `Repair.tsx`, `DeskPrices.tsx`, `choice.ts`, `shop/index.astro`, `DeskStock.tsx`, `pages/index.astro`, `[slug].astro`, `catalog.ts`, `advise`, `Desk.tsx`, `TradeIn.tsx`, `choose.astro`?**
-  _High betweenness centrality (0.055) - this node is a cross-community bridge._
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
 - **Should `Checkout.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.06291591046581972 - nodes in this community are weakly interconnected._

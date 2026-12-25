@@ -28,8 +28,8 @@ What the owner decided, and what stays true:
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | 8 migrations. The ninth, `staff_devices`, waits for the owner's yes. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. **It has a temporary password until they change it** |
-| Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET` and, since 24 December, `SUPABASE_SECRET_KEY` |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 9 migrations. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. **It has a temporary password until they change it** |
+| Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, and `PUSH_KEY` since 25 December |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
 | Tests | 89 database and unit tests and 160 browser tests pass, 1 is skipped on purpose, no type errors |
@@ -114,11 +114,10 @@ What the owner decided, and what stays true:
 - Added a ready list of iPhones to the form for a new product, because the owner said yes to it: `src/lib/ready.ts`. The sizes and colours were
   checked against Apple's own pages, through web search, because this session cannot open `support.apple.com` itself. The shades of the
   dots are chosen by us. No database change. Online with the owner's yes
-- Built alerts on the phones of the staff, because the owner said yes to it: [docs/how-it-works.md](docs/how-it-works.md), Alerts. **Not online yet.**
-  It needs three things, in this order, each only with the owner's yes: the migration `staff_devices`, the secret `PUSH_KEY` on the Worker `new`
-  (made at random with the command in `.dev.vars.example`, seen by nobody), and the push. Without the key the desk says that alerts are not
-  set up yet, and everything else works. Google's real push service accepted our signature for a phone that does not exist (410) and refused
-  a broken one (403). A real phone has not been tried: that is for the owner, right after it is online
+- Built alerts on the phones of the staff, because the owner said yes to it: [docs/how-it-works.md](docs/how-it-works.md), Alerts. Online with the
+  owner's yes. Its migration is `staff_devices`, identical to the tested copy, and the secret `PUSH_KEY` on the Worker `new` was made at random
+  and seen by nobody. Google's real push service accepted our signature for a phone that does not exist (410) and refused
+  a broken one (403). **A real phone has not been tried yet:** that is for the owner, see the next step
 
 ## 5. What failed, and why
 
@@ -184,6 +183,9 @@ Do not try these again in the same way.
 **The owner changes the password,** at `/admin`, Settings, Your password. The line from [docs/launch.md](docs/launch.md), step 1, never reached
 the database when the owner tried it. So on 24 December the login was made for them, with their yes and a temporary password, and they
 signed in the same day. Only the hash was sent to the database. Never ask for the password or the key in the chat.
+
+**The owner turns alerts on, on their own phone.** At `/admin`, on the dashboard: "Turn on alerts". On an iPhone the desk shows the steps for the Home
+Screen first. A first alert has to ring at once. If it does not, look for `push_refused` or `push_failed` in the logs of the Worker `new`.
 
 **To see that a sign-in arrived,** ask the database. Wait a minute first, because the owner may still be typing:
 

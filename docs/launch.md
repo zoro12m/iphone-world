@@ -79,8 +79,8 @@ How it is set up, for the switch or a new account:
 3. The weekly copies go to the store `iphone-world-backups` under Workers KV, made on 25 December 2026. Its number is in `cloudflare.config.ts`.
    In another account, make a new one and change the number
 4. The Worker's name has to be the `name` in `cloudflare.config.ts`. Extra addresses for each version are off
-5. Under Settings, Variables and Secrets, the Worker needs these. A deploy keeps them. `STAFF_SESSION_SECRET` is set on `new`, made
-   at random and seen by nobody. `SUPABASE_SECRET_KEY` is for the owner to add:
+5. Under Settings, Variables and Secrets, the Worker needs these. A deploy keeps them. `STAFF_SESSION_SECRET` and `PUSH_KEY`
+   are set on `new`, made at random and seen by nobody. `SUPABASE_SECRET_KEY` is for the owner to add:
 
 | Name | What it is |
 | --- | --- |

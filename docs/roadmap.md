@@ -86,8 +86,8 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
   Online with the owner's yes
 - Alerts on the phones of the staff, 25 December 2026, because until then nobody heard about a new order unless the desk was open. Each new
   order, repair, trade-in and question rings on every phone and computer where somebody turned them on, with one tap and without a new
-  account. On an iPhone the desk goes on the Home Screen first, which also makes it an app. Built and tested, not online yet: it needs the
-  owner's yes for a change of the live database and for a new key at Cloudflare
+  account. On an iPhone the desk goes on the Home Screen first, which also makes it an app. Online with the
+  owner's yes. Still to try: an alert on a real phone
 - In Safari the titles in the form for a product stood too close to the line above. Now they are the same in all three browsers
 - On small screens the photo of the repair and trade-in pages could push the words down while the page was arriving. Now it arrives first
 - The search button of the desk has the same name for a screen reader as the words on it. The scans now also use the first rules of WCAG 2.1,
