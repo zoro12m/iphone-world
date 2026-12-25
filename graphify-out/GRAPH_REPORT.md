@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-25)
 
 ## Corpus Check
-- 179 files · ~139,309 words
+- 179 files · ~139,326 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 5, .example 1, .webmanifest 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `90252cbf`
+- Built from commit: `d3737fea`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -88,16 +88,16 @@
 4. `send()` - 34 edges
 5. `body()` - 31 edges
 6. `Desk()` - 30 edges
-7. `Editor()` - 29 edges
-8. `Checkout()` - 29 edges
-9. `rpc()` - 29 edges
+7. `Checkout()` - 29 edges
+8. `rpc()` - 29 edges
+9. `Editor()` - 29 edges
 10. `public.products` - 29 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Catalogue` --references--> `getCatalog()`  [INFERRED]
-  docs/how-it-works.md → src/lib/catalog.ts
 - `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
   docs/how-it-works.md → src/islands/ui.tsx
+- `Catalogue` --references--> `getCatalog()`  [INFERRED]
+  docs/how-it-works.md → src/lib/catalog.ts
 - `Staff desk` --references--> `go()`  [INFERRED]
   docs/how-it-works.md → src/islands/Desk.tsx
 - `Staff desk` --references--> `ask()`  [INFERRED]
@@ -370,17 +370,17 @@ Nodes (11): terms(), in_(), Orders(), side(), Repairs(), side(), words(), TradeI
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `preact` connect `ui.tsx` to `desk-types.ts`, `package.json`, `Checkout.tsx`, `Note`, `DeskProducts.tsx`, `Repair.tsx`, `Finder.tsx`, `choice.ts`, `Account.tsx`, `DeskStock.tsx`, `astro`, `DeskDashboard.tsx`, `Desk.tsx`, `pendulums`?**
-  _High betweenness centrality (0.083) - this node is a cross-community bridge._
+- **Why does `How it works` connect `How it works` to `Note`, `launch.md`?**
+  _High betweenness centrality (0.080) - this node is a cross-community bridge._
 - **What connects `astro/tsconfigs/strict`, `JWT_SECRET` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `desk-types.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.06980392156862746 - nodes in this community are weakly interconnected._
-- **Why does `money()` connect `money` to `desk-types.ts`, `Checkout.tsx`, `Note`, `DeskProducts.tsx`, `Repair.tsx`, `ui.tsx`, `Finder.tsx`, `choice.ts`, `Account.tsx`, `shop/index.astro`, `DeskStock.tsx`, `pages/index.astro`, `[slug].astro`, `catalog.ts`, `DeskDashboard.tsx`, `Desk.tsx`, `choose.astro`?**
-  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+- **Why does `preact` connect `ui.tsx` to `desk-types.ts`, `package.json`, `Checkout.tsx`, `Note`, `DeskProducts.tsx`, `Repair.tsx`, `Finder.tsx`, `choice.ts`, `Account.tsx`, `DeskStock.tsx`, `astro`, `DeskDashboard.tsx`, `Desk.tsx`, `pendulums`?**
+  _High betweenness centrality (0.069) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.13157894736842105 - nodes in this community are weakly interconnected._
-- **Why does `How it works` connect `How it works` to `Note`, `launch.md`?**
-  _High betweenness centrality (0.064) - this node is a cross-community bridge._
+- **Why does `money()` connect `money` to `desk-types.ts`, `Checkout.tsx`, `Note`, `DeskProducts.tsx`, `Repair.tsx`, `ui.tsx`, `Finder.tsx`, `choice.ts`, `Account.tsx`, `shop/index.astro`, `DeskStock.tsx`, `pages/index.astro`, `[slug].astro`, `catalog.ts`, `DeskDashboard.tsx`, `Desk.tsx`, `choose.astro`?**
+  _High betweenness centrality (0.057) - this node is a cross-community bridge._
 - **Should `Checkout.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.056051587301587304 - nodes in this community are weakly interconnected._

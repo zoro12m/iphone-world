@@ -111,7 +111,8 @@ What the owner decided, and what stays true:
   put Astro back to version 5, so leave it and look again when Astro has a new version
 - Added a ready list of iPhones to the form for a new product, because the owner said yes to it: `src/lib/ready.ts`. The sizes and colours were
   checked against Apple's own pages, through web search, because this session cannot open `support.apple.com` itself. The shades of the
-  dots are chosen by us. No database change. **Not online yet**: it waits for the owner's yes
+  dots are chosen by us. No database change. Online with the owner's yes.
+  Still open, only looks: in Safari the titles in the form for a product stand too close to the line above them (`legend` in `.dk-edit`)
 
 ## 5. What failed, and why
 

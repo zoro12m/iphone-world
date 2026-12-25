@@ -83,7 +83,7 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
 - A ready list of every iPhone from 11 on, 25 December 2026: when a product is added, staff choose the model and tap the sizes and colours
   they have. What is left to type is the price and how many. The list is Apple's own. iPhone Duo, new since October, was missing on the
   whole site and is there now. The desk asks when nobody has counted anything, and the filter knows that Midnight green is a green.
-  **It waits for the owner's yes to go online**
+  Online with the owner's yes
 - On small screens the photo of the repair and trade-in pages could push the words down while the page was arriving. Now it arrives first
 - The search button of the desk has the same name for a screen reader as the words on it. The scans now also use the first rules of WCAG 2.1,
   which had been left out
