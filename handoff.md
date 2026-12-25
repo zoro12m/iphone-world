@@ -101,7 +101,7 @@ What the owner decided, and what stays true:
 - Built the weekly copy of the shop's data, because the owner asked for it. How it works is in [docs/how-it-works.md](docs/how-it-works.md), Backups.
   Its migration is `weekly_copy`, live with the owner's yes and identical to the tested copy
 - Made the home page calmer, because the owner asked for it. What it may hold is in [docs/how-it-works.md](docs/how-it-works.md), The home page.
-  Built and tested here, **not online yet**: it waits for the owner's yes
+  It needed no database change. Online with the owner's yes
 
 ## 5. What failed, and why
 

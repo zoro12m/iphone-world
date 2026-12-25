@@ -75,7 +75,7 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
 - A calmer home page, 25 December 2026, because the owner wants a new visitor to understand it at once. On a phone the first screen has 13
   things to tap instead of 23: "Which iPhone do you have?" is one list now, and two links are gone. The parts of the shop come right after
   it, no product is there twice, the long forms at the end are two short questions, and the four promises say what they mean in one line.
-  **It waits for the owner's yes to go online**
+  Online with the owner's yes
 - On small screens the photo of the repair and trade-in pages could push the words down while the page was arriving. Now it arrives first
 - The search button of the desk has the same name for a screen reader as the words on it. The scans now also use the first rules of WCAG 2.1,
   which had been left out

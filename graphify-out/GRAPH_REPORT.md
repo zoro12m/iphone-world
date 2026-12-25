@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-25)
 
 ## Corpus Check
-- 176 files · ~134,395 words
+- 176 files · ~134,388 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 8 file(s) not represented in the graph (top: (none) 5, .example 1, .webmanifest 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1d90ac5d`
+- Built from commit: `066de73c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -98,20 +98,20 @@
 4. `send()` - 34 edges
 5. `body()` - 31 edges
 6. `Desk()` - 30 edges
-7. `Checkout()` - 29 edges
-8. `rpc()` - 29 edges
+7. `rpc()` - 29 edges
+8. `Checkout()` - 29 edges
 9. `public.products` - 29 edges
-10. `Field()` - 28 edges
+10. `values()` - 28 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
   docs/how-it-works.md → src/islands/ui.tsx
-- `Catalogue` --references--> `getCatalog()`  [INFERRED]
-  docs/how-it-works.md → src/lib/catalog.ts
 - `Staff desk` --references--> `go()`  [INFERRED]
   docs/how-it-works.md → src/islands/Desk.tsx
 - `Staff desk` --references--> `say()`  [INFERRED]
   docs/how-it-works.md → src/islands/desk-parts.tsx
+- `Catalogue` --references--> `getCatalog()`  [INFERRED]
+  docs/how-it-works.md → src/lib/catalog.ts
 - `show()` --indirect_call--> `headers()`  [INFERRED]
   tests/e2e/whole-shop.spec.ts → src/lib/supabase.ts
 
@@ -412,17 +412,17 @@ Nodes (3): pageCache, parts, whatsapp
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `How it works` connect `How it works` to `desk-parts.tsx`, `launch.md`, `api/find.ts`?**
-  _High betweenness centrality (0.084) - this node is a cross-community bridge._
+- **Why does `money()` connect `money` to `desk-types.ts`, `Checkout.tsx`, `DeskProducts.tsx`, `ui.tsx`, `choice.ts`, `Account.tsx`, `shop/index.astro`, `TradeIn.tsx`, `DeskStock.tsx`, `pages/index.astro`, `[slug].astro`, `catalog.ts`, `DeskDashboard.tsx`, `Desk.tsx`, `send`, `Note`, `api/find.ts`, `Checkout`, `money.ts`?**
+  _High betweenness centrality (0.095) - this node is a cross-community bridge._
 - **What connects `astro/tsconfigs/strict`, `JWT_SECRET` to the rest of the system?**
   _2 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `desk-types.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.06711915535444947 - nodes in this community are weakly interconnected._
-- **Why does `preact` connect `ui.tsx` to `desk-types.ts`, `package.json`, `Checkout.tsx`, `DeskSettings.tsx`, `DeskProducts.tsx`, `money`, `Finder.tsx`, `choice.ts`, `Account.tsx`, `TradeIn.tsx`, `DeskStock.tsx`, `astro`, `DeskDashboard.tsx`, `Desk.tsx`, `desk-parts.tsx`, `Note`, `Truck.tsx`?**
-  _High betweenness centrality (0.082) - this node is a cross-community bridge._
+- **Why does `How it works` connect `How it works` to `desk-parts.tsx`, `launch.md`, `api/find.ts`?**
+  _High betweenness centrality (0.091) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.12121212121212122 - nodes in this community are weakly interconnected._
-- **Why does `money()` connect `money` to `desk-types.ts`, `Checkout.tsx`, `DeskProducts.tsx`, `ui.tsx`, `choice.ts`, `Account.tsx`, `shop/index.astro`, `TradeIn.tsx`, `DeskStock.tsx`, `pages/index.astro`, `[slug].astro`, `catalog.ts`, `DeskDashboard.tsx`, `Desk.tsx`, `send`, `Note`, `api/find.ts`, `Checkout`, `money.ts`?**
-  _High betweenness centrality (0.082) - this node is a cross-community bridge._
+- **Why does `preact` connect `ui.tsx` to `desk-types.ts`, `package.json`, `Checkout.tsx`, `DeskSettings.tsx`, `DeskProducts.tsx`, `money`, `Finder.tsx`, `choice.ts`, `Account.tsx`, `TradeIn.tsx`, `DeskStock.tsx`, `astro`, `DeskDashboard.tsx`, `Desk.tsx`, `desk-parts.tsx`, `Note`, `Truck.tsx`?**
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._
 - **Should `build-sample.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.11857707509881422 - nodes in this community are weakly interconnected._
