@@ -28,7 +28,7 @@ What the owner decided, and what stays true:
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 9 migrations. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. **It has a temporary password until they change it** |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 9 migrations. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, and `PUSH_KEY` since 25 December |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
@@ -180,12 +180,11 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**The owner changes the password,** at `/admin`, Settings, Your password. The line from [docs/launch.md](docs/launch.md), step 1, never reached
-the database when the owner tried it. So on 24 December the login was made for them, with their yes and a temporary password, and they
-signed in the same day. Only the hash was sent to the database. Never ask for the password or the key in the chat.
-
 **The owner turns alerts on, on their own phone.** At `/admin`, on the dashboard: "Turn on alerts". On an iPhone the desk shows the steps for the Home
 Screen first. A first alert has to ring at once. If it does not, look for `push_refused` or `push_failed` in the logs of the Worker `new`.
+
+The owner has their own password since 25 December. The desk has no "forgot my password": if it is lost, make a new temporary one with the owner's yes
+and send the database only the hash. Never ask for the password or the key in the chat.
 
 **To see that a sign-in arrived,** ask the database. Wait a minute first, because the owner may still be typing:
 
