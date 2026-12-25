@@ -303,14 +303,14 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
           <label class="field"><span>Brand</span><input {...text('brand')} maxLength={60} placeholder="Apple" /></label>
         </div></section>
         {used && (
-          <fieldset class="dk-proof"><legend class="label">About this exact {phone ? 'phone' : 'item'}</legend>
+          <section class="dk-proof" role="group" aria-labelledby="dk-proof-title"><h3 id="dk-proof-title">About this exact {phone ? 'phone' : 'item'}</h3>
             <p class="soft">These show in a box of their own on the page. A line you leave empty is left out.</p>
             {pieces > 1 && phone && <p class="notice">This product has {pieces} pieces, but each pre-owned phone has its own battery and marks. Give every phone a product of its own. "Make a copy" at the bottom saves you the typing.</p>}
             <div class="dk-half">{proofLabels.map((l) => (
               <div key={l}><label class="field"><span>{l}</span><input maxLength={120} placeholder={proofHelp[l]} value={proofValue(d, l)} onInput={(e) => setProof(l, (e.target as HTMLInputElement).value)} /></label>
                 {l === 'Checked on' && proofValue(d, l) !== today() && <button class="link" type="button" onClick={() => setProof(l, today())}>Checked today</button>}</div>
             ))}</div>
-          </fieldset>
+          </section>
         )}
 
         <fieldset><legend class="label">Details</legend>

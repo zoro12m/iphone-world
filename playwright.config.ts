@@ -17,10 +17,12 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: `http://127.0.0.1:${port}`, trace: 'retain-on-failure', launchOptions, actionTimeout: 6_000 },
   projects: [
-    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } }, testIgnore: /whole-shop\.spec/ },
+    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } }, testIgnore: /(whole-shop|alerts)\.spec/ },
     { name: 'phone', use: { ...devices['iPhone 15'], defaultBrowserType: 'chromium', launchOptions }, testMatch: /(pages|order)\.spec/ },
     // These change the whole shop, so they wait for the others.
     { name: 'whole shop', use: { viewport: { width: 1440, height: 900 } }, testMatch: /whole-shop\.spec/, dependencies: ['desktop', 'phone'] },
+    // These hear every order of the shop, so they come last and one after the other.
+    { name: 'alerts', use: { viewport: { width: 1440, height: 900 } }, testMatch: /alerts\.spec/, dependencies: ['whole shop'] },
   ],
   webServer: [
     { command: 'node tests/support/gateway.mjs', port: 54420, reuseExistingServer: true },

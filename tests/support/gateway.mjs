@@ -12,6 +12,8 @@ const service = `${head}.${createHmac('sha256', 'local-development-secret-that-i
 const users = new Map();
 const files = new Map();
 const telegram = [];
+/** What arrived for each phone of the tests, still locked. */
+const pushed = new Map();
 /** Set by a test: the database does not answer until it is switched on again. */
 let away = false;
 
@@ -72,6 +74,15 @@ createServer(async (req, res) => {
     files.set(url.pathname.slice(19), { raw, type: req.headers['content-type'] });
     return reply(200, { Key: url.pathname });
   }
+  // The push services of Apple and Google in one. A phone called "gone" was thrown away, and "busy" stands for a service with trouble.
+  if (url.pathname.startsWith('/push/')) {
+    const phone = url.pathname.slice(6);
+    if (phone.startsWith('gone')) return reply(410, null);
+    if (phone.startsWith('busy')) return reply(503, null);
+    pushed.set(phone, [...(pushed.get(phone) ?? []), { headers: req.headers, body: raw.toString('base64') }]);
+    return reply(201, null);
+  }
+  if (url.pathname.startsWith('/__push/')) return reply(200, pushed.get(url.pathname.slice(8)) ?? []);
   if (url.pathname === '/__telegram') return reply(200, telegram);
   reply(404, { url: url.pathname });
 }).listen(54420, '127.0.0.1', () => console.log('Local Supabase stand-in on http://127.0.0.1:54420'));

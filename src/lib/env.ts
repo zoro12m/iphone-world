@@ -22,6 +22,8 @@ export const env = bindings as unknown as {
   STAFF_SESSION_SECRET?: string;
   /** The old shop's name for the same thing. */
   AUTH_SECRET?: string;
+  /** Signs the alerts on the phones of the staff: src/lib/push.ts. */
+  PUSH_KEY?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   /** Private, and only for the copies of src/lib/backup.ts. */

@@ -8,6 +8,10 @@ SUPABASE_PUBLISHABLE_KEY=       # Same page > publishable key. Safe in the brows
 
 STAFF_SESSION_SECRET=           # Any long random text: openssl rand -hex 32. Without it, AUTH_SECRET is used if there is one.
 
-# Optional: a Telegram message for every order, repair and trade-in (free).
+# Alerts on the phones of the staff (free, no account). Without it the desk says that they are not set up. Make it once and keep it:
+# with another key every phone has to turn its alerts on again.
+PUSH_KEY=                       # openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -outform DER | base64 -w0
+
+# Optional: a Telegram message for every order, repair, trade-in and question (free).
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=

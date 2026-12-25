@@ -84,10 +84,15 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
   they have. What is left to type is the price and how many. The list is Apple's own. iPhone Duo, new since October, was missing on the
   whole site and is there now. The desk asks when nobody has counted anything, and the filter knows that Midnight green is a green.
   Online with the owner's yes
+- Alerts on the phones of the staff, 25 December 2026, because until then nobody heard about a new order unless the desk was open. Each new
+  order, repair, trade-in and question rings on every phone and computer where somebody turned them on, with one tap and without a new
+  account. On an iPhone the desk goes on the Home Screen first, which also makes it an app. Built and tested, not online yet: it needs the
+  owner's yes for a change of the live database and for a new key at Cloudflare
+- In Safari the titles in the form for a product stood too close to the line above. Now they are the same in all three browsers
 - On small screens the photo of the repair and trade-in pages could push the words down while the page was arriving. Now it arrives first
 - The search button of the desk has the same name for a screen reader as the words on it. The scans now also use the first rules of WCAG 2.1,
   which had been left out
-- Tests: 83 for the database and the rules behind the shop, 151 in the browser on desktop and phone, including an accessibility
+- Tests: 89 for the database and the rules behind the shop, 160 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening
@@ -143,9 +148,9 @@ The ten points from the owner's video, with the honest state of each.
 | --- | --- |
 | Two people buying the last one | Done. 60 orders at the same moment for one phone sell exactly one |
 | Slow repeated queries | Done. Five reads load the whole catalogue, whatever its size |
-| Error tracking | Partly. Errors are logged in Cloudflare in a searchable form, also when the database does not answer. Nobody is alerted yet |
+| Error tracking | Partly. Errors are logged in Cloudflare in a searchable form, also when the database does not answer. Nobody is alerted about them yet |
 | Rate limits | Done. 10 orders or bookings and 40 lookups a minute per visitor, 300 requests for the staff desk |
-| Background jobs | Done. Shop notifications are sent after the reply and retried |
+| Background jobs | Done. Alerts to the staff are sent after the reply and tried again |
 | Spending alerts | Not needed on the free plans, which stop at their limit instead of charging |
 | Rollback | Cloudflare keeps earlier versions. Database changes only add things, so an older site version still works |
 | Not testing on the live database | Done. Tests use a local copy |

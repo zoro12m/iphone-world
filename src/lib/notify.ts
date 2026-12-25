@@ -1,40 +1,51 @@
+import { forget, listening, writeTo } from './devices';
 import { env } from './env';
-import { isConfigured, rpc } from './supabase';
+import { alertOf } from './push';
+import { isConfigured, rpc, update } from './supabase';
 
-interface Notification {
-  id: number;
-  body: string;
+interface Notification { id: number; kind: string; ref: string; body: string }
+
+/** Returns why it did not arrive, or null. */
+async function telegram(text: string): Promise<string | null> {
+  try {
+    const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text }),
+      signal: AbortSignal.timeout(8000),
+    });
+    return res.ok ? null : `HTTP ${res.status}`;
+  } catch (error) {
+    return (error as Error).name;
+  }
 }
 
 /**
- * Sends waiting shop notifications to Telegram. Called right after an order and again by cron,
- * so a failed send is retried. Messages stay in the table until they are delivered.
+ * Tells the staff about new work: on every phone and computer where somebody turned alerts on, and in Telegram when that is set up.
+ * Called right after an order and again every 15 minutes, so one that reached nobody is tried again. Reaching one place is enough.
  */
 export async function deliverNotifications(): Promise<number> {
   if (!isConfigured()) return 0;
-  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) {
-    // Still touch the database: regular activity keeps a free Supabase project awake.
-    await rpc('normalize_phone', { p: '' });
+  const devices = await listening();
+  const chat = Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID);
+  if (!chat && !devices.length) {
+    // Nobody listens. What is new waits in the desk, and whoever turns alerts on tomorrow does not get the old ones all at once.
+    // This also touches the database, and regular activity keeps a free Supabase project awake.
+    await update('notifications?select=id&sent_at=is.null&last_error=is.null', { sent_at: new Date().toISOString() });
     return 0;
   }
-  const due = await rpc<Notification[]>('claim_notifications', { p_limit: 10 });
-  await Promise.all(
-    due.map(async ({ id, body }) => {
-      let failure: string | null = null;
-      try {
-        const res = await fetch(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: body }),
-          signal: AbortSignal.timeout(8000),
-        });
-        if (!res.ok) failure = `HTTP ${res.status}`;
-      } catch (error) {
-        failure = (error as Error).name;
-      }
-      await rpc('settle_notification', { p_id: id, p_error: failure });
-    }),
-  );
+  // About a dozen alerts at a time, so this stays within the work and the 50 requests of the free plan. The rest follows in 15 minutes.
+  const due = await rpc<Notification[]>('claim_notifications', { p_limit: Math.min(10, Math.max(1, Math.floor(12 / Math.max(1, devices.length)))) });
+  const gone = new Set<number>();
+  await Promise.all(due.map(async (n) => {
+    const alert = alertOf(n);
+    const answers = await Promise.all([
+      ...devices.map((d) => writeTo(d, alert).then((a) => { if (a.gone) gone.add(d.id); return a.error; })),
+      ...(chat ? [telegram(n.body)] : []),
+    ]);
+    await rpc('settle_notification', { p_id: n.id, p_error: answers.includes(null) ? null : answers[0] });
+  }));
+  if (gone.size) await forget(gone);
   return due.length;
 }
 

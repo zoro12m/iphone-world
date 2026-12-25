@@ -1,6 +1,7 @@
 import { env } from './env';
 import type { APIContext } from 'astro';
 import { ApiError } from './api';
+import { fromBase64, toBase64 } from './base64';
 import { select } from './supabase';
 
 /** Staff sign-in: a signed, http-only cookie that lasts one working day. */
@@ -14,8 +15,6 @@ export interface Staff {
 }
 
 const encoder = new TextEncoder();
-const toBase64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const fromBase64 = (text: string) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
 function signingKey() {
   // The old shop signed its staff in with AUTH_SECRET. If this site takes over that Worker, the secret is already there.

@@ -5,6 +5,7 @@ import { repairName } from '~/config/services';
 import { money } from '~/lib/money';
 import { unlisted } from '~/lib/pieces';
 import { proofLabels } from '~/lib/proof';
+import { AlertCard } from './DeskAlerts';
 import { dayName, Status, when } from './desk-parts';
 import { fresh, isBack, justMade, linkTo, nameOf, runsLow, toFinish, waited, type Area, type DeskData, type Part, type Sales, type Screen } from './desk-types';
 import { Ico, niceDate, niceTime, Note, useSubmit } from './ui';
@@ -12,7 +13,7 @@ import { Ico, niceDate, niceTime, Note, useSubmit } from './ui';
 const spans = [[1, 'Today', 'yesterday'], [7, '7 days', 'the 7 days before'], [30, '30 days', 'the 30 days before']] as const;
 const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 
-export default function Dashboard({ data, save }: Screen) {
+export default function Dashboard({ data, save, alerts }: Screen) {
   const owner = data.staff.role === 'owner';
   const [days, setDays] = useState<1 | 7 | 30>(7);
   const [sales, setSales] = useState<Sales | null>(null);
@@ -47,6 +48,7 @@ export default function Dashboard({ data, save }: Screen) {
   return (
     <>
       {todo.length > 0 && <ul class="dk-todo" aria-label="Waiting for you">{todo.map(([icon, n, one, more, area, show]) => <li key={more}><a href={linkTo(area, show)} data-late={show === 'late' || undefined}><Ico name={icon} /><b class="num">{n}</b><span>{n === 1 ? one : more}</span></a></li>)}</ul>}
+      <AlertCard data={data} save={save} alerts={alerts} />
       {/* Work comes first. Without any, getting the shop ready is what there is to do. */}
       <Ready data={data} />
       {!todo.length && <p class="dk-calm"><Ico name="check" />Nothing is waiting for you. New orders, repairs and messages show up here by themselves.</p>}
@@ -138,22 +140,21 @@ function Missing({ data, owner }: { data: DeskData; owner: boolean }) {
     [data.products.some((p) => p.active && unlisted(p).length), 'Pieces the shop cannot sell, because their colour or size is not on the list', 'Stock', 'loose'],
     [owner && costs > 0, `What ${count(costs, 'product', 'products')} cost you, to know your profit`, 'Products', 'finish'],
   ] as [boolean, string, Area, string][]).filter(([yes]) => yes);
-  if (!missing.length && data.alertsOn) return null;
+  if (!missing.length) return null;
   return (
-    <section class="dk-missing"><h2>{missing.length > 0 ? 'Still to fill in' : 'Alerts on your phone'}</h2>
-      {missing.length > 0 && <ul>{missing.map(([, text, area, show]) => <li key={text}><a class="link" href={linkTo(area, show)}>{text}</a></li>)}</ul>}
-      {!data.alertsOn && <p class="soft">Alerts on your own phone through Telegram are off, so look here for new orders.</p>}
+    <section class="dk-missing"><h2>Still to fill in</h2>
+      <ul>{missing.map(([, text, area, show]) => <li key={text}><a class="link" href={linkTo(area, show)}>{text}</a></li>)}</ul>
     </section>
   );
 }
 
 const kinds: Record<string, Area> = { order: 'Orders', repair: 'Repairs', trade_in: 'Trade-ins', message: 'Messages' };
 
-/** Alerts that did not reach the shop's phone. The work itself is in the lists, so nothing is lost. */
+/** Alerts that did not reach any phone. The work itself is in the lists, so nothing is lost. */
 function Failed({ data, save }: Part) {
   const { busy, message, run } = useSubmit();
   return (
-    <section class="dk-failed"><h2>{count(data.failed.length, 'alert', 'alerts')} did not reach your phone</h2><p>What they are about is safe here in the desk.</p>
+    <section class="dk-failed"><h2>{count(data.failed.length, 'alert', 'alerts')} did not reach any phone</h2><p>What they are about is safe here in the desk.</p>
       {message && <Note>{message}</Note>}
       <ul>{data.failed.map((n) => <li key={n.id}><p><b>{n.body.split('\n')[0]}</b><small>{niceTime(n.created_at)}. Tried {n.attempts === 1 ? 'once' : `${n.attempts} times`}, the answer was {n.last_error}</small></p>
         <p class="dk-links">{kinds[n.kind] && <a class="btn small quiet" href={`#${kinds[n.kind]}${n.ref && n.kind !== 'message' ? `/${n.ref}` : ''}`}>Open it</a>}<button class="btn small" type="button" disabled={busy} onClick={() => void run(() => save({ type: 'notice_again', id: n.id }))}>Send again</button><button class="link" type="button" onClick={() => void run(() => save({ type: 'notice_done', id: n.id }))}>I have seen it</button></p></li>)}</ul>

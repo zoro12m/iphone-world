@@ -86,6 +86,7 @@ How it is set up, for the switch or a new account:
 | --- | --- |
 | `SUPABASE_SECRET_KEY` | From the project `iphone-world`: Project Settings, API Keys, secret key |
 | `STAFF_SESSION_SECRET` | Signs the staff in. Any long random text, at least 32 characters. The `AUTH_SECRET` of the old Worker also works |
+| `PUSH_KEY` | Signs the alerts on the phones of the staff. The command that makes one is in `.dev.vars.example`. Never change it without a reason: every phone would have to turn its alerts on again |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional. A bot from @BotFather and the chat it writes to |
 
 The address and the publishable key of the database are in `cloudflare.config.ts`. Both are public.

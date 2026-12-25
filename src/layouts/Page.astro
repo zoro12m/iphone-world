@@ -16,8 +16,10 @@ interface Props {
   image?: string;
   schema?: Record<string, unknown>;
   bare?: boolean;
+  /** What the site becomes when somebody puts it on their Home Screen. */
+  manifest?: string;
 }
-const { title, description, image, schema, bare = false } = Astro.props;
+const { title, description, image, schema, bare = false, manifest = '/site.webmanifest' } = Astro.props;
 // The test address is for the owner, not for Google.
 const noindex = Astro.props.noindex || Astro.url.hostname.startsWith('new.');
 const shop = await getShop();
@@ -41,7 +43,7 @@ const share = new URL(image ?? '/share.png', site);
     <meta name="theme-color" content="#1c1c1c" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="manifest" href={manifest} />
     <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />

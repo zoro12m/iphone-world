@@ -28,11 +28,11 @@ What the owner decided, and what stays true:
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 8 migrations. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. **It has a temporary password until they change it** |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | 8 migrations. The ninth, `staff_devices`, waits for the owner's yes. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. **It has a temporary password until they change it** |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET` and, since 24 December, `SUPABASE_SECRET_KEY` |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
-| Tests | 83 database and unit tests and 151 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 89 database and unit tests and 160 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -53,6 +53,8 @@ What the owner decided, and what stays true:
 | `src/components/Sale.astro` | Sale with a countdown |
 | `src/lib/supabase.ts`, `src/lib/catalog.ts` | Talking to the database, and the example products when there is no key |
 | `src/lib/staff.ts` | Staff sign-in |
+| `src/lib/push.ts`, `src/lib/devices.ts`, `src/lib/notify.ts` | Alerts on the phones of the staff: locking and signing, who hears them, sending and trying again |
+| `src/client/alerts.ts`, `src/islands/DeskAlerts.tsx`, `public/desk-sw.js`, `public/desk.webmanifest` | Turning them on in the desk, showing them, and the desk as an app |
 | `src/lib/backup.ts`, `scripts/restore-backup.mjs` | The weekly copy of the data, and putting one back |
 | `src/lib/pieces.ts`, `src/islands/Pieces.tsx` | Which colours and sizes there are and how many of each, for the shop and for the desk |
 | `src/lib/choice.ts`, `src/lib/colour.ts` | One size in one colour, with its price and stock: what the filters compare and the links open |
@@ -111,8 +113,12 @@ What the owner decided, and what stays true:
   put Astro back to version 5, so leave it and look again when Astro has a new version
 - Added a ready list of iPhones to the form for a new product, because the owner said yes to it: `src/lib/ready.ts`. The sizes and colours were
   checked against Apple's own pages, through web search, because this session cannot open `support.apple.com` itself. The shades of the
-  dots are chosen by us. No database change. Online with the owner's yes.
-  Still open, only looks: in Safari the titles in the form for a product stand too close to the line above them (`legend` in `.dk-edit`)
+  dots are chosen by us. No database change. Online with the owner's yes
+- Built alerts on the phones of the staff, because the owner said yes to it: [docs/how-it-works.md](docs/how-it-works.md), Alerts. **Not online yet.**
+  It needs three things, in this order, each only with the owner's yes: the migration `staff_devices`, the secret `PUSH_KEY` on the Worker `new`
+  (made at random with the command in `.dev.vars.example`, seen by nobody), and the push. Without the key the desk says that alerts are not
+  set up yet, and everything else works. Google's real push service accepted our signature for a phone that does not exist (410) and refused
+  a broken one (403). A real phone has not been tried: that is for the owner, right after it is online
 
 ## 5. What failed, and why
 
@@ -155,6 +161,7 @@ Do not try these again in the same way.
 | **FAILED** | Text and a `<span>` directly inside `.btn` | The button's gap also goes between the words | One `<span>` around the whole text |
 | **FAILED** | `useEffect` to read the link, open a window or move the cursor | It runs after the next picture. A letter or a choice made in between was lost, or landed in another field | `useLayoutEffect` |
 | **FAILED** | `overflow-wrap: anywhere` for the whole page | It broke normal words such as "Orders" in 30 of 96 views | `break-word`, and `minmax(0, 1fr)` instead of `1fr` for columns with text |
+| **FAILED** | `float: left` on a `<legend>` to get the space above it right | Safari leaves out the padding of the fieldset and the gap of its grid | A plain `<legend>` with its own padding. Where there is a background, a `<section>` with a heading |
 | **FAILED** | A narrow `<select>` with a long first choice, in Safari | The hidden words made the page 47 px wider than the phone | `overflow: hidden` on `.field select` |
 
 ### Testing
@@ -197,7 +204,7 @@ made. The logs of the Worker `new` have a line `backup_made` or `backup_failed`.
 
 **To test on a fresh machine**, two things are missing from Git: the program PostgREST and the file `.dev.vars`. Postgres 16 has to
 be installed. In a cloud session it is. This brings both back, with values that only work locally. These commands were tried on
-24 December 2026 in an empty folder, and all tests passed:
+24 December 2026 in an empty folder, and all tests passed. The line `PUSH_KEY` came a day later:
 
 ```bash
 mkdir -p ~/.local/bin
@@ -208,6 +215,7 @@ SUPABASE_URL=http://127.0.0.1:54420
 SUPABASE_SECRET_KEY=local
 SUPABASE_PUBLISHABLE_KEY=local-public
 STAFF_SESSION_SECRET=$(openssl rand -hex 32)
+PUSH_KEY=$(openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -outform DER | base64 -w0)
 EOF
 ```
 

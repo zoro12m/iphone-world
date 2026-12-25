@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { lastVisitDay, orderSteps, repairs, repairSteps, tradeInSteps } from '~/config/services';
 import { ApiError, body, endpoint, field } from '~/lib/api';
 import { clearPages } from '~/lib/catalog';
+import { listening, pushKey } from '~/lib/devices';
 import { env } from '~/lib/env';
 import { openAndRecent } from '~/lib/desk-rows';
 import { deliverNotifications } from '~/lib/notify';
@@ -19,7 +20,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   const staff = await requireStaff(ctx);
   const owner = staff.role === 'owner';
   const message = 'messages?select=id,name,phone,body,read,created_at&order=created_at.desc,id.desc';
-  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy] = await Promise.all([
+  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key] = await Promise.all([
     openAndRecent('orders'),
     openAndRecent('repairs'),
     openAndRecent('tradeIns'),
@@ -41,8 +42,11 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     owner ? select('admins?select=id,email,name,role,active,last_login_at&order=id') : [],
     // The desk works without this one, so a store that does not answer never closes it.
     owner ? lastCopy().catch((error) => { console.error(JSON.stringify({ event: 'backup_unknown', error: String(error) })); return undefined; }) : null,
+    listening().catch((error) => { console.error(JSON.stringify({ event: 'devices_unknown', error: String(error) })); return []; }),
+    pushKey(),
   ]);
-  return { staff, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null })), categories, alerts, failed, alertsOn: Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
+  return { staff, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null })), categories, alerts, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
+    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
 });
 
 const amount = z.number('Enter a number.').min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.');

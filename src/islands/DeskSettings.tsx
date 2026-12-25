@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import type { Copy } from '~/lib/backup';
+import { AlertSettings } from './DeskAlerts';
 import { say, Tabs } from './desk-parts';
 import { justMade, type Member, type Part, type Screen } from './desk-types';
 import { Field, niceDate, niceTime, Note, useSubmit, values } from './ui';
@@ -12,15 +13,16 @@ function useSaved() {
 }
 const touched = (e: Event) => (e.currentTarget as HTMLElement).setAttribute('data-dirty', '');
 
-export default function Settings({ data, save, place }: Screen) {
+export default function Settings({ data, save, place, alerts }: Screen) {
   const owner = data.staff.role === 'owner';
-  const at = place.show === 'password' || (owner && ['team', 'backups'].includes(place.show)) ? place.show : '';
+  const at = ['password', 'alerts'].includes(place.show) || (owner && ['team', 'backups'].includes(place.show)) ? place.show : '';
   return (
     <>
-      <Tabs area="Settings" label="Settings" at={at} items={[{ key: '', label: 'Shop details' }, { key: 'password', label: 'Your password' }, ...(owner ? [{ key: 'team', label: 'Who works here' }, { key: 'backups', label: 'Backups' }] : [])]} />
+      <Tabs area="Settings" label="Settings" at={at} items={[{ key: '', label: 'Shop details' }, { key: 'alerts', label: 'Alerts' }, { key: 'password', label: 'Your password' }, ...(owner ? [{ key: 'team', label: 'Who works here' }, { key: 'backups', label: 'Backups' }] : [])]} />
       <div class="dk-prices">
         {at === '' && <Details data={data} save={save} place={place} />}
-        {at === 'password' && <Password save={save} />}
+        {at === 'alerts' && <AlertSettings data={data} save={save} alerts={alerts} />}
+        {at === 'password' && <Password save={save} onChange={alerts.check} />}
         {at === 'team' && <Team data={data} save={save} />}
         {at === 'backups' && <Backups save={save} />}
       </div>
@@ -28,7 +30,7 @@ export default function Settings({ data, save, place }: Screen) {
   );
 }
 
-function Details({ data: { settings: s }, save, place }: Omit<Screen, 'go'>) {
+function Details({ data: { settings: s }, save, place }: Pick<Screen, 'data' | 'save' | 'place'>) {
   const { busy, message, fields, form, run } = useSubmit();
   const [saved, done] = useSaved();
   // The dashboard leads straight to the part that is still empty.
@@ -76,13 +78,13 @@ function Details({ data: { settings: s }, save, place }: Omit<Screen, 'go'>) {
   );
 }
 
-function Password({ save }: { save: Part['save'] }) {
+function Password({ save, onChange }: { save: Part['save']; onChange(): void }) {
   const { busy, message, fields, form, run } = useSubmit();
   const [saved, done] = useSaved();
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     const v = values(form.current!);
-    void run(async () => { await save({ path: 'password', current: v.current, next: v.next }); form.current?.reset(); done(); });
+    void run(async () => { await save({ path: 'password', current: v.current, next: v.next }); form.current?.reset(); done(); onChange(); });
   };
   return (
     <section><h2>Your password</h2><p>A new password signs you out on every other device.</p>

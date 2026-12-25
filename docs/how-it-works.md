@@ -162,11 +162,26 @@ Phone, address, hours, links and the line above every page are in the `settings`
 This site takes the place of an older shop at the same address. `src/lib/old-links.ts` knows its pages and filters, and
 `src/middleware.ts` sends each to the matching page here.
 
-## Notifications
+## Alerts
 
-New orders, repairs, trade-ins and questions are written to `notifications` together with the order, sent to Telegram right
-after, and retried every 15 minutes by the scheduled job in `src/worker.ts`. They say what and which reference, without a name or
-phone number. One that did not arrive stays on the dashboard until staff send it again or say they have seen it.
+New orders, repairs, trade-ins and questions are written to `notifications` together with the order, sent right after, and tried again every
+15 minutes by the scheduled job in `src/worker.ts` when they reached nobody. They say what and which reference, without a name, phone number or
+address. What staff write down themselves makes no alert.
+
+- They go to every phone and computer where somebody of the staff turned them on (`staff_devices`), and to Telegram when that is set up.
+  Reaching one place is enough. One that reached nobody stays on the dashboard until staff send it again or say they have seen it
+- `src/lib/push.ts` locks each text for one device and signs the request, as RFC 8291 and 8292 ask for. The push services of Google, Apple, Mozilla
+  and Microsoft carry it and cannot read it. A test compares the result with the example in the standard, letter by letter
+- The Worker writes to an address that a browser names, so it only takes addresses of those four
+- Everybody turns alerts on themselves, in the desk, on the device in their hand. The first alert comes at once, and only a device it reached is
+  kept. At most 10 devices, because locking a text costs work and the free plan gives a Worker 10 ms
+- They stop when somebody signs out there, when their account is closed, and on all other devices when they get a new password
+  (`session` in `staff_devices`). A phone that threw the desk away answers 404 or 410, and is forgotten
+- Nobody listening means nothing is kept for later: whoever turns alerts on tomorrow does not get all the old ones at once
+- `public/desk-sw.js` shows them. It belongs to `/admin` only and keeps no pages, so the shop always comes fresh from the site. A tap opens the
+  order in the desk that is open already, which asks first when something typed there is not saved
+- On an iPhone, Apple allows alerts only for a site on the Home Screen, from iOS 16.4 on. The desk shows the steps, and `public/desk.webmanifest`
+  makes it an app of its own there, apart from the shop
 
 ## Backups
 
@@ -174,7 +189,7 @@ The free database plan makes no copies, so the site does. `src/lib/backup.ts` lo
 then makes one. If that fails, it tries again 15 minutes later, and the logs of the Worker have a line `backup_failed`.
 
 - The database function `export_shop` writes every table into one text, all of it from the same moment. New tables come along by themselves. Left
-  out are the passwords of staff, wrong sign-ins, and alerts that were sent already
+  out are the passwords of staff, wrong sign-ins, alerts that were sent already, and the devices they go to
 - The copy goes to `BACKUPS`, a private store at Cloudflare. That is another company than the one with the database, so one accident cannot take
   both. A copy without its proper end is not kept
 - The newest copy of each of the last 12 weeks stays, and always the newest three. Old ones go only after a new one is safe

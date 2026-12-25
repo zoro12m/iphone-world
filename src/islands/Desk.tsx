@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { alertsHere, turnOff, type Alerts } from '~/client/alerts';
 import { send, SendError } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { logo } from '~/config/logo';
 import { ask, Asker, Said, unsaved } from './desk-parts';
 import { fresh, isRef, linkTo, runsLow, type Area, type DeskData, type Go, type Place, type Save } from './desk-types';
+import { stopAndLeave } from './DeskAlerts';
 import Customers from './DeskCustomers';
 import Dashboard from './DeskDashboard';
 import Login from './DeskLogin';
@@ -148,6 +150,31 @@ export default function Desk() {
     return () => { clearInterval(timer); removeEventListener('hashchange', moved); removeEventListener('keydown', key); removeEventListener('beforeunload', shut); document.removeEventListener('visibilitychange', look); };
   }, []);
 
+  // Alerts on this device: looked at whenever somebody signed in, and when they come back from the settings of their phone.
+  const [alerts, setAlerts] = useState<Alerts | null>(null);
+  const key = data?.pushKey ?? null;
+  const checkAlerts = () => { if (key && signedIn.current) void alertsHere(key).then(setAlerts, () => {}); };
+  useEffect(() => { if (state === 'in') checkAlerts(); }, [state, key]);
+  const offHere = alerts !== null && alerts.state !== 'on';
+  useEffect(() => {
+    if (!offHere) return;
+    const back = () => { if (document.visibilityState === 'visible') checkAlerts(); };
+    document.addEventListener('visibilitychange', back);
+    return () => document.removeEventListener('visibilitychange', back);
+  }, [offHere, key]);
+  // The service worker tells an open desk that something came in, or which order somebody tapped.
+  useEffect(() => {
+    const heard = ({ data: told }: MessageEvent<{ desk?: string; at?: string }>) => {
+      if (told?.desk === 'open' && told.at?.startsWith('#')) {
+        if (location.hash === told.at) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = told.at;
+      }
+      if (told?.desk) void load(true);
+    };
+    const { serviceWorker } = navigator;
+    serviceWorker?.addEventListener('message', heard);
+    return () => serviceWorker?.removeEventListener('message', heard);
+  }, []);
+
   const counts: Partial<Record<Area, number>> = data ? {
     Orders: data.orders.filter((o) => fresh.has(o.status)).length,
     Repairs: data.repairs.filter((o) => fresh.has(o.status)).length,
@@ -171,6 +198,11 @@ export default function Desk() {
     return result;
   };
   const leave = async () => {
+    if (alerts?.state === 'on') {
+      if (!(await stopAndLeave())) return;
+      await turnOff((change) => send('staff/device', change)).catch(() => {});
+    }
+    setAlerts(null);
     await send('staff/logout', {}).catch(() => {});
     setData(null);
     who.current = null;
@@ -196,7 +228,7 @@ export default function Desk() {
     </>
   );
   const start = (a: Area, pick = '') => () => { (fresher.current as HTMLElement & { hidePopover?(): void })?.hidePopover?.(); go(a, '', pick); };
-  const part = { data, save, go, place };
+  const part = { data, save, go, place, alerts: { now: alerts, set: setAlerts, check: checkAlerts } };
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
     <div class="dk">

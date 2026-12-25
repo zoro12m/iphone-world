@@ -1,3 +1,4 @@
+import type { AlertBox } from './DeskAlerts';
 import { statusText } from '~/config/services';
 import { fitUnknown } from '~/lib/fit';
 import { isAccessory } from '~/lib/kind';
@@ -34,7 +35,9 @@ export interface Alert { id: number; product_id: number; phone: string; storage:
 export interface Notice { id: number; kind: string; ref: string | null; body: string; attempts: number; last_error: string; created_at: string }
 export interface DeskData {
   staff: { id: number; name: string; role: string };
-  orders: Order[]; repairs: Booking[]; tradeIns: Trade[]; messages: Message[]; products: DeskProduct[]; categories: DeskCategory[]; alerts: Alert[]; failed: Notice[]; alertsOn: boolean;
+  orders: Order[]; repairs: Booking[]; tradeIns: Trade[]; messages: Message[]; products: DeskProduct[]; categories: DeskCategory[]; alerts: Alert[]; failed: Notice[];
+  /** Whether anybody hears about new work, what a browser needs to turn that on, and where the person at this desk hears it. */
+  alertsOn: boolean; pushKey: string | null; devices: { id: number; label: string; created_at: string }[];
   repairPrices: RepairPrice[]; tradeInValues: TradeInValue[]; zones: DeskZone[]; promos: Promo[]; settings: ShopSettings; team: Member[];
   /** When the newest copy of all this was made. For the owner, and only where copies can be made. */
   backup: { last: string | null } | null;
@@ -59,7 +62,7 @@ export const isRef = (text: string) => /^(IW|RP|TI)-[A-Z0-9]+$/i.test(text);
 export const linkTo = (area: Area, show = '', pick = '') => `#${(!show && isRef(pick) ? [area, pick] : [area, show, pick]).map(encodeURIComponent).join('/').replace(/\/+$/, '')}`;
 export interface Part { data: DeskData; save: Save }
 /** What every screen of the desk gets. */
-export interface Screen extends Part { go: Go; place: Place }
+export interface Screen extends Part { go: Go; place: Place; alerts: AlertBox }
 /** Where somebody is. `n` counts every move, so opening the same thing twice opens it twice. */
 export interface Place { area: Area; show: string; pick: string; n: number }
 

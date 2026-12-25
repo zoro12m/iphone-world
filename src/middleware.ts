@@ -46,6 +46,8 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
         "default-src 'self'",
         `connect-src 'self'${supabase}`,
         `img-src 'self' data: blob: https:${supabase}`,
+        // The alerts of the staff desk: public/desk-sw.js.
+        "worker-src 'self'",
         "object-src 'none'",
         "base-uri 'self'",
         "form-action 'self'",

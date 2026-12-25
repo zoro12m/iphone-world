@@ -662,7 +662,7 @@ describe('notifications', () => {
 });
 
 describe('the weekly copy', () => {
-  const skipped = ['notifications', 'staff_login_attempts'];
+  const skipped = ['notifications', 'staff_devices', 'staff_login_attempts'];
   const tables = async (db: pg.Pool) => (await db.query("select relname as name from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' order by 1")).rows.map((r) => r.name as string);
   /** Everything in a table, without the passwords, in an order that does not depend on how it was written. */
   const all = async (db: pg.Pool, table: string) => (await db.query(`select to_jsonb(t) - 'password_hash' as row from public.${table} t order by (to_jsonb(t) - 'password_hash')::text`)).rows.map((r) => r.row);

@@ -120,7 +120,8 @@ test('an order from a chat is written down once, takes its pieces once, and give
 
 test('an alert that did not arrive stays in the desk until somebody has seen it', async ({ page, request }) => {
   const { number } = await (await request.post('/api/repairs', { data: { key: crypto.randomUUID(), name: 'Lost Alert', phone: phoneNumber(), model: 'iPhone 12', services: ['battery'], date: inThreeDays(), time: '' } })).json();
-  const failed = await request.patch(`${rest}/notifications?ref=eq.${number}`, { headers: restHeaders, data: { last_error: 'HTTP 401', attempts: 3 } });
+  // Nobody listens in this shop, so the alert was put aside at once. Here it was tried three times instead: alerts.spec.ts has the whole way.
+  const failed = await request.patch(`${rest}/notifications?ref=eq.${number}`, { headers: restHeaders, data: { sent_at: null, last_error: 'HTTP 401', attempts: 3 } });
   expect(await failed.json()).toHaveLength(1);
   await signIn(page);
   const line = page.locator('.dk-failed li', { hasText: number });
