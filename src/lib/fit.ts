@@ -1,4 +1,4 @@
-import { repairModels } from '~/config/services';
+import { repairModels } from '../config/services';
 import { isAccessory } from './kind';
 import type { Product } from './types';
 

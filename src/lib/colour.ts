@@ -1,6 +1,6 @@
 /** Families of colours, so "Blue" finds Sierra blue, Pacific blue and Blue titanium. The hex is only used when the name says nothing. */
 export const colourFamilies = [
-  { name: 'Black', hex: '#26282b', words: /black|midnight|graphite|onyx/ },
+  { name: 'Black', hex: '#26282b', words: /black|midnight(?! green)|graphite|onyx/ },
   { name: 'White', hex: '#f4f2ec', words: /white|starlight|silver|cloud/ },
   { name: 'Grey', hex: '#8d9093', words: /gr[ae]y/ },
   { name: 'Natural', hex: '#bdb5a8', words: /natural|desert|sand|beige/ },

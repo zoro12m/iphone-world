@@ -258,6 +258,9 @@ test('what somebody typed in a product is never lost without asking', async ({ p
   await page.getByRole('button', { name: 'New', exact: true }).click();
   await page.locator('.dk-pop').getByRole('button', { name: /^Product/ }).click();
   const edit = page.locator('.dk-edit');
+  // The cursor starts in the first field, and the next one is the name.
+  await expect(edit.getByLabel('Which iPhone is it?')).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(edit.getByLabel('Name', { exact: true })).toBeFocused();
   await edit.getByLabel('Name', { exact: true }).fill('Half a product');
   await page.keyboard.press('Escape');

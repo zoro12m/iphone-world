@@ -113,6 +113,10 @@ Only an owner can add or change staff accounts, and only an owner gets costs and
 | Prices | Repairs, trade-in values, delivery areas, free delivery, the sale and its last day, promo codes |
 | Settings | Shop details, warranty and returns, customer accounts on or off, own password, team |
 
+A new iPhone needs no typing: `src/lib/ready.ts` holds the storage sizes and colours of every iPhone as Apple lists them. The form for a
+product reads the iPhone from its name and shows them as buttons, and staff tap only what they have. When Apple brings out an iPhone,
+add it there and to `repairModels` in `src/config/services.ts`. A unit test says when one of the two is missing.
+
 Every place has an address, so the back button and links work: `#Stock/low` is a tab, `#Orders/IW-ABC234` an open order, `#Products//add`
 the form for a new product. `Desk.tsx` reads it into `place`, and `go` leads there.
 

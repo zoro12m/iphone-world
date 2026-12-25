@@ -63,7 +63,7 @@ const used = (slug, name_en, price, color, storage, display, port, count, proof 
 const about = (battery, marks, parts, box) => [['Battery health', battery], ['Marks', marks], ['Repairs and parts', parts], ['In the box', box], ['Checked on', '18 December 2026']].map(([label, value]) => ({ label, value }));
 
 /** Every iPhone from this number on. */
-const since = (n) => repairModels.filter((m) => m === 'iPhone Air' || Number(/^iPhone (\d+)/.exec(m)?.[1]) >= n);
+const since = (n) => repairModels.filter((m) => ['iPhone Duo', 'iPhone Air'].includes(m) || Number(/^iPhone (\d+)/.exec(m)?.[1]) >= n);
 
 const extra = (slug, name_en, price, brand, description_en, more = {}) =>
   product({ slug, name_en, price, brand, description_en, category_id: 3, count: 14, ...more });

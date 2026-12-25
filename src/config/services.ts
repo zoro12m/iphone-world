@@ -15,7 +15,7 @@ export type RepairSlug = (typeof repairs)[number]['slug'];
 export const repairName = (slug: string) => repairs.find((r) => r.slug === slug)?.name ?? slug;
 
 export const repairModels = [
-  'iPhone 18 Pro Max', 'iPhone 18 Pro',
+  'iPhone 18 Pro Max', 'iPhone 18 Pro', 'iPhone Duo',
   'iPhone 17 Pro Max', 'iPhone 17 Pro', 'iPhone Air', 'iPhone 17', 'iPhone 17e',
   'iPhone 16 Pro Max', 'iPhone 16 Pro', 'iPhone 16 Plus', 'iPhone 16', 'iPhone 16e',
   'iPhone 15 Pro Max', 'iPhone 15 Pro', 'iPhone 15 Plus', 'iPhone 15',

@@ -32,7 +32,7 @@ What the owner decided, and what stays true:
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET` and, since 24 December, `SUPABASE_SECRET_KEY` |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
-| Tests | 78 database and unit tests and 150 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 83 database and unit tests and 151 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -109,6 +109,9 @@ What the owner decided, and what stays true:
   the logs of the live site and its database since 24 December (clean). `npm audit` names 10 packages below `svgo` and
   `vite-prerender-plugin`. They only run while the site is built and are in nothing that goes online. `npm audit fix --force` would
   put Astro back to version 5, so leave it and look again when Astro has a new version
+- Added a ready list of iPhones to the form for a new product, because the owner said yes to it: `src/lib/ready.ts`. The sizes and colours were
+  checked against Apple's own pages, through web search, because this session cannot open `support.apple.com` itself. The shades of the
+  dots are chosen by us. No database change. **Not online yet**: it waits for the owner's yes
 
 ## 5. What failed, and why
 

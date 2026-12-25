@@ -372,3 +372,64 @@ test('links of the old shop still lead somewhere', async ({ request }) => {
   for (const page of ['/admin', '/shop', '/track', '/contact', '/privacy']) expect((await to(page))[0], page).toBe(200);
   expect((await to('/argentina'))[0]).toBe(404);
 });
+
+test('a new iPhone: choose the model, tap what is there, and type only price and pieces', async ({ page }) => {
+  await signIn(page);
+  await open(page, 'Products');
+  await page.getByRole('button', { name: 'Add a product' }).first().click();
+  const edit = page.locator('.dk-edit');
+  const model = edit.getByLabel('Which iPhone is it?'), title = edit.getByLabel('Name', { exact: true });
+  const tap = (name: string) => edit.getByRole('checkbox', { name, exact: true });
+  await expect(edit.getByRole('checkbox', { name: '256GB' })).toHaveCount(0);
+  await model.selectOption('iPhone 17 Pro');
+  await expect(title).toHaveValue('iPhone 17 Pro');
+  await expect(edit.getByLabel('Brand')).toHaveValue('Apple');
+  // Out of order, and they still stand from small to large.
+  for (const name of ['512GB', '256GB', 'Silver']) await tap(name).check();
+  await edit.getByLabel('Price for 512GB').fill('2199');
+  // A colour somebody types stays a field, also when it is the name of a button.
+  await edit.getByRole('button', { name: 'Add a colour' }).click();
+  await edit.getByLabel('Colour name').pressSequentially('Deep blue');
+  await expect(edit.getByLabel('Colour name')).toBeFocused();
+  await edit.getByLabel('Colour name').fill('Signed');
+
+  // Another model after all: what it has too stays, with its price, and so does what was typed.
+  await model.selectOption('iPhone Duo');
+  await expect(title).toHaveValue('iPhone Duo');
+  await expect(tap('Silver')).toHaveCount(0);
+  await expect(tap('512GB')).toBeChecked();
+  await expect(edit.getByLabel('Price for 512GB')).toHaveValue('2199');
+  await expect(edit.getByLabel('Colour name')).toHaveValue('Signed');
+  await edit.getByLabel('Colour name').locator('..').getByRole('button', { name: 'Remove' }).click();
+  for (const name of ['Star white', 'Night sky']) await tap(name).check();
+  const name = `iPhone Duo, test ${crypto.randomUUID().slice(0, 6)}`;
+  await title.fill(name);
+  await expect(model).toHaveValue('iPhone Duo');
+  await edit.getByLabel('Price in $').fill('1999');
+
+  // Without numbers it would be sold out, so the desk asks first.
+  await edit.getByRole('button', { name: 'Save product' }).click();
+  await page.getByRole('button', { name: 'Go back and count' }).click();
+  await edit.getByLabel('256GB, Night sky').fill('2');
+  await edit.getByLabel('512GB, Star white').fill('1');
+  expect((await new AxeBuilder({ page }).include('.dk-edit').analyze()).violations.map((v) => v.id)).toEqual([]);
+  await edit.getByRole('button', { name: 'Save product' }).click();
+  await expect(edit).toHaveCount(0);
+  const { products } = await (await page.request.get('/api/staff/desk')).json();
+  const made = products.find((p: { name_en: string }) => p.name_en === name);
+  expect(made).toMatchObject({ brand: 'Apple', stock: 3, storage_options: ['256GB', '512GB'], storage_prices: { '512GB': 2199 } });
+  expect(made.colors.map((c: { name: string }) => c.name)).toEqual(['Night sky', 'Star white']);
+
+  // Opened again, the same buttons are on. Off and on again changes nothing.
+  await page.locator('.dk-products button', { hasText: name }).click();
+  await expect(edit.getByLabel('Colour name')).toHaveCount(0);
+  for (const what of ['256GB', 'Night sky']) { await tap(what).uncheck(); await tap(what).check(); }
+  await expect(edit.getByText('not of a size and colour on this list')).toHaveCount(0);
+  await edit.getByRole('button', { name: 'Close' }).click();
+  await expect(edit).toHaveCount(0);
+
+  await page.goto(`/shop/${made.slug}?storage=512GB&colour=Star+white`);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('iPhone Duo');
+  await expect(page.locator('main')).toContainText('$2,199');
+  await expect(page.locator('.add')).toBeEnabled();
+});

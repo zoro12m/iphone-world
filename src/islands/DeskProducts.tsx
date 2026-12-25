@@ -4,6 +4,7 @@ import { money } from '~/lib/money';
 import { isPhone } from '~/lib/kind';
 import { count, listed } from '~/lib/pieces';
 import { proofLabels, proofValue, type ProofLabel } from '~/lib/proof';
+import { plain, readyFor, readyIphones } from '~/lib/ready';
 import { ask, Empty, Heads, say, sorted, sure, Tabs, unsaved, type Sort } from './desk-parts';
 import { runsLow, toFinish, type DeskProduct, type Go, type Part, type Screen } from './desk-types';
 import { gridRows, PieceGrid } from './Pieces';
@@ -11,8 +12,11 @@ import { Note, useSubmit } from './ui';
 
 /** Numbers stay text while they are typed. */
 type Typed = 'price' | 'compare_at_price' | 'cost_price' | 'stock' | 'low_stock_threshold';
-/** Each line of sizes and colours has a number of its own, and remembers the name it was opened with. So another name for it is no new colour. */
-interface Line { line: number; was?: string }
+/**
+ * Each line of sizes and colours has a number of its own, and remembers the name it was opened with. So another name for it is no new colour.
+ * `typed` is one somebody writes in. It stays a field, also when it says the same as a button.
+ */
+interface Line { line: number; was?: string; typed?: true }
 type Draft = Omit<DeskProduct, 'id' | 'slug' | 'pieces' | 'storage_options' | 'storage_prices' | 'colors' | 'compatible_models' | Typed> & Record<Typed, string> & {
   id: number | null; sizes: (Line & { size: string; price: string })[]; colors: (Line & { name: string; hex: string })[]; fits: string;
   /** How many there are of each, for a new product: "line of the size|line of the colour". */
@@ -33,6 +37,23 @@ const edit = (p: DeskProduct): Draft => {
     colors: p.colors.map((c) => ({ ...c, line: ++lines, was: c.name })), fits: compatible_models.join(', '), counts: {},
   };
 };
+
+/** A size or colour the desk knows for this iPhone: it shows as a button, not as a field to write in. */
+const known = (names: string[] | undefined, x: Line, name: string) => !x.typed && !!names?.some((n) => plain(n) === plain(name));
+
+/** Taps a size or colour in or out, at its place in Apple's order. One that was there when the form opened comes back as it was. */
+function flip<T extends Line>(list: T[], nameOf: (x: T) => string, all: string[], name: string, before: T[], fresh: T): T[] {
+  const same = (x: T) => plain(nameOf(x)) === plain(name);
+  if (list.some(same)) return list.filter((x) => !same(x));
+  const order = all.map(plain), place = order.indexOf(plain(name));
+  const next = list.findIndex((x) => order.indexOf(plain(nameOf(x))) > place), at = next < 0 ? list.length : next;
+  return [...list.slice(0, at), before.find(same) ?? fresh, ...list.slice(at)];
+}
+
+const Taps = ({ what, all, has, onFlip }: { what: string; all: { name: string; hex?: string }[]; has: string[]; onFlip(name: string): void }) => (
+  <><p class="soft">Tap the {what} you have.</p>
+    <div class="choices">{all.map((x) => <label class="choice" key={x.name}><input type="checkbox" checked={has.some((n) => plain(n) === plain(x.name))} onChange={() => onFlip(x.name)} /><span class="dk-tone">{x.hex && <i style={`background:${x.hex}`} />}{x.name}</span></label>)}</div></>
+);
 
 /** What a buyer of one pre-owned phone wants to know, with an example of an answer. */
 const proofHelp: Record<ProofLabel, string> = { 'Battery health': '87%', Marks: 'Light scratches on the frame, glass is clean', 'Repairs and parts': 'New battery in 2025, or: nothing changed', 'In the box': 'Phone and cable', 'Checked on': '' };
@@ -86,7 +107,7 @@ export default function Products({ data, save, go, place }: Screen) {
   const editor = open && <Editor key={open.id ?? 'new'} draft={open} data={data} save={save} go={go} onClose={close} onCopy={(d) => setOpen({ ...d, id: null, name_en: `${d.name_en} copy`, stock: '0', counts: {}, active: false })} />;
   const tabs = <Tabs area="Products" label="Show" at={show} items={[{ key: '', label: 'Everything', n: data.products.length }, ...(finish || unfinished.length ? [{ key: 'finish', label: 'To finish', n: unfinished.length }] : []), ...(show === 'hidden' || data.products.some((p) => !p.active) ? [{ key: 'hidden', label: 'Hidden from the shop', n: data.products.filter((p) => !p.active).length }] : []), { key: 'categories', label: 'Categories' }]} />;
   if (show === 'categories') return <>{tabs}<Categories data={data} save={save} />{editor}</>;
-  if (!data.products.length) return <>{tabs}<Empty title="No products yet" action={<button class="btn lime" type="button" onClick={() => setOpen(blank)}>Add a product</button>}>A name, a price and a photo are enough to start. It is in the shop as soon as you save it.</Empty>{editor}</>;
+  if (!data.products.length) return <>{tabs}<Empty title="No products yet" action={<button class="btn lime" type="button" onClick={() => setOpen(blank)}>Add a product</button>}>Choose the iPhone, tap the sizes and colours you have, and type the price. It is in the shop as soon as you save it.</Empty>{editor}</>;
   const about = (p: DeskProduct) => [p.condition === 'used' && 'Pre-owned', p.condition === 'refurbished' && 'Refurbished', p.preorder && 'Pre-order', p.featured && 'On the home page', !p.active && 'Hidden from the shop'].filter(Boolean).join(', ');
   return (
     <>
@@ -126,8 +147,21 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
   const text = (key: Typed | 'name_en' | 'brand' | 'fits') => ({ value: d[key], onInput: (e: Event) => set({ [key]: (e.target as HTMLInputElement).value }) });
   const at = <T,>(list: T[], i: number, patch: Partial<T>) => list.map((x, n) => (n === i ? { ...x, ...patch } : x));
   const without = <T,>(list: T[], i: number) => list.filter((_, n) => n !== i);
+  const sizePrice = (s: Draft['sizes'][number], i: number) => <input aria-label={`Price for ${s.size || 'this size'}`} type="number" min="0" step="any" placeholder="Same price" value={s.price} onInput={(e) => set({ sizes: at(d.sizes, i, { price: (e.target as HTMLInputElement).value }) })} />;
   const tick = (key: 'active' | 'featured' | 'best_seller' | 'preorder' | 'price_on_request', label: string) => <label class="dk-check"><input type="checkbox" checked={d[key]} onChange={() => set({ [key]: !d[key] })} />{label}</label>;
   const changed = JSON.stringify(d) !== JSON.stringify(draft);
+  const ready = readyFor(d.name_en), tones = ready?.colours.map((c) => c.name);
+  /** Starts from an iPhone the desk knows. Sizes and colours of the one before go, unless this one has them too. What somebody typed stays. */
+  const choose = (name: string) => setD((now) => {
+    const next = readyIphones.find((r) => r.name === name), old = readyFor(now.name_en), nextTones = next?.colours.map((c) => c.name);
+    return {
+      ...now, name_en: next ? next.name + (old ? now.name_en.trim().slice(old.name.length) : '') : old ? '' : now.name_en,
+      brand: next ? now.brand || 'Apple' : old && now.brand === 'Apple' ? '' : now.brand,
+      sizes: now.sizes.filter((s) => !known(old?.sizes, s, s.size) || known(next?.sizes, s, s.size)),
+      colors: now.colors.filter((c) => !known(old?.colours.map((x) => x.name), c, c.name) || known(nextTones, c, c.name))
+        .map((c) => (known(nextTones, c, c.name) ? { ...c, hex: next!.colours.find((x) => plain(x.name) === plain(c.name))!.hex } : c)),
+    };
+  });
   // For a new product: a number for every size and colour, as soon as there is something to choose.
   const sizes = d.sizes.filter((s) => s.size.trim()), colors = d.colors.filter((c) => c.name.trim());
   const several = Math.max(1, sizes.length) * Math.max(1, colors.length) > 1;
@@ -159,8 +193,10 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
 
   /** The products there were before a new one was sent and nobody answered. */
   const unsure = useRef<Set<number> | null>(null);
-  const submit = (e: SubmitEvent) => {
+  const submit = async (e: SubmitEvent) => {
     e.preventDefault();
+    // Sizes and colours are quick to tap, so the numbers are quick to forget.
+    if (d.id === null && several && !counted && d.active && !d.preorder && !await ask({ title: 'You have not said how many you have', text: 'Without a number for each size and colour, the shop shows this product as sold out.', yes: 'Save it as sold out', no: 'Go back and count' })) return;
     void run(async () => {
       const number = (v: string, wrong: string, empty: number | null = null) => {
         if (v.trim() === '' && empty === null) throw new SendError(wrong, 'form');
@@ -220,13 +256,27 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
     <dialog class="dk-edit" ref={box} data-dirty={changed || undefined} onClose={onClose} onCancel={(e) => { if (changed && e.target === box.current) { e.preventDefault(); void leave(); } }} aria-label={d.id ? `Edit ${draft.name_en}` : 'Add a product'}>
       <form method="post" onSubmit={submit} ref={form} noValidate>
         <header><h2>{d.id ? draft.name_en : 'Add a product'}</h2><button class="btn small quiet" type="button" onClick={() => void leave()}>Close</button></header>
-        <section><label class="field"><span>Name</span><input {...text('name_en')} maxLength={120} placeholder="iPhone 17 Pro" autofocus={d.id === null} /></label>
+        <section>
+        {d.id === null && <label class="field"><span>Which iPhone is it?</span><select autofocus value={ready?.name ?? ''} onChange={(e) => choose((e.target as HTMLSelectElement).value)}><option value="">Choose an iPhone, or type a name below</option>{readyIphones.map((r) => <option key={r.name}>{r.name}</option>)}</select></label>}
+        <label class="field"><span>Name</span><input {...text('name_en')} maxLength={120} placeholder="iPhone 17 Pro" /></label>
         <div class="dk-3">
           <label class="field"><span>Price in $</span><input type="number" min="0" step="any" inputMode="decimal" {...text('price')} /></label>
           <label class="field"><span>Old price, if it is reduced</span><input type="number" min="0" step="any" inputMode="decimal" {...text('compare_at_price')} /></label>
           {owner && <label class="field"><span>Your cost (private)</span><input type="number" min="0" step="any" inputMode="decimal" {...text('cost_price')} /></label>}
         </div>
         <label class="field"><span>Short description</span><textarea maxLength={2000} value={d.description_en} onInput={(e) => set({ description_en: (e.target as HTMLTextAreaElement).value })} /></label></section>
+        <fieldset><legend class="label">Storage sizes</legend>
+          {ready && <Taps what="sizes" all={ready.sizes.map((name) => ({ name }))} has={d.sizes.map((s) => s.size)} onFlip={(size) => set({ sizes: flip(d.sizes, (s) => s.size, ready.sizes, size, draft.sizes, { line: ++lines, size, price: '' }) })} />}
+          {d.sizes.map((s, i) => (known(ready?.sizes, s, s.size) ? (d.sizes.length > 1 || s.price) && <div class="dk-line dk-known" key={s.line}><b>{s.size}</b>{sizePrice(s, i)}</div> : <div class="dk-line" key={s.line}><input aria-label="Size" placeholder="256GB" value={s.size} onInput={(e) => set({ sizes: at(d.sizes, i, { size: (e.target as HTMLInputElement).value, typed: true }) })} />{sizePrice(s, i)}<button class="link" type="button" onClick={() => set({ sizes: without(d.sizes, i) })}>Remove</button></div>))}
+          <button class="btn small quiet" type="button" onClick={() => set({ sizes: [...d.sizes, { line: ++lines, size: '', price: '', typed: true }] })}>Add a size</button>
+        </fieldset>
+        <fieldset><legend class="label">Colours</legend>
+          {ready && <Taps what="colours" all={ready.colours} has={d.colors.map((c) => c.name)} onFlip={(name) => set({ colors: flip(d.colors, (c) => c.name, tones!, name, draft.colors, { line: ++lines, name, hex: ready.colours.find((c) => c.name === name)!.hex }) })} />}
+          {d.colors.map((c, i) => !known(tones, c, c.name) && <div class="dk-line" key={c.line}><input aria-label="Colour name" placeholder="Black" value={c.name} onInput={(e) => set({ colors: at(d.colors, i, { name: (e.target as HTMLInputElement).value, typed: true }) })} /><input aria-label={`Shade of ${c.name || 'this colour'}`} type="color" value={c.hex} onInput={(e) => set({ colors: at(d.colors, i, { hex: (e.target as HTMLInputElement).value }) })} /><button class="link" type="button" onClick={() => set({ colors: without(d.colors, i) })}>Remove</button></div>)}
+          <button class="btn small quiet" type="button" onClick={() => set({ colors: [...d.colors, { line: ++lines, name: '', hex: '#1c1c1c', typed: true }] })}>Add a colour</button>
+        </fieldset>
+        {d.id === null && several && <fieldset><legend class="label">How many of each do you have?</legend><PieceGrid rows={rows} values={d.counts} onValue={(k, v) => set({ counts: { ...d.counts, [k]: v } })} /></fieldset>}
+        {lost > 0 && <p class="notice">{lost === 1 ? '1 piece in stock is' : `${lost} pieces in stock are`} not of a size and colour on this list. After you save, the shop does not sell {lost === 1 ? 'it' : 'them'} until you say under Stock which {lost === 1 ? 'one it is' : 'ones they are'}.</p>}
         <fieldset><legend class="label">Photos</legend>
           {!d.images.length && d.photo && <p class="soft">The shop shows a picture of this model from a free photo library until you add your own.</p>}
           <ul class="dk-photos">
@@ -263,16 +313,6 @@ function Editor({ draft, data, save, go, onClose, onCopy }: { draft: Draft; onCl
           </fieldset>
         )}
 
-        <fieldset><legend class="label">Storage sizes</legend>
-          {d.sizes.map((s, i) => <div class="dk-line" key={i}><input aria-label="Size" placeholder="256GB" value={s.size} onInput={(e) => set({ sizes: at(d.sizes, i, { size: (e.target as HTMLInputElement).value }) })} /><input aria-label={`Price for ${s.size || 'this size'}`} type="number" min="0" step="any" placeholder="Same price" value={s.price} onInput={(e) => set({ sizes: at(d.sizes, i, { price: (e.target as HTMLInputElement).value }) })} /><button class="link" type="button" onClick={() => set({ sizes: without(d.sizes, i) })}>Remove</button></div>)}
-          <button class="btn small quiet" type="button" onClick={() => set({ sizes: [...d.sizes, { line: ++lines, size: '', price: '' }] })}>Add a size</button>
-        </fieldset>
-        <fieldset><legend class="label">Colours</legend>
-          {d.colors.map((c, i) => <div class="dk-line" key={i}><input aria-label="Colour name" placeholder="Black" value={c.name} onInput={(e) => set({ colors: at(d.colors, i, { name: (e.target as HTMLInputElement).value }) })} /><input aria-label={`Shade of ${c.name || 'this colour'}`} type="color" value={c.hex} onInput={(e) => set({ colors: at(d.colors, i, { hex: (e.target as HTMLInputElement).value }) })} /><button class="link" type="button" onClick={() => set({ colors: without(d.colors, i) })}>Remove</button></div>)}
-          <button class="btn small quiet" type="button" onClick={() => set({ colors: [...d.colors, { line: ++lines, name: '', hex: '#1c1c1c' }] })}>Add a colour</button>
-        </fieldset>
-        {d.id === null && several && <fieldset><legend class="label">How many of each do you have?</legend><PieceGrid rows={rows} values={d.counts} onValue={(k, v) => set({ counts: { ...d.counts, [k]: v } })} /></fieldset>}
-        {lost > 0 && <p class="notice">{lost === 1 ? '1 piece in stock is' : `${lost} pieces in stock are`} not of a size and colour on this list. After you save, the shop does not sell {lost === 1 ? 'it' : 'them'} until you say under Stock which {lost === 1 ? 'one it is' : 'ones they are'}.</p>}
         <fieldset><legend class="label">Details</legend>
           {d.specs.map((s, i) => !own(s.label) && <div class="dk-line dk-spec" key={i}><input aria-label="Detail" placeholder="Screen" value={s.label} onInput={(e) => set({ specs: at(d.specs, i, { label: (e.target as HTMLInputElement).value }) })} /><input aria-label={`Value of ${s.label || 'this detail'}`} placeholder="6.1 inch" value={s.value} onInput={(e) => set({ specs: at(d.specs, i, { value: (e.target as HTMLInputElement).value }) })} /><button class="link" type="button" onClick={() => set({ specs: without(d.specs, i) })}>Remove</button></div>)}
           <button class="btn small quiet" type="button" onClick={() => set({ specs: [...d.specs, { label: '', value: '' }] })}>Add a detail</button>
