@@ -47,7 +47,7 @@ afterEach(async () => {
   expect((await pool.query('select slug, stock from products p where stock <> (select coalesce(sum(s.stock), 0) from product_stock s where s.product_id = p.id)')).rows).toEqual([]);
 });
 // The browser tests use the same database, so everything they may have left behind goes as well.
-beforeEach(() => pool.query("delete from orders; delete from repair_bookings; delete from trade_in_requests; delete from notifications; delete from staff_login_attempts; delete from stock_movements; delete from settings where key = 'freeDeliveryOver'; update promo_codes set used_count = 0"));
+beforeEach(() => pool.query("delete from ledger_link; delete from ledger_phones; delete from orders; delete from repair_bookings; delete from trade_in_requests; delete from notifications; delete from staff_login_attempts; delete from stock_movements; delete from settings where key = 'freeDeliveryOver'; update promo_codes set used_count = 0"));
 
 describe('checkout', () => {
   it('sells the last phone once when 60 people order at the same moment', async () => {
@@ -153,12 +153,13 @@ describe('staff sign-in', () => {
 
 describe('who can reach the data', () => {
   it('gives nothing to a visitor without the secret key', async () => {
-    for (const table of ['products', 'orders', 'admins', 'repair_bookings', 'trade_in_requests', 'notifications', 'staff_login_attempts', 'stock_movements', 'product_stock', 'settings']) {
+    for (const table of ['products', 'orders', 'admins', 'repair_bookings', 'trade_in_requests', 'notifications', 'staff_login_attempts', 'stock_movements', 'product_stock', 'settings', 'ledger_link', 'ledger_phones']) {
       expect((await raw(table, undefined, null)).status, table).toBe(401);
     }
     for (const fn of ['place_order', 'price_order', 'book_repair']) expect((await raw(`rpc/${fn}`, { p: {} }, null)).status, fn).toBeGreaterThanOrEqual(401);
     expect((await raw('rpc/staff_login', { p_email: 'a', p_password: 'b' }, null)).status).toBe(401);
-    for (const [fn, args] of [['staff_move_stock', { p: {} }], ['staff_save_product', { p_id: null, p: {}, p_by: 'x' }], ['change_stock', { p_id: 1, p_storage: '', p_color: '', p_change: 1, p_about: {} }], ['staff_save_account', { p_by: 1, p: {} }], ['staff_change_password', { p_id: 1, p_current: 'a', p_new: 'b' }], ['staff_sales', { p_days: 7 }], ['staff_customers', {}], ['hash_password', { p_password: 'long-enough' }]] as const)
+    for (const [fn, args] of [['staff_move_stock', { p: {} }], ['staff_save_product', { p_id: null, p: {}, p_by: 'x' }], ['change_stock', { p_id: 1, p_storage: '', p_color: '', p_change: 1, p_about: {} }], ['staff_save_account', { p_by: 1, p: {} }], ['staff_change_password', { p_id: 1, p_current: 'a', p_new: 'b' }], ['staff_sales', { p_days: 7 }], ['staff_customers', {}], ['hash_password', { p_password: 'long-enough' }],
+      ['ledger_sync', { p_rev: 1, p_phones: [] }], ['ledger_put', { p_phones: ['a'], p: {}, p_by: 'x' }], ['ledger_take_out', { p_phone: 'a', p_by: 'x' }]] as const)
       expect((await raw(`rpc/${fn}`, args, null)).status, fn).toBe(401);
   });
 });
@@ -661,8 +662,258 @@ describe('notifications', () => {
   });
 });
 
+describe('phones of the ledger', () => {
+  const slug = 'iphone-15-pro';
+  const id = async (name = slug) => (await pool.query('select id from products where slug = $1', [name])).rows[0].id as number;
+  const phone = (n: string, over: object = {}) => ({ id: n, name: '13 pro', imei: `35000000000000${n}`, storage: '256', color: 'blue', battery: '88', is_new: false, asking: null, ...over });
+  let rev = 0;
+  /** The ledger has exactly these phones now. */
+  const has = async (...phones: object[]) => (await rpc('ledger_sync', { p_rev: ++rev, p_phones: phones })).data as { shop: boolean };
+  const own = (n: string, over: object = {}) => ({
+    slug: `test-ledger-${n}`, name_en: 'iPhone 13 Pro', description_en: '', brand: 'Apple', category_id: null, price: 379, compare_at_price: null, low_stock_threshold: 0, active: true, featured: false, best_seller: false,
+    preorder: false, price_on_request: false, condition: 'used', storage_options: ['256GB'], storage_prices: {}, colors: [{ name: 'Sierra blue', hex: '#a7c1d9' }], images: [], specs: [], compatible_models: [],
+    pieces: [{ storage: '256GB', color: 'Sierra blue', quantity: 1 }], ...over,
+  });
+  const put = (n: string | string[], p: object) => rpc('ledger_put', { p_phones: [n].flat(), p, p_by: 'Rana' });
+  const row = async (n: string) => (await pool.query('select f.product_id, f.gone_at is not null as gone, f.taken, f.hid, f.added, f.piece_storage as storage, f.piece_color as color, o.number as "order" from ledger_phones f left join orders o on o.id = f.order_id where f.id = $1', [n])).rows[0];
+  const shows = async (name: string) => (await pool.query('select active, stock from products where slug = $1', [name])).rows[0];
+  const book = async () => (await pool.query('select reason, change, note, by_name as by from stock_movements order by id')).rows;
+  const buy = (over: object = {}) => rpc('place_order', { p: order(over) });
+  const cancel = (number: string) => rpc('staff_set_order_status', { p_number: number, p_status: 'cancelled', p_by: 'Rana' });
+  /** Three new phones of one kind: two that came from the ledger, and one that was there before. */
+  const shelfOfThree = async () => {
+    await setStock(slug, 1);
+    await has(phone('1', { is_new: true }), phone('2', { is_new: true }));
+    for (const n of ['1', '2']) expect((await put(n, { product_id: await id(), storage: '256GB', color: 'Blue titanium' })).ok).toBe(true);
+    await pool.query('delete from stock_movements');
+  };
+
+  beforeEach(async () => {
+    rev = 0;
+    await setStock(slug, 0);
+    await pool.query("delete from stock_movements; insert into ledger_link (email, project, token) values ('site@example.test', '{}', 'locked')");
+  });
+  afterEach(async () => {
+    // Whatever happened, no phone is offered in the shop that is not there.
+    const { rows } = await pool.query(`select f.id from ledger_phones f left join product_stock s on s.product_id = f.product_id and s.storage = f.piece_storage and s.color = f.piece_color
+      where f.product_id is not null and f.gone_at is null and f.order_id is null group by f.id, f.product_id, f.piece_storage, f.piece_color
+      having coalesce(max(s.stock), 0) < (select count(*) from ledger_phones o where o.product_id = f.product_id and o.piece_storage = f.piece_storage and o.piece_color = f.piece_color and o.gone_at is null and o.order_id is null)`);
+    expect(rows).toEqual([]);
+    await pool.query("delete from products where slug like 'test-ledger-%'");
+  });
+
+  it('remembers what the ledger has, and changes nothing in the shop by itself', async () => {
+    expect(await has(phone('1'), phone('2', { asking: 450 }))).toEqual({ shop: false });
+    expect((await pool.query('select id, name, imei, storage, color, battery, asking::float, gone_at, product_id from ledger_phones order by id')).rows).toEqual([
+      { id: '1', name: '13 pro', imei: '350000000000001', storage: '256', color: 'blue', battery: '88', asking: null, gone_at: null, product_id: null },
+      { id: '2', name: '13 pro', imei: '350000000000002', storage: '256', color: 'blue', battery: '88', asking: 450, gone_at: null, product_id: null }]);
+    // Somebody corrects it there.
+    await has(phone('1', { name: '13 Pro Max' }), phone('2'));
+    expect((await pool.query('select name, asking from ledger_phones order by id')).rows).toEqual([{ name: '13 Pro Max', asking: null }, { name: '13 pro', asking: null }]);
+    expect(await book()).toEqual([]);
+    const { rows: [link] } = await pool.query('select rev::int, looked_at is not null as looked, problem from ledger_link');
+    expect(link).toEqual({ rev: 2, looked: true, problem: null });
+  });
+
+  it('puts a pre-owned phone in the shop, and takes it out when the ledger sold it', async () => {
+    await has(phone('1'));
+    const { data: product } = await put('1', { product: own('a') });
+    expect(await row('1')).toMatchObject({ product_id: product, storage: '256GB', color: 'Sierra blue', added: true, gone: false });
+    expect(await shows('test-ledger-a')).toEqual({ active: true, stock: 1 });
+    expect(await has()).toEqual({ shop: true });
+    expect(await shows('test-ledger-a')).toEqual({ active: false, stock: 0 });
+    expect(await book()).toEqual([{ reason: 'added', change: 1, note: null, by: 'Rana' }, { reason: 'ledger', change: -1, note: 'IMEI 350000000000001', by: null }]);
+    // Nothing happens twice, and the money of that sale is in the ledger, not here.
+    expect(await has()).toEqual({ shop: false });
+    expect((await rpc('staff_sales', { p_days: 7 })).data.totals.now).toMatchObject({ sales: 0, deals: 0 });
+    // The sale is undone there.
+    expect(await has(phone('1'))).toEqual({ shop: true });
+    expect(await shows('test-ledger-a')).toEqual({ active: true, stock: 1 });
+    expect(await row('1')).toMatchObject({ gone: false, taken: false, hid: false });
+  });
+
+  it('ignores an answer that is older than what it knows', async () => {
+    await has(phone('1'));
+    await put('1', { product: own('a') });
+    const late = rev;
+    await has(phone('1'), phone('2'));
+    expect((await rpc('ledger_sync', { p_rev: late, p_phones: [] })).data).toEqual({ shop: false });
+    expect(await shows('test-ledger-a')).toEqual({ active: true, stock: 1 });
+    // And one that is no list at all.
+    expect((await rpc('ledger_sync', { p_rev: 99, p_phones: { error: 'no' } })).data.message).toBe('bad_answer');
+    expect((await row('2')).gone).toBe(false);
+  });
+
+  it('takes several that are the same at once, and lets them leave one by one', async () => {
+    const same = { is_new: true, name: '17 pro', color: 'silver' };
+    await has(phone('1', same), phone('2', same), phone('3', same), phone('4', same));
+    // One piece for each, all in the same size and colour.
+    const pieces = (...n: number[]) => ({ product: own('a', { condition: 'new', storage_options: ['256GB', '512GB'], pieces: n.map((quantity, i) => ({ storage: ['256GB', '512GB'][i], color: 'Sierra blue', quantity })) }) });
+    for (const wrong of [pieces(2), pieces(2, 1), pieces(0, 0)]) expect((await put(['1', '2', '3'], wrong)).data.message).toBe('choose_piece');
+    expect((await pool.query("select 1 from products where slug = 'test-ledger-a'")).rowCount).toBe(0);
+    const { data: product } = await put(['1', '2', '3'], pieces(0, 3));
+    expect(await shows('test-ledger-a')).toEqual({ active: true, stock: 3 });
+    expect(await row('3')).toMatchObject({ product_id: product, storage: '512GB', color: 'Sierra blue' });
+    // One of them is in the shop, so nothing happens to the other.
+    expect((await put(['3', '4'], { product_id: product, storage: '512GB', color: 'Sierra blue' })).data.message).toBe('phone_in_shop');
+    expect((await put(['4', '5'], { product_id: product, storage: '512GB', color: 'Sierra blue' })).data.message).toBe('phone_gone');
+    expect((await put([], { product_id: product })).data.message).toBe('phone_gone');
+    expect((await row('4')).product_id).toBeNull();
+    await has(phone('2', same), phone('4', same));
+    expect(await shows('test-ledger-a')).toEqual({ active: true, stock: 1 });
+  });
+
+  it('adds new phones to a product, or says that they are counted already', async () => {
+    await setStock(slug, 1);
+    await has(phone('1', { is_new: true }), phone('2', { is_new: true }), phone('3', { is_new: true }));
+    const there = { product_id: await id(), storage: '256GB', color: 'Blue titanium' };
+    expect((await put('1', { ...there, counted: true })).ok).toBe(true);
+    expect(await stock(slug)).toBe(1);
+    // That piece is taken now.
+    expect((await put('2', { ...there, counted: true })).data.message).toBe('none_counted');
+    expect((await put('2', there)).ok).toBe(true);
+    expect(await stock(slug)).toBe(2);
+    expect((await book()).at(-1)).toEqual({ reason: 'received', change: 1, note: 'IMEI 350000000000002', by: 'Rana' });
+    expect((await put('2', there)).data.message).toBe('phone_in_shop');
+    expect((await put('3', { ...there, storage: '2TB' })).data.message).toBe('choose_piece');
+    expect((await put('nobody', there)).data.message).toBe('phone_gone');
+    expect((await put('3', { ...there, product_id: 999999 })).data.message).toBe('not_found');
+    expect((await put('3', { product: own('b', { pieces: [{ storage: '256GB', color: 'Sierra blue', quantity: 2 }] }) })).data.message).toBe('choose_piece');
+    // One leaves. A new model stays in the shop, also when it is sold out.
+    await has(phone('1', { is_new: true }));
+    expect(await stock(slug)).toBe(1);
+    await has();
+    expect(await shows(slug)).toEqual({ active: true, stock: 0 });
+  });
+
+  it('takes a phone out of the shop again as if nothing had happened', async () => {
+    await shelfOfThree();
+    await has(phone('1', { is_new: true }), phone('2', { is_new: true }), phone('3', { is_new: true }));
+    await put('3', { product_id: await id(), storage: '256GB', color: 'Blue titanium', counted: true });
+    expect(await stock(slug)).toBe(3);
+    expect((await rpc('ledger_take_out', { p_phone: '3', p_by: 'Rana' })).ok).toBe(true);
+    expect(await stock(slug)).toBe(3);
+    expect((await rpc('ledger_take_out', { p_phone: '2', p_by: 'Rana' })).ok).toBe(true);
+    expect(await stock(slug)).toBe(2);
+    expect((await row('2')).product_id).toBeNull();
+    expect((await book()).at(-1)).toEqual({ reason: 'edited', change: -1, note: 'IMEI 350000000000002', by: 'Rana' });
+    // A pre-owned one leaves its page empty, so the page goes.
+    await has(phone('4'));
+    await put('4', { product: own('c') });
+    await rpc('ledger_take_out', { p_phone: '4', p_by: 'Rana' });
+    expect(await shows('test-ledger-c')).toEqual({ active: false, stock: 0 });
+  });
+
+  it('knows which phone an order is for, and counts it once', async () => {
+    await shelfOfThree();
+    const { data: first } = await buy();
+    expect((await row('1')).order).toBe(first.number);
+    expect(await stock(slug)).toBe(2);
+    expect((await rpc('ledger_take_out', { p_phone: '1', p_by: 'Rana' })).data.message).toBe('phone_ordered');
+    // The shop writes that sale in the ledger too. The piece is gone since the order.
+    await has(phone('2', { is_new: true }));
+    expect(await stock(slug)).toBe(2);
+    // The next one goes with two pieces: the phone of the ledger and the one that was there before.
+    const { data: second } = await buy({ items: [{ slug, qty: 2, storage: '256GB', color: 'Blue titanium' }] });
+    expect(second.number).toMatch(/^IW-/);
+    expect((await row('2')).order).toBe(second.number);
+    expect(await stock(slug)).toBe(0);
+  });
+
+  it('puts a phone back when its order is cancelled, unless the ledger sold it', async () => {
+    await shelfOfThree();
+    const { data: first } = await buy();
+    await cancel(first.number);
+    expect(await stock(slug)).toBe(3);
+    expect((await row('1')).order).toBeNull();
+    const { data: second } = await buy();
+    await has(phone('2', { is_new: true }));
+    await cancel(second.number);
+    // It is sold there, so it is not on the shelf.
+    expect(await stock(slug)).toBe(2);
+    expect(await row('1')).toMatchObject({ gone: true, taken: true, order: null });
+    // They undo it there as well.
+    await has(phone('1', { is_new: true }), phone('2', { is_new: true }));
+    expect(await stock(slug)).toBe(3);
+  });
+
+  it('sells a phone of the ledger only on fresh knowledge', async () => {
+    await shelfOfThree();
+    const age = (minutes: number) => pool.query("update ledger_link set looked_at = now() - make_interval(mins => $1)", [minutes]);
+    await age(5);
+    expect((await buy({ ledger_age: 60 })).data.message).toBe('look_first');
+    expect(await stock(slug)).toBe(3);
+    // Not answering is all right for a while.
+    expect((await buy({ ledger_age: 1800 })).ok).toBe(true);
+    await age(40);
+    expect((await buy({ ledger_age: 1800 })).data.message).toBe('look_first');
+    // Whatever has nothing to do with the ledger goes on.
+    expect((await buy({ ledger_age: 60, items: [{ slug: 'usb-c-cable', qty: 1 }] })).ok).toBe(true);
+    // The same order again gets the same answer, however old the look is.
+    await age(0);
+    const same = order({ ledger_age: 60 });
+    const { data: placed } = await rpc('place_order', { p: same });
+    await age(90);
+    expect((await rpc('place_order', { p: same })).data.number).toBe(placed.number);
+    // Nobody is linked any more: the shop counts by itself.
+    await pool.query('delete from ledger_link');
+    expect((await buy({ ledger_age: 60 })).ok).toBe(true);
+    await setStock('usb-c-cable', 14);
+  });
+
+  it('does not let the desk sell what the ledger still has', async () => {
+    await shelfOfThree();
+    const move = async (reason: string, quantity: number) => rpc('staff_move_stock', { p: { product_id: await id(), reason, by: 'Rana', key: randomUUID(), pieces: [{ storage: '256GB', color: 'Blue titanium', quantity }] } });
+    // The one that was there before can go.
+    expect((await move('sold', 1)).data).toEqual({ stock: 2 });
+    for (const [reason, quantity] of [['sold', 1], ['damaged', 1], ['counted', 1], ['counted', 0]] as const) expect((await move(reason, quantity)).data.message, `${reason} ${quantity}`).toBe('still_in_ledger');
+    expect((await move('counted', 2)).ok).toBe(true);
+    expect((await move('received', 1)).data).toEqual({ stock: 3 });
+    await pool.query('delete from ledger_link');
+    expect((await move('sold', 3)).data).toEqual({ stock: 0 });
+    // So that what the test looks at in the end is true.
+    await pool.query('delete from ledger_phones');
+  });
+
+  it('follows a size or colour that gets another name, and a product that is deleted', async () => {
+    await has(phone('1'));
+    const { data: product } = await put('1', { product: own('d') });
+    const { pieces: _pieces, slug: _slug, ...fields } = own('d', { storage_options: ['256 GB'], colors: [{ name: 'Blue', hex: '#a7c1d9' }], cost_price: null });
+    expect((await rpc('staff_save_product', { p_id: product, p: { ...fields, renamed: { sizes: { '256GB': '256 GB' }, colors: { 'Sierra blue': 'Blue' } } }, p_by: 'Rana' })).ok).toBe(true);
+    expect(await row('1')).toMatchObject({ storage: '256 GB', color: 'Blue' });
+    await has();
+    expect(await shows('test-ledger-d')).toEqual({ active: false, stock: 0 });
+    await has(phone('1'));
+    await pool.query('delete from products where id = $1', [product]);
+    expect((await row('1')).product_id).toBeNull();
+    expect((await put('1', { product: own('d') })).ok).toBe(true);
+  });
+
+  it('never sells a phone twice, however fast everything happens', async () => {
+    for (let i = 0; i < 6; i++) {
+      await pool.query('delete from orders; delete from ledger_phones');
+      await setStock(slug, 0);
+      const phones = ['1', '2', '3'].map((n) => phone(n, { is_new: true }));
+      await has(...phones);
+      for (const p of phones) await put(p.id, { product_id: await id(), storage: '256GB', color: 'Blue titanium' });
+      // Two of them are sold in the ledger while eight people order and two looks run at once.
+      rev++;
+      const results = await Promise.all([
+        ...Array.from({ length: 8 }, () => buy()), rpc('ledger_sync', { p_rev: rev, p_phones: [phones[2]] }), rpc('ledger_sync', { p_rev: rev, p_phones: [phones[2]] }),
+        ...phones.map((p) => rpc('ledger_take_out', { p_phone: p.id, p_by: 'Rana' }))]);
+      for (const r of results.slice(0, 8)) if (!r.ok) expect(r.data.message).toBe('out_of_stock');
+      for (const r of results.slice(8, 10)) expect(r.ok).toBe(true);
+      const orders = results.slice(0, 8).filter((r) => r.ok).length;
+      const tied = (await pool.query('select count(*)::int as n from ledger_phones where order_id is not null')).rows[0].n;
+      expect(tied).toBe(orders);
+      const { rows: [{ free }] } = await pool.query('select count(*)::int as free from ledger_phones where product_id is not null and gone_at is null and order_id is null');
+      expect(await stock(slug)).toBe(free);
+    }
+  });
+});
+
 describe('the weekly copy', () => {
-  const skipped = ['notifications', 'staff_devices', 'staff_login_attempts'];
+  const skipped = ['ledger_link', 'notifications', 'staff_devices', 'staff_login_attempts'];
   const tables = async (db: pg.Pool) => (await db.query("select relname as name from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' order by 1")).rows.map((r) => r.name as string);
   /** Everything in a table, without the passwords, in an order that does not depend on how it was written. */
   const all = async (db: pg.Pool, table: string) => (await db.query(`select to_jsonb(t) - 'password_hash' as row from public.${table} t order by (to_jsonb(t) - 'password_hash')::text`)).rows.map((r) => r.row);
@@ -681,6 +932,9 @@ describe('the weekly copy', () => {
     await rpc('book_repair', { p: { key: randomUUID(), name: 'Test buyer', phone: '03 123 456', model: 'iPhone 15', services: ['screen', 'battery'], date: '', time: '' } });
     await rpc('request_trade_in', { p: { key: randomUUID(), name: 'Test buyer', phone: '03 123 456', model: 'iPhone 13', storage: '128GB', condition: 'good', battery: '', low: 100, high: 120, wanted: '' } });
     await pool.query('insert into messages (name, phone, body) values ($1, $2, $3)', ['Test buyer', '03 123 456', odd]);
+    // A phone of the ledger that somebody ordered, and the login for the ledger, which stays here.
+    await pool.query("insert into ledger_link (email, project, token) values ('site@example.test', '{}', 'locked-token')");
+    await pool.query("insert into ledger_phones (id, name, imei, product_id, piece_storage, piece_color, order_id) select 'a', '15 pro', '350000000000009', p.id, '256GB', 'Blue titanium', o.id from products p, orders o where p.slug = 'iphone-15-pro' and o.number = $1", [first.number]);
     return { customer, number: first.number as string };
   }
 
@@ -698,7 +952,8 @@ describe('the weekly copy', () => {
       expect(data).toMatchObject({ shop: 'iPhone World', format: 1, complete: true });
       expect(data.tables.messages.map((m: { body: string }) => m.body)).toContain(odd);
       expect(data.tables.admins.length).toBeGreaterThan(0);
-      expect(JSON.stringify(data)).not.toMatch(/password_hash|\$2[aby]\$/);
+      expect(JSON.stringify(data)).not.toMatch(/password_hash|\$2[aby]\$|locked-token/);
+      expect(data.rows.ledger_phones).toBe(1);
     } finally { await pool.query('delete from orders'); await pool.query('delete from auth.users where id = $1', [customer]); }
   });
 

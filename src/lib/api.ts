@@ -34,6 +34,13 @@ const messages: Record<string, string> = {
   bad_price: 'Enter the price you agreed.',
   choose_visit_day: 'Choose the day of the visit first.',
   choose_piece: 'Choose which colour and size first.',
+  // About phones of the shop's own ledger. A customer only ever reads the first one.
+  look_first: 'We could not check whether %s is still here. Nothing was ordered. Try again in a few minutes.',
+  still_in_ledger: 'That phone is still in your ledger. Sell it there, and it leaves the shop by itself.',
+  phone_gone: 'That phone is not in your ledger any more.',
+  phone_in_shop: 'That phone is in the shop already. Reload the page to see it.',
+  phone_ordered: 'Somebody ordered this phone on the site. Cancel the order first.',
+  none_counted: 'All the pieces of that size and colour belong to other phones already. Add this one as one more.',
   own_account: 'You cannot switch off your own account or stop being the owner. Ask another owner.',
   email_taken: 'Someone already uses that email.',
   short_password: 'Use at least 8 characters for the password.',

@@ -1,9 +1,8 @@
 import { z } from 'zod';
 import { body, endpoint, field } from '~/lib/api';
 import { clearPages } from '~/lib/catalog';
+import { placeOrder } from '~/lib/ledger';
 import { requireStaff } from '~/lib/staff';
-import { rpc } from '~/lib/supabase';
-import type { Receipt } from '~/lib/types';
 import { items } from '../quote';
 
 const schema = z.object({
@@ -26,7 +25,7 @@ const schema = z.object({
 export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
   const staff = await requireStaff(ctx);
   const order = await body(ctx.request, schema);
-  const receipt = await rpc<Receipt>('place_order', { p: { ...order, locale: 'en', staff: staff.name || `staff ${staff.id}` } });
+  const receipt = await placeOrder({ ...order, locale: 'en', staff: staff.name || `staff ${staff.id}` });
   await clearPages(ctx);
   return receipt;
 });

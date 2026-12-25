@@ -92,7 +92,11 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
 - On small screens the photo of the repair and trade-in pages could push the words down while the page was arriving. Now it arrives first
 - The search button of the desk has the same name for a screen reader as the words on it. The scans now also use the first rules of WCAG 2.1,
   which had been left out
-- Tests: 89 for the database and the rules behind the shop, 160 in the browser on desktop and phone, including an accessibility
+- Phones of the owner's money ledger in the staff desk, 25 December 2026, because the owner wants the two systems to work together. A phone that is
+  added there shows up in the desk by itself, with model, size, colour, battery and IMEI. Staff add the price and photos. When it is sold there, it
+  leaves the shop, and before an order the site asks the ledger once more, so nobody buys it twice. The site only reads, and never sees a cost.
+  **Not online yet:** it waits for the owner's yes
+- Tests: 110 for the database and the rules behind the shop, 170 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening
@@ -114,8 +118,13 @@ Needs the owner:
 
 ## Next
 
-The owner asked on 25 December 2026 to work on stock and buying stock, and to link the shop with their money ledger. The plan is in
-[ledger-link.md](ledger-link.md) and waits for their yes. It comes before the rest.
+The owner asked on 25 December 2026 to work on stock and buying stock, and to link the shop with their money ledger. The plan has four parts, in
+[ledger-link.md](ledger-link.md). It comes before the rest:
+
+1. Phones from the ledger into the shop. Built and tested, waits for the owner's yes to go online
+2. Buying stock: suppliers, what came in, what each piece cost, what is still owed. Waits for a yes
+3. Sales confirm each other. Waits for a yes
+4. The daily check that compares both. Waits for a yes
 
 Then, in this order:
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import type { Copy } from '~/lib/backup';
 import { AlertSettings } from './DeskAlerts';
+import { LedgerSettings } from './DeskLedger';
 import { say, Tabs } from './desk-parts';
 import { justMade, type Member, type Part, type Screen } from './desk-types';
 import { Field, niceDate, niceTime, Note, useSubmit, values } from './ui';
@@ -15,15 +16,17 @@ const touched = (e: Event) => (e.currentTarget as HTMLElement).setAttribute('dat
 
 export default function Settings({ data, save, place, alerts }: Screen) {
   const owner = data.staff.role === 'owner';
-  const at = ['password', 'alerts'].includes(place.show) || (owner && ['team', 'backups'].includes(place.show)) ? place.show : '';
+  const ledger = owner && data.ledger !== null;
+  const at = ['password', 'alerts'].includes(place.show) || (owner && ['team', 'backups'].includes(place.show)) || (ledger && place.show === 'ledger') ? place.show : '';
   return (
     <>
-      <Tabs area="Settings" label="Settings" at={at} items={[{ key: '', label: 'Shop details' }, { key: 'alerts', label: 'Alerts' }, { key: 'password', label: 'Your password' }, ...(owner ? [{ key: 'team', label: 'Who works here' }, { key: 'backups', label: 'Backups' }] : [])]} />
+      <Tabs area="Settings" label="Settings" at={at} items={[{ key: '', label: 'Shop details' }, { key: 'alerts', label: 'Alerts' }, { key: 'password', label: 'Your password' }, ...(owner ? [{ key: 'team', label: 'Who works here' }, ...(ledger ? [{ key: 'ledger', label: 'Your ledger' }] : []), { key: 'backups', label: 'Backups' }] : [])]} />
       <div class="dk-prices">
         {at === '' && <Details data={data} save={save} place={place} />}
         {at === 'alerts' && <AlertSettings data={data} save={save} alerts={alerts} />}
         {at === 'password' && <Password save={save} onChange={alerts.check} />}
         {at === 'team' && <Team data={data} save={save} />}
+        {at === 'ledger' && <LedgerSettings data={data} save={save} />}
         {at === 'backups' && <Backups save={save} />}
       </div>
     </>

@@ -28,11 +28,12 @@ What the owner decided, and what stays true:
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 9 migrations. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | 9 of the 10 migrations: `ledger_phones` waits for the owner's yes. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, and `PUSH_KEY` since 25 December |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
-| Tests | 89 database and unit tests and 160 browser tests pass, 1 is skipped on purpose, no type errors |
+| Phones from the owner's ledger | Built and tested here, **not online**: the migration `ledger_phones`, the secret `LEDGER_URL` and the push wait for the owner's yes |
+| Tests | 110 database and unit tests and 170 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -55,6 +56,7 @@ What the owner decided, and what stays true:
 | `src/lib/staff.ts` | Staff sign-in |
 | `src/lib/push.ts`, `src/lib/devices.ts`, `src/lib/notify.ts` | Alerts on the phones of the staff: locking and signing, who hears them, sending and trying again |
 | `src/client/alerts.ts`, `src/islands/DeskAlerts.tsx`, `public/desk-sw.js`, `public/desk.webmanifest` | Turning them on in the desk, showing them, and the desk as an app |
+| `src/lib/ledger.ts`, `firestore.ts`, `ledger-names.ts`, `locked.ts`, `src/pages/api/staff/ledger.ts`, `src/islands/DeskLedger.tsx` | The phones of the owner's money ledger: reading them, understanding their names, keeping the login locked, and the desk for it |
 | `src/lib/backup.ts`, `scripts/restore-backup.mjs` | The weekly copy of the data, and putting one back |
 | `src/lib/pieces.ts`, `src/islands/Pieces.tsx` | Which colours and sizes there are and how many of each, for the shop and for the desk |
 | `src/lib/choice.ts`, `src/lib/colour.ts` | One size in one colour, with its price and stock: what the filters compare and the links open |
@@ -118,6 +120,9 @@ What the owner decided, and what stays true:
   owner's yes. Its migration is `staff_devices`, identical to the tested copy, and the secret `PUSH_KEY` on the Worker `new` was made at random
   and seen by nobody. Google's real push service accepted our signature for a phone that does not exist (410) and refused
   a broken one (403). **A real phone has not been tried yet:** that is for the owner, see the next step
+- Built part 1 of the link with the owner's money ledger, because they said yes to it: phones that are added there show up in the desk. How it works is in
+  [docs/how-it-works.md](docs/how-it-works.md), Phones of the ledger. It was tried only with a made-up ledger, in `tests/support/gateway.mjs`. The
+  real one was looked at once and never changed
 
 ## 5. What failed, and why
 
@@ -158,6 +163,7 @@ Do not try these again in the same way.
 | **FAILED** | Letting the headline wrap by itself | It went from 2 to 3 lines when the font arrived, and the page moved | Fixed lines with `<br />` |
 | **FAILED** | `onCancel` on a window with a file field in it | Closing the file picker sends `cancel` too, and it bubbles up to the window | Compare `e.target` with the window itself |
 | **FAILED** | Text and a `<span>` directly inside `.btn` | The button's gap also goes between the words | One `<span>` around the whole text |
+| **FAILED** | `cache.purge` of `cloudflare:workers` without a `try` around it | The local preview does not have it and throws at once, not as a promise | `clearPagesNow` in `src/lib/catalog.ts` |
 | **FAILED** | `useEffect` to read the link, open a window or move the cursor | It runs after the next picture. A letter or a choice made in between was lost, or landed in another field | `useLayoutEffect` |
 | **FAILED** | `overflow-wrap: anywhere` for the whole page | It broke normal words such as "Orders" in 30 of 96 views | `break-word`, and `minmax(0, 1fr)` instead of `1fr` for columns with text |
 | **FAILED** | `float: left` on a `<legend>` to get the space above it right | Safari leaves out the padding of the fieldset and the gap of its grid | A plain `<legend>` with its own padding. Where there is a background, a `<section>` with a heading |
@@ -176,6 +182,7 @@ Do not try these again in the same way.
 | **FAILED** | Checking only a shop that is full of products | The live shop is still empty, and its footer jumped where the full one did not | Look at an empty shop too: `whole-shop.spec.ts` |
 | **FAILED** | `git push` with "Claude doesn't have GitHub access", error 403 | The link between Claude and GitHub was gone, although reading still worked | The owner installs the Claude app on the repository and links GitHub again in the settings of Claude. It can take a while to work |
 | **FAILED** | Adding a style in a test to see what happens | The site's own rules refuse it without a word, so the test looked at the normal page | `test.use({ bypassCSP: true })`, and check that the style is there |
+| **FAILED** | Reading Google's pages about Firebase in a cloud session | The network rules block `firebase.google.com` | Google's own discovery documents on `googleapis.com`, and the source of `@firebase/auth` from npm |
 | **FAILED** | Playwright's own WebKit and Firefox in a cloud session | They cannot be downloaded there | `apt install webkit2gtk-driver xvfb`, Firefox and geckodriver from conda-forge, and a small WebDriver script |
 
 ## 6. Next step
@@ -186,8 +193,11 @@ Screen first. A first alert has to ring at once. If it does not, look for `push_
 The owner has their own password since 25 December. The desk has no "forgot my password": if it is lost, make a new temporary one with the owner's yes
 and send the database only the hash. Never ask for the password or the key in the chat.
 
-**The next big work: stock, buying stock, and the link with the owner's money ledger.** The owner asked for it on 25 December. The plan with its four parts is
-in [docs/ledger-link.md](docs/ledger-link.md). Nothing is built. The ledger was only read, never changed. Ask which part they say yes to.
+**The big work: stock, buying stock, and the link with the owner's money ledger.** The owner asked for it on 25 December. The plan with its four parts is
+in [docs/ledger-link.md](docs/ledger-link.md). Part 1 is built and waits for a yes to go online: the steps are there, under "Part 1: going online". First the
+database, then the secret, then the push. After that the owner links the two under Settings. Parts 2, 3 and 4 each need a yes before they are built.
+
+The owner once typed the login of the ledger into the chat. It is stored nowhere and not used for the link. They were asked to change that password.
 
 **To see that a sign-in arrived,** ask the database. Wait a minute first, because the owner may still be typing:
 
@@ -208,7 +218,7 @@ made. The logs of the Worker `new` have a line `backup_made` or `backup_failed`.
 
 **To test on a fresh machine**, two things are missing from Git: the program PostgREST and the file `.dev.vars`. Postgres 16 has to
 be installed. In a cloud session it is. This brings both back, with values that only work locally. These commands were tried on
-24 December 2026 in an empty folder, and all tests passed. The line `PUSH_KEY` came a day later:
+24 December 2026 in an empty folder, and all tests passed. The lines `PUSH_KEY` and `LEDGER_URL` came a day later:
 
 ```bash
 mkdir -p ~/.local/bin
@@ -220,6 +230,7 @@ SUPABASE_SECRET_KEY=local
 SUPABASE_PUBLISHABLE_KEY=local-public
 STAFF_SESSION_SECRET=$(openssl rand -hex 32)
 PUSH_KEY=$(openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -outform DER | base64 -w0)
+LEDGER_URL=http://127.0.0.1:54420
 EOF
 ```
 

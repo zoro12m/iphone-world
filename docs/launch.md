@@ -85,8 +85,9 @@ How it is set up, for the switch or a new account:
 | Name | What it is |
 | --- | --- |
 | `SUPABASE_SECRET_KEY` | From the project `iphone-world`: Project Settings, API Keys, secret key |
-| `STAFF_SESSION_SECRET` | Signs the staff in. Any long random text, at least 32 characters. The `AUTH_SECRET` of the old Worker also works |
+| `STAFF_SESSION_SECRET` | Signs the staff in, and locks the login for the ledger. Any long random text, at least 32 characters. With another one, everybody signs in again and the owner links the ledger again. The `AUTH_SECRET` of the old Worker also works |
 | `PUSH_KEY` | Signs the alerts on the phones of the staff. The command that makes one is in `.dev.vars.example`. Never change it without a reason: every phone would have to turn its alerts on again |
+| `LEDGER_URL` | Optional. The address of the owner's money ledger, whose phones then show in the desk: [ledger-link.md](ledger-link.md). It is a secret only so that it is not in this public repository |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional. A bot from @BotFather and the chat it writes to |
 
 The address and the publishable key of the database are in `cloudflare.config.ts`. Both are public.

@@ -1,3 +1,4 @@
+import { cache } from 'cloudflare:workers';
 import sample from '~/data/sample.json';
 import type { APIContext } from 'astro';
 import { photosFor } from './photos';
@@ -81,6 +82,19 @@ export async function clearPages(ctx: APIContext) {
   forgetCatalog();
   forgetShop();
   await ctx.cache.invalidate({ tags: pageCache.tags }).catch((error) => console.error(JSON.stringify({ event: 'cache_clear_failed', error: String(error) })));
+}
+
+/** The same after a change that no request made, but the job that runs every 15 minutes. */
+export async function clearPagesNow() {
+  forgetCatalog();
+  forgetShop();
+  try {
+    const { success, errors } = await cache.purge({ tags: pageCache.tags });
+    if (!success) throw new Error(JSON.stringify(errors));
+  } catch (error) {
+    // The pages are renewed by themselves soon after.
+    console.error(JSON.stringify({ event: 'cache_clear_failed', error: String(error) }));
+  }
 }
 
 export const isPreOwned = (p: Pick<Product, 'condition'>) => p.condition !== 'new';

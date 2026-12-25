@@ -28,8 +28,8 @@ same commit as the work.
 - Prices, stock and totals come from the database, never from the browser
 - Never select or return `cost_price` outside the staff desk
 - Stock is counted for each colour and storage size in `product_stock`. `products.stock` is their sum, never typed by hand
-- Stock changes only through `place_order`, `staff_set_order_status` and `staff_move_stock`, which all use `change_stock`, and through
-  `staff_save_product` for the first pieces of a new product. So the stock book stays complete.
+- Stock changes only through `place_order`, `staff_set_order_status`, `staff_move_stock` and the functions for phones of the ledger (`ledger_sync`,
+  `ledger_put`, `ledger_take_out`), which all use `change_stock`, and through `staff_save_product` for the first pieces of a new product. So the stock book stays complete.
   Lines in `stock_movements` are never changed or deleted
 - Nothing in `public` is granted to `anon` or `authenticated`. The Worker uses the secret key
 - A countdown is only for a sale that really ends: `end_sale` puts the old prices back
@@ -41,6 +41,10 @@ same commit as the work.
 - What somebody typed or chose always wins: a form reads the link and the remembered iPhone in `useLayoutEffect`, and the cursor never
   leaves a field somebody is typing in
 - Counts of what visitors do never hold who it was. Anything new the site keeps also goes on the privacy page
+- The money ledger of the owner is only read, with a login of the site's own. Test with the made-up one in `tests/support/gateway.mjs`, never with the real
+  one. Its address, its logins and its figures never go into this repository
+- An IMEI shows in the staff desk only, never in the shop
+- When the ledger does not answer, no phone leaves the shop, and none of its phones is sold after half an hour of silence
 - An alert on a phone says what came in and its reference, never who the customer is
 - A copy of the shop's data holds customers. It never goes into this repository, which everyone can read, and only the role `owner` can take one
 - Do not invent facts about the shop: contact details, warranty, returns, the state of a pre-owned phone, reviews, delivery times. The owner types them under

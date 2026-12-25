@@ -11,7 +11,7 @@ to Supabase is customer sign-in, which uses the publishable key.
 
 Pages are HTML from the Worker (`src/pages`, `src/components`). Parts that need state are Preact islands (`src/islands`):
 `Buy`, `Checkout` with `Truck`, `Repair`, `TradeIn`, `Track`, `Account`, `Ask`, and the staff desk `Desk` with one file for each
-part, from `DeskLogin` to `DeskSettings`. The bag lives in the customer's browser (`src/client/bag.ts`).
+part, from `DeskLogin` to `DeskLedger`. The bag lives in the customer's browser (`src/client/bag.ts`).
 
 ## Orders
 
@@ -104,14 +104,14 @@ Only an owner can add or change staff accounts, and only an owner gets costs and
 
 | Part | What it does |
 | --- | --- |
-| Dashboard | What needs doing now, seven steps to get a new shop ready, alerts that did not arrive, money collected and still to collect, 30 days as bars and where it came from, next visits, latest orders, what sold most, what runs low, what visitors did not find, what is still missing |
+| Dashboard | What needs doing now, the steps to get a new shop ready, alerts that did not arrive, a ledger that cannot be seen, money collected and still to collect, 30 days as bars and where it came from, next visits, latest orders, what sold most, what runs low, what visitors did not find, what is still missing |
 | Orders, Repairs, Trade-ins | A list with a tab for each stage. The one that is open stands next to it: the next step first, then the customer, what it is, a note for the team, and what happened, when and by whom. Search also finds finished work of any age. Orders and repairs can be printed, and chat or phone orders written down |
 | Messages | What people wrote, to answer or answered |
 | Customers | One line per phone number, from orders, repairs and trade-ins |
 | Stock | What is on the shelf and what it is worth. Sell, receive, take back, write off or count, for each colour and size. "In and out" is the stock book |
-| Products | Everything about a product, with photos, copy and delete, and the categories. "To finish" shows what is still missing |
+| Products | Everything about a product, with photos, copy and delete, and the categories. "To finish" shows what is still missing, "From your ledger" the phones that wait there |
 | Prices | Repairs, trade-in values, delivery areas, free delivery, the sale and its last day, promo codes |
-| Settings | Shop details, warranty and returns, customer accounts on or off, own password, team |
+| Settings | Shop details, warranty and returns, customer accounts on or off, alerts, own password, team, the link with the ledger, backups |
 
 A new iPhone needs no typing: `src/lib/ready.ts` holds the storage sizes and colours of every iPhone as Apple lists them. The form for a
 product reads the iPhone from its name and shows them as buttons, and staff tap only what they have. When Apple brings out an iPhone,
@@ -139,7 +139,8 @@ of 300 requests a minute, because everybody in the shop shares one internet addr
 - **Not on the list**: pieces whose colour or size was taken off, or was never known. They count in the desk, where staff can sell
   them or count them, and the shop leaves them out. Counting them to 0 and the right one up puts them back in the shop
 
-`change_stock` is the only function that moves pieces. `place_order`, `staff_set_order_status` and `staff_move_stock` go through it.
+`change_stock` is the only function that moves pieces. `place_order`, `staff_set_order_status`, `staff_move_stock` and the functions for phones of
+the ledger (`ledger_sync`, `ledger_put`, `ledger_take_out`) go through it.
 A new product gets its first pieces from `staff_save_product`, and after that this function never changes a number. When a colour or
 size gets another name in the desk, it moves the pieces and the people who wait for them along. A reminder keeps the colour and size,
 so the desk says somebody can be told only when that one is back.
@@ -151,6 +152,36 @@ typed straight into the database, is written as an edit. Lines can be added but 
 `staff_sales` adds up money that was collected: orders on the day they are delivered, sales at the counter less returns, and repairs
 on the day they are picked up. Open orders are shown apart as "Still to collect". Delivery fees are not profit. Days begin at midnight in
 Lebanon. Profit counts only products whose cost is known.
+
+## Phones of the ledger
+
+The owner keeps every phone, with its IMEI, in a money ledger of their own on Firebase: [ledger-link.md](ledger-link.md) says why the two are linked and how the
+rest will follow. The site is an employee there and only reads the list `staffView/phones`, which has no costs in it. `LEDGER_URL` on the
+Worker says where the ledger is. Without it, the desk does not mention it.
+
+**Linking.** The owner types an email for the site under Settings, Your ledger. The Worker makes a login with it in the ledger, with a password nobody
+ever sees, and Firebase sends a mail to that address. The owner confirms it and adds the address in the ledger under Employee management, with
+only "Sell phone" ticked. The desk names the step that is still missing. The login lies in `ledger_link`, locked with `STAFF_SESSION_SECRET`
+(`src/lib/locked.ts`), and never leaves the Worker. "Stop the link" deletes it on both sides.
+
+**Looking.** `look` in `src/lib/ledger.ts` runs every 15 minutes, when somebody opens the desk, on "Look now", and before an order. `ledger_sync` takes over
+what it found, all of it or nothing: phones that are new, phones that left, phones that came back. An older answer never undoes a newer one, and
+silence never takes a phone out of the shop.
+
+**Into the shop.** Names in the ledger are typed by hand. `src/lib/ledger-names.ts` reads "17promax, 256, orange" as an iPhone 17 Pro Max with 256GB in Cosmic
+orange. Staff see both, and confirm. New phones that are the same go in together, a pre-owned one always becomes a product of its own. When the
+product is there already, the desk asks whether the phone was counted by hand before, so nothing counts twice.
+
+**Out of the shop.** A phone that is sold in the ledger takes its piece along, and the stock book says "Left your ledger" with the IMEI. A pre-owned phone
+also takes its page along. While a phone is in the ledger, it cannot be written down as sold in the desk: that would count it twice.
+
+**Orders.** When a bag holds a phone of the ledger and the last look is older than a minute, `place_order` answers `look_first`. The Worker looks, waits at
+most 5 seconds, and orders again. When the ledger does not answer, a look from the last half hour still counts. After that nothing is ordered and the
+customer is told so. Everything that does not come from the ledger is sold as always. The order says which phone to hand over, with its
+IMEI, and once it is delivered the desk reminds staff to write the sale in the ledger too.
+
+The IMEI is shown in the desk only. What a phone cost stays in the ledger, so a missing cost is not something to finish here, and the profit on the dashboard
+leaves these phones out.
 
 ## Shop details
 
@@ -189,7 +220,7 @@ The free database plan makes no copies, so the site does. `src/lib/backup.ts` lo
 then makes one. If that fails, it tries again 15 minutes later, and the logs of the Worker have a line `backup_failed`.
 
 - The database function `export_shop` writes every table into one text, all of it from the same moment. New tables come along by themselves. Left
-  out are the passwords of staff, wrong sign-ins, alerts that were sent already, and the devices they go to
+  out are the passwords of staff, wrong sign-ins, alerts that were sent already, the devices they go to, and the login for the ledger
 - The copy goes to `BACKUPS`, a private store at Cloudflare. That is another company than the one with the database, so one accident cannot take
   both. A copy without its proper end is not kept
 - The newest copy of each of the last 12 weeks stays, and always the newest three. Old ones go only after a new one is safe

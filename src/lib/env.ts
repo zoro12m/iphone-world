@@ -24,6 +24,8 @@ export const env = bindings as unknown as {
   AUTH_SECRET?: string;
   /** Signs the alerts on the phones of the staff: src/lib/push.ts. */
   PUSH_KEY?: string;
+  /** The address of the shop's money ledger, a system of its own. Without it the desk does not mention it: src/lib/ledger.ts. */
+  LEDGER_URL?: string;
   TELEGRAM_BOT_TOKEN?: string;
   TELEGRAM_CHAT_ID?: string;
   /** Private, and only for the copies of src/lib/backup.ts. */

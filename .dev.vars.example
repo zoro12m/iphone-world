@@ -12,6 +12,10 @@ STAFF_SESSION_SECRET=           # Any long random text: openssl rand -hex 32. Wi
 # with another key every phone has to turn its alerts on again.
 PUSH_KEY=                       # openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -outform DER | base64 -w0
 
+# Optional: the address of the shop's money ledger (Firebase), whose phones show in the desk. See docs/ledger-link.md. Without it the desk
+# does not mention it. The owner links the two under Settings. Locally, http://127.0.0.1:54420 has a made-up one.
+LEDGER_URL=
+
 # Optional: a Telegram message for every order, repair, trade-in and question (free).
 TELEGRAM_BOT_TOKEN=
 TELEGRAM_CHAT_ID=

@@ -5,6 +5,7 @@ import { clearPages } from '~/lib/catalog';
 import { listening, pushKey } from '~/lib/devices';
 import { env } from '~/lib/env';
 import { openAndRecent } from '~/lib/desk-rows';
+import { ledgerOn, ledgerState, lookSoon } from '~/lib/ledger';
 import { deliverNotifications } from '~/lib/notify';
 import { fullNumber } from '~/lib/phone';
 import { photosFor, small } from '~/lib/photos';
@@ -19,8 +20,10 @@ import { newPassword } from './password';
 export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   const staff = await requireStaff(ctx);
   const owner = staff.role === 'owner';
+  // While the desk opens, the site looks whether the ledger changed. What it finds is on the screen the next time the desk loads.
+  lookSoon(ctx);
   const message = 'messages?select=id,name,phone,body,read,created_at&order=created_at.desc,id.desc';
-  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key] = await Promise.all([
+  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones] = await Promise.all([
     openAndRecent('orders'),
     openAndRecent('repairs'),
     openAndRecent('tradeIns'),
@@ -44,9 +47,13 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     owner ? lastCopy().catch((error) => { console.error(JSON.stringify({ event: 'backup_unknown', error: String(error) })); return undefined; }) : null,
     listening().catch((error) => { console.error(JSON.stringify({ event: 'devices_unknown', error: String(error) })); return []; }),
     pushKey(),
+    ledgerOn() ? ledgerState(owner) : null,
+    // Phones that are in the ledger now, and those that an order took lately, so staff know which one to hand over.
+    ledgerOn() ? selectAll<{ product_id: number | null; gone_at: string | null }>(`ledger_phones?select=id,name,imei,storage,color,battery,is_new,asking,first_seen,gone_at,skipped,product_id,piece_storage,piece_color,order:orders(number,status)&or=(gone_at.is.null,and(order_id.not.is.null,gone_at.gt.${new Date(Date.now() - 60 * 86_400_000).toISOString()}))&order=first_seen.desc,id`) : [],
   ]);
-  return { staff, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null })), categories, alerts, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
-    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
+  const fromLedger = new Set(phones.filter((f) => !f.gone_at).map((f) => f.product_id));
+  return { staff, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
+    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, ledger: ledgerOn() ? { link, phones } : null, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
 });
 
 const amount = z.number('Enter a number.').min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.');
@@ -55,7 +62,7 @@ const link = z.string().trim().max(500)
   .transform((v) => (v && !/^[a-z]+:/i.test(v) ? `https://${v}` : v))
   .refine((v) => !v || (URL.canParse(v) && new URL(v).protocol === 'https:' && new URL(v).hostname.includes('.')), 'Paste the full link, starting with https.');
 
-const product = z.object({
+export const product = z.object({
   name_en: z.string().trim().min(2, 'Enter a product name.').max(120),
   description_en: field.text(2000),
   brand: field.text(60),
@@ -137,7 +144,7 @@ const quiet = new Set(['order_note', 'order_delete', 'order_price', 'repair', 't
 const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
 /** An address nobody else in this table has. It stays the same when the name changes, so shared links keep working. */
-async function newSlug(table: 'products' | 'categories', name: string) {
+export async function newSlug(table: 'products' | 'categories', name: string) {
   const base = slugify(name) || table.slice(0, 4);
   const taken = await select<{ slug: string }>(`${table}?select=slug&slug=like.${base}*`);
   return taken.some((t) => t.slug === base) ? `${base}-${crypto.randomUUID().slice(0, 4)}` : base;

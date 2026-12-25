@@ -14,6 +14,8 @@ const files = new Map();
 const telegram = [];
 /** What arrived for each phone of the tests, still locked. */
 const pushed = new Map();
+/** A made-up money ledger, and the parts of Google it runs on. The tests fill it: phones, employees, who opened the mail, and whether it answers. */
+const ledger = { rev: 1, phones: [], staff: {}, logins: new Map(), mails: [], away: false, asked: 0 };
 /** Set by a test: the database does not answer until it is switched on again. */
 let away = false;
 
@@ -84,5 +86,62 @@ createServer(async (req, res) => {
   }
   if (url.pathname.startsWith('/__push/')) return reply(200, pushed.get(url.pathname.slice(8)) ?? []);
   if (url.pathname === '/__telegram') return reply(200, telegram);
+
+  if (url.pathname === '/__ledger') {
+    const { verify, forget, ...change } = data();
+    if (change.phones || change.staff) change.rev = ledger.rev + 1;
+    Object.assign(ledger, change);
+    if (verify) ledger.logins.get(verify).verified = true;
+    if (forget) ledger.logins.clear();
+    return reply(200, { ...ledger, logins: [...ledger.logins].map(([email, { password: _, ...u }]) => ({ email, ...u })) });
+  }
+  if (url.pathname === '/__/firebase/init.json') return ledger.away ? reply(503, null) : reply(200, { apiKey: 'made-up-key', projectId: 'made-up-ledger' });
+  if (/^\/(identitytoolkit|securetoken|firestore)\.googleapis\.com\//.test(url.pathname)) {
+    const refuse = (code, message, status = 'INVALID_ARGUMENT') => reply(code, { error: { code, message, status } });
+    if (ledger.away) return req.socket.destroy();
+    const pass = (u) => `${b64({ alg: 'none' })}.${b64({ email: u.email, email_verified: u.verified, sub: u.id })}.x`;
+    const holder = (id) => { try { const says = JSON.parse(Buffer.from(id.split('.')[1], 'base64url').toString()); return { user: [...ledger.logins.values()].find((u) => u.id === says.sub), verified: says.email_verified }; } catch { return {}; } };
+    const [, host, ...rest] = url.pathname.split('/'), path = rest.join('/');
+    if (host.startsWith('firestore')) {
+      ledger.asked += 1;
+      // The rules of the ledger: a confirmed email, and an employee who may sell phones.
+      const { user, verified } = holder(req.headers.authorization?.slice(7) ?? '');
+      const what = decodeURIComponent(path.replace('v1/projects/made-up-ledger/databases/(default)/documents/', ''));
+      if (!user) return refuse(401, 'Request had invalid authentication credentials.', 'UNAUTHENTICATED');
+      const me = ledger.staff[user.email];
+      const value = (v) => (v === null ? { nullValue: null } : Array.isArray(v) ? { arrayValue: v.length ? { values: v.map(value) } : {} } : typeof v === 'object' ? { mapValue: { fields: fields(v) } } : typeof v === 'boolean' ? { booleanValue: v } : Number.isInteger(v) ? { integerValue: String(v) } : typeof v === 'number' ? { doubleValue: v } : { stringValue: v });
+      const fields = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, value(v)]));
+      const found = what === `staff/${user.email}` && verified ? me && { ...me } : what === 'staffView/phones' && verified && me?.active && me.phoneSale ? { rev: ledger.rev, items: ledger.phones } : null;
+      if (found === null) return refuse(403, 'Missing or insufficient permissions.', 'PERMISSION_DENIED');
+      return found ? reply(200, { name: `projects/made-up-ledger/databases/(default)/documents/${what}`, fields: fields(found) }) : refuse(404, `Document "${what}" not found.`, 'NOT_FOUND');
+    }
+    if (url.searchParams.get('key') !== 'made-up-key') return refuse(400, 'API key not valid. Please pass a valid API key.');
+    if (host.startsWith('securetoken')) {
+      const form = new URLSearchParams(raw.toString()), user = [...ledger.logins.values()].find((u) => u.refresh === form.get('refresh_token'));
+      return form.get('grant_type') === 'refresh_token' && user ? reply(200, { access_token: pass(user), id_token: pass(user), expires_in: '3600', refresh_token: user.refresh, token_type: 'Bearer', user_id: user.id }) : refuse(400, 'TOKEN_EXPIRED');
+    }
+    const { email, password, idToken, requestType } = data();
+    const { user } = holder(idToken ?? '');
+    switch (path) {
+      case 'v1/accounts:signUp': {
+        if (ledger.logins.has(email)) return refuse(400, 'EMAIL_EXISTS');
+        const made = { id: randomUUID(), refresh: randomUUID(), email, password, verified: false };
+        ledger.logins.set(email, made);
+        return reply(200, { idToken: pass(made), refreshToken: made.refresh, localId: made.id, email, expiresIn: '3600' });
+      }
+      case 'v1/accounts:signInWithPassword': {
+        const known = ledger.logins.get(email);
+        return known?.password === password ? reply(200, { idToken: pass(known), refreshToken: known.refresh, localId: known.id, email, expiresIn: '3600', registered: true }) : refuse(400, 'INVALID_LOGIN_CREDENTIALS');
+      }
+      case 'v1/accounts:sendOobCode':
+        if (!user || requestType !== 'VERIFY_EMAIL') return refuse(400, 'INVALID_ID_TOKEN');
+        ledger.mails.push({ to: user.email, language: req.headers['x-firebase-locale'] });
+        return reply(200, { email: user.email });
+      case 'v1/accounts:delete':
+        if (!user) return refuse(400, 'INVALID_ID_TOKEN');
+        ledger.logins.delete(user.email);
+        return reply(200, {});
+    }
+  }
   reply(404, { url: url.pathname });
 }).listen(54420, '127.0.0.1', () => console.log('Local Supabase stand-in on http://127.0.0.1:54420'));

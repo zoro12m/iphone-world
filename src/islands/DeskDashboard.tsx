@@ -6,6 +6,7 @@ import { money } from '~/lib/money';
 import { unlisted } from '~/lib/pieces';
 import { proofLabels } from '~/lib/proof';
 import { AlertCard } from './DeskAlerts';
+import { LedgerTrouble, ledgerWork } from './DeskLedger';
 import { dayName, Status, when } from './desk-parts';
 import { fresh, isBack, justMade, linkTo, nameOf, runsLow, toFinish, waited, type Area, type DeskData, type Part, type Sales, type Screen } from './desk-types';
 import { Ico, niceDate, niceTime, Note, useSubmit } from './ui';
@@ -29,11 +30,14 @@ export default function Dashboard({ data, save, alerts }: Screen) {
   const back = data.alerts.filter((a) => isBack(data.products, a));
   const isNew = (rows: { status: string }[]) => rows.filter((r) => fresh.has(r.status)).length;
   const late = (rows: Parameters<typeof waited>[0][]) => rows.filter((r) => waited(r)).length;
+  const ledger = ledgerWork(data);
   const todo = ([
     ['bag', isNew(data.orders), 'new order to confirm', 'new orders to confirm', 'Orders', 'new'],
     ['repair', isNew(data.repairs), 'repair visit to confirm', 'repair visits to confirm', 'Repairs', 'new'],
     ['trade', isNew(data.tradeIns), 'trade-in to price', 'trade-ins to price', 'Trade-ins', 'new'],
     ['chat', data.messages.filter((m) => !m.read).length, 'message to answer', 'messages to answer', 'Messages'],
+    ['shop', ledger.waiting.length, 'phone in your ledger to put in the shop', 'phones in your ledger to put in the shop', 'Products', 'ledger'],
+    ['cash', ledger.sold.length, 'sale to write in your ledger', 'sales to write in your ledger', 'Products', 'ledger'],
     ['clock', late(data.orders), 'order without news for 2 days', 'orders without news for 2 days', 'Orders', 'late'],
     ['clock', late(data.repairs), 'repair without news for 2 days', 'repairs without news for 2 days', 'Repairs', 'late'],
     ['clock', late(data.tradeIns), 'trade-in without news for 2 days', 'trade-ins without news for 2 days', 'Trade-ins', 'late'],
@@ -50,9 +54,10 @@ export default function Dashboard({ data, save, alerts }: Screen) {
       {todo.length > 0 && <ul class="dk-todo" aria-label="Waiting for you">{todo.map(([icon, n, one, more, area, show]) => <li key={more}><a href={linkTo(area, show)} data-late={show === 'late' || undefined}><Ico name={icon} /><b class="num">{n}</b><span>{n === 1 ? one : more}</span></a></li>)}</ul>}
       <AlertCard data={data} save={save} alerts={alerts} />
       {/* Work comes first. Without any, getting the shop ready is what there is to do. */}
-      <Ready data={data} />
+      <Ready data={data} owner={owner} />
       {!todo.length && <p class="dk-calm"><Ico name="check" />Nothing is waiting for you. New orders, repairs and messages show up here by themselves.</p>}
       {data.failed.length > 0 && <Failed data={data} save={save} />}
+      <LedgerTrouble data={data} />
       <Unsaved data={data} />
 
       <div class="dk-board">
@@ -101,13 +106,14 @@ export default function Dashboard({ data, save, alerts }: Screen) {
 }
 
 /** What a shop needs before customers can use it well. It leaves the dashboard once all of it is there. */
-function Ready({ data }: { data: DeskData }) {
+function Ready({ data, owner }: { data: DeskData; owner: boolean }) {
   const s = data.settings;
   const steps: [boolean, string, string, string, Area, string?][] = [
     [Boolean(s.whatsapp && s.phoneDisplay), 'Phone and WhatsApp', 'So customers can call and write to you', 'Add your numbers', 'Settings'],
     [Boolean(s.addressEn && s.hoursEn), 'Address and opening hours', 'So they know where to come, and when', 'Add your address', 'Settings'],
     [Boolean(s.warrantyNew && s.warrantyUsed && s.warrantyRepair && s.returns), 'Warranty and returns', 'What you promise after somebody buys', 'Write your promises', 'Settings', 'promises'],
     [data.zones.some((z) => z.active), 'Delivery areas', 'Where you deliver, and what it costs', 'Add an area', 'Prices', 'delivery'],
+    ...(owner && data.ledger ? [[Boolean(data.ledger.link?.lookedAt), 'Your ledger', 'So your phones come here by themselves', 'Connect your ledger', 'Settings', 'ledger'] as [boolean, string, string, string, Area, string]] : []),
     [data.products.some((p) => p.active), 'Your first product', 'With a price, photos and how many you have', 'Add a product', 'Products'],
     [data.repairPrices.length > 0, 'Repair prices', 'So customers see an estimate before they come', 'Add repair prices', 'Prices'],
     [data.tradeInValues.length > 0, 'Trade-in values', 'So they see what their phone is worth', 'Add trade-in values', 'Prices', 'trade-in'],
@@ -130,7 +136,7 @@ function Ready({ data }: { data: DeskData }) {
 function Missing({ data, owner }: { data: DeskData; owner: boolean }) {
   const shown = data.products.filter((p) => p.active);
   const lacks = (test: (what: string) => boolean) => shown.filter((p) => toFinish(p, false).some(test)).length;
-  const photos = shown.filter((p) => !p.images.length).length, costs = data.products.filter((p) => p.cost_price == null).length;
+  const photos = shown.filter((p) => !p.images.length).length, costs = data.products.filter((p) => p.cost_price == null && !p.ledger).length;
   const proof = lacks((w) => proofLabels.some((l) => l.toLowerCase() === w)), fits = lacks((w) => w === 'which iPhones it fits');
   const missing = ([
     [photos > 0, `Your own photos for ${count(photos, 'product', 'products')}`, 'Products', 'finish'],

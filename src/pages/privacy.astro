@@ -12,7 +12,7 @@ const whatsapp = whatsappLink(shop, 'Hello iPhone World, I have a question about
 // Only what the site really does. When it starts to keep or send something new, this page changes in the same commit.
 const parts: [string, string[]][] = [
   ['What we keep', [
-    'When you order: your name, phone number, delivery area and address, your email and notes if you add them, and what you bought.',
+    'When you order: your name, phone number, delivery area and address, your email and notes if you add them, and what you bought. For some phones that includes its IMEI, so we know which one you have.',
     'When you book a repair or ask for a trade-in: your name, phone number, what you tell us about the phone, and which one you would like for it.',
     'When you write to us: your name, phone number and message. When you ask to hear that a product is back: your phone number, for that product.',
     ...(shop.accounts ? ['If you make an account: your email. Your password is stored so that nobody can read it, not even us.'] : []),

@@ -5,6 +5,7 @@ import { lastVisitDay, orderSteps, repairName, repairSteps, tradeInSteps } from 
 import { money } from '~/lib/money';
 import { ask, attempt, dayName, Empty, say, Status, sure, Tabs, when } from './desk-parts';
 import { closed, fresh, linkTo, statusName, waited, type Area, type Booking, type Customer, type Order, type Part, type Person, type Screen, type Trade } from './desk-types';
+import { aboutPhone } from './DeskLedger';
 import NewOrder from './DeskOrder';
 import { chat, Ico, niceDate, Note, useSubmit } from './ui';
 
@@ -53,9 +54,23 @@ export function Orders({ data, save, go, place }: Screen) {
               <li class="dk-total"><b>{o.has_price_on_request ? 'Total so far' : 'Total'}</b><b class="num">{money(Number(o.total))}</b></li>
             </ul>
             {o.source === 'staff' && <p class="soft">Written down by staff</p>}
+            <HandOver data={data} order={o} />
           </Pane>
         )} />
     </>
+  );
+}
+
+/** Which phone of the ledger the customer gets, when there is one. */
+function HandOver({ data, order }: { data: Part['data']; order: Order }) {
+  const mine = data.ledger?.phones.filter((f) => f.order?.number === order.number) ?? [];
+  if (!mine.length || order.status === 'cancelled') return null;
+  const done = order.status === 'delivered';
+  return (
+    <div class="dk-hand"><h3>{done ? 'They got' : 'Give them'} {mine.length === 1 ? 'this phone' : 'these phones'}</h3>
+      <ul class="dk-sum">{mine.map((f) => <li key={f.id}><span>{data.products.find((p) => p.id === f.product_id)?.name_en ?? f.name}<small>{aboutPhone(f)}</small></span><span class="num">{f.imei ? `IMEI ${f.imei}` : 'No IMEI'}</span></li>)}</ul>
+      {done && mine.some((f) => !f.gone_at) && <p class="notice">Write this sale in your ledger too. The phone is still in it.</p>}
+    </div>
   );
 }
 

@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import { ApiError, body, endpoint, field } from '~/lib/api';
 import { forgetCatalog, getCatalog } from '~/lib/catalog';
+import { placeOrder } from '~/lib/ledger';
 import { notifySoon } from '~/lib/notify';
-import { customerId, rpc } from '~/lib/supabase';
-import type { Receipt } from '~/lib/types';
+import { customerId } from '~/lib/supabase';
 import { items } from './quote';
 
 const schema = z.object({
@@ -30,7 +30,7 @@ export const POST = endpoint('LIMIT_WRITES', async ({ request, locals }) => {
     const { zones } = await getCatalog();
     if (zones.length && !order.zone_id) throw new ApiError(422, 'check_fields', 'Choose a delivery area.', { zone_id: 'Choose a delivery area.' });
   }
-  const receipt = await rpc<Receipt>('place_order', { p: { ...order, locale: 'en', user_id: await customerId(request) } });
+  const receipt = await placeOrder({ ...order, locale: 'en', user_id: await customerId(request) });
   forgetCatalog();
   notifySoon(locals);
   return receipt;

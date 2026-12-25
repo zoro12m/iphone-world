@@ -16,11 +16,15 @@ export interface Staff {
 
 const encoder = new TextEncoder();
 
-function signingKey() {
-  // The old shop signed its staff in with AUTH_SECRET. If this site takes over that Worker, the secret is already there.
+/** Only the Worker has it. The old shop called it AUTH_SECRET. If this site takes over that Worker, the secret is already there. */
+export function staffSecret(): string {
   const secret = env.STAFF_SESSION_SECRET ?? env.AUTH_SECRET;
   if (!secret || secret.length < 32) throw new ApiError(503, 'staff_not_set_up', 'Staff sign-in is not set up yet. Add STAFF_SESSION_SECRET.');
-  return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
+  return secret;
+}
+
+function signingKey() {
+  return crypto.subtle.importKey('raw', encoder.encode(staffSecret()), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
 /** `session` is the number the database raises with every new password, so an old sign-in stops working then. */

@@ -3,6 +3,7 @@ import { statusText } from '~/config/services';
 import { fitUnknown } from '~/lib/fit';
 import { isAccessory } from '~/lib/kind';
 import { listed, pieceName } from '~/lib/pieces';
+import type { LedgerState } from '~/lib/ledger';
 import { proofLabels, proofValue } from '~/lib/proof';
 import type { ShopSettings } from '~/lib/shop';
 import type { Color, Piece, RepairPrice, TradeInValue } from '~/lib/types';
@@ -25,6 +26,14 @@ export interface DeskProduct {
   specs: { label: string; value: string }[]; compatible_models: string[]; fits_all: boolean;
   /** What customers see first: the shop's own photo, or a licensed one of the same model. */
   photo: string | null;
+  /** Whether phones of the shop's ledger are in it. What those cost is in the ledger. */
+  ledger: boolean;
+}
+/** A phone of the shop's money ledger, as somebody typed it there. `gone_at` is since when it is not there any more. */
+export interface LedgerPhone {
+  id: string; name: string; imei: string; storage: string; color: string; battery: string; is_new: boolean; asking: number | null; first_seen: string; gone_at: string | null; skipped: boolean;
+  /** Where it is in the shop, and the order it is for. */
+  product_id: number | null; piece_storage: string; piece_color: string; order: { number: string; status: string } | null;
 }
 export interface DeskCategory { id: number; slug: string; name_en: string; sort_order: number; active: boolean }
 export interface DeskZone { id: number; name_en: string; fee: number; eta_en: string; active: boolean }
@@ -39,6 +48,8 @@ export interface DeskData {
   /** Whether anybody hears about new work, what a browser needs to turn that on, and where the person at this desk hears it. */
   alertsOn: boolean; pushKey: string | null; devices: { id: number; label: string; created_at: string }[];
   repairPrices: RepairPrice[]; tradeInValues: TradeInValue[]; zones: DeskZone[]; promos: Promo[]; settings: ShopSettings; team: Member[];
+  /** The link with the money ledger and its phones. Null where there is no ledger to link. */
+  ledger: { link: LedgerState | null; phones: LedgerPhone[] } | null;
   /** When the newest copy of all this was made. For the owner, and only where copies can be made. */
   backup: { last: string | null } | null;
 }
@@ -81,7 +92,8 @@ export function waited(row: Person & { preferred_date?: string | null }): number
 }
 /** Two iPhone 13 Pro in the list, one new and one pre-owned, need a different name. */
 export const nameOf = (p: DeskProduct) => (p.condition === 'new' ? p.name_en : `${p.name_en}, ${p.condition === 'used' ? 'pre-owned' : 'refurbished'}`);
-export const runsLow = (p: DeskProduct) => p.active && !p.preorder && p.stock <= p.low_stock_threshold;
+/** A pre-owned phone from the ledger is one of a kind. When somebody orders it, there is nothing to buy again. */
+export const runsLow = (p: DeskProduct) => p.active && !p.preorder && p.stock <= p.low_stock_threshold && !(p.ledger && p.condition !== 'new');
 /** A piece whose size or colour is not on the product's list: either nobody said which one it is, or it was taken off. */
 export function looseName(p: DeskProduct, x: Piece) {
   const open = [p.storage_options.length > 0 && !x.storage && 'size', p.colors.length > 0 && !x.color && 'colour'].filter(Boolean).join(' and ');
@@ -103,6 +115,6 @@ export function toFinish(p: DeskProduct, owner: boolean): string[] {
     isAccessory(p) && fitUnknown(p) && 'which iPhones it fits',
     !p.price_on_request && p.storage_options.length > 1 && p.storage_options.some((s) => p.storage_prices[s] == null) && 'a price for every size',
     p.preorder && !p.arrives && 'when it arrives',
-    owner && p.cost_price == null && 'what it cost you',
+    owner && !p.ledger && p.cost_price == null && 'what it cost you',
   ].filter((x) => x !== false);
 }

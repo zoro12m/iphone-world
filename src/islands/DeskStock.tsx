@@ -17,6 +17,8 @@ const reasons: [Reason, string, string][] = [
   ['counted', 'Counted the shelf', 'How many are really there?'],
 ];
 const words: Record<string, string> = { added: 'Added to the shop', order: 'Online order', cancelled: 'Order cancelled', edited: 'Changed', ...Object.fromEntries(reasons.map(([r, name]) => [r, name])) };
+/** Pieces that moved because a phone left the ledger, or came back to it. */
+const whatHappened = (m: Movement) => (m.reason === 'ledger' ? (m.change < 0 ? 'Left your ledger' : 'Back in your ledger') : words[m.reason] ?? m.reason);
 const views = [['', 'Everything'], ['low', 'Running low'], ['out', 'Sold out'], ['waiting', 'Someone waits'], ['part', 'A colour or size is gone'], ['loose', 'Not on the list']] as const;
 const cols: [string, string][] = [['', ''], ['name', 'Product'], ['price', 'Price'], ['stock', 'In stock']];
 
@@ -137,6 +139,7 @@ function Move({ product: p, reason: first, owner, save, onClose }: { product: De
       <form method="post" ref={form} noValidate onSubmit={submit}>
         <header><h2 id="dk-move-title">{nameOf(p)}</h2><button class="btn small quiet" type="button" onClick={() => box.current?.close()}>Close</button></header>
         <fieldset><legend class="sr">What happened?</legend><div class="choices">{reasons.map(([r, label]) => <label class="choice" key={r}><input type="radio" name="reason" checked={reason === r} onChange={() => pick(r)} /><span>{label}</span></label>)}</div></fieldset>
+        {p.ledger && !['received', 'returned'].includes(reason) && <p class="notice">Phones of your ledger are in this product. When you sell one of them, write it in the ledger, and it leaves the shop by itself.</p>}
         {!several && all.length > 1 && (
           <fieldset><legend class="label">Which one?</legend>
             {!choices.length && <p class="soft">There is nothing in stock.</p>}
@@ -196,7 +199,7 @@ function Book({ refresh }: { refresh: unknown }) {
       {problem && <Note>{problem}</Note>}
       {rows && (rows.length ? (
         <div class="dk-scroll"><table class="dk-book"><thead><tr><th scope="col">When</th><th scope="col">Product</th><th scope="col">What</th><th scope="col">Pieces</th><th scope="col">Then in stock</th></tr></thead>
-          <tbody>{rows.slice(0, shown).map((m) => <tr key={m.id}><td>{niceTime(m.created_at)}<small>{m.by_name ?? (m.reason === 'order' ? 'The website' : '')}</small></td><th scope="row">{m.product_name}<small>{pieceName({ storage: m.storage ?? '', color: m.color ?? '' })}</small></th><td>{words[m.reason] ?? m.reason}<small>{[m.ref, m.unit_price != null && `${money(Number(m.unit_price))} each`, m.note].filter(Boolean).join(', ')}</small></td><td class="num" data-in={m.change > 0 || undefined}>{m.change > 0 ? `+${m.change}` : m.change === 0 ? '0' : `−${-m.change}`}</td><td class="num">{m.stock_after}</td></tr>)}</tbody></table></div>
+          <tbody>{rows.slice(0, shown).map((m) => <tr key={m.id}><td>{niceTime(m.created_at)}<small>{m.by_name ?? (m.reason === 'order' ? 'The website' : m.reason === 'ledger' ? 'By itself' : '')}</small></td><th scope="row">{m.product_name}<small>{pieceName({ storage: m.storage ?? '', color: m.color ?? '' })}</small></th><td>{whatHappened(m)}<small>{[m.ref, m.unit_price != null && `${money(Number(m.unit_price))} each`, m.note].filter(Boolean).join(', ')}</small></td><td class="num" data-in={m.change > 0 || undefined}>{m.change > 0 ? `+${m.change}` : m.change === 0 ? '0' : `−${-m.change}`}</td><td class="num">{m.stock_after}</td></tr>)}</tbody></table></div>
       ) : <p class="dk-none">{text ? 'Nothing matches that.' : 'Nothing yet. The next piece that comes in or goes out is written down here.'}</p>)}
       {rows && rows.length > shown && <p><button class="btn small quiet" type="button" onClick={() => setShown(shown + 40)}>Show more</button></p>}
     </>

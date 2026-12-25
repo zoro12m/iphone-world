@@ -290,17 +290,24 @@ test('what somebody typed in a product is never lost without asking', async ({ p
 });
 
 test('a new shop hears what to do first, and every step leads there', async ({ page }) => {
+  let ledger = true;
   await page.route('**/api/staff/desk', async (route) => {
     const response = await route.fetch();
     if (!response.ok()) return route.fulfill({ response });
     const desk = await response.json();
     for (const list of ['orders', 'repairs', 'tradeIns', 'messages', 'products', 'categories', 'alerts', 'failed', 'zones', 'promos', 'repairPrices', 'tradeInValues']) desk[list] = [];
     for (const key of Object.keys(desk.settings)) if (typeof desk.settings[key] === 'string') desk.settings[key] = '';
+    desk.ledger = ledger ? { link: null, phones: [] } : null;
     await route.fulfill({ response, json: desk });
   });
   await signIn(page);
   const ready = page.locator('.dk-ready');
+  await expect(ready).toContainText('8 things to fill in');
+  // Where there is no ledger to link, nothing speaks of one.
+  ledger = false;
+  await page.reload();
   await expect(ready).toContainText('7 things to fill in');
+  await expect(ready).not.toContainText('ledger');
   await ready.getByRole('link', { name: /^Delivery areas/ }).click();
   await expect(page.getByRole('heading', { name: 'Delivery areas' })).toBeVisible();
   for (const [area, words] of [['Orders', 'No orders yet'], ['Repairs', 'No repairs booked yet'], ['Trade-ins', 'No trade-in requests yet'], ['Messages', 'No messages yet'], ['Stock', 'Nothing in stock yet'], ['Products', 'No products yet']]) {
