@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-25)
 
 ## Corpus Check
-- 237 files · ~224,880 words
+- 237 files · ~224,933 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 5, .webmanifest 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `9771d322`
+- Built from commit: `5ce821b8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -125,10 +125,10 @@
   docs/how-it-works.md → src/lib/catalog.ts
 - `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
   docs/how-it-works.md → src/islands/ui.tsx
-- `Code` --references--> `clearPagesNow()`  [INFERRED]
-  handoff.md → src/lib/catalog.ts
 - `Buy stock, not money out` --references--> `requestsFor()`  [INFERRED]
   docs/ledger-link.md → src/lib/firestore.ts
+- `Sales and payments in the ledger` --references--> `tell()`  [INFERRED]
+  docs/how-it-works.md → src/lib/ledger.ts
 
 ## Import Cycles
 - 2-file cycle: `src/islands/Desk.tsx -> src/islands/DeskLogin.tsx -> src/islands/Desk.tsx`
@@ -483,17 +483,17 @@ Nodes (3): qrCode(), DeskLabels(), labelLink()
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `body()` connect `api.ts` to `supabase.ts`, `lib/backup.ts`, `staff/device.ts`, `staff/ledger.ts`, `ApiError`, `globals.js`?**
-  _High betweenness centrality (0.077) - this node is a cross-community bridge._
+- **Why does `preact` connect `Checkout.tsx` to `DeskWork.tsx`, `package.json`, `DeskProducts.tsx`, `DeskBuying.tsx`, `Finder.tsx`, `choice.ts`, `DeskAlerts.tsx`, `DeskStock.tsx`, `desk-types.ts`, `TradeIn.tsx`, `DeskLedger.tsx`, `pendulums`, `Note`, `Truck.tsx`, `DeskLabels.tsx`?**
+  _High betweenness centrality (0.081) - this node is a cross-community bridge._
 - **What connects `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8292` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `DeskWork.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.05754527162977867 - nodes in this community are weakly interconnected._
-- **Why does `constructor()` connect `globals.js` to `api.ts`?**
-  _High betweenness centrality (0.074) - this node is a cross-community bridge._
+- **Why does `body()` connect `api.ts` to `supabase.ts`, `lib/backup.ts`, `staff/device.ts`, `staff/ledger.ts`, `ApiError`, `globals.js`?**
+  _High betweenness centrality (0.059) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.050170068027210885 - nodes in this community are weakly interconnected._
-- **Why does `preact` connect `Checkout.tsx` to `DeskWork.tsx`, `package.json`, `DeskProducts.tsx`, `DeskBuying.tsx`, `Finder.tsx`, `choice.ts`, `DeskAlerts.tsx`, `DeskStock.tsx`, `desk-types.ts`, `TradeIn.tsx`, `DeskLedger.tsx`, `pendulums`, `Note`, `Truck.tsx`, `DeskLabels.tsx`?**
-  _High betweenness centrality (0.066) - this node is a cross-community bridge._
+- **Why does `constructor()` connect `globals.js` to `api.ts`?**
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
 - **Should `build-sample.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.11857707509881422 - nodes in this community are weakly interconnected._

@@ -17,6 +17,8 @@ there stays on their own device until they press "start over".
 - Where it is published, packed files are refused. So the database is made in the browser when the page opens for the first time, which takes a few seconds, and is
   kept on the device after that
 - One thing differs on purpose: a sale goes to the ledger at once. Live, it waits two minutes first
+- Scanning works here too. Only the outer page may ask for the camera, so `frames/shop.js` asks through it, and the page has to be declared with the
+  camera where it is published. The apps of Claude on a phone may keep the camera closed: a photo or typing the number still works
 
 ## Building and checking
 
