@@ -2,12 +2,17 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import { standing, toBuy, type Speed, type ToBuy } from '~/lib/buying';
+import { cleanCode, isImei, productWith } from '~/lib/codes';
 import { isPhone } from '~/lib/kind';
 import { money } from '~/lib/money';
-import { listed, pieceName } from '~/lib/pieces';
+import { listed, pieceName, same } from '~/lib/pieces';
+import { readyFor } from '~/lib/ready';
+import type { Piece } from '~/lib/types';
 import { ask, attempt, dayName, Empty, onDay, say, sure, Tabs, unsaved } from './desk-parts';
-import { linkTo, nameOf, type DeskProduct, type Part, type Screen } from './desk-types';
+import { linkTo, nameOf, readPick, type DeskProduct, type Part, type Screen } from './desk-types';
 import { InLedger } from './DeskCheck';
+import { blank, productOf } from './DeskProducts';
+import { Camera, NewCode, Picker, ScanWindow, type Heard } from './DeskScan';
 import { gridRows, PieceGrid } from './Pieces';
 import { chat, Field, Ico, niceDate, Note, useSubmit, values } from './ui';
 
@@ -41,9 +46,10 @@ export default function Buying({ data, save, go, place }: Screen) {
     const t = setTimeout(() => send<Bought>(`staff/buying${words ? `?${new URLSearchParams({ q: words })}` : ''}`).then((r) => { if (current) { setFound(r); setProblem(null); } }, (e: SendError) => current && setProblem(e.message)), words ? 350 : 0);
     return () => { current = false; clearTimeout(t); };
   }, [words, data]);
-  // A link can open the form, with one product in it already: "add-12".
+  // A link can open the form, with one product in it already: "add-12", or "add-12|256GB|Black" from the scanner.
   useEffect(() => {
-    if (/^add(-\d+)?$/.test(pick)) setForm(pick === 'add' ? [] : [{ id: Number(pick.slice(4)) }]);
+    const at = readPick(pick);
+    if (pick === 'add') setForm([]); else if (at?.what === 'add') setForm([{ id: at.id, counts: at.piece ? { [`${at.piece.storage}|${at.piece.color}`]: '1' } : undefined }]);
     // The search of the desk hands over what somebody looks for.
     if (show && !tabs.includes(show)) setText(show);
   }, [place.n]);
@@ -173,7 +179,7 @@ function Pay({ data, save, purchase: b, onDone }: Part & { purchase: Purchase; o
     <section class="dk-act"><form method="post" class="dk-paying" ref={form} noValidate onSubmit={submit}>
       <div class="dk-half"><Field label="How much, in $" name="amount" type="number" min="0" step="any" inputMode="decimal" defaultValue={String(Number(b.owed))} error={fields.amount} /><Field label="Day" name="day" type="date" max={today()} defaultValue={today()} error={fields.day} /></div>
       <Field label="Note (optional)" name="note" maxLength={300} placeholder="Cash, or the number of the transfer" error={fields.note} />
-      {tellsLedger(data) && <ToLedger on={ledger} onChange={setLedger}>Write it in my ledger too</ToLedger>}
+      {tellsLedger(data) && <ToLedger on={ledger} onChange={setLedger}>Write it in my ledger too, as Buy stock</ToLedger>}
       {message && !Object.keys(fields).length && <Note>{message}</Note>}
       <p class="dk-links"><button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Save the payment'}</button><button class="btn quiet" type="button" disabled={busy} onClick={onDone}>Not now</button></p>
     </form></section>
@@ -271,6 +277,33 @@ function Form({ data, save, start, suppliers, onClose, onSaved }: Part & { start
   const known = suppliers.find((s) => s.name.toLowerCase() === d.supplier.trim().toLowerCase());
   const change = (id: number, part: Partial<Item>) => set({ items: d.items.map((it) => (it.id === id ? { ...it, ...part } : it)) });
 
+  const [scanning, setScanning] = useState(false);
+  const [heard, setHeard] = useState<Heard | null>(null);
+  /** A barcode nobody knows yet. */
+  const [unknown, setUnknown] = useState('');
+  /** Something the shop never had: its name so far, and its barcode. */
+  const [quick, setQuick] = useState<{ name: string; code: string } | null>(null);
+  /** Puts a product on the list. `k` is the size and colour of a box that was scanned: it counts as one more. */
+  const put = (id: number, name: string, k?: string | null) => {
+    const has = d.items.find((it) => it.id === id) ?? { id, counts: {}, costs: {}, imeis: {} }, n = k == null ? null : (count(has.counts[k]) ?? 0) + 1;
+    const item = n === null ? has : { ...has, counts: { ...has.counts, [k!]: String(n) } };
+    set({ items: d.items.some((it) => it.id === id) ? d.items.map((it) => (it.id === id ? item : it)) : [...d.items, item] });
+    setHeard({ text: n === null ? `${name} is on the list. Type below how many of each came in.` : `${[name, ...k!.split('|')].filter(Boolean).join(', ')}: ${some(n, 'piece')}` });
+    // Whoever chose it by name types the number next. A scanner goes on with the next box.
+    if (k == null && !scanning) requestAnimationFrame(() => form.current?.querySelector<HTMLElement>(`[name="count-${id}"]`)?.focus());
+  };
+  const putPiece = (p: DeskProduct, piece?: Pick<Piece, 'storage' | 'color'>, scanned = true) => {
+    const all = listed(p), one = all.length === 1 ? all[0] : piece && all.find((x) => same(x, piece));
+    put(p.id, nameOf(p), scanned && one ? `${one.storage}|${one.color}` : null);
+  };
+  const scanned = (code: string) => {
+    const hit = productWith(data.products, code);
+    if (hit) putPiece(hit.product, hit.piece); else if (isImei(code)) setHeard({ text: 'That is an IMEI. Scan the barcode next to it.', bad: true }); else setUnknown(code);
+  };
+  /** Nothing has that name or number. */
+  const notFound = (text: string) => { if (/^\d{8,14}$/.test(cleanCode(text))) { setUnknown(cleanCode(text)); setScanning(true); } else setQuick({ name: text, code: '' }); };
+  const doneScanning = () => { setScanning(false); setUnknown(''); setHeard(null); setQuick(null); };
+
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     void run(async () => {
@@ -295,7 +328,6 @@ function Form({ data, save, start, suppliers, onClose, onSaved }: Part & { start
       onSaved(number);
     });
   };
-  const left = data.products.filter((p) => !d.items.some((it) => it.id === p.id)).sort((a, b) => a.name_en.localeCompare(b.name_en, 'en', { numeric: true }));
   return (
     <dialog class="dk-edit dk-purchase" ref={box} data-dirty={changed || undefined} onClose={onClose} onCancel={(e) => { if (changed && e.target === box.current) { e.preventDefault(); void leave(); } }} aria-label="Write down a purchase">
       <form method="post" ref={form} noValidate onSubmit={submit}>
@@ -319,8 +351,10 @@ function Form({ data, save, start, suppliers, onClose, onSaved }: Part & { start
               </div>
             );
           })}
-          <label class="field"><span>{goods.length ? 'Something else came in too' : 'Product'}</span><select name="product" value="" aria-invalid={fields.product ? 'true' : undefined} onChange={(e) => { const id = Number((e.target as HTMLSelectElement).value); if (id) set({ items: [...d.items, { id, counts: {}, costs: {}, imeis: {} }] }); (e.target as HTMLSelectElement).value = ''; }}><option value="">Choose a product</option>{left.map((p) => <option value={p.id} key={p.id}>{nameOf(p)}</option>)}</select>{fields.product && <span class="error">{fields.product}</span>}</label>
-          <p class="soft">Something new? <a class="link" href={linkTo('Products', '', 'add')}>Add the product first</a>, with 0 pieces.{data.ledger?.link?.lookedAt && <> Phones you add in your ledger <a class="link" href={linkTo('Products', 'ledger')}>come here by themselves</a>.</>}</p>
+          <div class="dk-adding"><Picker products={data.products} label={goods.length ? 'Something else came in too' : 'Product'} name="product" placeholder="Name or code" error={fields.product} side={(p) => (d.items.some((it) => it.id === p.id) ? 'On the list' : `${p.stock} in stock`)} onPick={(p, piece, whole) => putPiece(p, piece, whole)} onNone={notFound}
+              none={(text) => <p class="dk-links"><button class="btn small quiet" type="button" onClick={() => notFound(text)}>{/^\d{8,14}$/.test(cleanCode(text)) ? 'Say what this barcode is on' : `Add "${text}" as a new product`}</button></p>} />
+            <button class="btn" type="button" onClick={() => setScanning(true)}><Ico name="scan" size={20} />Scan</button></div>
+          <p class="soft">Something you never had before? <button class="link" type="button" onClick={() => setQuick({ name: '', code: '' })}>Add it here</button>.{data.ledger?.link?.lookedAt && <> Phones you add in your ledger <a class="link" href={linkTo('Products', 'ledger')}>come to the shop by themselves</a>.</>}</p>
         </section>
         <section><h3>From whom, and when</h3>
           <div class="dk-half">
@@ -336,13 +370,63 @@ function Form({ data, save, start, suppliers, onClose, onSaved }: Part & { start
             {d.paid === 'part' && <Field label="You paid, in $" name="part" type="number" min="0" step="any" inputMode="decimal" value={d.part} error={fields.part} onInput={(e) => set({ part: (e.target as HTMLInputElement).value })} />}
             <Field label="Pay the rest by (optional)" name="pay_by" type="date" min={d.day} value={d.pay_by} hint="The dashboard reminds you" error={fields.pay_by} onInput={(e) => set({ pay_by: (e.target as HTMLInputElement).value })} />
           </div>}
-          {canTell && d.paid !== 'nothing' && <ToLedger on={ledger} onChange={(on) => set({ ledger: on })}>Write what I paid in my ledger too</ToLedger>}
+          {canTell && d.paid !== 'nothing' && <ToLedger on={ledger} onChange={(on) => set({ ledger: on })}>Write what I paid in my ledger too, as Buy stock</ToLedger>}
           {canTell && d.paid !== 'nothing' && goods.some(({ p }) => isPhone(p)) && <p class="soft">Leave this off for phones that you add in your ledger yourself. Their money is written down there already.</p>}
         </fieldset>
         <section class="dk-tail"><Field area label="Note (optional)" name="note" maxLength={500} value={d.note} placeholder="The number of the bill" error={fields.note} onInput={(e) => set({ note: (e.target as unknown as HTMLTextAreaElement).value })} />
           {message && <Note>{message}</Note>}</section>
         <footer><p class="dk-after num" aria-live="polite">Total <b>{money(total)}</b>{owed > 0 && d.paid !== 'all' && <>, <b>{money(owed)}</b> to pay</>}</p><button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Save the purchase'}</button></footer>
       </form>
+      {scanning && !quick && <ScanWindow title={unknown ? 'A new code' : 'Scan what came in'} close="Done" onClose={doneScanning}>
+        {unknown ? <NewCode code={unknown} data={data} save={save} onBack={() => setUnknown('')} onNew={() => setQuick({ name: '', code: unknown })} onDone={(p, piece) => { putPiece(p, piece); setUnknown(''); }} />
+        : <><Camera wanted="goods" heard={heard} onCode={scanned} /><p class="soft">Each box you scan counts as one more. You type what it cost afterwards.</p></>}
+      </ScanWindow>}
+      {quick && <ScanWindow title="A new product" onClose={() => { setQuick(null); if (unknown) doneScanning(); }}>
+        <Quick {...quick} data={data} save={save} onDone={(id, name) => { put(id, name, quick.code ? '|' : null); setQuick(null); setUnknown(''); }} />
+      </ScanWindow>}
     </dialog>
+  );
+}
+
+/** Something the shop never had, without leaving the purchase: a name and a price are enough. Photos and the rest can follow under Products. */
+function Quick({ name, code, data, save, onDone }: Part & { name: string; code: string; onDone(id: number, name: string): void }) {
+  const { busy, message, fields, form, run } = useSubmit();
+  /** The products there were before the first try, when its answer got lost. */
+  const unsure = useRef<Set<number> | null>(null);
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    const v = values(form.current!), called = v.name.trim();
+    void run(async () => {
+      const wrong: Record<string, string> = {};
+      if (called.length < 2) wrong.name = 'Enter a product name.';
+      else if (readyFor(called)) wrong.name = 'An iPhone has sizes and colours, so add it under Products first.';
+      if (!v.price.trim() || !(Number(v.price) >= 0)) wrong.price = 'Enter a price.';
+      const [first] = Object.values(wrong);
+      if (first) throw new SendError(first, 'check_fields', wrong);
+      const product = productOf({ ...blank, name_en: called, price: v.price, stock: '0', category_id: Number(v.category) || null, codes: code ? [{ code, storage: '', color: '' }] : [] }, { was: blank, owner: false, fit: 'unknown' });
+      let id = 0;
+      if (unsure.current) {
+        const { products } = await send<{ products: DeskProduct[] }>('staff/desk');
+        id = products.find((p) => !unsure.current!.has(p.id) && p.name_en === called)?.id ?? 0;
+      }
+      // Saving the same one again changes nothing, and loads the desk, so the product is there.
+      try { id = (await save<{ id: number }>({ type: 'product', id: id || null, product })).id; } catch (e) {
+        if (['offline', 'server_error', 'unreachable'].includes((e as SendError).code)) unsure.current ??= new Set(data.products.map((p) => p.id));
+        throw e;
+      }
+      say(`${called} is in the shop. It sells as soon as this purchase is saved`);
+      onDone(id, called);
+    });
+  };
+  return (
+    <form class="dk-newcode" method="post" ref={form} noValidate onSubmit={submit}>
+      {code && <p>Its barcode: <b class="dk-digits">{code}</b></p>}
+      <Field label="Name" name="name" autofocus autocomplete="off" maxLength={120} defaultValue={name} placeholder="AirPods Pro 2" error={fields.name} />
+      <div class="dk-half"><Field label="Price in the shop, in $" name="price" type="number" min="0" step="any" inputMode="decimal" error={fields.price} />
+        {data.categories.length > 0 && <Field label="Category" name="category"><option value="">None</option>{data.categories.map((c) => <option value={c.id} key={c.id}>{c.name_en}</option>)}</Field>}</div>
+      <p class="soft">It gets a short code by itself. Photos, colours and the rest can follow under Products.</p>
+      {message && !Object.keys(fields).length && <Note>{message}</Note>}
+      <p class="dk-links"><button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Add it'}</button></p>
+    </form>
   );
 }

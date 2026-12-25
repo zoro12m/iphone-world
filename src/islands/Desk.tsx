@@ -13,6 +13,7 @@ import Dashboard from './DeskDashboard';
 import Login from './DeskLogin';
 import Prices from './DeskPrices';
 import Products from './DeskProducts';
+import Scan from './DeskScan';
 import Search from './DeskSearch';
 import Settings from './DeskSettings';
 import Stock from './DeskStock';
@@ -66,6 +67,7 @@ export default function Desk() {
   const [place, setPlace] = useState<Place>({ area: 'Dashboard', show: '', pick: '', n: 0 });
   const area = data && !canOpen(place.area, data) ? 'Dashboard' : place.area;
   const [searching, setSearching] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const fresher = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -244,6 +246,7 @@ export default function Desk() {
       <header class="dk-top">
         <a class="dk-home" href="#Dashboard" aria-label="iPhone World desk, dashboard"><Mark /></a>
         <button class="dk-find-all" type="button" aria-keyshortcuts="Control+K Meta+K" onClick={() => setSearching(true)}><Ico name="search" size={20} /><span>Search orders, customers and products</span><kbd aria-hidden="true">{/Mac|iP/.test(navigator.platform) ? '⌘ K' : 'Ctrl K'}</kbd></button>
+        <button class="dk-scan-all" type="button" onClick={() => setScanning(true)}><Ico name="scan" size={22} /><span>Scan</span></button>
         <button class="btn lime dk-new" type="button" {...{ popovertarget: 'dk-new' }}><Ico name="plus" size={20} /><span>New</span></button>
         <div class="dk-pop" id="dk-new" ref={fresher} {...{ popover: 'auto' }}>
           <button type="button" onClick={start('Orders', 'add')}><Ico name="bag" /><span><b>Order</b><small>Somebody ordered by chat or by phone</small></span></button>
@@ -277,6 +280,7 @@ export default function Desk() {
         {area === 'Settings' && <Settings {...part} />}
       </div>
       {searching && <Search data={data} go={go} onClose={() => setSearching(false)} />}
+      {scanning && <Scan data={data} save={save} go={go} onClose={() => setScanning(false)} />}
       <Asker />
       <Said />
     </div>

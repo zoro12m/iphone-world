@@ -32,7 +32,9 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  headers.set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  // Only the staff desk may ask for the camera, to scan barcodes. Its reader is WebAssembly.
+  const desk = /^\/admin\/?$/.test(url.pathname);
+  headers.set('Permissions-Policy', `camera=(${desk ? 'self' : ''}), microphone=(), geolocation=(), payment=()`);
   if (url.protocol === 'https:') headers.set('Strict-Transport-Security', 'max-age=31536000');
 
   const policy = headers.get('Content-Security-Policy');
@@ -42,7 +44,7 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
     headers.set(
       'Content-Security-Policy',
       [
-        policy.replace(/;\s*$/, ''),
+        policy.replace(/;\s*$/, '').replace(/script-src /, desk ? "script-src 'wasm-unsafe-eval' " : 'script-src '),
         "default-src 'self'",
         `connect-src 'self'${supabase}`,
         `img-src 'self' data: blob: https:${supabase}`,

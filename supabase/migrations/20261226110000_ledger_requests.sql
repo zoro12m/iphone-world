@@ -1,5 +1,5 @@
--- What the site asks the shop's money ledger to write down: a phone that was sold on the site, other money that came in, and what was paid to a
--- supplier. Each one is a request there. It changes nothing until the owner says yes in the ledger, and the answer comes back here, so the two
+-- What the site asks the shop's money ledger to write down: a phone that was sold on the site, other money that came in, and goods that were
+-- bought. Each one is a request there. It changes nothing until the owner says yes in the ledger, and the answer comes back here, so the two
 -- books can be compared at any time. See docs/ledger-link.md.
 
 -- What the owner of the ledger lets the site ask for, as it was at the last look: phoneSale, income, expense.
@@ -8,8 +8,12 @@ alter table public.ledger_link add column allowed text[] not null default '{}';
 create table public.ledger_requests (
   -- The same in the ledger. Sending it twice makes one request there.
   id uuid primary key default gen_random_uuid(),
-  kind text not null check (kind in ('phoneSale', 'income', 'expense', 'correction')),
+  -- buy is what a supplier was paid for goods. The ledger has a word of its own for it, Buy stock, because goods are not spending: the money
+  -- lies in the shop from then on. expense is money that is gone, like what a customer got back.
+  kind text not null check (kind in ('phoneSale', 'income', 'expense', 'buy', 'correction')),
   amount numeric(12, 2) not null check (amount >= 0),
+  -- What the goods in it cost the shop: they leave the Inventory of the ledger with a sale, and come back with a return. Only for the owner.
+  goods numeric(12, 2) not null default 0 check (goods >= 0),
   -- What the ledger shows next to it, and the order, repair or purchase it is about.
   note text not null default '',
   ref text not null default '',
@@ -59,7 +63,7 @@ grant select, insert, update, delete on public.ledger_requests to service_role;
  * What the ledger should know about an order, a repair or a payment to a supplier, as things are now. The parts of an order add up to its total: each
  * phone of the ledger is a sale of that phone, and the rest is one line of money in. A discount comes off the rest first, then off the phones.
  */
-create function public.ledger_wanted(p_order uuid, p_repair uuid, p_payment integer) returns table (kind text, phone_id text, amount numeric, note text, ref text)
+create function public.ledger_wanted(p_order uuid, p_repair uuid, p_payment integer) returns table (kind text, phone_id text, amount numeric, goods numeric, note text, ref text)
 language plpgsql stable set search_path = '' as $$
 declare
   o public.orders;
@@ -77,7 +81,7 @@ begin
           and coalesce(x.storage, '') = l.piece_storage and coalesce(x.color, '') = l.piece_color order by x.id limit 1) i
         where l.order_id = o.id order by i.unit_price desc, l.id
       loop
-        kind := 'phoneSale'; phone_id := f.id; amount := least(f.unit_price, v_rest); note := format('Order %s on the website', o.number);
+        kind := 'phoneSale'; phone_id := f.id; amount := least(f.unit_price, v_rest); goods := 0; note := format('Order %s on the website', o.number);
         v_rest := v_rest - amount;
         -- One that left the ledger before we asked was written down there by hand.
         if f.ours and amount > 0 then
@@ -86,21 +90,24 @@ begin
       end loop;
       if v_rest > 0 then
         kind := 'income'; phone_id := null; amount := v_rest;
-        select left(format('Order %s on the website: %s', o.number, concat_ws(', ', string_agg(format('%s x %s', x.n, x.name), ', ' order by x.id), case when o.delivery_fee > 0 then 'delivery' end)), 300) into note
-          from (select i.id, i.name, i.quantity - (select count(*) from public.ledger_phones l where l.order_id = o.id and not i.preorder and l.product_id = i.product_id and l.piece_storage = coalesce(i.storage, '')
+        select left(format('Order %s on the website: %s', o.number, concat_ws(', ', string_agg(format('%s x %s', x.n, x.name), ', ' order by x.id), case when o.delivery_fee > 0 then 'delivery' end)), 300), coalesce(sum(x.n * x.unit_cost), 0) into note, goods
+          from (select i.id, i.name, i.unit_cost, i.quantity - (select count(*) from public.ledger_phones l where l.order_id = o.id and not i.preorder and l.product_id = i.product_id and l.piece_storage = coalesce(i.storage, '')
             and l.piece_color = coalesce(i.color, '')) as n from public.order_items i where i.order_id = o.id) x where x.n > 0;
         return next;
       end if;
     end if;
   end if;
   if p_repair is not null then
-    return query select 'income', null::text, r.quote, left(format('Repair %s: %s, %s', r.number, r.model, replace(array_to_string(r.services, ', '), '-', ' ')), 300), r.number
+    return query select 'income', null::text, r.quote, 0::numeric, left(format('Repair %s: %s, %s', r.number, r.model, replace(array_to_string(r.services, ', '), '-', ' ')), 300), r.number
       from public.repair_bookings r where r.id = p_repair and r.status = 'collected' and r.quote > 0;
   end if;
   if p_payment is not null then
-    return query select 'expense', null::text, m.amount, left(format('Paid to %s for %s%s%s', coalesce(s.name, 'a supplier'), b.number, case when m.day < public.shop_day() then format(', on %s', to_char(m.day, 'DD Mon YYYY')) end,
+    -- What was bought comes first: that is what the ledger shows as its name.
+    return query select 'buy', null::text, m.amount, 0::numeric, left(format('%s%s, %s%s%s%s', case when length(l.goods) > 150 then left(l.goods, 149) || '…' else l.goods end, ' from ' || s.name, b.number,
+        case when m.amount < b.total then format(', $%s of $%s', m.amount, b.total) end, case when m.day < public.shop_day() then format(', paid on %s', to_char(m.day, 'DD Mon YYYY')) end,
         case when m.note <> '' then format('. %s', m.note) end), 300), b.number
       from public.purchase_payments m join public.purchases b on b.id = m.purchase_id left join public.suppliers s on s.id = b.supplier_id
+        cross join lateral (select string_agg(format('%s x %s', x.n, x.name), ', ' order by x.first) as goods from (select y.name, sum(y.quantity) as n, min(y.id) as first from public.purchase_lines y where y.purchase_id = b.id group by y.name) x) l
       where m.id = p_payment and m.to_ledger and m.undone_at is null;
   end if;
 end $$;
@@ -109,11 +116,12 @@ end $$;
 create function public.ask_ledger(r public.ledger_requests, p_now boolean default false) returns boolean
 language plpgsql volatile set search_path = '' as $$
 begin
-  if not exists (select 1 from public.ledger_link l where r.kind = 'correction' or r.kind = any (l.allowed)) then
+  -- Buy stock goes with the permission for money out.
+  if not exists (select 1 from public.ledger_link l where r.kind = 'correction' or case r.kind when 'buy' then 'expense' else r.kind end = any (l.allowed)) then
     return false;
   end if;
-  insert into public.ledger_requests (kind, amount, note, ref, phone_id, order_id, repair_id, payment_id, sale_key, corrects, next_try_at)
-    values (r.kind, r.amount, r.note, r.ref, r.phone_id, r.order_id, r.repair_id, r.payment_id, r.sale_key, r.corrects, now() + case when p_now then interval '0' else interval '2 minutes' end);
+  insert into public.ledger_requests (kind, amount, goods, note, ref, phone_id, order_id, repair_id, payment_id, sale_key, corrects, next_try_at)
+    values (r.kind, r.amount, coalesce(r.goods, 0), r.note, r.ref, r.phone_id, r.order_id, r.repair_id, r.payment_id, r.sale_key, r.corrects, now() + case when p_now then interval '0' else interval '2 minutes' end);
   return true;
 end $$;
 
@@ -146,7 +154,7 @@ begin
       n.kind := 'correction';
       n.amount := 0;
       n.note := left(format('Undone on the website: %s of $%s. If you approved it, take it out again. If not, decline it. %s',
-        case r.kind when 'phoneSale' then 'the sale of ' || coalesce((select btrim(f.name) from public.ledger_phones f where f.id = r.phone_id), 'a phone') when 'income' then 'money in' else 'money out' end, r.amount, r.note), 300);
+        case r.kind when 'phoneSale' then 'the sale of ' || coalesce((select btrim(f.name) from public.ledger_phones f where f.id = r.phone_id), 'a phone') when 'income' then 'money in' when 'buy' then 'Buy stock' else 'money out' end, r.amount, r.note), 300);
       n.ref := r.ref; n.corrects := r.id; n.order_id := r.order_id; n.repair_id := r.repair_id; n.payment_id := r.payment_id;
       perform public.ask_ledger(n);
     end if;
@@ -164,7 +172,7 @@ begin
       continue;
     end if;
     n := null;
-    n.kind := w.kind; n.amount := w.amount; n.note := w.note; n.ref := w.ref; n.phone_id := w.phone_id;
+    n.kind := w.kind; n.amount := w.amount; n.goods := w.goods; n.note := w.note; n.ref := w.ref; n.phone_id := w.phone_id;
     n.order_id := p_order; n.repair_id := p_repair; n.payment_id := p_payment;
     perform public.ask_ledger(n, p_now);
   end loop;
@@ -214,9 +222,9 @@ begin
     or exists (select 1 from public.ledger_requests where sale_key = v_key) then
     return v_result;
   end if;
-  select abs(sum(change * unit_price)), left(format('%s: %s%s', case when p ->> 'reason' = 'sold' then 'Sold in the shop' else 'Given back to a customer' end,
+  select abs(sum(change * unit_price)), abs(coalesce(sum(change * unit_cost), 0)), left(format('%s: %s%s', case when p ->> 'reason' = 'sold' then 'Sold in the shop' else 'Given back to a customer' end,
       string_agg(format('%s x %s', abs(change), concat_ws(', ', product_name, storage, color)), ', ' order by id), case when p ->> 'by' <> '' then format(', by %s', p ->> 'by') end), 300)
-    into n.amount, n.note from public.stock_movements where key = v_key;
+    into n.amount, n.goods, n.note from public.stock_movements where key = v_key;
   if n.amount > 0 then
     n.kind := case when p ->> 'reason' = 'sold' then 'income' else 'expense' end;
     n.ref := '';
@@ -244,7 +252,7 @@ begin
   ), mine as (
     update public.ledger_requests r set tries = r.tries + 1, next_try_at = now() + least(r.tries + 1, 12) * interval '5 minutes' from due where r.id = due.id returning r.*
   )
-  select jsonb_agg(jsonb_build_object('id', m.id, 'kind', m.kind, 'cents', round(m.amount * 100)::bigint, 'note', m.note, 'phone_id', coalesce(m.phone_id, ''),
+  select jsonb_agg(jsonb_build_object('id', m.id, 'kind', m.kind, 'cents', round(m.amount * 100)::bigint, 'goods', round(m.goods * 100)::bigint, 'note', m.note, 'phone_id', coalesce(m.phone_id, ''),
       'name', case when m.kind = 'phoneSale' then coalesce(f.name, '') else '' end,
       -- The ledger prints the receipt, and that has the name and the number of whoever bought the phone.
       'buyer', case when m.kind = 'phoneSale' then left(coalesce(o.customer_name, ''), 100) else '' end, 'buyer_phone', case when m.kind = 'phoneSale' then left(coalesce(o.phone, ''), 32) else '' end, 'again', m.tries > 1) order by m.created_at, m.kind desc, m.amount desc)

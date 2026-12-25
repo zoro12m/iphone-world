@@ -494,7 +494,7 @@ Open the desk for the customer.',
 end $$;
 
 -- The same function as before. New is that a cost somebody types counts for every piece on the shelf, and that the cost of a size or colour
--- goes along when it gets another name.
+-- goes along when it gets another name. New products get a short code, and barcodes go along with their size and colour.
 create or replace function public.staff_save_product(p_id integer, p jsonb, p_by text) returns integer
 language plpgsql volatile set search_path = '' as $$
 declare
@@ -506,10 +506,10 @@ declare
 begin
   if p_id is null then
     insert into public.products (slug, name_en, description_en, brand, category_id, price, compare_at_price, cost_price, low_stock_threshold,
-      active, featured, best_seller, preorder, price_on_request, condition, storage_options, storage_prices, colors, images, specs, compatible_models, fits_all, arrives)
+      active, featured, best_seller, preorder, price_on_request, condition, storage_options, storage_prices, colors, images, specs, compatible_models, fits_all, arrives, code)
     values (n.slug, n.name_en, n.description_en, n.brand, n.category_id, n.price, n.compare_at_price, n.cost_price, n.low_stock_threshold,
       n.active, n.featured, n.best_seller, n.preorder, n.price_on_request, n.condition, n.storage_options, n.storage_prices, n.colors, n.images, n.specs, n.compatible_models,
-      coalesce(n.fits_all, false), coalesce(n.arrives, ''))
+      coalesce(n.fits_all, false), coalesce(n.arrives, ''), n.code)
     returning id into p_id;
     for it in select * from jsonb_to_recordset(coalesce(p -> 'pieces', '[]')) as x (storage text, color text, quantity integer) where quantity > 0 loop
       if (cardinality(n.storage_options) > 0 and public.piece_part(it.storage, n.storage_options) <> all (n.storage_options))
@@ -518,6 +518,7 @@ begin
       end if;
       perform public.change_stock(p_id, it.storage, it.color, it.quantity, jsonb_build_object('reason', 'added', 'by', p_by));
     end loop;
+    perform public.save_codes(p_id, coalesce(p -> 'codes', '[]'), true);
     return p_id;
   end if;
 
@@ -529,7 +530,7 @@ begin
     compare_at_price = n.compare_at_price, cost_price = case when p ? 'cost_price' then n.cost_price else was.cost_price end, low_stock_threshold = n.low_stock_threshold, active = n.active, featured = n.featured,
     best_seller = n.best_seller, preorder = n.preorder, price_on_request = n.price_on_request, condition = n.condition, storage_options = n.storage_options,
     storage_prices = n.storage_prices, colors = n.colors, images = n.images, specs = n.specs, compatible_models = n.compatible_models,
-    fits_all = coalesce(n.fits_all, was.fits_all), arrives = coalesce(n.arrives, was.arrives), updated_at = now()
+    fits_all = coalesce(n.fits_all, was.fits_all), arrives = coalesce(n.arrives, was.arrives), code = case when p ? 'code' then n.code else was.code end, updated_at = now()
     where id = p_id;
 
   -- A cost that somebody types counts for every piece that is there.
@@ -558,6 +559,12 @@ begin
     -- And the purchases they came with, so one can still be undone.
     update public.purchase_lines set storage = public.piece_part(coalesce(p -> 'renamed' -> 'sizes' ->> storage, storage), n.storage_options),
       color = public.piece_part(coalesce(p -> 'renamed' -> 'colors' ->> color, color), v_colors) where product_id = p_id;
+    update public.product_codes set storage = public.piece_part(coalesce(p -> 'renamed' -> 'sizes' ->> storage, storage), n.storage_options),
+      color = public.piece_part(coalesce(p -> 'renamed' -> 'colors' ->> color, color), v_colors) where product_id = p_id;
+  end if;
+  -- Left out by a form that did not change them.
+  if p ? 'codes' then
+    perform public.save_codes(p_id, p -> 'codes', true);
   end if;
   return p_id;
 end $$;

@@ -20,6 +20,9 @@
   // The built scripts of the shop use these in place of `location`, see build.mjs.
   window.trialPlace = { get href() { return location.href; }, set href(to) { go(new URL(to, location.href)); }, assign(to) { go(new URL(to, location.href)); }, reload() { go(location); } };
   for (const way of ['pushState', 'replaceState']) { const was = history[way].bind(history); history[way] = (...a) => { was(...a); trial.tell({ at: location.pathname + location.search + location.hash, more: way === 'pushState' }); }; }
+  // The page around this one asks for the camera, because only that one may.
+  const eyes = navigator.mediaDevices, live = eyes?.getUserMedia.bind(eyes);
+  if (eyes) eyes.getUserMedia = async (what) => { try { return await parent.navigator.mediaDevices.getUserMedia(what); } catch (e) { if (e.name !== 'SecurityError') throw e; return live(what); } };
   window.print = () => trial.tell({ outside: 'print' });
   trial.on((event) => { if (event === 'shop') document.dispatchEvent(new Event('visibilitychange')); });
 

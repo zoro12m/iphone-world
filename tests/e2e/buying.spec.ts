@@ -24,14 +24,18 @@ test('a purchase puts the pieces on the shelf, and the owner sees what is still 
   const form = page.locator('.dk-purchase'), save = form.getByRole('button', { name: 'Save the purchase' });
   await save.click();
   await expect(form.locator('.field .error')).toHaveText('Choose what came in.');
-  await form.getByLabel('Product').selectOption({ label: cable.name_en });
+  await form.getByLabel('Product').fill(cable.name_en);
+  await form.getByRole('button', { name: cable.name_en }).click();
+  // The number comes next.
+  await expect(form.getByLabel('How many?')).toBeFocused();
   await save.click();
   await expect(form.locator('.error')).toHaveText('Enter how many came in.');
   await form.getByLabel('How many?').fill('15');
   await save.click();
   await expect(form.locator('.error')).toHaveText('Enter what one cost.');
   await form.getByLabel('One cost, in $').fill('8');
-  await form.getByLabel('Something else came in too').selectOption({ label: name });
+  await form.getByLabel('Something else came in too').fill(name);
+  await form.getByLabel('Something else came in too').press('Enter');
   const part = form.getByRole('group', { name });
   await part.getByLabel('128GB, Blue').fill('2');
   await part.getByLabel('256GB, Black').fill('1');

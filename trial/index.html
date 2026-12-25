@@ -177,7 +177,8 @@ const steps = [
   ['approve', 'وافق على البيعة بسيستمك', 'اضغط {Team}، وتحت {Pending review} اضغط {Review} ثم {Approve}. وبعدها شوف الطلب بالمكتب: صار مكتوب معه رقم الوصل.', ['افتح سيستمك', () => see('ledger')]],
   ['sell', 'بيع تلفون من سيستمك', 'من {Telephone cash} اضغط {Sell} على {iPhone 15 Pro Max}. بثواني بيطلع من الموقع.', ['افتح سيستمك', () => see('ledger')]],
   ['add', 'اشتري تلفون بسيستمك', 'من {Telephone cash} اضغط {Add phone}. التلفون بيبيّن بالمكتب، ومن هونيك بتنزّله عالموقع بكبسة. وإذا ناطرين كذا تلفون، {Put several in the shop} بينزّلن سوا.', ['افتح سيستمك', () => see('ledger')], ['شوفه بالمكتب', () => go('desk', '/admin#Products/ledger')]],
-  ['stock', 'اشتري بضاعة من مورّد', 'بالمكتب اكتب شو اشتريت وقدّيش دفعت. القطع بتزيد بالموقع، والدفعة بتنبعت لسيستمك لتوافق عليها.', ['افتح المشتريات', () => go('desk', '/admin#Buying')]],
+  ['stock', 'اشتري بضاعة من مورّد', 'بالمكتب اكتب شو اشتريت وقدّيش كلّفت القطعة. القطع بتزيد بالموقع، والدفعة بتوصل لسيستمك باسم {Buy stock}، مش {Money out}. وافق عليها هونيك، وبتشوفها دخلت بالـ{Inventory}.', ['اكتب شو اشتريت', () => go('desk', '/admin#Buying//add')]],
+  ['scan', 'علّم الموقع باركود', 'اضغط زر {Scan} فوق بالمكتب، وصوّر الباركود على أي علبة عندك. أول مرة بيسألك لأي منتج هو، وبعدها كل {Scan} بيلاقيه لحاله لتبيع أو تزيد قطع. إذا الكاميرا ما فتحت هون، اكتب الرقم يلي تحت الباركود، أو اختصار متل {AP} لـ{AirPods Pro}.', ['افتح المكتب', () => go('desk', '/admin#Stock')]],
 ];
 $('steps').append(...steps.map(([key, title, text, ...acts], i) => {
   const li = make('li', '', { id: `step-${key}` }), more = make('div', '');
@@ -236,7 +237,7 @@ const heard = {
 
 // ---------------------------------------------------------------- what the two told each other
 let known = new Map();
-const kinds = { phoneSale: 'بيع تلفون', income: 'قبض مصاري', expense: 'دفع مصاري', correction: 'تصحيح' };
+const kinds = { phoneSale: 'بيع تلفون', income: 'قبض مصاري', buy: 'شراء بضاعة', expense: 'دفع مصاري', correction: 'تصحيح' };
 const whole = (s) => `\u2068${s}\u2069`, money = (n) => whole(`$${Number(n).toLocaleString('en-US')}`);
 const said = (t) => t.kind === 'gone' ? [`${whole(t.phone)} طلع من سيستمك`, 'الموقع بطّل يبيعه']
   : t.kind === 'came' ? [`${whole(t.phone)} صار بسيستمك`, 'ناطرك بالمكتب لتنزّله عالموقع']

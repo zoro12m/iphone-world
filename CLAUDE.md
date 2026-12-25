@@ -46,7 +46,9 @@ same commit as the work.
 - The site never changes anything in the money ledger of the owner. With a login of its own it reads the phones and asks for a sale or a payment to be written down, and
   the owner approves or declines it there. Each request has one number for ever, so it cannot count twice. Test with the made-up one in `tests/support/gateway.mjs`, never with the real
   one. Its address, its logins and its figures never go into this repository
-- An IMEI shows in the staff desk only, never in the shop
+- An IMEI shows in the staff desk only, never in the shop. So do barcodes and short codes
+- Goods that are bought are "Buy stock" in the ledger, never "Money out": the owner said so
+- Only `/admin` may use the camera. Nothing of its pictures is kept or sent
 - When the ledger does not answer, no phone leaves the shop, and none of its phones is sold after half an hour of silence
 - An alert on a phone says what came in and its reference, never who the customer is
 - The owner tries new work in the trial copy (`trial/`) before it goes live. It holds made-up data only, never anything of the real ledger or of a customer

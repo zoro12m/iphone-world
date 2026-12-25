@@ -3,7 +3,7 @@ import { send } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { repairName } from '~/config/services';
 import { money } from '~/lib/money';
-import { canOpen, nameOf, statusName, type Area, type Customer, type DeskData, type Go } from './desk-types';
+import { canOpen, find, nameOf, statusName, type Area, type Customer, type DeskData, type Go } from './desk-types';
 import { Ico } from './ui';
 
 interface Hit { icon: IconName; title: string; note?: string; side?: string; run(): void }
@@ -50,7 +50,7 @@ export default function Search({ data, go, onClose }: { data: DeskData; go: Go; 
     { name: 'Orders', hits: top(data.orders, (o) => has(o.number, o.customer_name, o.phone, ...o.order_items.map((i) => i.name)), (o) => ({ icon: 'bag', title: o.order_items.map((i) => i.name).join(', '), note: `${o.customer_name}, ${o.number}`, side: statusName(o.status), run: open('Orders', '', o.number) })) },
     { name: 'Repairs', hits: top(data.repairs, (r) => has(r.number, r.customer_name, r.phone, r.model), (r) => ({ icon: 'repair', title: `${r.model}: ${r.services.map(repairName).join(', ')}`, note: `${r.customer_name}, ${r.number}`, side: statusName(r.status), run: open('Repairs', '', r.number) })) },
     { name: 'Trade-ins', hits: top(data.tradeIns, (t) => has(t.number, t.customer_name, t.phone, t.model), (t) => ({ icon: 'trade', title: `${t.model}, ${t.storage}`, note: `${t.customer_name}, ${t.number}`, side: statusName(t.status), run: open('Trade-ins', '', t.number) })) },
-    { name: 'Products', hits: top(data.products, (p) => has(nameOf(p), p.brand), (p) => ({ icon: 'shop', title: nameOf(p), note: p.price_on_request ? 'Price on request' : money(Number(p.price)), side: p.stock ? `${p.stock} in stock` : 'Sold out', run: open('Products', '', String(p.id)) })) },
+    { name: 'Products', hits: top(find(data.products, words), () => true, (p) => ({ icon: 'shop', title: nameOf(p), note: [p.code, p.price_on_request ? 'Price on request' : money(Number(p.price))].filter(Boolean).join(', '), side: p.stock ? `${p.stock} in stock` : 'Sold out', run: open('Products', '', String(p.id)) })) },
     { name: 'Customers', hits: people.words === words ? people.found.slice(0, 5).map((c) => ({ icon: 'people', title: c.name, note: [c.phone, c.city].filter(Boolean).join(', '), side: Number(c.spent) ? money(Number(c.spent)) : undefined, run: open('Customers', c.phone) })) : [] },
     { name: 'Do something', hits: starts.filter((s) => has(s.title, s.note)) },
     { name: 'Go to', hits: places.filter(([title, , area]) => canOpen(area, data) && has(title, area)).slice(0, 5).map(part) },
@@ -69,7 +69,7 @@ export default function Search({ data, go, onClose }: { data: DeskData; go: Go; 
   return (
     <dialog class="dk-search-box" ref={box} onClose={onClose} aria-label="Search the desk" onClick={(e) => { if (e.target === box.current) box.current?.close(); }}>
       <div class="dk-search-in"><Ico name="search" /><input type="text" role="combobox" aria-expanded="true" aria-controls="dk-hits" aria-activedescendant={hits.length ? `dk-hit-${chosen}` : undefined} aria-label="Search the desk" autocomplete="off" spellcheck={false} enterkeyhint="go"
-        placeholder="Reference, name, phone or product" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} onKeyDown={key} /><button class="btn small quiet" type="button" onClick={() => box.current?.close()}>Close</button></div>
+        placeholder="Reference, name, phone, product or short code" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} onKeyDown={key} /><button class="btn small quiet" type="button" onClick={() => box.current?.close()}>Close</button></div>
       <div class="dk-hits" id="dk-hits" role="listbox" aria-label="Found" ref={list}>
         {groups.map((g) => <div key={g.name} role="group" aria-label={g.name}><p aria-hidden="true">{g.name}</p>
           {g.hits.map((h) => { const i = ++n; return (

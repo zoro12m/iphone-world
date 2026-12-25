@@ -1,14 +1,18 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import { money } from '~/lib/money';
 import { isPhone } from '~/lib/kind';
 import { nameLedgerPhone } from '~/lib/ledger-names';
-import { count, listed } from '~/lib/pieces';
+import { cleanCode, isImei, productWith, type Barcode } from '~/lib/codes';
+import { count, listed, pieceName } from '~/lib/pieces';
 import { proofLabels, proofValue, type ProofLabel } from '~/lib/proof';
 import { plain, readyFor, readyIphones } from '~/lib/ready';
 import { aboutPhone, FromLedger, ledgerWork, type Alike } from './DeskLedger';
-import { ask, Empty, Heads, say, sorted, sure, Tabs, unsaved, type Sort } from './desk-parts';
-import { linkTo, runsLow, toFinish, type DeskProduct, type Go, type Part, type Screen } from './desk-types';
+import { ask, Empty, FindBox, Heads, say, sorted, sure, Tabs, unsaved, type Sort } from './desk-parts';
+import { DeskLabels } from './DeskLabels';
+import { Camera, ScanWindow, type Heard } from './DeskScan';
+import { find, linkTo, runsLow, toFinish, type DeskProduct, type Go, type Part, type Screen } from './desk-types';
 import { gridRows, PieceGrid } from './Pieces';
 import { Note, useSubmit } from './ui';
 
@@ -19,22 +23,22 @@ type Typed = 'price' | 'compare_at_price' | 'cost_price' | 'stock' | 'low_stock_
  * `typed` is one somebody writes in. It stays a field, also when it says the same as a button.
  */
 interface Line { line: number; was?: string; typed?: true }
-type Draft = Omit<DeskProduct, 'id' | 'slug' | 'pieces' | 'storage_options' | 'storage_prices' | 'colors' | 'compatible_models' | Typed> & Record<Typed, string> & {
+type Draft = Omit<DeskProduct, 'id' | 'slug' | 'pieces' | 'storage_options' | 'storage_prices' | 'colors' | 'compatible_models' | 'code' | Typed> & Record<Typed | 'code', string> & {
   id: number | null; sizes: (Line & { size: string; price: string })[]; colors: (Line & { name: string; hex: string })[]; fits: string;
   /** How many there are of each, for a new product: "line of the size|line of the colour". */
   counts: Record<string, string>;
 };
 let lines = 0;
 
-const blank: Draft = {
-  id: null, name_en: '', description_en: '', brand: '', category_id: null, price: '', compare_at_price: '', cost_price: '', stock: '1', low_stock_threshold: '2',
+export const blank: Draft = {
+  id: null, code: '', codes: [], name_en: '', description_en: '', brand: '', category_id: null, price: '', compare_at_price: '', cost_price: '', stock: '1', low_stock_threshold: '2',
   active: true, featured: false, best_seller: false, preorder: false, arrives: '', price_on_request: false, condition: 'new', sizes: [], colors: [], images: [], specs: [], fits: '', fits_all: false, counts: {}, photo: null, ledger: false,
 };
 const typed = (v?: number | null) => (v == null ? '' : String(Number(v)));
 const edit = (p: DeskProduct): Draft => {
   const { storage_options, storage_prices, compatible_models, slug: _slug, pieces: _pieces, ...rest } = p;
   return {
-    ...rest, price: typed(p.price), compare_at_price: typed(p.compare_at_price), cost_price: typed(p.cost_price), stock: String(p.stock), low_stock_threshold: String(p.low_stock_threshold),
+    ...rest, code: p.code ?? '', price: typed(p.price), compare_at_price: typed(p.compare_at_price), cost_price: typed(p.cost_price), stock: String(p.stock), low_stock_threshold: String(p.low_stock_threshold),
     sizes: storage_options.map((size) => ({ line: ++lines, was: size, size, price: typed(storage_prices[size] ?? null) })),
     colors: p.colors.map((c) => ({ ...c, line: ++lines, was: c.name })), fits: compatible_models.join(', '), counts: {},
   };
@@ -112,27 +116,28 @@ export default function Products({ data, save, go, place }: Screen) {
   // A link can open one product, or the form for a new one.
   useEffect(() => {
     const p = data.products.find((x) => String(x.id) === pick);
-    if (pick === 'add') setOpen(blank); else if (p) setOpen(edit(p));
+    // A barcode that nobody knows yet: "code-194253397168".
+    if (pick === 'add') setOpen(blank); else if (pick.startsWith('code-')) setOpen({ ...blank, codes: [{ code: pick.slice(5), storage: '', color: '' }] }); else if (p) setOpen(edit(p));
   }, [place.n]);
   const close = () => { setOpen(null); setPutting(null); if (pick) go('Products', show); };
   const unfinished = data.products.filter((p) => p.active && toFinish(p, owner).length);
   const finish = show === 'finish';
   const named = new Map(data.categories.map((c) => [c.id, c.name_en]));
-  const found = sorted((finish ? unfinished : show === 'hidden' ? data.products.filter((p) => !p.active) : data.products).filter((p) => p.name_en.toLowerCase().includes(text.toLowerCase().trim()) && (!category || String(p.category_id) === category)), sort,
+  const found = sorted((finish ? find(unfinished, text) : show === 'hidden' ? find(data.products, text).filter((p) => !p.active) : find(data.products, text)).filter((p) => !category || String(p.category_id) === category), sort,
     (p, by) => (by === 'name' ? p.name_en : by === 'category' ? named.get(p.category_id ?? 0) ?? null : by === 'stock' ? p.stock : by === 'earns' ? earns(p) : p.price_on_request ? null : Number(p.price)));
   const cols: [string, string][] = [['', ''], ['name', 'Product'], ['category', 'Category'], ['stock', 'In stock'], ['price', 'Price'], ...(owner ? [['earns', 'You earn'] as [string, string]] : [])];
-  const editor = open && <Editor key={putting?.[0].id ?? open.id ?? 'new'} draft={open} phones={putting ?? undefined} data={data} save={save} go={go} onClose={close} onCopy={(d) => setOpen({ ...d, id: null, name_en: `${d.name_en} copy`, stock: '0', counts: {}, active: false })} />;
+  const editor = open && <Editor key={putting?.[0].id ?? open.id ?? 'new'} draft={open} phones={putting ?? undefined} data={data} save={save} go={go} onClose={close} onCopy={(d) => setOpen({ ...d, id: null, code: '', codes: [], name_en: `${d.name_en} copy`, stock: '0', counts: {}, active: false })} />;
   const work = ledgerWork(data);
   const tabs = <Tabs area="Products" label="Show" at={show} items={[{ key: '', label: 'Everything', n: data.products.length }, ...(finish || unfinished.length ? [{ key: 'finish', label: 'To finish', n: unfinished.length }] : []), ...(show === 'hidden' || data.products.some((p) => !p.active) ? [{ key: 'hidden', label: 'Hidden from the shop', n: data.products.filter((p) => !p.active).length }] : []), ...(data.ledger?.link?.lookedAt || show === 'ledger' ? [{ key: 'ledger', label: 'From your ledger', n: work.waiting.length }] : []), { key: 'categories', label: 'Categories' }]} />;
   if (show === 'categories') return <>{tabs}<Categories data={data} save={save} />{editor}</>;
   if (show === 'ledger') return <>{tabs}<FromLedger data={data} save={save} onEdit={(p) => setOpen(edit(p))} onMany={setMany} onPut={(phones) => { setPutting(phones); setOpen(fromLedger(phones, data.products)); }} />{editor}{many && <PutAll list={many} data={data} save={save} onClose={() => setMany(null)} />}</>;
   if (!data.products.length) return <>{tabs}<Empty title="No products yet" action={<p class="dk-links">{work.waiting.length > 0 && <a class="btn lime" href={linkTo('Products', 'ledger')}>See the phones in your ledger</a>}<button class={work.waiting.length ? 'btn quiet' : 'btn lime'} type="button" onClick={() => setOpen(blank)}>Add a product</button></p>}>Choose the iPhone, tap the sizes and colours you have, and type the price. It is in the shop as soon as you save it.</Empty>{editor}</>;
-  const about = (p: DeskProduct) => [p.condition === 'used' && 'Pre-owned', p.condition === 'refurbished' && 'Refurbished', p.ledger && 'From your ledger', p.preorder && 'Pre-order', p.featured && 'On the home page', !p.active && 'Hidden from the shop'].filter(Boolean).join(', ');
+  const about = (p: DeskProduct) => [p.code, p.condition === 'used' && 'Pre-owned', p.condition === 'refurbished' && 'Refurbished', p.ledger && 'From your ledger', p.preorder && 'Pre-order', p.featured && 'On the home page', !p.active && 'Hidden from the shop'].filter(Boolean).join(', ');
   return (
     <>
       {tabs}
       <div class="dk-find">
-        <label class="field"><span class="sr">Find a product</span><input type="search" placeholder="Find a product" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} /></label>
+        <FindBox label="Find a product" placeholder="Name, short code or barcode" value={text} onValue={setText} />
         {data.categories.length > 1 && <label class="field dk-short"><span class="sr">Category</span><select value={category} onChange={(e) => setCategory((e.target as HTMLSelectElement).value)}><option value="">Every category</option>{data.categories.map((c) => <option value={c.id} key={c.id}>{c.name_en}</option>)}</select></label>}
         <button class="btn lime" type="button" onClick={() => setOpen(blank)}>Add a product</button>
       </div>
@@ -155,7 +160,7 @@ export default function Products({ data, save, go, place }: Screen) {
 }
 
 /** What the form says, the way the shop keeps it. Throws with a sentence when something is missing or cannot be. */
-function productOf(d: Draft, { was, owner, fit }: { was: Draft; owner: boolean; fit: 'all' | 'some' | 'unknown' }) {
+export function productOf(d: Draft, { was, owner, fit }: { was: Draft; owner: boolean; fit: 'all' | 'some' | 'unknown' }) {
   const sizes = d.sizes.filter((s) => s.size.trim()), colors = d.colors.filter((c) => c.name.trim());
   const several = Math.max(1, sizes.length) * Math.max(1, colors.length) > 1;
   const number = (v: string, wrong: string, empty: number | null = null) => {
@@ -169,9 +174,12 @@ function productOf(d: Draft, { was, owner, fit }: { was: Draft; owner: boolean; 
   if (!d.name_en.trim()) throw new SendError('Enter a product name.', 'form');
   if (new Set(sizes.map((s) => s.size.trim())).size < sizes.length) throw new SendError('Two storage sizes have the same name.', 'form');
   if (new Set(colors.map((c) => c.name.trim())).size < colors.length) throw new SendError('Two colours have the same name.', 'form');
+  /** A barcode stays with its size and colour, also when the form gives them another name. */
+  const now = <T extends Line>(list: T[], nameOf: (x: T) => string, name: string) => { const x = list.find((l) => nameOf(l).trim() === name) ?? list.find((l) => l.was === name); return x ? nameOf(x).trim() : ''; };
+  const codes = d.codes.map((c) => ({ code: c.code, storage: now(sizes, (s) => s.size, c.storage), color: now(colors, (x) => x.name, c.color) }));
   const renamed = (list: Line[], name: (i: number) => string) => Object.fromEntries(list.flatMap((x, i) => (x.was && x.was !== name(i) ? [[x.was, name(i)]] : [])));
   return {
-    name_en: d.name_en, description_en: d.description_en, brand: d.brand, category_id: d.category_id, condition: d.condition,
+    name_en: d.name_en, code: d.code, ...(d.id === null || JSON.stringify(d.codes) !== JSON.stringify(was.codes) ? { codes } : {}), description_en: d.description_en, brand: d.brand, category_id: d.category_id, condition: d.condition,
     price: number(d.price, 'Enter a price.', d.price_on_request ? 0 : null), compare_at_price: optional(d.compare_at_price, 'Check the old price.'),
     // Every purchase has a cost of its own. Only one that is typed here goes over all pieces on the shelf.
     ...(owner && (d.id === null || d.cost_price !== was.cost_price) ? { cost_price: optional(d.cost_price, 'Check your cost.') } : {}),
@@ -246,6 +254,7 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
   const [d, setD] = useState(draft);
   const [uploading, setUploading] = useState(0);
   const [fitSome, setFitSome] = useState(false);
+  const [labels, setLabels] = useState(false);
   const box = useRef<HTMLDialogElement>(null);
   const { busy, message, form, run } = useSubmit();
   const owner = data.staff.role === 'owner';
@@ -253,7 +262,7 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
   const one = Boolean(phones);
   useLayoutEffect(() => box.current?.showModal(), []);
   const set = (patch: Partial<Draft>) => setD((now) => ({ ...now, ...patch }));
-  const text = (key: Typed | 'name_en' | 'brand' | 'fits') => ({ value: d[key], onInput: (e: Event) => set({ [key]: (e.target as HTMLInputElement).value }) });
+  const text = (key: Typed | 'name_en' | 'brand' | 'fits' | 'code') => ({ value: d[key], onInput: (e: Event) => set({ [key]: (e.target as HTMLInputElement).value }) });
   const at = <T,>(list: T[], i: number, patch: Partial<T>) => list.map((x, n) => (n === i ? { ...x, ...patch } : x));
   const without = <T,>(list: T[], i: number) => list.filter((_, n) => n !== i);
   const sizePrice = (s: Draft['sizes'][number], i: number) => <input aria-label={`Price for ${s.size || 'this size'}`} type="number" min="0" step="any" placeholder="Same price" value={s.price} onInput={(e) => set({ sizes: at(d.sizes, i, { price: (e.target as HTMLInputElement).value }) })} />;
@@ -382,7 +391,9 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
         <div class="dk-3">
           <label class="field"><span>Category</span><select value={d.category_id ?? ''} onChange={(e) => set({ category_id: Number((e.target as HTMLSelectElement).value) || null })}><option value="">None</option>{data.categories.map((c) => <option value={c.id} key={c.id}>{c.name_en}</option>)}</select></label>
           <label class="field"><span>Brand</span><input {...text('brand')} maxLength={60} placeholder="Apple" /></label>
+          <label class="field"><span>Short code</span><input {...text('code')} maxLength={12} autocapitalize="characters" autocomplete="off" spellcheck={false} placeholder={d.id === null ? 'Made from the name' : ''} /><span class="hint">Finds it in every search</span></label>
         </div></section>
+        {!(used && phone) && <Codes d={d} set={set} products={data.products} label={saved && saved.code ? <button class="btn small quiet" type="button" onClick={() => setLabels(true)}>Print labels</button> : null} />}
         {used && (
           <section class="dk-proof" role="group" aria-labelledby="dk-proof-title"><h3 id="dk-proof-title">About this exact {phone ? 'phone' : 'item'}</h3>
             <p class="soft">These show in a box of their own on the page. A line you leave empty is left out.</p>
@@ -412,7 +423,36 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
         {d.id !== null && <p class="dk-links dk-tail"><button class="btn small quiet" type="button" onClick={() => onCopy(d)}>Make a copy</button>{draft.active && <a class="btn small quiet" href={`/shop/${data.products.find((p) => p.id === d.id)?.slug}`} target="_blank" rel="noopener">See it in the shop</a>}<button class="link dk-bad" type="button" onClick={erase}>Delete this product</button></p>}
         <footer>{message && <Note>{message}</Note>}<button class="btn lime" disabled={busy || uploading > 0}>{busy ? 'Saving' : phones ? 'Put in the shop' : 'Save product'}</button></footer>
       </form>
+      {labels && saved && <DeskLabels product={saved} onClose={() => setLabels(false)} />}
     </dialog>
+  );
+}
+
+/** The barcodes on the boxes of a product. Scanning one finds it, sells it or receives it from then on. */
+function Codes({ d, set, products, label }: { d: Draft; set(patch: Partial<Draft>): void; products: DeskProduct[]; label: ComponentChildren }) {
+  const [open, setOpen] = useState(false);
+  const [heard, setHeard] = useState<Heard | null>(null);
+  const names = <T,>(list: T[], name: (x: T) => string) => { const all = list.map((x) => name(x).trim()).filter(Boolean); return all.length ? all : ['']; };
+  const pieces = names(d.colors, (c) => c.name).flatMap((color) => names(d.sizes, (s) => s.size).map((storage) => ({ storage, color })));
+  const add = (text: string) => {
+    const code = cleanCode(text), other = productWith(products.filter((p) => p.id !== d.id), code)?.product;
+    if (d.codes.some((c) => c.code === code)) return setHeard({ text: 'That one is on the list already.' });
+    if (isImei(code)) return setHeard({ text: 'That is an IMEI. It belongs to one phone only. Scan the barcode next to it.', bad: true });
+    if (code.length < 4) return setHeard({ text: 'That is too short for a barcode.', bad: true });
+    if (other) return setHeard({ text: `That code is on ${other.name_en} already.`, bad: true });
+    set({ codes: [...d.codes, { code, storage: '', color: '' }] });
+    setOpen(false);
+  };
+  const change = (i: number, patch: Partial<Barcode>) => set({ codes: d.codes.map((c, n) => (n === i ? { ...c, ...patch } : c)) });
+  return (
+    <fieldset><legend class="label">Barcodes</legend>
+      {!d.codes.length && <p class="soft">Scan the barcode on the box once. From then on, a scan finds this product, sells it or receives it.</p>}
+      {d.codes.map((c, i) => <div class="dk-line dk-code" key={c.code}><span class="dk-digits">{c.code}</span>
+        {pieces.length > 1 && <select aria-label={`Which one is ${c.code} on?`} value={pieces.some((x) => x.storage === c.storage && x.color === c.color) ? `${c.storage}|${c.color}` : ''} onChange={(e) => { const [storage = '', color = ''] = (e.target as HTMLSelectElement).value.split('|'); change(i, { storage, color }); }}><option value="">Any of them</option>{pieces.map((x) => <option key={`${x.storage}|${x.color}`} value={`${x.storage}|${x.color}`}>{pieceName(x)}</option>)}</select>}
+        <button class="link" type="button" aria-label={`Remove ${c.code}`} onClick={() => set({ codes: d.codes.filter((_, n) => n !== i) })}>Remove</button></div>)}
+      <p class="dk-links"><button class="btn small quiet" type="button" onClick={() => { setHeard(null); setOpen(true); }}>Scan a barcode</button>{label}</p>
+      {open && <ScanWindow title="Scan the barcode" onClose={() => setOpen(false)}><Camera wanted="goods" heard={heard} onCode={add} /></ScanWindow>}
+    </fieldset>
   );
 }
 

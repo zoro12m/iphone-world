@@ -1,5 +1,6 @@
 import type { AlertBox } from './DeskAlerts';
 import { statusText } from '~/config/services';
+import { findProducts, type Barcode } from '~/lib/codes';
 import { fitUnknown } from '~/lib/fit';
 import { isAccessory } from '~/lib/kind';
 import { listed, pieceName } from '~/lib/pieces';
@@ -18,6 +19,8 @@ export interface Trade extends Person { model: string; storage: string; conditio
 export type { Person };
 export interface Message { id: number; name: string; phone: string; body: string; read: boolean; created_at: string }
 export interface DeskProduct {
+  /** A short word for the desk, like AP2, and the barcodes on its boxes. */
+  code: string | null; codes: Barcode[];
   id: number; slug: string; name_en: string; description_en: string; brand: string; category_id: number | null; price: number; compare_at_price: number | null;
   /** What one cost on average. Only the owner gets this, and what the pieces of each size and colour cost. */
   cost_price?: number | null;
@@ -97,6 +100,14 @@ export function waited(row: Person & { preferred_date?: string | null }): number
 }
 /** Two iPhone 13 Pro in the list, one new and one pre-owned, need a different name. */
 export const nameOf = (p: DeskProduct) => (p.condition === 'new' ? p.name_en : `${p.name_en}, ${p.condition === 'used' ? 'pre-owned' : 'refurbished'}`);
+/** The products somebody means with a name, a brand, a short code or a barcode. All of them when nothing is typed. */
+export const find = (products: DeskProduct[], text: string) => findProducts(products, text, (p) => `${nameOf(p)} ${p.brand}`);
+/** In an address: something to do with one product, and with which of its pieces. "sell-12", or "sell-12|256GB|Black". */
+export const pickOf = (what: 'sell' | 'in' | 'add', p: DeskProduct, x?: Pick<Piece, 'storage' | 'color'>) => `${what}-${p.id}${x && (x.storage || x.color) ? `|${x.storage}|${x.color}` : ''}`;
+export function readPick(pick: string) {
+  const [, what, id, storage = '', color = ''] = /^(sell|in|add)-(\d+)(?:\|([^|]*)\|([^|]*))?$/.exec(pick) ?? [];
+  return what ? { what: what as 'sell' | 'in' | 'add', id: Number(id), piece: storage || color ? { storage, color } : null } : null;
+}
 /** A pre-owned phone from the ledger is one of a kind. When somebody orders it, there is nothing to buy again. */
 export const runsLow = (p: DeskProduct) => p.active && !p.preorder && p.stock <= p.low_stock_threshold && !(p.ledger && p.condition !== 'new');
 /** A piece whose size or colour is not on the product's list: either nobody said which one it is, or it was taken off. */

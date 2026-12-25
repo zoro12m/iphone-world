@@ -27,14 +27,16 @@ What the owner decided, and what stays true:
 | What | State on 25 December 2026 |
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is almost empty, because the database is |
-| Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | 9 of the 12 migrations: `ledger_phones`, `buying_stock` and `ledger_requests` wait for the owner's yes. Read on 25 December in the evening: 1 product, 1 order. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
+| Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so push there only after the owner's yes |
+| Work that is not online | On GitHub in the branch `claude/next-version`, which publishes nothing. The ledger's is in its own repository, in the branch `quality-2`. The owner asked for both on 25 December 2026: on GitHub, but not live |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | 9 of the 13 migrations: `ledger_phones`, `product_codes`, `buying_stock` and `ledger_requests` wait for the owner's yes. Read on 25 December in the evening: 1 product, 1 order. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, and `PUSH_KEY` since 25 December |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
-| Buying stock, and the link with the owner's ledger | Built and tested here, **not online**: the three migrations, the secret `LEDGER_URL` and the push wait for the owner's yes. Going online is rehearsed, with a way back: [docs/ledger-link.md](docs/ledger-link.md), Going online |
+| Buying stock, and the link with the owner's ledger | Built and tested here, **not online**: the ledger's own update, the four migrations, the secret `LEDGER_URL` and the push wait for the owner's yes. Going online is rehearsed, with a way back: [docs/ledger-link.md](docs/ledger-link.md), Going online |
+| Scanning, short codes and labels in the desk | Built and tested, **not online** either. Its migration is `product_codes`. A real phone camera has not been tried yet: that is for the owner, in the trial copy |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". **The owner tries the four parts there first**, before anything goes online. How it is made: [trial/README.md](trial/README.md) |
-| Tests | 148 database and unit tests and 188 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 159 database and unit tests and 194 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -59,6 +61,7 @@ What the owner decided, and what stays true:
 | `src/client/alerts.ts`, `src/islands/DeskAlerts.tsx`, `public/desk-sw.js`, `public/desk.webmanifest` | Turning them on in the desk, showing them, and the desk as an app |
 | `src/lib/ledger.ts`, `firestore.ts`, `ledger-names.ts`, `locked.ts`, `src/pages/api/staff/ledger.ts`, `src/islands/DeskLedger.tsx` | The owner's money ledger: reading its phones, sending it sales and payments, understanding its names, keeping the login locked, and the desk for it |
 | `src/lib/ledger-check.ts`, `src/islands/DeskCheck.tsx` | Comparing the shop with the ledger, and the page that says what differs |
+| `src/lib/codes.ts`, `src/client/scan.ts`, `src/islands/DeskScan.tsx`, `DeskLabels.tsx` | Barcodes and short codes: how they are written and found, the camera, the window "Scan" with the search for a product, and the labels |
 | `src/lib/buying.ts`, `src/pages/api/staff/buying.ts`, `src/islands/DeskBuying.tsx` | Purchases, suppliers, payments, what to buy and what stands still |
 | `src/lib/backup.ts`, `scripts/restore-backup.mjs` | The weekly copy of the data, and putting one back |
 | `src/lib/pieces.ts`, `src/islands/Pieces.tsx` | Which colours and sizes there are and how many of each, for the shop and for the desk |
@@ -137,8 +140,11 @@ What the owner decided, and what stays true:
 - Reviewed the code of the ledger, because the owner asked for it. That repository is private and this one is not, so what was found was told to the owner and is
   not written here
 - Then the owner asked to look for everything that can be better in both systems, to work on it until it is sure, and only then to go live. What changed on this side is in
-  [docs/roadmap.md](docs/roadmap.md), under Done, "A second look". The ledger has its changes on a branch of its own, only on the computer of that session, with notes in its own
+  [docs/roadmap.md](docs/roadmap.md), under Done, "A second look". The ledger has its changes on a branch of its own, `quality-2`, with notes in its own
   repository. **Publishing either of them waits for the owner's yes.** Publishing the ledger is a yes of its own: a push to its `main` puts it online
+- Then the owner asked for three things: both systems on GitHub without going live, goods that are bought as "Buy stock" in the ledger and not as "Money out", and
+  adding goods by scanning, with a short code for each so they are quick to find. All of it is built: [docs/ledger-link.md](docs/ledger-link.md), Buy stock, and
+  [docs/how-it-works.md](docs/how-it-works.md), Short codes and scanning
 
 ## 5. What failed, and why
 
@@ -183,6 +189,7 @@ Do not try these again in the same way.
 | **FAILED** | `useEffect` to read the link, open a window or move the cursor | It runs after the next picture. A letter or a choice made in between was lost, or landed in another field | `useLayoutEffect` |
 | **FAILED** | `overflow-wrap: anywhere` for the whole page | It broke normal words such as "Orders" in 30 of 96 views | `break-word`, and `minmax(0, 1fr)` instead of `1fr` for columns with text |
 | **FAILED** | `float: left` on a `<legend>` to get the space above it right | Safari leaves out the padding of the fieldset and the gap of its grid | A plain `<legend>` with its own padding. Where there is a background, a `<section>` with a heading |
+| **FAILED** | `@zxing/library`, written in JavaScript, to read codes with the camera | It read clear codes, but no QR code that was far away, turned or a little blurred, and took up to 150 ms for each picture | `zxing-wasm`. It read all of the same pictures except the worst, and reads the same in every browser. The desk needs `'wasm-unsafe-eval'` for it |
 | **FAILED** | A narrow `<select>` with a long first choice, in Safari | The hidden words made the page 47 px wider than the phone | `overflow: hidden` on `.field select` |
 
 ### Testing
@@ -214,7 +221,7 @@ and send the database only the hash. Never ask for the password or the key in th
 
 **The big work: stock, buying stock, and the link with the owner's money ledger.** The owner asked for it on 25 December. The plan with its four parts is
 in [docs/ledger-link.md](docs/ledger-link.md). All four are built. The owner tries them in the trial copy first, and then says yes: the steps are there, under "Going online". First the
-three migrations, then the secret, then the push. After that the owner links the two under Settings, and ticks Sell phone, Money in and Money out for the website.
+ledger, then the four migrations, then the secret, then the push. Scanning and the short codes go online with them. After that the owner links the two under Settings, and ticks Sell phone, Money in and Money out for the website.
 
 The owner once typed the login of the ledger into the chat. It is stored nowhere and not used for the link. They were asked to change that password.
 

@@ -7,11 +7,12 @@ import { readFileSync, existsSync, mkdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, resolve } from 'node:path';
 import { chromium } from '../node_modules/playwright/index.mjs';
+import { fakeCamera, madeUpBarcode, photoOf } from '../tests/support/barcode.ts';
 
 const dir = resolve(process.argv[2]), option = (name) => { const i = process.argv.indexOf(name); return i < 0 ? null : process.argv[i + 1]; };
 const only = option('--only'), pictures = option('--pictures');
 if (pictures) mkdirSync(pictures, { recursive: true });
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 const missing = [];
 // A folder of its own and strict rules about where things may come from, like the place it is published on.
 const policy = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'";
@@ -40,6 +41,7 @@ async function visit(browser, viewport, walk, name, engine) {
     told: (text) => page.locator('#talk li', { hasText: text }).first().waitFor({ state: 'attached', timeout: 10_000 }),
     shoot: async (as) => { if (pictures) { await page.waitForTimeout(500); await page.screenshot({ path: join(pictures, `${engine}-${name}-${as}.png`) }); } },
   };
+  if (engine === 'chromium') at.camera = await fakeCamera(page);
   const from = Date.now();
   try {
     await at.open();
@@ -137,21 +139,50 @@ const walks = {
     await shop.locator('[data-grid] a[href="/shop/iphone-14-pro-max"]').first().waitFor();
   },
   async goods(at) {
-    const { desk, page, tap } = at;
+    const { desk, ledger, page, tap } = at;
     await at.step('stock');
-    await desk.getByRole('heading', { name: 'Buying' }).first().waitFor();
+    await desk.getByRole('heading', { name: 'Write down a purchase' }).waitFor();
     await at.shoot('buying');
-    await desk.getByRole('button', { name: /bought|purchase/i }).filter({ visible: true }).first().click();
-    await desk.getByLabel('Product').first().selectOption({ label: 'MagSafe charger' });
+    // A few letters or the short code are enough.
+    await desk.getByRole('searchbox', { name: 'Product' }).fill('mc');
+    await desk.getByRole('searchbox', { name: 'Product' }).press('Enter');
     await desk.getByLabel('How many?').fill('5');
     await desk.getByLabel('One cost, in $').fill('20');
     await desk.getByLabel('Supplier').fill('Trial supplier');
     await desk.getByRole('button', { name: /Save/ }).filter({ visible: true }).last().click();
     await at.done('stock');
-    await at.told('دفع مصاري');
+    await at.told('شراء بضاعة');
     if (page.viewportSize().width < 1021) await page.locator('#tabs [data-view-to=ledger]').click();
+    await ledger.locator('#toast, .toast').first().waitFor({ state: 'hidden' }).catch(() => {});
     await approve(at);
     await at.told('سيستمك وافق');
+    // Goods, not money out: they lie in Inventory now, at what they cost.
+    if (await ledger.locator('dialog[open]').count()) await page.keyboard.press('Escape');
+    await tap(ledger, /^Overview$/);
+    await tap(ledger, /^Inventory/);
+    await ledger.getByRole('dialog', { name: 'Inventory' }).getByText(/^Buy stock ·/).first().waitFor();
+    await at.shoot('inventory');
+  },
+  async scan(at) {
+    const { desk, page, tap } = at, code = madeUpBarcode();
+    await at.step('scan');
+    await desk.getByRole('heading', { name: 'Stock' }).first().waitFor();
+    // A photo, for where the camera stays closed.
+    await desk.getByRole('button', { name: 'Scan', exact: true }).click();
+    await desk.locator('.dk-ways input[type=file]').setInputFiles(await photoOf(page, code));
+    await desk.getByRole('dialog', { name: 'A new code' }).waitFor();
+    await desk.getByLabel('Which product is it?').fill('ap');
+    await desk.getByLabel('Which product is it?').press('Enter');
+    await tap(desk, 'Remember it');
+    await at.done('scan');
+    await tap(desk, /Scan again/);
+    // And the camera of the page around it.
+    await desk.locator('.dk-eye[data-on]').waitFor();
+    await at.camera.show(code);
+    await desk.getByRole('dialog', { name: 'This is' }).getByText('AirPods Pro').first().waitFor();
+    await at.shoot('found');
+    await tap(desk, 'Receive');
+    await desk.getByRole('dialog').getByText('AirPods Pro').first().waitFor();
   },
   async around(at) {
     const { shop, desk, ledger, page, tap } = at, small = page.viewportSize().width < 1021;

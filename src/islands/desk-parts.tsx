@@ -65,6 +65,11 @@ export function Tabs({ area, at, items, label, onPick }: { area: Area; at: strin
   );
 }
 
+/** The box above a list. Enter selects what is in it, so the next thing somebody types or scans takes its place. */
+export const FindBox = ({ label, placeholder = label, value, onValue }: { label: string; placeholder?: string; value: string; onValue(v: string): void }) => (
+  <label class="field"><span class="sr">{label}</span><input type="search" placeholder={placeholder} value={value} onInput={(e) => onValue((e.target as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).select(); }} /></label>
+);
+
 export const kindOf = (status: string) => (fresh.has(status) ? 'new' : status === 'cancelled' || status === 'declined' ? 'gone' : closed.has(status) ? 'done' : 'open');
 export const Status = ({ status }: { status: string }) => <span class="dk-status" data-kind={kindOf(status)}>{statusName(status)}</span>;
 

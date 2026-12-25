@@ -542,17 +542,18 @@ test('what is paid to a supplier, sold at the counter and undone again reaches t
   const p = await newProduct(page.request);
   await page.goto(`/admin#Buying//add-${p.id}`);
   await page.reload();
-  const form = page.locator('.dk-purchase'), tick = form.getByLabel('Write what I paid in my ledger too');
+  const form = page.locator('.dk-purchase'), tick = form.getByLabel('Write what I paid in my ledger too, as Buy stock');
   await form.getByLabel('How many?').fill('4');
   await form.getByLabel('One cost, in $').fill('6.25');
   await form.getByLabel('Supplier').fill('Ledger Supplies');
   await expect(tick).toBeChecked();
   await form.getByRole('button', { name: 'Save the purchase' }).click();
-  await expect(page.locator('.dk-inledger li')).toContainText('Money out of $25On its way');
+  await expect(page.locator('.dk-inledger li')).toContainText('Buy stock of $25On its way');
   const number = (await page.locator('.dk-pane h2').textContent())!;
   await talk(request);
   const [out] = await asked(request, number);
-  expect(out).toMatchObject({ kind: 'expense', amount: 2500 });
+  // The ledger knows it by this name, and books it as goods and not as spending.
+  expect(out).toMatchObject({ kind: 'expense', name: 'Buy stock', amount: 2500, note: `4 x ${p.name_en} from Ledger Supplies, ${number}` });
   await decide(request, { id: out.id, status: 'Approved' });
   await look(request);
   // It was a mistake. What the ledger has already cannot be taken back by the site, so it asks.
@@ -569,7 +570,8 @@ test('what is paid to a supplier, sold at the counter and undone again reaches t
   await move.getByRole('button', { name: 'Save' }).click();
   await expect(move).toHaveCount(0);
   await talk(request);
-  expect(await asked(request, p.name_en)).toMatchObject([{ kind: 'income', amount: 2000 }]);
+  // With it goes what the goods cost, so they leave the stock of the ledger.
+  expect((await asked(request, p.name_en)).filter((r) => r.kind === 'income')).toMatchObject([{ amount: 2000, phoneId: 'cost:1200' }]);
   // The device keeps the choice.
   await row.getByRole('button', { name: /^Sell/ }).click();
   await expect(move.getByLabel('Write it in my ledger too')).toBeChecked();
@@ -606,18 +608,18 @@ test('staff see whether both match, but nothing that the shop pays', async ({ pa
   const [out] = await asked(request, 'BU-');
   await decide(request, { id: out.id, status: 'Declined' });
   await look(request);
-  const paid = (await desk(request)).ledger.requests.find((r: { kind: string }) => r.kind === 'expense');
+  const paid = (await desk(request)).ledger.requests.find((r: { kind: string }) => r.kind === 'buy');
   const email = `${crypto.randomUUID().slice(0, 8)}@example.test`;
   expect((await request.post('/api/staff/desk', { data: { type: 'account', id: null, email, name: 'Rana', role: 'staff', active: true, password: 'staff-password' } })).ok()).toBe(true);
   await signIn(page, { email, password: 'staff-password' });
   await expect(page.locator('.dk-side nav').getByRole('link', { name: 'Ledger' })).toBeVisible();
   await compare(page);
   await expect(page.locator('.dk-calm')).toBeVisible();
-  await expect(page.locator('.dk-sides')).not.toContainText('Paid to suppliers');
+  await expect(page.locator('.dk-sides')).not.toContainText('Stock you bought');
   await expect(page.getByRole('link', { name: 'Open your ledger' })).toHaveCount(0);
-  expect(JSON.stringify(await desk(page.request))).not.toMatch(/Secret Supplies|expense"\s*,\s*"amount|BU-/);
+  expect(JSON.stringify(await desk(page.request))).not.toMatch(/Secret Supplies|"buy"\s*,\s*"amount|"goods"|BU-/);
   for (const data of [{ type: 'again', id: paid.id }, { type: 'fine', id: paid.id }]) expect((await page.request.post('/api/staff/ledger', { data })).status()).toBeGreaterThanOrEqual(400);
-  expect((await desk(request)).ledger.requests.find((r: { kind: string }) => r.kind === 'expense')).toMatchObject({ status: 'declined', fine: false });
+  expect((await desk(request)).ledger.requests.find((r: { kind: string }) => r.kind === 'buy')).toMatchObject({ status: 'declined', fine: false });
   // Customers read on the privacy page that their name goes on the receipt.
   await page.goto('/privacy');
   await expect(page.locator('main')).toContainText('your name and phone number also go on its receipt');

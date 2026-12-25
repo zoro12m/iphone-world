@@ -32,7 +32,8 @@ What follows from that:
 
 - A request is booked when the owner taps Approve, in their open ledger. Nothing on a server books it, so the shop says "waiting" until then
 - The id of a request is made once for each order and never changes, so trying again cannot book it twice
-- No part needs a change in the ledger. This was tried in Google's own Firestore emulator, with the rules of the ledger and with the code of this site
+- No part needs new rules in the ledger's Firestore. This was tried in Google's own Firestore emulator, with the rules of the ledger and with the code of this site
+- One thing needs the ledger's own page to know it: goods that were bought are "Buy stock" there, not "Money out". So the ledger is published first
 
 ## One rule
 
@@ -47,28 +48,44 @@ new phones and accessories by the piece: the shop.
    ledger are typed by hand ("17 pro", "17 Pro"), so the desk suggests the model and staff confirm it. The IMEI stays in the desk.
 2. **Buying stock.** A page in the desk: supplier, day, what came in (model, size, colour, how many, cost of each, IMEI for phones), what was paid and
    what is still owed. Saving it puts the pieces on the shelf. Each purchase keeps its own cost, and the pieces of one size and colour cost their average.
-   The payment goes to the ledger as a request, when the owner leaves that ticked
+   The payment goes to the ledger as a request, when the owner leaves that ticked, and lands there as "Buy stock"
 3. **Sales confirm each other.** A delivered order with a phone from the ledger sends `phoneSale`, and one with accessories `income`. The order
    shows "waiting", "in the ledger" with the receipt number, or "declined". Orders that wait longer than a day show on the dashboard
 4. **The daily check.** One page that compares both: phones, pieces, sales, and says exactly what differs. With it: how long each phone lies there, what
    runs out soon at the speed it sells, and how much money is in the stock. Costs only for the owner
 
+## Buy stock, not money out
+
+The owner said so on 25 December 2026: goods are not spending. What the ledger does with them is its own rule of 18 December, and the site follows it:
+
+| What happens | In the ledger |
+| --- | --- |
+| A supplier is paid in the desk | "Buy stock": its cash and its total go down, Inventory goes up by the same amount. It is not an expense |
+| A sale or repair with goods in it is approved | Money in, with the whole price. What the goods cost leaves Inventory |
+| It is undone, or money goes back to a customer | The goods come back into Inventory at what they cost |
+
+An employee of the ledger can only ask for the kinds its rules know, and "buy" is not one of them. So a payment travels as `expense` with the name "Buy stock", and what
+goods cost as `cost:<cents>` in the field for a phone (`requestsFor` in `src/lib/firestore.ts`). The page of the ledger reads both. An older page of the ledger
+would write "Money out" instead: that is why it goes online first. What goods cost is only sent there and never shown to staff who are not owners.
+
 ## Going online
 
 The owner tries everything in the trial copy first ([trial/README.md](../trial/README.md)). Then each step needs the owner's yes, in this order:
 
-1. Put the migrations `ledger_phones`, `buying_stock` and `ledger_requests` on the live database, one after the other, and give each local file the
+1. Publish the ledger: its branch `quality-2` into its `main`. It works with the shop of today, and without it a purchase would be "Money out"
+2. Put the migrations `ledger_phones`, `product_codes`, `buying_stock` and `ledger_requests` on the live database, one after the other, and give each local file the
    version number it got there
-2. Add the address of the ledger to the Worker `new` as the secret `LEDGER_URL`. It is not in this repository, because everybody can read that
-3. Push. The desk then shows "Buying" in the menu and "Your ledger" under Settings
+3. Add the address of the ledger to the Worker `new` as the secret `LEDGER_URL`. It is not in this repository, because everybody can read that
+4. Push `claude/next-version` to `claude/charming-noether-s1we56`, the branch Cloudflare publishes. The desk then shows "Buying" in the menu, "Scan" at the top and
+   "Your ledger" under Settings
 
 Rehearsed on 25 December 2026. The live database was read, not changed: its tables, columns, rules, functions and indexes have the same fingerprint as
-a local one made from the nine files that are live. The three new ones went on such a copy with products, orders and a stock book in it. Each took less than
-a tenth of a second, and stock, orders and book were the same before and after. A second run of the same file is refused as a whole. Between step 1 and
-step 3 the site of today runs on the new database: all 160 of its own browser tests pass there
+a local one made from the nine files that are live. The new ones, without `product_codes`, which is younger, went on such a copy with products, orders and a stock book in it. Each took less than
+a tenth of a second, and stock, orders and book were the same before and after. A second run of the same file is refused as a whole. Between step 2 and
+step 4 the site of today runs on the new database: all 160 of its own browser tests pass there
 
-The way back, when something is wrong after step 3: in Cloudflare, open the Worker `new`, Deployments, and go back to the version before. The database can
-stay as it is, because the site of today works with it. Do not take the three migrations out again: new purchases and requests would be lost
+The way back, when something is wrong after step 4: in Cloudflare, open the Worker `new`, Deployments, and go back to the version before. The database can
+stay as it is, because the site of today works with it. Do not take the four migrations out again: new purchases and requests would be lost
 
 After that the owner links the two, at `/admin` under Settings, Your ledger. The page leads through it: an email for the website, a mail to confirm, and
 "Website" under Employee management with **Sell phone**, **Money in** and **Money out** ticked, and nothing else. Nobody else can do this, and nobody should

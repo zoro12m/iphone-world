@@ -34,6 +34,8 @@ const messages: Record<string, string> = {
   bad_price: 'Enter the price you agreed.',
   choose_visit_day: 'Choose the day of the visit first.',
   choose_piece: 'Choose which colour and size first.',
+  code_taken: 'Another product has that short code. Choose another one.',
+  barcode_taken: 'That barcode is on another product already. Take it off there first.',
   // About phones of the shop's own ledger. A customer only ever reads the first one.
   look_first: 'We could not check whether %s is still here. Nothing was ordered. Try again in a few minutes.',
   still_in_ledger: 'That phone is still in your ledger. Sell it there, and it leaves the shop by itself.',

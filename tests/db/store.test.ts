@@ -161,7 +161,7 @@ describe('who can reach the data', () => {
     for (const fn of ['place_order', 'price_order', 'book_repair']) expect((await raw(`rpc/${fn}`, { p: {} }, null)).status, fn).toBeGreaterThanOrEqual(401);
     expect((await raw('rpc/staff_login', { p_email: 'a', p_password: 'b' }, null)).status).toBe(401);
     for (const [fn, args] of [['staff_move_stock', { p: {} }], ['staff_save_product', { p_id: null, p: {}, p_by: 'x' }], ['change_stock', { p_id: 1, p_storage: '', p_color: '', p_change: 1, p_about: {} }], ['staff_save_account', { p_by: 1, p: {} }], ['staff_change_password', { p_id: 1, p_current: 'a', p_new: 'b' }], ['staff_sales', { p_days: 7 }], ['staff_customers', {}], ['hash_password', { p_password: 'long-enough' }],
-      ['ledger_sync', { p_rev: 1, p_phones: [] }], ['ledger_put', { p_phones: ['a'], p: {}, p_by: 'x' }], ['ledger_take_out', { p_phone: 'a', p_by: 'x' }]] as const)
+      ['short_code', { p_name: 'x' }], ['save_codes', { p_id: 1, p_codes: [], p_all: true }], ['ledger_sync', { p_rev: 1, p_phones: [] }], ['ledger_put', { p_phones: ['a'], p: {}, p_by: 'x' }], ['ledger_take_out', { p_phone: 'a', p_by: 'x' }]] as const)
       expect((await raw(`rpc/${fn}`, args, null)).status, fn).toBe(401);
   });
 });
@@ -765,6 +765,76 @@ describe('stock for each colour and size', () => {
   });
 });
 
+describe('codes', () => {
+  const bare = { description_en: '', brand: '', category_id: null, price: 20, compare_at_price: null, cost_price: 5, low_stock_threshold: 1, active: false, featured: false, best_seller: false, preorder: false, price_on_request: false,
+    condition: 'new', storage_options: [] as string[], storage_prices: {}, colors: [] as object[], images: [], specs: {}, compatible_models: [] };
+  const hex = (...names: string[]) => names.map((name) => ({ name, hex: '#112233' }));
+  const add = (name: string, over: object = {}) => rpc('staff_save_product', { p_id: null, p: { ...bare, slug: `coded-${randomUUID()}`, name_en: name, ...over }, p_by: 'Rana' });
+  const save = (id: number, name: string, over: object = {}) => rpc('staff_save_product', { p_id: id, p: { ...bare, name_en: name, ...over }, p_by: 'Rana' });
+  const codeOf = async (id: number) => (await pool.query('select code from products where id = $1', [id])).rows[0]?.code as string;
+  const barcodes = async (id: number) => (await pool.query('select code, storage, color from product_codes where product_id = $1 order by code', [id])).rows;
+  afterEach(() => pool.query("delete from products where slug like 'coded-%'"));
+
+  it('makes a short code from the name', async () => {
+    const names = { 'AirPods Pro 2': 'AP2', 'iPhone 17 Pro Max': 'I17PM', '20W charger': '20WC', 'Case for the iPhone 16e': 'CI16E', Cable: 'CAB', '2026': 'P2026', '\u0633\u0645\u0627\u0639\u0629': 'P1', 'A very long name of a product that never seems to end': 'VLNPTNSE' };
+    for (const [name, code] of Object.entries(names)) expect((await rpc('short_code', { p_name: name })).data, name).toBe(code);
+    // Every product of the shop has one.
+    expect((await pool.query('select count(*)::int as n from products where code is null')).rows[0].n).toBe(0);
+  });
+
+  it('never gives the same code twice, also in the same moment', async () => {
+    const made = await Promise.all(Array.from({ length: 8 }, () => add('Quiet Zebra 9')));
+    expect(made.every((m) => m.ok), JSON.stringify(made)).toBe(true);
+    const codes = await Promise.all(made.map((m) => codeOf(m.data)));
+    expect(codes.sort()).toEqual(['QZ9', 'QZ9-2', 'QZ9-3', 'QZ9-4', 'QZ9-5', 'QZ9-6', 'QZ9-7', 'QZ9-8']);
+  });
+
+  it('keeps the code somebody typed, and refuses one that is taken', async () => {
+    const a = (await add('Quiet Zebra', { code: ' q z-pro ' })).data, b = (await add('Quiet Zebra')).data;
+    expect([await codeOf(a), await codeOf(b)]).toEqual(['QZ-PRO', 'QZ']);
+    expect((await save(b, 'Quiet Zebra', { code: 'qz-pro' })).data.message).toBe('code_taken');
+    // A form that says nothing about it, and another name, leave it alone. An empty box asks for a new one.
+    await save(b, 'Loud Tiger');
+    expect(await codeOf(b)).toBe('QZ');
+    await save(b, 'Loud Tiger', { code: '' });
+    expect(await codeOf(b)).toBe('LT');
+    // Only digits would look like a barcode.
+    for (const code of ['1234', 'A', 'A_B', 'ABCDEFGHIJKLM']) expect((await save(b, 'Loud Tiger', { code })).ok, code).toBe(false);
+    expect(await codeOf(b)).toBe('LT');
+  });
+
+  it('knows one product and one piece for each barcode', async () => {
+    const two = { storage_options: ['128GB', '256GB'], colors: hex('Black', 'White') };
+    const a = (await add('Quiet Zebra', { ...two, codes: [{ code: '200000000001', storage: '128GB', color: 'Black' }, { code: '200000000002', storage: '256GB', color: 'White' }] })).data, b = (await add('Loud Tiger')).data;
+    expect(await barcodes(a)).toEqual([{ code: '200000000001', storage: '128GB', color: 'Black' }, { code: '200000000002', storage: '256GB', color: 'White' }]);
+    // It is on another product. Nothing of that form is saved then.
+    expect((await rpc('save_codes', { p_id: b, p_codes: [{ code: '200000000001', storage: '', color: '' }], p_all: false })).data.message).toBe('barcode_taken');
+    expect((await save(b, 'Another name', { codes: [{ code: '200000000003', storage: '', color: '' }, { code: '200000000002', storage: '', color: '' }] })).data.message).toBe('barcode_taken');
+    expect([(await pool.query('select name_en from products where id = $1', [b])).rows[0].name_en, await barcodes(b)]).toEqual(['Loud Tiger', []]);
+    // A scan adds one or corrects one, and the form knows all of them. A form that says nothing about them leaves them alone.
+    await rpc('save_codes', { p_id: a, p_codes: [{ code: '200000000001', storage: '128GB', color: 'White' }], p_all: false });
+    await save(a, 'Quiet Zebra', two);
+    expect(await barcodes(a)).toEqual([{ code: '200000000001', storage: '128GB', color: 'White' }, { code: '200000000002', storage: '256GB', color: 'White' }]);
+    await save(a, 'Quiet Zebra', { ...two, codes: [{ code: '200000000002', storage: '256GB', color: 'White' }] });
+    expect((await barcodes(a)).map((c) => c.code)).toEqual(['200000000002']);
+    expect((await rpc('save_codes', { p_id: 987654, p_codes: [], p_all: false })).data.message).toBe('not_found');
+    for (const code of ['12', ' 200000000004', '2000\u0000', 'x'.repeat(201)]) expect((await rpc('save_codes', { p_id: b, p_codes: [{ code, storage: '', color: '' }], p_all: false })).ok, code).toBe(false);
+  });
+
+  it('follows a size or colour to its new name, and leaves with its product', async () => {
+    const a = (await add('Quiet Zebra', { storage_options: ['128GB'], colors: hex('Black', 'White'), codes: [{ code: '200000000001', storage: '128GB', color: 'Black' }] })).data;
+    await save(a, 'Quiet Zebra', { storage_options: ['128GB'], colors: hex('Deep black', 'White'), renamed: { sizes: {}, colors: { Black: 'Deep black' } } });
+    expect(await barcodes(a)).toEqual([{ code: '200000000001', storage: '128GB', color: 'Deep black' }]);
+    await pool.query('delete from products where id = $1', [a]);
+    const b = (await add('Loud Tiger', { codes: [{ code: '200000000001', storage: '', color: '' }] })).data;
+    expect(await barcodes(b)).toHaveLength(1);
+  });
+
+  it('is closed to visitors', async () => {
+    expect((await raw('product_codes', undefined, null)).status).toBe(401);
+  });
+});
+
 describe('sale', () => {
   const prices = async () => (await pool.query("select slug, price::float, compare_at_price::float as old, storage_prices from products where slug in ('iphone-14-pro', 'iphone-15-pro', 'airpods-pro') order by slug")).rows;
   const ends = (when: string) => pool.query(`update settings set value = to_jsonb(now() ${when}) where key = 'saleEnds'`);
@@ -1041,7 +1111,7 @@ describe('phones of the ledger', () => {
     const short = async (all = false) => (await asked(all)).map((r) => [r.kind, r.amount, r.phone, r.status]);
     const status = (number: string, to: string) => rpc('staff_set_order_status', { p_number: number, p_status: to, p_by: 'Rana' });
     /** As if two minutes went by. */
-    const send = async () => { await pool.query('update ledger_requests set next_try_at = now() where tries = 0'); return (await rpc('claim_ledger_requests', {})).data as { id: string; kind: string; cents: number; name: string; phone_id: string; buyer: string; buyer_phone: string; note: string }[]; };
+    const send = async () => { await pool.query('update ledger_requests set next_try_at = now() where tries = 0'); return (await rpc('claim_ledger_requests', {})).data as { id: string; kind: string; cents: number; goods: number; name: string; phone_id: string; buyer: string; buyer_phone: string; note: string }[]; };
     const told = (...answers: object[]) => rpc('ledger_told', { p: answers });
     const missing = async () => (await rpc('ledger_missing', {})).data as { ref: string; kind: string; amount: number }[];
     const may = (...kinds: string[]) => pool.query('update ledger_link set allowed = $1', [kinds]);
@@ -1069,13 +1139,22 @@ describe('phones of the ledger', () => {
 
     it('sends what is not a phone of the ledger as money in, without the customer', async () => {
       await setStock(slug, 1);
+      const costs = async (phone: number | null, cable: number) => { for (const [s, cost] of [[slug, phone], ['usb-c-cable', cable]] as const) await pool.query('update product_stock set cost = $2 where product_id = (select id from products where slug = $1)', [s, cost]); };
+      await costs(610, 4.25);
       const { number, total } = (await buy({ items: [{ slug, qty: 1, storage: '256GB', color: 'Blue titanium' }, { slug: 'usb-c-cable', qty: 2 }] })).data;
+      // What the goods cost on the day they were ordered counts, not what they cost later.
+      await costs(null, 9);
       await status(number, 'delivered');
       const [r, ...more] = await asked();
       expect(more).toEqual([]);
       expect(r).toMatchObject({ kind: 'income', amount: total, phone: null });
       expect(r.note).toMatch(new RegExp(`^Order ${number} on the website: 1 x iPhone 15 Pro, 2 x USB-C to USB-C cable, delivery$`));
-      expect((await send())[0]).toMatchObject({ buyer: '', buyer_phone: '', name: '' });
+      expect((await send())[0]).toMatchObject({ buyer: '', buyer_phone: '', name: '', phone_id: '', goods: 61850 });
+      // Nobody knows what the next one cost. Then nothing is said about it.
+      const { number: unknown } = (await buy({ items: [{ slug: 'usb-c-cable', qty: 1 }] })).data;
+      await pool.query('update order_items set unit_cost = null where order_id = (select id from orders where number = $1)', [unknown]);
+      await status(unknown, 'delivered');
+      expect((await send())[0]).toMatchObject({ kind: 'income', goods: 0 });
     });
 
     it('forgets a wrong tap, and asks to undo what the ledger knows already', async () => {
@@ -1181,6 +1260,7 @@ describe('phones of the ledger', () => {
 
     it('sends a sale at the counter and a payment to a supplier only when somebody says so', async () => {
       const cable = await id('usb-c-cable');
+      await pool.query('update product_stock set cost = 4.5 where product_id = $1', [cable]);
       const move = (over: object) => rpc('staff_move_and_tell', { p: { product_id: cable, reason: 'sold', pieces: [{ quantity: 2 }], unit_price: 15, by: 'Rana', key: randomUUID(), ...over } });
       await move({});
       expect(await asked()).toEqual([]);
@@ -1190,17 +1270,32 @@ describe('phones of the ledger', () => {
       await move({ ledger: true, reason: 'returned', pieces: [{ quantity: 1 }] });
       await move({ ledger: true, reason: 'damaged', pieces: [{ quantity: 1 }] });
       expect((await asked()).map((r) => [r.kind, r.amount])).toEqual(expect.arrayContaining([['income', 30], ['expense', 15]]));
+      // The goods go out with the sale and come back with the return, at what they cost.
+      expect((await send()).map((r) => [r.kind, r.goods])).toEqual(expect.arrayContaining([['income', 900], ['expense', 450]]));
       await pool.query('delete from ledger_requests');
       const day = (await pool.query("select to_char(shop_day() - 1, 'YYYY-MM-DD') d")).rows[0].d;
-      const { number } = (await rpc('save_purchase', { p: { key: randomUUID(), supplier: 'Wholesaler', day, paid: 30, ledger: true, by: 'Rana', lines: [{ product_id: cable, storage: '', color: '', quantity: 10, unit_cost: 6 }] } })).data;
+      const { number } = (await rpc('save_purchase', { p: { key: randomUUID(), supplier: 'Wholesaler', day, paid: 30, ledger: true, by: 'Rana', lines: [{ product_id: cable, storage: '', color: '', quantity: 4, unit_cost: 6 }, { product_id: cable, storage: '', color: '', quantity: 6, unit_cost: 6 }] } })).data;
       await rpc('pay_purchase', { p_number: number, p_key: randomUUID(), p_amount: 10, p_day: day, p_note: '', p_ledger: false, p_by: 'x' });
       const [paid, ...none] = await asked();
       expect(none).toEqual([]);
-      expect(paid).toMatchObject({ kind: 'expense', amount: 30, ref: number, note: expect.stringMatching(new RegExp(`^Paid to Wholesaler for ${number}, on \\d\\d \\w{3} \\d{4}$`)) });
+      // Goods that were bought are Buy stock in the ledger. The money became stock, so it is not spending.
+      expect(paid).toMatchObject({ kind: 'buy', amount: 30, ref: number, note: expect.stringMatching(new RegExp(`^10 x USB-C to USB-C cable from Wholesaler, ${number}, \\$30\\.00 of \\$60\\.00, paid on \\d\\d \\w{3} \\d{4}$`)) });
       const [out] = await send();
+      expect(out).toMatchObject({ kind: 'buy', cents: 3000, goods: 0 });
       await told({ id: out.id, status: 'approved' });
       await rpc('undo_purchase', { p_number: number, p_by: 'x' });
-      expect(await short()).toEqual([['correction', 0, null, 'new']]);
+      const [undo, ...rest] = await asked();
+      expect(rest).toEqual([]);
+      expect(undo).toMatchObject({ kind: 'correction', status: 'new', note: expect.stringMatching(/^Undone on the website: Buy stock of \$30\.00\. If you approved it, take it out again\./) });
+      // It goes with the permission for money out, and says what came in however long that is.
+      await pool.query('delete from ledger_requests');
+      const long = async () => (await rpc('save_purchase', { p: { key: randomUUID(), supplier: '', day, paid: 60, ledger: true, by: 'Rana', lines: [{ product_id: cable, storage: '', color: '', quantity: 10, unit_cost: 6 }] } })).data.number as string;
+      await may('phoneSale', 'income');
+      await long();
+      expect(await asked()).toEqual([]);
+      await may('expense');
+      const last = await long();
+      expect((await asked())[0].note).toMatch(new RegExp(`^10 x USB-C to USB-C cable, ${last}, paid on `));
     });
 
     it('lets somebody hand over another phone of the same kind', async () => {
@@ -1335,6 +1430,7 @@ describe('the weekly copy', () => {
     const refused = (work: () => unknown) => { try { work(); } catch (e) { return String((e as { stderr: string }).stderr); } return 'it went through'; };
     await pool.query(`create database ${name}`);
     const db = new pg.Pool({ connectionString: `postgres://postgres@127.0.0.1:54422/${name}`, max: 2 });
+    const older = `${name}_older`;
     try {
       writeFileSync(join(folder, 'copy.json'), JSON.stringify((await rpc('export_shop', {})).data));
       const sql = join(folder, 'restore.sql');
@@ -1346,6 +1442,7 @@ describe('the weekly copy', () => {
       // Too early: half of the database is not there yet.
       expect(refused(() => psql('-f', sql))).toContain('Run every file of supabase/migrations first');
       for (const f of files.slice(1)) psql('-1', '-f', `supabase/migrations/${f}`);
+      await pool.query(`create database ${older} template ${name}`);
       psql('-f', sql);
       const left = (await tables(pool)).filter((t) => !skipped.includes(t));
       for (const t of left) {
@@ -1379,8 +1476,16 @@ describe('the weekly copy', () => {
       expect(refused(() => psql('-f', sql))).toContain('A copy only goes into an empty shop');
       expect((await db.query('select count(*)::int as n from orders')).rows[0].n).toBe(3);
 
+      // A copy from before there were short codes and barcodes: every product gets a short code.
+      const copy = JSON.parse(readFileSync(join(folder, 'copy.json'), 'utf8')), old = structuredClone(copy);
+      delete old.tables.product_codes; delete old.rows.product_codes;
+      for (const p of old.tables.products) delete p.code;
+      writeFileSync(join(folder, 'copy.json'), JSON.stringify(old));
+      write();
+      const said = execFileSync('psql', ['-h', '127.0.0.1', '-p', '54422', '-U', 'postgres', '-d', older, '-v', 'ON_ERROR_STOP=1', '-qAt', '-f', sql, '-c', 'select count(*), count(code), count(distinct code) from products'], { stdio: 'pipe', encoding: 'utf8' });
+      expect(said.trim().split('\n').at(-1)).toBe(Array(3).fill(old.tables.products.length).join('|'));
+
       // Half a file, or one where a row is missing, never becomes SQL.
-      const copy = JSON.parse(readFileSync(join(folder, 'copy.json'), 'utf8'));
       copy.tables.products.pop();
       writeFileSync(join(folder, 'copy.json'), JSON.stringify(copy));
       expect(refused(write)).toContain('rows in products, but should have');
@@ -1389,6 +1494,7 @@ describe('the weekly copy', () => {
     } finally {
       await db.end();
       await pool.query(`drop database ${name} with (force)`);
+      await pool.query(`drop database if exists ${older} with (force)`);
       rmSync(folder, { recursive: true });
       await pool.query('delete from orders');
       await pool.query('delete from auth.users where id = $1', [customer]);

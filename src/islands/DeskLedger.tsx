@@ -220,7 +220,7 @@ export function LedgerSettings({ data, save }: Part) {
       )}
       {link?.lookedAt && (
         <div class="dk-maywrite"><h3>What your ledger lets the website ask for</h3>
-          <ul class="dk-sum">{([['phoneSale', 'Sell phone', 'A phone that was sold on the site'], ['income', 'Money in', 'Accessories, repairs and delivery'], ['expense', 'Money out', 'What you pay your suppliers']] as const).map(([key, tick, text]) => <li key={key}><span><b>{tick}</b><small>{text}</small></span><span class="dk-status" data-kind={link.allowed.includes(key) ? 'new' : 'gone'}>{link.allowed.includes(key) ? 'Yes' : 'Not ticked'}</span></li>)}</ul>
+          <ul class="dk-sum">{([['phoneSale', 'Sell phone', 'A phone that was sold on the site'], ['income', 'Money in', 'Accessories, repairs and delivery'], ['expense', 'Money out', 'Stock you buy, written there as Buy stock, and money you give back']] as const).map(([key, tick, text]) => <li key={key}><span><b>{tick}</b><small>{text}</small></span><span class="dk-status" data-kind={link.allowed.includes(key) ? 'new' : 'gone'}>{link.allowed.includes(key) ? 'Yes' : 'Not ticked'}</span></li>)}</ul>
           {link.allowed.length < 3 && <p class="soft">To change this, open the website under Employee management in your ledger, tick what is missing, save, and tap Look now here.</p>}
         </div>
       )}

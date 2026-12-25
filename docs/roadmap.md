@@ -111,7 +111,13 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
   the others, where it used to promise that it comes back. Undoing a purchase puts the cost back that was there before, also when nobody knew one. The page
   "Ledger" no longer says that everything matches while the link is broken. On a phone, orders say who and where without being cut off, customers say
   what the amount is, and the words above a list say that they sort it
-- Tests: 148 for the database and the rules behind the shop, 188 in the browser on desktop and phone, including an accessibility
+- Goods that were bought are "Buy stock" in the ledger, not "Money out", 25 December 2026, because the owner said that goods are not spending. Its Inventory goes up with
+  a purchase and down with each sale, by what the goods cost. **Not online yet**
+- Scanning, short codes and labels in the staff desk, 25 December 2026, because the owner wants to add and find goods quickly. One button reads any barcode or QR code: a
+  known one can be sold or received at once, an unknown one is asked about once. A purchase is written down by scanning box after box, and something new is
+  added on the spot. Every product has a short code that finds it in every search, and goods without a barcode get printed labels. Free, and nothing of the camera is
+  kept. **Not online yet**
+- Tests: 159 for the database and the rules behind the shop, 194 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening

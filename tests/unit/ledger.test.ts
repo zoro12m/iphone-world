@@ -36,11 +36,18 @@ describe('what goes to the ledger', () => {
     for (const none of [null, {}, says({ phoneSale: true })]) expect(allowedIn(none)).toEqual([]);
   });
   it('has exactly the fields the ledger takes, and its time is written there', () => {
-    const { writes: [write, ...more] } = requestsFor([{ id: 'r1', kind: 'phoneSale', cents: 45000, name: ' 13 pro ', note: 'Order IW-A', phone_id: 'a1', buyer: 'Rana', buyer_phone: '03 123 456', again: false }], 'projects/x/databases/(default)/documents', { email: 'site@example.test', uid: 'u1' });
+    const { writes: [write, ...more] } = requestsFor([{ id: 'r1', kind: 'phoneSale', cents: 45000, goods: 0, name: ' 13 pro ', note: 'Order IW-A', phone_id: 'a1', buyer: 'Rana', buyer_phone: '03 123 456', again: false }], 'projects/x/databases/(default)/documents', { email: 'site@example.test', uid: 'u1' });
     expect(more).toEqual([]);
     expect(write.update.name).toBe('projects/x/databases/(default)/documents/staffRequests/r1');
     expect(Object.fromEntries(Object.entries(write.update.fields).map(([k, v]) => [k, Object.values(v)[0]]))).toEqual({ email: 'site@example.test', uid: 'u1', kind: 'phoneSale', amount: '45000', name: ' 13 pro ', note: 'Order IW-A', phoneId: 'a1', buyerName: 'Rana', buyerPhone: '03 123 456', buyerTitle: '', status: 'Pending' });
     expect([write.updateTransforms, write.currentDocument]).toEqual([[{ fieldPath: 'submitted', setToServerValue: 'REQUEST_TIME' }], { exists: false }]);
+  });
+  it('says what was bought as Buy stock, and what sold goods cost where the ledger looks for it', () => {
+    const r = { id: 'r2', kind: 'buy', cents: 2500, goods: 0, name: '', note: '5 x Case from Nour, BU-A', phone_id: '', buyer: '', buyer_phone: '', again: false };
+    const sent = (...list: (typeof r)[]) => requestsFor(list, 'x', { email: 'a', uid: 'u' }).writes.map(({ update: { fields: f } }) => [f.kind.stringValue, f.name.stringValue, f.phoneId.stringValue]);
+    // The rules of the ledger know no kind of its own for it, so its name says what it is. Both sides have to spell it the same way.
+    expect(sent(r, { ...r, kind: 'income', goods: 1250 }, { ...r, kind: 'expense', goods: 300 }, { ...r, kind: 'income' }, { ...r, kind: 'phoneSale', phone_id: 'a1', name: '13', goods: 9 }))
+      .toEqual([['expense', 'Buy stock', ''], ['income', '', 'cost:1250'], ['expense', '', 'cost:300'], ['income', '', ''], ['phoneSale', '13', 'a1']]);
   });
   it('comes back with what the owner decided, and anything else is left alone', () => {
     const found = (id: string, status: string, amount: number, receiptNo?: number) => ({ found: { name: `projects/x/databases/(default)/documents/staffRequests/${id}`, fields: { status: { stringValue: status }, amount: { integerValue: String(amount) }, ...(receiptNo && { receipt: { mapValue: { fields: { sale: { mapValue: { fields: { receiptNo: { integerValue: String(receiptNo) } } } } } } } }) } }, readTime: 'x' });

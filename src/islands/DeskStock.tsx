@@ -3,8 +3,8 @@ import { send, SendError } from '~/client/send';
 import { money } from '~/lib/money';
 import { listed, pieceName, unlisted } from '~/lib/pieces';
 import type { Piece } from '~/lib/types';
-import { attempt, Empty, Heads, say, sorted, Tabs, type Sort } from './desk-parts';
-import { canOpen, isBack, isRef, linkTo, looseName, nameOf, runsLow, type Area, type DeskProduct, type Movement, type Part, type Screen } from './desk-types';
+import { attempt, Empty, FindBox, Heads, say, sorted, Tabs, type Sort } from './desk-parts';
+import { canOpen, find, isBack, isRef, linkTo, looseName, nameOf, readPick, runsLow, type Area, type DeskProduct, type Movement, type Part, type Screen } from './desk-types';
 import { gridRows, PieceGrid, Shelf } from './Pieces';
 import { chat, niceDate, niceTime, Note, useSubmit } from './ui';
 
@@ -22,11 +22,18 @@ const whatHappened = (m: Movement) => (m.reason === 'ledger' ? (m.change < 0 ? '
 const views = [['', 'Everything'], ['low', 'Running low'], ['out', 'Sold out'], ['waiting', 'Someone waits'], ['part', 'A colour or size is gone'], ['loose', 'Not on the list']] as const;
 const cols: [string, string][] = [['', ''], ['name', 'Product'], ['price', 'Price'], ['stock', 'In stock']];
 
-export default function Stock({ data, save, place: { show } }: Screen) {
+export default function Stock({ data, save, go, place }: Screen) {
+  const { show, pick } = place;
   const [sort, setSort] = useState<Sort>({ by: '', down: false });
   const [text, setText] = useState('');
-  const [open, setOpen] = useState<{ product: DeskProduct; reason: Reason } | null>(null);
+  const [open, setOpen] = useState<{ product: DeskProduct; reason: Reason; piece?: Pick<Piece, 'storage' | 'color'> | null } | null>(null);
   const { products } = data;
+  // The scanner says what to do with which product: "sell-12".
+  useEffect(() => {
+    const at = readPick(pick), product = at && products.find((p) => p.id === at.id);
+    if (product) setOpen({ product, reason: at.what === 'sell' ? 'sold' : 'received', piece: at.piece });
+  }, [place.n]);
+  const close = () => { setOpen(null); if (readPick(pick)) go('Stock', show); };
   const owner = data.staff.role === 'owner';
   const waits = new Map<number, number>();
   for (const a of data.alerts) waits.set(a.product_id, (waits.get(a.product_id) ?? 0) + 1);
@@ -34,7 +41,7 @@ export default function Stock({ data, save, place: { show } }: Screen) {
   const test: Record<string, (p: DeskProduct) => boolean> = { '': () => true, low: runsLow, out: (p) => p.stock === 0, waiting: (p) => waits.has(p.id),
     part: (p) => p.active && !p.preorder && p.stock > 0 && listed(p).some((x) => !x.stock), loose: (p) => unlisted(p).length > 0 };
   const book = show === 'book', view = show in test ? show : '';
-  const found = sorted(products.filter((p) => test[view](p) && nameOf(p).toLowerCase().includes(text.toLowerCase().trim())), sort, (p, by) => (by === 'name' ? nameOf(p) : by === 'price' ? Number(p.price) : p.stock));
+  const found = sorted(find(products, text).filter(test[view]), sort, (p, by) => (by === 'name' ? nameOf(p) : by === 'price' ? Number(p.price) : p.stock));
   const sum = (worth: (p: DeskProduct, storage: string) => number) => products.reduce((n, p) => n + p.pieces.reduce((m, x) => m + worth(p, x.storage) * x.stock, 0), 0);
   // Two deliveries of the same thing can cost different amounts, so each size and colour has a cost of its own.
   const costs = products.reduce((n, p) => n + p.pieces.reduce((m, x) => m + Number(x.cost ?? 0) * x.stock, 0), 0);
@@ -44,14 +51,14 @@ export default function Stock({ data, save, place: { show } }: Screen) {
   return (
     <>
       <Tabs area="Stock" label="Show" at={book ? 'book' : view} items={[...views.filter(([v], i) => i < 4 || v === view || products.some(test[v])).map(([key, label]) => ({ key, label, n: products.filter(test[key]).length })), { key: 'book', label: 'In and out' }]} />
-      {book ? <Book data={data} /> : <>
+      {book ? <Book data={data} first={pick} /> : <>
       <dl class="dk-figures">
         <div><dt>Pieces</dt><dd class="num">{sum(() => 1).toLocaleString('en-US')}<small>{products.length === 1 ? '1 product' : `${products.length} products`}</small></dd></div>
         {owner && <div><dt>What they cost you</dt><dd class="num">{noCost && !costs ? 'Not known' : money(costs)}<small>{noCost ? `${noCost} without a cost yet` : 'Every product has a cost'}</small></dd></div>}
         <div><dt>What they sell for</dt><dd class="num">{money(sum((p, size) => Number(p.storage_prices[size] ?? p.price)))}<small>At the prices now</small></dd></div>
       </dl>
       <div class="dk-find">
-        <label class="field"><span class="sr">Find a product</span><input type="search" placeholder="Find a product" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} /></label>
+        <FindBox label="Find a product" placeholder="Name, short code or barcode" value={text} onValue={setText} />
         <button class="btn quiet" type="button" onClick={() => download(products, owner)}>Download the list</button>
       </div>
       {view === 'waiting' && data.alerts.length > 0 && <Waiting data={data} save={save} />}
@@ -60,7 +67,7 @@ export default function Stock({ data, save, place: { show } }: Screen) {
         <ul class="dk-stock">{found.map((p) => (
           <li key={p.id}>
             {p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <span class="dk-nopic">No photo</span>}
-            <span class="dk-title"><b>{nameOf(p)}</b><small>{[!p.active && 'Not in the shop', waits.get(p.id) && `${waits.get(p.id)} waiting for it`].filter(Boolean).join(', ')}</small></span>
+            <span class="dk-title"><b>{nameOf(p)}</b><small>{[p.code, !p.active && 'Not in the shop', waits.get(p.id) && `${waits.get(p.id)} waiting for it`].filter(Boolean).join(', ')}</small></span>
             <span class="dk-price num">{p.price_on_request ? 'On request' : money(Number(p.price))}</span>
             <span class="dk-count num" data-low={runsLow(p) || p.stock === 0 || undefined}><b>{p.stock}</b><small>{p.stock === 0 ? 'sold out' : runsLow(p) ? 'running low' : 'in stock'}</small></span>
             <span class="dk-links"><button class="btn small" type="button" disabled={p.stock === 0} aria-label={`Sell ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'sold' })}>Sell</button>{owner ? <a class="btn small quiet" href={linkTo('Buying', '', `add-${p.id}`)} aria-label={`Receive ${p.name_en}`}>Receive</a> : <button class="btn small quiet" type="button" aria-label={`Receive ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'received' })}>Receive</button>}<button class="link" type="button" aria-label={`Other change for ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'counted' })}>Other</button></span>
@@ -68,7 +75,7 @@ export default function Stock({ data, save, place: { show } }: Screen) {
           </li>
         ))}</ul></> : <p class="dk-none">{text ? 'Nothing matches that.' : 'Nothing here right now.'}</p>}
       </>}
-      {open && <Move key={open.product.id} {...open} data={data} save={save} onClose={() => setOpen(null)} />}
+      {open && <Move key={open.product.id} {...open} data={data} save={save} onClose={close} />}
     </>
   );
 }
@@ -78,7 +85,7 @@ const keyOf = (x: Pick<Piece, 'storage' | 'color'>) => `${x.storage}|${x.color}`
 /** Whether this device writes sales at the counter in the ledger too. It keeps the last choice. */
 const toLedger = { get: () => { try { return localStorage.getItem('dk-to-ledger') === 'yes'; } catch { return false; } }, set: (on: boolean) => { try { localStorage.setItem('dk-to-ledger', on ? 'yes' : 'no'); } catch { /* It is asked again next time. */ } } };
 
-function Move({ product: p, reason: first, data, save, onClose }: Part & { product: DeskProduct; reason: Reason; onClose(): void }) {
+function Move({ product: p, reason: first, piece, data, save, onClose }: Part & { product: DeskProduct; reason: Reason; /** The one that was scanned. */ piece?: Pick<Piece, 'storage' | 'color'> | null; onClose(): void }) {
   const owner = data.staff.role === 'owner';
   const box = useRef<HTMLDialogElement>(null);
   const [reason, setReason] = useState<Reason>(first);
@@ -87,11 +94,11 @@ function Move({ product: p, reason: first, data, save, onClose }: Part & { produ
   // A delivery or a count is about the whole shelf, so it gets a number for every colour and size. The rest is about one of them.
   const several = all.length > 1 && (reason === 'received' || reason === 'counted');
   const choices = reason === 'sold' || reason === 'damaged' ? all.filter((x) => x.stock > 0) : all;
-  const [which, setWhich] = useState('');
+  const [which, setWhich] = useState(piece ? keyOf(piece) : '');
   const one = choices.length === 1 ? choices[0] : choices.find((x) => keyOf(x) === which);
   const there = one?.stock ?? 0;
   const [amount, setAmount] = useState(first === 'counted' ? String(p.stock) : '1');
-  const [cells, setCells] = useState<Record<string, string>>({});
+  const [cells, setCells] = useState<Record<string, string>>(piece && first === 'received' ? { [keyOf(piece)]: '1' } : {});
   // The price of the size, until somebody types another one.
   const [typedPrice, setPrice] = useState<string | null>(null);
   const price = typedPrice ?? String(Number(p.storage_prices[one?.storage ?? ''] ?? p.price));
@@ -191,9 +198,10 @@ function Waiting({ data, save }: Part) {
 }
 
 /** The stock book: every piece in or out, who did it and why. */
-function Book({ data }: { data: Part['data'] }) {
+function Book({ data, first }: { data: Part['data']; /** What to look for right away. */ first: string }) {
   const [rows, setRows] = useState<Movement[] | null>(null);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(first);
+  useEffect(() => { if (first) setText(first); }, [first]);
   const [problem, setProblem] = useState<string | null>(null);
   const [shown, setShown] = useState(20);
   useEffect(() => {
@@ -221,9 +229,9 @@ function download(products: DeskProduct[], owner: boolean) {
   const cell = (v: string | number | null) => `"${String(v ?? '').replace(/^[=+@-]/, "'$&").replaceAll('"', '""')}"`;
   const line = (p: DeskProduct, x: Piece, inShop: boolean) => {
     const cost = p.pieces.find((y) => y.storage === x.storage && y.color === x.color)?.cost ?? null;
-    return [p.name_en, p.condition, x.storage, x.color, x.stock, Number(p.storage_prices[x.storage] ?? p.price), ...(owner ? [cost === null ? null : Number(cost), cost === null ? null : Number(cost) * x.stock] : []), inShop ? 'yes' : 'no'];
+    return [p.name_en, p.code, p.condition, x.storage, x.color, x.stock, Number(p.storage_prices[x.storage] ?? p.price), ...(owner ? [cost === null ? null : Number(cost), cost === null ? null : Number(cost) * x.stock] : []), inShop ? 'yes' : 'no'];
   };
-  const lines = [['Product', 'Condition', 'Storage', 'Colour', 'In stock', 'Price', ...(owner ? ['Your cost', 'Worth at cost'] : []), 'In the shop'], ...products.flatMap((p) => [...listed(p).map((x) => line(p, x, p.active)), ...unlisted(p).map((x) => line(p, x, false))])];
+  const lines = [['Product', 'Short code', 'Condition', 'Storage', 'Colour', 'In stock', 'Price', ...(owner ? ['Your cost', 'Worth at cost'] : []), 'In the shop'], ...products.flatMap((p) => [...listed(p).map((x) => line(p, x, p.active)), ...unlisted(p).map((x) => line(p, x, false))])];
   const url = URL.createObjectURL(new Blob([`\uFEFF${lines.map((l) => l.map(cell).join(',')).join('\r\n')}`], { type: 'text/csv' }));
   Object.assign(document.createElement('a'), { href: url, download: `iphone-world-stock-${new Date().toLocaleDateString('en-CA')}.csv` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

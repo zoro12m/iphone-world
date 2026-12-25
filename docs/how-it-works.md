@@ -155,6 +155,24 @@ typed straight into the database, is written as an edit. Lines can be added but 
 on the day they are picked up. Open orders are shown apart as "Still to collect". Delivery fees are not profit. Days begin at midnight in
 Lebanon. Profit counts only products whose cost is known.
 
+## Short codes and scanning
+
+**Short codes.** Every product has one, like `AP2` for the AirPods Pro 2. The database makes it from the name (`short_code` in the migration `product_codes`), adds `-2`, `-3`
+when it is taken, and staff can type another one in the form for the product. It finds the product in every search of the desk.
+
+**Barcodes.** `product_codes` says which product a barcode is on, and for iPhones and cases which size and colour, because the maker prints another one on each box. A
+barcode nobody knows asks once which product it is, or starts a new product. When a size or colour gets another name, its barcodes go along.
+
+**Scanning.** "Scan" at the top of the desk reads barcodes and QR codes with the camera, a photo or a hand scanner, which types and presses Enter. What it found can be sold,
+received or opened. An IMEI leads to the phone in the ledger, or to the stock book. Under Buying the camera stays on: every box counts as one more piece. The reader
+is ZXing as WebAssembly (`src/client/scan.ts`), the same in every browser, because Safari has none of its own. It loads the first time somebody scans, about 400 KB, from
+this site. A code counts once it was read twice. No picture is kept or sent.
+
+**Labels.** "Print labels" in the form for a product makes stickers for goods without a barcode, 24 on an A4 page. Their QR code is the address of the product in the shop: the desk
+knows it, also after the shop gets another address, and a customer who scans it sees the product.
+
+Short codes and barcodes stay in the desk. The shop never shows them. `src/lib/codes.ts` says how codes are written and compared.
+
 ## Buying stock
 
 A purchase (`purchases`, `purchase_lines`) says what came in, on which day, from whom, and what each piece cost, with the IMEI of phones. `save_purchase`
@@ -208,9 +226,10 @@ leaves these phones out.
 ## Sales and payments in the ledger
 
 **Asking.** Every line of `ledger_requests` is one thing the ledger should write down: a phone that was sold (`phoneSale`), other money that came in (`income`),
-what was paid to a supplier (`expense`), or that something was undone (`correction`). Triggers write them when an order is delivered, a repair is collected
+what was paid to a supplier (`buy`, which the ledger writes as "Buy stock"), what went back to a customer (`expense`), or that something was undone (`correction`). Triggers write them when an order is delivered, a repair is collected
 or a payment is saved, and only for what the owner ticked in the ledger. Sales at the counter are asked for when staff tick "Write it in my ledger too".
-Two minutes pass before one is sent, so a wrong tap can be taken back without a trace. What is there already cannot be taken back, so the site asks for a correction.
+With a sale goes what its goods cost,
+so the Inventory of the ledger goes down with it: [ledger-link.md](ledger-link.md), Buy stock. Two minutes pass before one is sent, so a wrong tap can be taken back without a trace. What is there already cannot be taken back, so the site asks for a correction.
 
 **Sending.** `tell` in `src/lib/ledger.ts` runs after every look. The id of a request is its number in the ledger too, and the ledger takes each number once, so a lost
 answer never books anything twice. When it says no, the reason stays with the request and the site tries again, later each time.

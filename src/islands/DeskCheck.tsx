@@ -16,7 +16,7 @@ export const differencesOf = ({ ledger, products }: DeskData): Odd[] => (ledger?
 /** The order, repair or purchase that a reference belongs to. */
 const areaOf = (ref: string): Area => (ref.startsWith('RP') ? 'Repairs' : ref.startsWith('BU') ? 'Buying' : 'Orders');
 const some = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
-const what: Record<LedgerRequest['kind'], string> = { phoneSale: 'Phone sale', income: 'Money in', expense: 'Money out', correction: 'Undo' };
+const what: Record<LedgerRequest['kind'], string> = { phoneSale: 'Phone sale', income: 'Money in', expense: 'Money out', buy: 'Buy stock', correction: 'Undo' };
 
 export function State({ of: r }: { of: LedgerRequest }) {
   const [text, kind] = {
@@ -114,8 +114,8 @@ function Sides({ data }: { data: DeskData }) {
   const { here, waiting, skipped } = ledgerWork(data);
   const { link, requests, missing } = data.ledger!;
   const free = here.filter((f) => !f.order), kept = here.length - free.length;
-  const names = { phoneSale: ['Phones sold', 'phone'], income: ['Other money in', 'sale'], expense: ['Paid to suppliers', 'payment'] };
-  const lines = bothSides(requests, missing).filter((l) => link!.allowed.includes(l.kind) && (l.kind !== 'expense' || data.staff.role === 'owner'));
+  const names = { phoneSale: ['Phones sold', 'phone'], income: ['Other money in', 'sale'], expense: ['Given back to customers', 'time'], buy: ['Stock you bought', 'payment'] };
+  const lines = bothSides(requests, missing).filter((l) => link!.allowed.includes(l.kind === 'buy' ? 'expense' : l.kind) && (l.kind !== 'buy' || data.staff.role === 'owner') && (l.kind !== 'expense' || l.site.n > 0));
   const aside = [waiting.length && `${waiting.length} to put in the shop`, skipped.length && `${skipped.length} not for the shop`, kept && `${kept} ordered`].filter(Boolean).join(', ');
   return (
     <section class="dk-sides"><table><caption class="sr">Your shop and your ledger next to each other</caption><thead><tr><td /><th scope="col">In the shop</th><th scope="col">In your ledger</th></tr></thead>

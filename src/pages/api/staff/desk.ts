@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { lastVisitDay, orderSteps, repairs, repairSteps, tradeInSteps } from '~/config/services';
 import { ApiError, body, endpoint, field } from '~/lib/api';
 import { clearPages } from '~/lib/catalog';
+import { cleanCode } from '~/lib/codes';
 import { listening, pushKey } from '~/lib/devices';
 import { env } from '~/lib/env';
 import { openAndRecent } from '~/lib/desk-rows';
@@ -31,7 +32,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     selectAll(`${message}&read=is.false`),
     select(`${message}&read=is.true&limit=60`),
     // What the goods cost is the owner's business only, so for others it never leaves the database.
-    selectAll<Product>(`products?select=id,slug,name_en,description_en,brand,category_id,price,compare_at_price,${owner ? 'cost_price,' : ''}stock,low_stock_threshold,active,featured,best_seller,preorder,arrives,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models,fits_all,pieces:product_stock(storage,color,stock${owner ? ',cost' : ''})&order=sort_order,id`),
+    selectAll<Product>(`products?select=id,slug,code,name_en,description_en,brand,category_id,price,compare_at_price,${owner ? 'cost_price,' : ''}stock,low_stock_threshold,active,featured,best_seller,preorder,arrives,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models,fits_all,pieces:product_stock(storage,color,stock${owner ? ',cost' : ''}),codes:product_codes(code,storage,color)&order=sort_order,id`),
     select('categories?select=id,slug,name_en,sort_order,active&order=sort_order,id'),
     selectAll('stock_alerts?select=id,product_id,phone,storage,color,created_at&notified=is.false&order=created_at,id'),
     // Alerts for the shop's own phone that did not arrive. The order itself is safe: it is in the lists above.
@@ -67,7 +68,15 @@ const link = z.string().trim().max(500)
   .transform((v) => (v && !/^[a-z]+:/i.test(v) ? `https://${v}` : v))
   .refine((v) => !v || (URL.canParse(v) && new URL(v).protocol === 'https:' && new URL(v).hostname.includes('.')), 'Paste the full link, starting with https.');
 
+/** What a scanner read, the way it is kept. */
+const barcode = z.string().transform(cleanCode).refine((v) => v.length >= 4 && v.length <= 200, 'That is not a whole barcode. Scan it again.');
+const piece = { storage: z.string().max(40).default(''), color: z.string().max(60).default('') };
+
 export const product = z.object({
+  // Left empty, the database makes one from the name.
+  code: z.string().transform((v) => v.replace(/\s+/g, '').toUpperCase()).refine((v) => !v || (/^[A-Z0-9][A-Z0-9-]{1,11}$/.test(v) && /[A-Z]/.test(v)), 'Use 2 to 12 letters and numbers for the short code, with at least one letter.').optional(),
+  // All barcodes of the product. Left out when nobody changed them.
+  codes: z.array(z.object({ code: barcode, ...piece })).max(100).optional(),
   name_en: z.string().trim().min(2, 'Enter a product name.').max(120),
   description_en: field.text(2000),
   brand: field.text(60),
@@ -129,6 +138,7 @@ const change = z.discriminatedUnion('type', [
   z.object({ type: z.literal('category_delete'), id }),
   z.object({ type: z.literal('product'), id: id.nullable(), product }),
   z.object({ type: z.literal('product_delete'), id }),
+  z.object({ type: z.literal('barcode'), product_id: id, code: barcode, ...piece }),
   z.object({
     type: z.literal('settings'),
     whatsapp: z.string().max(30).transform(fullNumber).refine((v) => !v || /^\d{10,15}$/.test(v), 'Enter a mobile number, like 70 123 456.'),
@@ -144,7 +154,7 @@ const change = z.discriminatedUnion('type', [
 ]);
 
 /** Changes that no page of the shop shows. */
-const quiet = new Set(['order_note', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete']);
+const quiet = new Set(['order_note', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete', 'barcode']);
 
 const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
@@ -255,9 +265,13 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
     case 'product': {
       const { cost_price, ...rest } = c.product;
       const p = staff.role === 'owner' && cost_price !== undefined ? { ...rest, cost_price } : rest;
-      await rpc('staff_save_product', { p_id: c.id, p: c.id === null ? { ...p, slug: await newSlug('products', p.name_en) } : p, p_by: by });
-      break;
+      const saved = await rpc<number>('staff_save_product', { p_id: c.id, p: c.id === null ? { ...p, slug: await newSlug('products', p.name_en) } : p, p_by: by });
+      await clearPages(ctx);
+      return { ok: true, id: saved };
     }
+    case 'barcode':
+      await rpc('save_codes', { p_id: c.product_id, p_codes: [{ code: c.code, storage: c.storage, color: c.color }], p_all: false });
+      break;
     case 'product_delete':
       await remove(`products?id=eq.${c.id}`);
       break;

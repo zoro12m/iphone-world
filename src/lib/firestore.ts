@@ -41,7 +41,15 @@ export const allowedIn = (document: unknown): string[] => {
 };
 
 /** A request for the ledger, as the database hands it out: claim_ledger_requests. */
-export interface ToSend { id: string; kind: string; cents: number; name: string; note: string; phone_id: string; buyer: string; buyer_phone: string; /** It was sent before, and no answer came. */ again: boolean }
+export interface ToSend { id: string; kind: string; cents: number; /** What the goods in it cost the shop, in cents. */ goods: number; name: string; note: string; phone_id: string; buyer: string; buyer_phone: string; /** It was sent before, and no answer came. */ again: boolean }
+
+/**
+ * How the ledger knows that goods were bought. Its rules only take money out from an employee, so a purchase goes as that, with this name on it,
+ * and the ledger writes it down as Buy stock.
+ */
+const BUY = 'Buy stock';
+/** What sold goods cost travels where the id of a phone would be, because the rules of the ledger know no other field for it. */
+const about = (r: ToSend) => (r.goods > 0 && (r.kind === 'income' || r.kind === 'expense') ? `cost:${r.goods}` : r.phone_id);
 
 /**
  * The same requests the way the ledger wants them from an employee. The ledger writes the time itself, and takes every number only once, so a
@@ -51,7 +59,7 @@ export function requestsFor(list: ToSend[], documents: string, me: { email: stri
   const say = (v: string) => ({ stringValue: v });
   return { writes: list.map((r) => ({
     update: { name: `${documents}/staffRequests/${r.id}`, fields: {
-      email: say(me.email), uid: say(me.uid), kind: say(r.kind), amount: { integerValue: String(r.cents) }, name: say(r.name), note: say(r.note), phoneId: say(r.phone_id),
+      email: say(me.email), uid: say(me.uid), kind: say(r.kind === 'buy' ? 'expense' : r.kind), amount: { integerValue: String(r.cents) }, name: say(r.kind === 'buy' ? BUY : r.name), note: say(r.note), phoneId: say(about(r)),
       buyerName: say(r.buyer), buyerPhone: say(r.buyer_phone), buyerTitle: say(''), status: say('Pending'),
     } },
     updateTransforms: [{ fieldPath: 'submitted', setToServerValue: 'REQUEST_TIME' }],

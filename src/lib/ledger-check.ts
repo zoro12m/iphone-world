@@ -1,6 +1,6 @@
 /** Something the site asked the owner's money ledger to write down, and what became of it. */
 export interface LedgerRequest {
-  id: string; kind: 'phoneSale' | 'income' | 'expense' | 'correction'; amount: number; /** What the ledger has, when it is not the same. */ booked: number | null; note: string; ref: string;
+  id: string; kind: 'phoneSale' | 'income' | 'expense' | 'buy' | 'correction'; amount: number; /** What the ledger has, when it is not the same. */ booked: number | null; note: string; ref: string;
   status: 'new' | 'sent' | 'approved' | 'declined' | 'voided' | 'by_hand'; receipt_no: number | null; problem: string | null; tries: number; fine: boolean; phone_id: string | null; created_at: string; answered_at: string | null;
 }
 /** A finished order or repair that the ledger never heard of. */
@@ -59,7 +59,7 @@ export interface Side { n: number; money: number }
 export function bothSides(requests: LedgerRequest[], unsent: Unsent[], now = Date.now()) {
   const recent = requests.filter((r) => now - Date.parse(r.created_at) < 30 * DAY);
   const sum = (rows: { amount: number }[], of: (r: never) => number = (r: { amount: number }) => Number(r.amount)): Side => ({ n: rows.length, money: rows.reduce((n, r) => n + of(r as never), 0) });
-  return (['phoneSale', 'income', 'expense'] as const).map((kind) => {
+  return (['phoneSale', 'income', 'expense', 'buy'] as const).map((kind) => {
     const asked = recent.filter((r) => r.kind === kind), booked = asked.filter((r) => r.status === 'approved' || r.status === 'by_hand');
     return { kind, site: sum([...asked, ...unsent.filter((s) => s.kind === kind)]), ledger: sum(booked, (r: LedgerRequest) => (r.status === 'approved' ? inBook(r) : Number(r.amount))), waits: asked.filter((r) => r.status === 'new' || r.status === 'sent').length };
   });

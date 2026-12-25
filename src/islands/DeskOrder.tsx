@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { send, SendError } from '~/client/send';
 import { money } from '~/lib/money';
 import { listed, pieceName, same } from '~/lib/pieces';
-import type { Quote, Receipt } from '~/lib/types';
+import type { Piece, Quote, Receipt } from '~/lib/types';
 import { ask, say, unsaved } from './desk-parts';
+import { Picker } from './DeskScan';
 import { nameOf, type DeskProduct, type Go, type Part } from './desk-types';
 import { Field, Note, useSubmit, values } from './ui';
 
@@ -15,7 +16,6 @@ const choicesOf = (p: DeskProduct) => listed(p).filter((x) => p.preorder || x.st
 /** An order somebody made by chat or by phone, written down by staff. The database knows the prices, as for every other order. */
 export default function NewOrder({ data, save, go, onClose }: Part & { go: Go; onClose(): void }) {
   const box = useRef<HTMLDialogElement>(null);
-  const [text, setText] = useState('');
   const [lines, setLines] = useState<Line[]>([]);
   const [way, setWay] = useState<'cod' | 'pickup'>('cod');
   const [zone, setZone] = useState<number | null>(null);
@@ -26,13 +26,10 @@ export default function NewOrder({ data, save, go, onClose }: Part & { go: Go; o
   const { busy, message, fields, form, run } = useSubmit();
   useLayoutEffect(() => box.current?.showModal(), []);
 
-  const words = text.toLowerCase().trim();
-  const found = words.length < 2 ? [] : data.products.filter((p) => p.active && nameOf(p).toLowerCase().includes(words)).slice(0, 6);
   const zones = data.zones.filter((z) => z.active);
-  const add = (p: DeskProduct) => {
-    const choices = choicesOf(p);
-    setLines([...lines, { id: Math.max(0, ...lines.map((l) => l.id)) + 1, product: p, piece: choices.length === 1 ? keyOf(choices[0]) : '', qty: '1' }]);
-    setText('');
+  const add = (p: DeskProduct, piece?: Pick<Piece, 'storage' | 'color'>) => {
+    const choices = choicesOf(p), one = choices.length === 1 ? choices[0] : piece && choices.find((x) => same(x, piece));
+    setLines([...lines, { id: Math.max(0, ...lines.map((l) => l.id)) + 1, product: p, piece: one ? keyOf(one) : '', qty: '1' }]);
   };
   const change = (id: number, patch: Partial<Line>) => setLines(lines.map((l) => (l.id === id ? { ...l, ...patch } : l)));
 
@@ -72,9 +69,8 @@ export default function NewOrder({ data, save, go, onClose }: Part & { go: Go; o
         <header><h2 id="dk-order-title">New order</h2><button class="btn small quiet" type="button" onClick={() => void leave()}>Close</button></header>
         <p class="soft">For somebody who ordered by chat or by phone. It takes the pieces out of stock and gets a reference they can follow. Something they take home right away goes under Stock, Sell.</p>
 
-        <div class="dk-search"><Field label="What do they want?" name="find" type="search" autocomplete="off" autofocus placeholder="iPhone 15, cable, case" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} error={fields.find} />
-          {words.length > 1 && (found.length ? <ul>{found.map((p) => { const none = !choicesOf(p).length; return <li key={p.id}><button type="button" disabled={none} onClick={() => add(p)}><span>{nameOf(p)}</span><small class="num">{none ? 'Sold out' : p.price_on_request ? 'Price to agree' : money(Number(p.price))}</small></button></li>; })}</ul> : <p class="soft">Nothing in the shop matches that.</p>)}
-        </div>
+        <Picker products={data.products.filter((p) => p.active)} label="What do they want?" name="find" autofocus error={fields.find} off={(p) => !choicesOf(p).length} onPick={add} none={() => <p class="soft">Nothing in the shop matches that.</p>}
+          side={(p) => (!choicesOf(p).length ? 'Sold out' : p.price_on_request ? 'Price to agree' : money(Number(p.price)))} />
         {lines.length > 0 && (
           <ul class="dk-lines">{lines.map((l) => {
             const choices = choicesOf(l.product);

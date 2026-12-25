@@ -75,6 +75,8 @@ begin
       if v_number is not null then perform setval(pg_get_serial_sequence(format('public.%I', v_table), v_column), v_number); end if;
     end loop;
   end loop;
+  -- Products of a copy from before there were short codes get one now.
+  update public.products set code = null where code is null;
 end $restore$;
 commit;
 select 'The copy is back' as result, (select count(*) from public.products) as products, (select count(*) from public.orders) as orders, (select count(*) from public.admins) as staff;`);
