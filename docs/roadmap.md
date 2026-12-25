@@ -77,9 +77,9 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
   it, no product is there twice, the long forms at the end are two short questions, and the four promises say what they mean in one line.
   Online with the owner's yes
 - A new sign-in page for the desk, 25 December 2026, after a video the owner sent: a dark workshop, and a lamp with a cord to pull. It also
-  says when Caps Lock is on. **It waits for the owner's yes to go online**
+  says when Caps Lock is on. Online with the owner's yes
 - As long as the shop is empty, nothing promises what is not there: no repair prices, no estimate for an old iPhone and no guide without
-  products. The home, contact, trade-in and "Help me choose" pages say what they can do instead. **Waits for the same yes**
+  products. The home, contact, trade-in and "Help me choose" pages say what they can do instead. Online with the same yes
 - On small screens the photo of the repair and trade-in pages could push the words down while the page was arriving. Now it arrives first
 - The search button of the desk has the same name for a screen reader as the words on it. The scans now also use the first rules of WCAG 2.1,
   which had been left out

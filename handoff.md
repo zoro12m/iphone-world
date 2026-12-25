@@ -104,7 +104,7 @@ What the owner decided, and what stays true:
 - Made the home page calmer, because the owner asked for it. What it may hold is in [docs/how-it-works.md](docs/how-it-works.md), The home page.
   It needed no database change. Online with the owner's yes
 - Built a new sign-in page for the desk after a video of the owner, with a lamp and a cord to pull: `src/islands/DeskLamp.tsx`. And took away
-  what an empty shop promised but did not have. No database change. **Not online yet**: both wait for the owner's yes
+  what an empty shop promised but did not have. No database change. Both online with the owner's yes
 - Looked for what is still wrong: every page and the desk at six sizes in the engines of Safari and Firefox (360 views, nothing found), and
   the logs of the live site and its database since 24 December (clean). `npm audit` names 10 packages below `svgo` and
   `vite-prerender-plugin`. They only run while the site is built and are in nothing that goes online. `npm audit fix --force` would
