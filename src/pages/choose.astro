@@ -18,11 +18,21 @@ const options = products.filter((p) => isAvailable(p) && !p.preorder && !p.price
 <Page title="Help me choose" description="Answer three questions and see up to three products that fit your iPhone and your budget.">
   <div class="wrap page">
     <h1>Help me choose</h1>
-    <p class="lead">Three questions, then up to three products that fit, are here today and cost no more than you say.</p>
-    <Guide client:load options={options} />
+    {options.length ? (
+      <>
+        <p class="lead">Three questions, then up to three products that fit, are here today and cost no more than you say.</p>
+        <Guide client:load options={options} />
+      </>
+    ) : (
+      <>
+        <p class="lead">There is nothing in the shop to choose from today. Tell us what you need, and we answer on the number you leave.</p>
+        <div class="go"><a class="btn" href="/contact">Ask us</a><a class="btn quiet" href="/repair">Book a repair</a></div>
+      </>
+    )}
   </div>
 </Page>
 <style>
   .page { padding-block: clamp(28px, 4vw, 56px) var(--section); }
+  .go { display: flex; flex-wrap: wrap; gap: 10px; }
   .lead { max-width: 52ch; margin: 10px 0 clamp(24px, 3vw, 40px); color: var(--text-soft); font-size: 1.125rem; }
 </style>

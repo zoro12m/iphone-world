@@ -1,18 +1,58 @@
 /* The desk: a frame in the ink of the logo, and one white sheet that lies in it with the curve of the logo as its corner. */
+:root { --night: #121311; }
 .dk-mark { width: 148px; height: auto; }
-.dk-wait { min-height: 100svh; display: grid; gap: 20px; place-content: center; justify-items: center; padding: 32px var(--gutter); color: var(--ink); }
+.dk-wait { min-height: 100svh; display: grid; gap: 20px; place-content: center; justify-items: center; padding: 32px var(--gutter); background: var(--night); color: #fff; --focus: var(--lime); }
 .dk-bad { color: var(--red); }
 
 /* ---------------------------------------------------------------- sign in */
-.dk-door { display: grid; grid-template-columns: minmax(420px, 1fr) 1.25fr; min-height: 100svh; background: #fff; }
-.dk-door-in { display: grid; grid-template-rows: auto 1fr auto; padding: clamp(24px, 4vw, 48px) clamp(24px, 6vw, 96px); }
+/* The workshop at night: the lamp hangs from the top edge, `--drop` below it is the rim of the shade, and the card lies in its light.
+   On a low screen it hangs higher, so the whole card is there without scrolling. */
+.dk-door {
+  --shade: clamp(140px, 16vw, 204px); --drop: clamp(100px, 100svh - 644px, 240px); --beam: 243 250 212; --lamp: 0rad; --cord: 0rad; --pull: 0px; --shift: 0px;
+  position: relative; isolation: isolate; overflow: clip; display: grid; grid-template-columns: minmax(0, 440px); justify-content: center; align-content: start; min-height: 100svh;
+  padding: calc(var(--drop) + 88px) 16px 24px; background: var(--night); color: #fff; --focus: var(--lime); color-scheme: dark;
+}
 /* Covers all of the desk, because whoever stands there now is not signed in. */
-.dk-again { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow-y: auto; }
-.dk-door-logo { justify-self: start; color: var(--ink); }
-.dk-door form { display: grid; gap: 18px; align-content: center; width: min(100%, 420px); padding-block: 40px; }
-.dk-door h1 { font-size: clamp(2.25rem, 4vw, 3rem); } .dk-door form > .soft { margin-top: -10px; margin-bottom: 8px; font-size: 1.0625rem; } .dk-door form .btn { margin-top: 8px; }
-.dk-secret { position: relative; } .dk-secret input { padding-inline-end: 58px; } .dk-secret button { position: absolute; inset-block-start: 31px; inset-inline-end: 4px; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 12px; background: none; color: var(--text-soft); } .dk-secret button[aria-pressed='true'] { color: var(--ink); background: var(--lime-wash); }
-.dk-door-photo { position: relative; overflow: hidden; background: var(--lime); clip-path: ellipse(112% 128% at 112% 44%); } .dk-door-photo img { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; object-position: 60% 50%; clip-path: ellipse(108% 124% at 113% 52%); }
+.dk-again { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow-y: auto; background: var(--night); }
+/* Everything the light reaches. It comes on like a bulb: once bright, once away, and then it stays. */
+.dk-lit { opacity: 0; transition: opacity 160ms; } .dk-door:not([data-light='off']) .dk-lit { opacity: 1; }
+.dk-door::before { content: ''; position: absolute; z-index: -2; inset: 0; opacity: 0; transition: opacity 200ms; background: radial-gradient(min(90vw, 760px) 620px at 50% calc(var(--drop) + 60px), rgb(var(--beam) / 0.15), rgb(var(--beam) / 0.05) 55%, transparent); } .dk-door:not([data-light='off'])::before { opacity: 1; }
+.dk-wall { position: absolute; z-index: -2; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; mask-image: radial-gradient(75% 80% at 50% 26%, #000 10%, transparent); } .dk-wall path { fill: none; stroke: var(--lime); stroke-linecap: round; }
+
+.dk-lamp { position: absolute; z-index: 1; inset: 0 auto auto 50%; width: var(--shade); height: var(--drop); margin-inline-start: calc(var(--shade) / -2); transform: rotate(var(--lamp)); transform-origin: 50% 0; will-change: transform; pointer-events: none; }
+.dk-lamp::before { content: ''; position: absolute; inset: -20px auto calc(var(--shade) * 0.44) calc(50% - 1px); width: 2px; background: #3f423b; }
+.dk-shade { position: absolute; inset: auto 0 calc(var(--shade) * -0.055); width: 100%; height: auto; overflow: visible; } .dk-shade path[fill] { pointer-events: visiblePainted; }
+.dk-inside { fill: #0c0d0b; } .dk-bulb { fill: rgb(var(--beam)); filter: drop-shadow(0 3px 9px rgb(var(--beam) / 0.8)); }
+.dk-rim, .dk-neck { fill: none; stroke: var(--lime); stroke-width: 2; stroke-linecap: round; } .dk-neck { stroke-width: 3; stroke-linecap: butt; }
+/* The cone starts above the shade, where its two edges would meet. */
+.dk-beam { --tip: calc(var(--shade) * -0.86); position: absolute; z-index: -1; inset: calc(100% - 4px) auto auto 50%; width: 1500px; height: 900px; margin-inline-start: -750px;
+  background: conic-gradient(from 150.5deg at 50% var(--tip), transparent, rgb(var(--beam) / 0.3) 3.5deg, rgb(var(--beam) / 0.36) 29.5deg, rgb(var(--beam) / 0.3) 55.5deg, transparent 59deg);
+  mask-image: radial-gradient(circle at 50% var(--tip), #000 160px, rgb(0 0 0 / 0.42) 320px, rgb(0 0 0 / 0.12) 520px, transparent 760px); }
+.dk-cord { position: absolute; inset: calc(100% - 34px) auto auto 50%; width: 56px; height: 112px; margin-inline-start: -28px; padding: 0; border: 0; background: none; transform: rotate(var(--cord)) translateY(var(--pull)); transform-origin: 50% 0; pointer-events: auto; touch-action: none; cursor: grab; -webkit-tap-highlight-color: transparent; } .dk-cord:active { cursor: grabbing; }
+.dk-cord::before { content: ''; position: absolute; inset: 0 auto 30px calc(50% - 0.75px); width: 1.5px; background: #dfe6cd; }
+.dk-cord i { position: absolute; inset: auto auto 8px calc(50% - 6px); width: 12px; height: 28px; border-radius: 6px; background: linear-gradient(90deg, #86a51c, var(--lime-bright) 40%, var(--lime) 60%, #7b981a); } .dk-cord:focus-visible { outline: 0; } .dk-cord:focus-visible i { outline: 3px solid var(--lime); outline-offset: 4px; }
+.dk-hint { position: absolute; inset: calc(var(--drop) + 44px) auto auto calc(50% + 30px); color: #c9cec4; font-size: 0.9375rem; pointer-events: none; transition: opacity 160ms; } .dk-door:not([data-light='off']) .dk-hint { opacity: 0; }
+
+.dk-card { position: relative; display: grid; gap: 20px; padding: clamp(22px, 6vw, 34px); border-radius: 30px; background: rgb(28 29 26 / 0.93); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.07), calc(var(--shift) * -0.4) 44px 70px -34px #000; transition: opacity 260ms var(--out); } .dk-door[data-light='off'] .dk-card { opacity: 0.16; }
+.dk-glow { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(76% 62% at calc(50% + var(--shift)) 0, rgb(var(--beam) / 0.3), transparent), radial-gradient(60% 1.5px at calc(50% + var(--shift)) 1px, rgb(var(--beam) / 0.8), transparent); }
+.dk-card > :not(.dk-glow) { position: relative; } .dk-card p { color: #c9cec4; } .dk-card > p { font-size: 0.9375rem; }
+.dk-door-logo { justify-self: start; color: #fff; } .dk-door-logo .dk-mark { width: 118px; display: block; }
+.dk-door form { display: grid; gap: 18px; } .dk-door h1 { font-size: clamp(1.75rem, 7.4vw, 2.25rem); } .dk-door form > p:not(.notice) { margin-top: -10px; } .dk-door form > .btn { margin-top: 4px; min-height: 54px; border-radius: 27px; }
+.dk-door .field input { background: #131412; border-color: #7f867a; color: #fff; caret-color: var(--lime); } .dk-door .field input:focus { border-color: var(--lime); box-shadow: 0 0 0 3px rgb(167 202 40 / 0.35); }
+.dk-door .field [aria-invalid='true'] { border-color: #ff9c8f; } .dk-door .field .error { color: #ffb3a8; } .dk-door .field .hint { color: #dbe8a6; }
+/* The browser paints a saved password on white. */
+.dk-door .field input:autofill { box-shadow: inset 0 0 0 60px #262a19; -webkit-text-fill-color: #fff; } .dk-door .field input:autofill:focus { box-shadow: inset 0 0 0 60px #262a19, 0 0 0 3px rgb(167 202 40 / 0.35); }
+.dk-secret { position: relative; } .dk-secret input { padding-inline-end: 58px; } .dk-secret button { position: absolute; inset-block-start: 31px; inset-inline-end: 4px; display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 10px; background: none; color: #c9cec4; } .dk-secret button[aria-pressed='true'] { color: var(--lime); }
+@media (max-width: 760px) { .dk-door { --drop: clamp(96px, 16svh, 150px); } .dk-door form { gap: 16px; } .dk-card { gap: 18px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .dk-door[data-light='click'] .dk-lit, .dk-door[data-light='click']::before { animation: dk-click 300ms linear; }
+  .dk-door[data-light='click'] .dk-wall path { stroke-dasharray: 1000; animation: dk-draw 1100ms var(--in-out) calc(var(--i) * 120ms) both; }
+  .dk-main { animation: dk-open 240ms var(--out); }
+}
+@keyframes dk-click { 0% { opacity: 0; } 22% { opacity: 0.85; } 48% { opacity: 0.2; } 100% { opacity: 1; } }
+@keyframes dk-draw { from { stroke-dashoffset: 1000; } to { stroke-dashoffset: 0; } }
+/* From the dark of the sign-in to the white sheet. */
+@keyframes dk-open { from { opacity: 0; } }
 
 /* ---------------------------------------------------------------- frame */
 .dk {
@@ -179,7 +219,6 @@
   .dk-menu > div { display: flex; flex-direction: column; gap: 8px; min-height: 100%; padding: 12px 14px 22px; } .dk-menu .dk-x { align-self: flex-end; width: 46px; height: 46px; } .dk-menu nav a { min-height: 46px !important; border-radius: 23px !important; font-size: 1rem; }
   .dk-said { bottom: calc(84px + env(safe-area-inset-bottom)); } .dk-savebar { bottom: calc(58px + env(safe-area-inset-bottom)); }
   .dk-three { grid-template-columns: 1fr; gap: 26px; } .dk-three > section, .dk-three > section:first-child { padding: 22px 0 0; border: 0; border-top: var(--edge); } .dk-three > section:first-child { padding-top: 0; border: 0; } .dk-missing ul { columns: 1; }
-  .dk-door { grid-template-columns: 1fr; grid-template-rows: 150px 1fr; } .dk-door-photo { grid-row: 1; clip-path: ellipse(140% 112% at 44% -12%); } .dk-door-photo img { clip-path: ellipse(136% 108% at 52% -13%); object-position: 50% 42%; } .dk-door form { align-content: start; width: 100%; padding-block: 22px; } .dk-door-in { padding-top: 18px; }
 }
 @media (max-width: 760px) {
   .dk-main { padding-top: 22px; gap: 16px; } .dk-head h1 { font-size: 1.5rem; } .dk-3 { grid-template-columns: 1fr 1fr; } .dk-line { grid-template-columns: 1fr 104px auto; } .dk-edit { border-radius: 0; } .dk-find .field, .dk-find .dk-short { max-width: none; } .dk-find > :last-child:not(.field) { margin-inline-start: 0; } .dk-find > .btn:last-child { width: 100%; }

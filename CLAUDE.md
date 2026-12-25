@@ -58,7 +58,7 @@ same commit as the work.
 - The owner wants every page calm and clear to somebody who sees it for the first time. The first screen of the home page has two buttons and one
   question. Something new takes the place of something else, or gets a page of its own
 - The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect
-- Interface motion stays under 300 ms, except the first screen, the swinging phones, the truck and the wave. Always support reduced motion
+- Interface motion stays under 300 ms, except the first screen, the swinging phones, the truck, the wave and the lamp of the desk. Always support reduced motion
 - Plain sentences. No labels above headings, no numbering that is not a sequence, no words in capitals
 
 ## Before a commit

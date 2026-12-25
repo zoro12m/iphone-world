@@ -389,3 +389,48 @@ test('the first letter after the search shortcut is not lost', async ({ page }) 
   });
   expect(typed).toBe('combobox');
 });
+
+test('the lamp above the sign-in: the cord switches it, and nobody is left in the dark', async ({ page, browser, baseURL }) => {
+  await page.goto('/admin');
+  const room = page.locator('.dk-door');
+  const lamp = page.getByRole('button', { name: 'Lamp' });
+  await expect(lamp).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.getByLabel('Email')).toBeFocused();
+
+  // It clicks on the way down, once, and letting go changes nothing.
+  const { x, y } = (await page.locator('.dk-cord i').boundingBox())!;
+  await page.mouse.move(x + 6, y + 14);
+  await page.mouse.down();
+  await page.mouse.move(x + 2, y + 20, { steps: 3 });
+  await expect(lamp).toHaveAttribute('aria-pressed', 'false');
+  await page.mouse.move(x - 20, y + 80, { steps: 5 });
+  await expect(lamp).toHaveAttribute('aria-pressed', 'true');
+  await page.mouse.up();
+  await expect(lamp).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByLabel('Email')).toBeFocused();
+  await expect(page.locator('.dk-card')).toHaveCSS('opacity', '1');
+  expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
+
+  // A tap is enough too, and the first letter brings the light back and is not lost.
+  // The cord still swings, and Playwright would wait until it hangs still.
+  await lamp.click({ force: true });
+  await expect(room).toHaveAttribute('data-light', 'off');
+  await page.keyboard.type('owner@example.test');
+  await expect(room).toHaveAttribute('data-light', 'click');
+  await expect(page.getByLabel('Email')).toHaveValue('owner@example.test');
+
+  await page.getByLabel('Password', { exact: true }).fill('not-the-password');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await expect(page.getByRole('alert')).toContainText('do not match');
+
+  // Who only waits gets light as well, and who asked for less motion has it from the start.
+  const waits = await page.context().newPage();
+  await waits.goto('/admin');
+  await expect(waits.locator('.dk-door')).toHaveAttribute('data-light', 'off');
+  const calm = await browser.newContext({ baseURL, reducedMotion: 'reduce' });
+  const still = await calm.newPage();
+  await still.goto('/admin');
+  await expect(still.locator('.dk-door')).toHaveAttribute('data-light', 'on');
+  await calm.close();
+  await expect(waits.locator('.dk-door')).toHaveAttribute('data-light', 'click', { timeout: 6_000 });
+});

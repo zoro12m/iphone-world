@@ -32,7 +32,7 @@ What the owner decided, and what stays true:
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET` and, since 24 December, `SUPABASE_SECRET_KEY` |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
-| Tests | 78 database and unit tests and 149 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 78 database and unit tests and 150 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -46,6 +46,7 @@ What the owner decided, and what stays true:
 | `src/worker.ts`, `src/middleware.ts` | Entry of the site, the job every 15 minutes, old links, the end of a sale |
 | `src/pages/`, `src/pages/api/` | Pages and the server side of every form |
 | `src/islands/` | Interactive parts: bag, checkout, repairs, tracking, account. `Desk*.tsx` is the staff desk at `/admin` |
+| `src/islands/DeskLogin.tsx`, `DeskLamp.tsx` | Sign-in of the desk: the form, and the room with the lamp |
 | `src/islands/Desk.tsx`, `desk-parts.tsx`, `DeskSearch.tsx`, `desk.css` | The frame of the desk with its addresses, what its parts share, the search over everything, and its look |
 | `src/components/Hero.astro`, `PhonePicker.astro` | First screen of the home page |
 | `src/components/SwingHero.astro`, `src/client/pendulum.ts` | The swinging iPhones on the shop page |
@@ -102,6 +103,12 @@ What the owner decided, and what stays true:
   Its migration is `weekly_copy`, live with the owner's yes and identical to the tested copy
 - Made the home page calmer, because the owner asked for it. What it may hold is in [docs/how-it-works.md](docs/how-it-works.md), The home page.
   It needed no database change. Online with the owner's yes
+- Built a new sign-in page for the desk after a video of the owner, with a lamp and a cord to pull: `src/islands/DeskLamp.tsx`. And took away
+  what an empty shop promised but did not have. No database change. **Not online yet**: both wait for the owner's yes
+- Looked for what is still wrong: every page and the desk at six sizes in the engines of Safari and Firefox (360 views, nothing found), and
+  the logs of the live site and its database since 24 December (clean). `npm audit` names 10 packages below `svgo` and
+  `vite-prerender-plugin`. They only run while the site is built and are in nothing that goes online. `npm audit fix --force` would
+  put Astro back to version 5, so leave it and look again when Astro has a new version
 
 ## 5. What failed, and why
 
@@ -135,6 +142,7 @@ Do not try these again in the same way.
 | Status | What was tried | Why it failed | What works |
 | --- | --- | --- | --- |
 | **FAILED** | Judging the animation with `npm run dev` only | In the production build the phone had no size and nothing moved | Always check the production build |
+| **FAILED** | `click()` in a browser test on something that swings | Playwright waits until it stands still, and gives up | `click({ force: true })`, or the mouse at its place |
 | **FAILED** | Checking the live site in the first seconds after publishing | Cloudflare still mixes the old and the new version, so scripts look missing (404) | Wait half a minute, then check |
 | **FAILED** | `column-reverse` or `order: -1` to put a photo above the words on a phone | The words arrive first and are pushed down, but only now and then, on a slow start | The photo first in the page, and placed with the grid on large screens |
 | **FAILED** | `scroll-padding-top` for the fixed header | The page jumped while typing in the search box | `scroll-margin-top` on things inside `main` |

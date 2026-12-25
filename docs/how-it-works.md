@@ -196,6 +196,10 @@ reference, keeps at most 200 different words a day, and deletes everything after
 - Sale: each digit of the countdown pushes the old one out. It runs only while it is on screen
 - Order button: `src/islands/Truck.tsx` becomes a truck while the order is sent and leaves only when the order is confirmed.
 - Sign-in: `src/client/wave.ts` floods the card and drains to the other side.
+- Sign-in of the desk: `src/islands/DeskLamp.tsx`, after a video of the owner. A dark workshop, a lamp, and a cord that switches the light.
+  Cord and lamp are two pendulums, and the light, its shine on the card and the shadow follow them. The form also works in the dark:
+  a tap or a letter in it brings light, and so do four seconds of waiting. A wrong password makes the lamp shake its head.
+  Who asked for less motion gets the light at once, and nothing swings. Signed out while writing: the light is on from the start
 - The curve inside the logo is the shared gesture: button hover, colour changes on phones, the truck's side.
 
 ## While a page is still loading

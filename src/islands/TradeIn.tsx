@@ -133,7 +133,7 @@ export default function TradeIn({ prices, phones = [] }: Props) {
             <a class="link" href={next.href}>See this phone</a>
           </div>
         )}
-        <p class="ti-small">This is an estimate of today. The price depends on the glass, the battery and whether everything works, and we confirm it after we check the phone.</p>
+        <p class="ti-small">{size && 'This is an estimate of today. '}The price depends on the glass, the battery and whether everything works, and we {size ? 'confirm' : 'agree'} it after we check the phone.</p>
         <Field label="Your name" name="name" autocomplete="name" error={fields.name} required />
         <Field label="Phone number" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />
         {message && <Note>{message}</Note>}

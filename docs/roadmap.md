@@ -76,10 +76,14 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
   things to tap instead of 23: "Which iPhone do you have?" is one list now, and two links are gone. The parts of the shop come right after
   it, no product is there twice, the long forms at the end are two short questions, and the four promises say what they mean in one line.
   Online with the owner's yes
+- A new sign-in page for the desk, 25 December 2026, after a video the owner sent: a dark workshop, and a lamp with a cord to pull. It also
+  says when Caps Lock is on. **It waits for the owner's yes to go online**
+- As long as the shop is empty, nothing promises what is not there: no repair prices, no estimate for an old iPhone and no guide without
+  products. The home, contact, trade-in and "Help me choose" pages say what they can do instead. **Waits for the same yes**
 - On small screens the photo of the repair and trade-in pages could push the words down while the page was arriving. Now it arrives first
 - The search button of the desk has the same name for a screen reader as the words on it. The scans now also use the first rules of WCAG 2.1,
   which had been left out
-- Tests: 78 for the database and the rules behind the shop, 149 in the browser on desktop and phone, including an accessibility
+- Tests: 78 for the database and the rules behind the shop, 150 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening

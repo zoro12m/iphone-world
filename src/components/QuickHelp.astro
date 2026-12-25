@@ -1,10 +1,14 @@
 ---
 import Icon from './Icon.astro';
+import { getCatalog } from '~/lib/catalog';
+
+// Speaks of prices and estimates only when there are some. This page also has to open when the database does not answer.
+const { products, repairPrices, tradeInValues } = await getCatalog().catch(() => ({ products: [], repairPrices: [], tradeInValues: [] }));
 const help = [
   ['track', '/track', 'Where is my order or repair?', 'Look it up with your reference and phone number.'],
-  ['search', '/choose', 'Help me choose', 'Three questions, then what suits you.'],
-  ['repair', '/repair', 'My iPhone needs a repair', 'See prices, pick a day and ask for it.'],
-  ['trade', '/trade-in', 'I want to sell my old iPhone', 'Get an estimate in a minute.'],
+  ...(products.length ? [['search', '/choose', 'Help me choose', 'Three questions, then what suits you.'] as const] : []),
+  ['repair', '/repair', 'My iPhone needs a repair', repairPrices.length ? 'See prices, pick a day and ask for it.' : 'Tell us what broke and pick a day.'],
+  ['trade', '/trade-in', 'I want to sell my old iPhone', tradeInValues.length ? 'Get an estimate in a minute.' : 'Four questions, then we make you an offer.'],
 ] as const;
 ---
 <ul class="quick">{help.map(([icon, href, title, text]) => <li><a href={href}><Icon name={icon} /><span><b>{title}</b><span>{text}</span></span></a></li>)}</ul>

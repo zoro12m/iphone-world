@@ -11,3 +11,10 @@ export const logo = {
   world:
     'M271 241L286.5 286L297.5 252L308.5 286L324 241M406.8 265.5A21.8 21.8 0 1 1 363.2 265.5A21.8 21.8 0 1 1 406.8 265.5M452.3 290V244.5H464C472 244.5 476.5 249 476.5 256S472 268 464 268H452.3M464 268L477 290M520.3 240.5V285.7H540M578.3 244.5H590C602.5 244.5 610 253 610 265.2S602.5 285.7 590 285.7H578.3Z',
 } as const;
+
+/** The thin curves of the logo, made large, in a box of 1200 by 760. For the first screen of the shop and the sign-in of the desk. */
+export const curves = [
+  { d: 'M-40 520C220 160 640 40 1240 120', width: 1.7, opacity: 0.95 },
+  { d: 'M120 760C360 520 820 420 1260 520', width: 1.2, opacity: 0.6 },
+  { d: 'M520 -40C560 220 760 520 1240 700', width: 1, opacity: 0.45 },
+];

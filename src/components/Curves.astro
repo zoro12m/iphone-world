@@ -1,13 +1,10 @@
 ---
+import { curves } from '~/config/logo';
+
 /**
  * The thin curves of the logo, large, behind the first screen. They draw themselves once. A light runs along them
  * after that, and again each time `data-light` is set anew.
  */
-const curves = [
-  { d: 'M-40 520C220 160 640 40 1240 120', width: 1.7, opacity: 0.95 },
-  { d: 'M120 760C360 520 820 420 1260 520', width: 1.2, opacity: 0.6 },
-  { d: 'M520 -40C560 220 760 520 1240 700', width: 1, opacity: 0.45 },
-];
 ---
 <svg class="curves" viewBox="0 0 1200 760" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false" data-curves data-light>
   {curves.map((c, i) => <path class="curve" d={c.d} pathLength="1000" stroke-width={c.width} stroke-opacity={c.opacity} style={`--i:${i}`} />)}
