@@ -6,9 +6,9 @@
     "semantic_hash": ""
   },
   "cloudflare.config.ts": {
-    "mtime": 1798186152.612381,
-    "seen": 1798186304.5268576,
-    "ast_hash": "06de71f4ad9e43f54928ce413dc8b018",
+    "mtime": 1798186618.2793741,
+    "seen": 1798186750.7814016,
+    "ast_hash": "fd8d58d09ccb210ee13c94e56aa07d6e",
     "semantic_hash": ""
   },
   "package.json": {
@@ -552,15 +552,15 @@
     "semantic_hash": ""
   },
   "docs/launch.md": {
-    "mtime": 1798186158.3460345,
-    "seen": 1798186304.5270877,
-    "ast_hash": "2a9d56f5e3e40139e32853d8fbecbf87",
+    "mtime": 1798186618.280562,
+    "seen": 1798186750.7816389,
+    "ast_hash": "50af7d2aab5dd086e9d86c502d3db22e",
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798186214.4740386,
-    "seen": 1798186304.5270889,
-    "ast_hash": "3750da6fc083a0280157add820ecc5e2",
+    "mtime": 1798186618.2820988,
+    "seen": 1798186750.7816403,
+    "ast_hash": "2bb59d73dfdf7cf7c79e6edbd6bfc712",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -1314,9 +1314,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798186214.4766147,
-    "seen": 1798186304.5270898,
-    "ast_hash": "56bec4fd9d33767b206a1e1322118b2e",
+    "mtime": 1798186618.28276,
+    "seen": 1798186750.7816415,
+    "ast_hash": "680d1a97a59c1e79f759000870f468f7",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {
@@ -1493,16 +1493,16 @@
     "ast_hash": "7365997f5bb074cb6cdc1dd3c4ae22d0",
     "semantic_hash": ""
   },
-  "supabase/migrations/20261225082000_weekly_copy.sql": {
-    "mtime": 1798185630.119865,
-    "seen": 1798186304.5270603,
-    "ast_hash": "2434f7994459649f924718721eb85950",
-    "semantic_hash": ""
-  },
   "tests/unit/backup.test.ts": {
     "mtime": 1798185866.4001782,
     "seen": 1798186304.5270772,
     "ast_hash": "a0ce088b7e50e3f79dee0bf578500b6f",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261225081636_weekly_copy.sql": {
+    "mtime": 1798185630.119865,
+    "seen": 1798186750.7816117,
+    "ast_hash": "2434f7994459649f924718721eb85950",
     "semantic_hash": ""
   }
 }

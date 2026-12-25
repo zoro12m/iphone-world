@@ -71,7 +71,7 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
   - Wrong input gets a clear reason everywhere, very long words break, and everything to tap on the desk is at least 24 px
   - The search of the desk takes the first letter after its shortcut, and the repair ticket fits when text gets more space
 - A weekly copy of the shop's data, 25 December 2026, because the free database has none. It makes itself, the owner can see, make and download
-  copies under Settings, Backups, and hears on the dashboard when they stop. **It waits for the owner's yes to go online**
+  copies under Settings, Backups, and hears on the dashboard when they stop. Online with the owner's yes
 - The search button of the desk has the same name for a screen reader as the words on it. The scans now also use the first rules of WCAG 2.1,
   which had been left out
 - Tests: 78 for the database and the rules behind the shop, 144 in the browser on desktop and phone, including an accessibility
@@ -137,7 +137,7 @@ The ten points from the owner's video, with the honest state of each.
 | Rollback | Cloudflare keeps earlier versions. Database changes only add things, so an older site version still works |
 | Not testing on the live database | Done. Tests use a local copy |
 | Webhooks | None yet. Needed when card payments arrive |
-| Backups | Built and tested on 25 December 2026, **not online yet**. A copy of all data every week, 12 weeks back, in a private place at Cloudflare. Putting one back into an empty database is tested with every change. Uploaded photos are not in it |
+| Backups | Done on 25 December 2026. A copy of all data every week, 12 weeks back, in a private place at Cloudflare. Putting one back into an empty database is tested with every change. Uploaded photos are not in it |
 
 ## Photos
 

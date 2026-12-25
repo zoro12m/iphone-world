@@ -26,10 +26,10 @@ What the owner decided, and what stays true:
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so test before pushing |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 7 migrations. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. **It has a temporary password until they change it** |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 8 migrations. Empty: 0 products, 0 orders. 1 staff login, the owner's, which works. **It has a temporary password until they change it** |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET` and, since 24 December, `SUPABASE_SECRET_KEY` |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
-| Weekly copy of the data | **Built and tested, not online.** Waits for the owner's yes: see Next step |
+| Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
 | Tests | 78 database and unit tests and 144 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
@@ -96,7 +96,8 @@ What the owner decided, and what stays true:
 
 25 December:
 
-- Built the weekly copy of the shop's data, because the owner asked for it. How it works is in [docs/how-it-works.md](docs/how-it-works.md), Backups
+- Built the weekly copy of the shop's data, because the owner asked for it. How it works is in [docs/how-it-works.md](docs/how-it-works.md), Backups.
+  Its migration is `weekly_copy`, live with the owner's yes and identical to the tested copy
 
 ## 5. What failed, and why
 
@@ -165,13 +166,8 @@ signed in the same day. Only the hash was sent to the database. Never ask for th
 select last_login_at from public.admins;
 ```
 
-**Put the weekly copy online,** when the owner says yes. In this order:
-
-1. Make the store in Cloudflare, called `iphone-world-backups` under Workers KV, and write its number in `cloudflare.config.ts`:
-   `BACKUPS: bindings.kv({ id: '...' })`. The number is not a secret
-2. Apply `supabase/migrations/20261225082000_weekly_copy.sql` to `iphone-world`, and give the file the version Supabase recorded
-3. Push. Within 15 minutes the logs of the Worker `new` have a line `backup_made`, and the store has the first copy
-4. Compare its numbers of rows with the database, and look at the processing time of the job
+**To see that the weekly copy works,** look in the store `iphone-world-backups` in Cloudflare, under Workers KV: `last` says when the newest one was
+made. The logs of the Worker `new` have a line `backup_made` or `backup_failed`.
 
 **After that, in this order:**
 

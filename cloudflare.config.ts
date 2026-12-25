@@ -38,7 +38,8 @@ export default defineConfig(({ mode }) => ({
         : process.env.SAMPLE_DATA ? {} : database()),
       ASSETS: bindings.assets(),
       // The weekly copies of the shop: private, and not with Supabase, so one accident cannot take both. See src/lib/backup.ts.
-      BACKUPS: bindings.kv(),
+      // The number only says which store it is. Nobody can open it with that.
+      BACKUPS: bindings.kv({ id: 'af01c1ba1836438f93686da4ea803c9b' }),
       // Per visitor, per minute, in each Cloudflare location.
       LIMIT_WRITES: bindings.rateLimit({ namespace: '4101', simple: { limit: 10, period: 60 } }),
       LIMIT_LOOKUPS: bindings.rateLimit({ namespace: '4102', simple: { limit: 40, period: 60 } }),

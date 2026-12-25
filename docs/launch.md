@@ -5,10 +5,10 @@ Do these in order. Nothing here costs money.
 ## 1. Database
 
 The site has its own free Supabase project, `iphone-world` in Frankfurt, made on 24 December 2026 because the owner asked for a new
-one. All seven files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The fifth
-added the sale with a last day, the sixth the stock for each colour and size, and the seventh what came out of the owner's review, all
-with the owner's yes. After the seventh, all 21
-tables, 33 functions, indexes and rules were compared with the tested copy and were identical, and nothing was open to the public.
+one. All eight files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The fifth
+added the sale with a last day, the sixth the stock for each colour and size, the seventh what came out of the owner's review, and the
+eighth the weekly copy, all with the owner's yes. After the seventh, all 21 tables, 33 functions, indexes and rules were compared with the
+tested copy and were identical, and nothing was open to the public. The one function of the eighth was compared the same way.
 After the first four, a trial order, a sale over the counter and a staff sign-in worked. The trial was undone, so the database is
 empty. Since then, no order was tried there yet: that is the full trial order together with the owner.
 
@@ -76,8 +76,10 @@ How it is set up, for the switch or a new account:
 2. The Worker is connected to this repository: branch `claude/charming-noether-s1we56`, build command `npm run build`, deploy
    command `npx cf deploy --prebuilt`, builds for other branches off. **Every push to that branch puts it online**, so test
    first. The file `.node-version` makes Cloudflare build with the version of Node that was tested
-3. The Worker's name has to be the `name` in `cloudflare.config.ts`. Extra addresses for each version are off
-4. Under Settings, Variables and Secrets, the Worker needs these. A deploy keeps them. `STAFF_SESSION_SECRET` is set on `new`, made
+3. The weekly copies go to the store `iphone-world-backups` under Workers KV, made on 25 December 2026. Its number is in `cloudflare.config.ts`.
+   In another account, make a new one and change the number
+4. The Worker's name has to be the `name` in `cloudflare.config.ts`. Extra addresses for each version are off
+5. Under Settings, Variables and Secrets, the Worker needs these. A deploy keeps them. `STAFF_SESSION_SECRET` is set on `new`, made
    at random and seen by nobody. `SUPABASE_SECRET_KEY` is for the owner to add:
 
 | Name | What it is |
