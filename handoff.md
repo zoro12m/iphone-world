@@ -186,6 +186,9 @@ Screen first. A first alert has to ring at once. If it does not, look for `push_
 The owner has their own password since 25 December. The desk has no "forgot my password": if it is lost, make a new temporary one with the owner's yes
 and send the database only the hash. Never ask for the password or the key in the chat.
 
+**The next big work: stock, buying stock, and the link with the owner's money ledger.** The owner asked for it on 25 December. The plan with its four parts is
+in [docs/ledger-link.md](docs/ledger-link.md). Nothing is built. The ledger was only read, never changed. Ask which part they say yes to.
+
 **To see that a sign-in arrived,** ask the database. Wait a minute first, because the owner may still be typing:
 
 ```sql

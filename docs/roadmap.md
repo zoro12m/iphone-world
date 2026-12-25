@@ -114,7 +114,10 @@ Needs the owner:
 
 ## Next
 
-In this order:
+The owner asked on 25 December 2026 to work on stock and buying stock, and to link the shop with their money ledger. The plan is in
+[ledger-link.md](ledger-link.md) and waits for their yes. It comes before the rest.
+
+Then, in this order:
 
 1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
 2. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
