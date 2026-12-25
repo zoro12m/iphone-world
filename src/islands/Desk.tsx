@@ -94,6 +94,7 @@ export default function Desk() {
       setState('in');
       setProblem(null);
     } catch (e) {
+      if (turn < shown.current) return;
       const err = e as SendError;
       if (err.code === 'sign_in') out();
       else if (!wait()) setProblem(err.message);
@@ -206,7 +207,10 @@ export default function Desk() {
     }
     setAlerts(null);
     await send('staff/logout', {}).catch(() => {});
+    // An answer that is still on its way belongs to who just left, and must not open the desk again.
+    shown.current = ++asked.current;
     setData(null);
+    setProblem(null);
     who.current = null;
     signedIn.current = false;
     setState('out');

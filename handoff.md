@@ -33,7 +33,8 @@ What the owner decided, and what stays true:
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
 | Buying stock, and the link with the owner's ledger | Built and tested here, **not online**: the three migrations, the secret `LEDGER_URL` and the push wait for the owner's yes |
-| Tests | 147 database and unit tests and 182 browser tests pass, 1 is skipped on purpose, no type errors |
+| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". **The owner tries the four parts there first**, before anything goes online. How it is made: [trial/README.md](trial/README.md) |
+| Tests | 147 database and unit tests and 183 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -71,6 +72,7 @@ What the owner decided, and what stays true:
 | `src/styles/global.css` | Colours, type, buttons |
 | `tests/unit/`, `tests/db/`, `tests/e2e/`, `tests/support/` | Tests and the local stand-in for Supabase |
 | `scripts/db-local.sh`, `scripts/build-preview.mjs` | Local database, and the private preview page |
+| `trial/` | The trial copy: both systems in one page, on made-up data, with a check that walks through it |
 | `graphify-out/GRAPH_REPORT.md` | Overview of the code graph |
 
 ## 4. What changed
@@ -128,6 +130,12 @@ What the owner decided, and what stays true:
 - Built parts 2, 3 and 4 of the same plan, because the owner said "do the rest now": buying stock, sales and payments that the ledger confirms, and the page that
   compares both. The owner did not want part 1 online by itself. What the site sends was tried in Google's Firestore emulator with a copy of the ledger's own
   rules, and all of it was accepted. That copy holds a number of the owner's account, so it is not in this repository
+- Made a trial copy of both systems in one private page, because the owner does not want to begin with the live ones. The real server of the shop and the
+  real page of the ledger run in it, on made-up data, all inside the browser. Tried in the engines of Chrome, Safari and Firefox
+- Fixed the desk opening again after signing out, when an answer came late: `leave` in `src/islands/Desk.tsx`. The live site still has this mistake until the
+  next push
+- Reviewed the code of the ledger, because the owner asked for it. That repository is private and this one is not, so what was found was told to the owner and is
+  not written here. Nothing was changed in it
 
 ## 5. What failed, and why
 
@@ -190,6 +198,8 @@ Do not try these again in the same way.
 | **FAILED** | Reading Google's pages about Firebase in a cloud session | The network rules block `firebase.google.com` | Google's own discovery documents on `googleapis.com`, and the source of `@firebase/auth` from npm |
 | **FAILED** | The newest Firestore emulator (1.23) in a cloud session | It needs Java 25, and the session has 21 | Version 1.19.8 of the same file, from `storage.googleapis.com/firebase-preview-drop/emulator/` |
 | **FAILED** | Playwright's own WebKit and Firefox in a cloud session | They cannot be downloaded there | `apt install webkit2gtk-driver xvfb`, Firefox and geckodriver from conda-forge, and a small WebDriver script |
+| **FAILED** | A finished database as one packed file in the trial page | The place it is published on takes no packed files | The browser makes the database at the first opening, from plain files |
+| **FAILED** | Saying the trial is ready while its database was still being written to the device | A quick reload found half of it | Wait for the writing, and write one after the other: `trial/server/device.js`. Nothing is shown as done before it is on the device |
 
 ## 6. Next step
 
@@ -200,7 +210,7 @@ The owner has their own password since 25 December. The desk has no "forgot my p
 and send the database only the hash. Never ask for the password or the key in the chat.
 
 **The big work: stock, buying stock, and the link with the owner's money ledger.** The owner asked for it on 25 December. The plan with its four parts is
-in [docs/ledger-link.md](docs/ledger-link.md). All four are built and wait for one yes to go online: the steps are there, under "Going online". First the
+in [docs/ledger-link.md](docs/ledger-link.md). All four are built. The owner tries them in the trial copy first, and then says yes: the steps are there, under "Going online". First the
 three migrations, then the secret, then the push. After that the owner links the two under Settings, and ticks Sell phone, Money in and Money out for the website.
 
 The owner once typed the login of the ledger into the chat. It is stored nowhere and not used for the link. They were asked to change that password.

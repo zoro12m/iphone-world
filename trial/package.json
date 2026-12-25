@@ -1,0 +1,11 @@
+{
+  "name": "iphone-world-trial",
+  "private": true,
+  "type": "module",
+  "description": "Builds the trial copy: the shop and the ledger on made-up data, inside one private page. See README.md.",
+  "scripts": { "build": "node build.mjs" },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "esbuild": "^0.28.0"
+  }
+}

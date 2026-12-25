@@ -49,6 +49,7 @@ same commit as the work.
 - An IMEI shows in the staff desk only, never in the shop
 - When the ledger does not answer, no phone leaves the shop, and none of its phones is sold after half an hour of silence
 - An alert on a phone says what came in and its reference, never who the customer is
+- The owner tries new work in the trial copy (`trial/`) before it goes live. It holds made-up data only, never anything of the real ledger or of a customer
 - A copy of the shop's data holds customers. It never goes into this repository, which everyone can read, and only the role `owner` can take one
 - Do not invent facts about the shop: contact details, warranty, returns, the state of a pre-owned phone, reviews, delivery times. The owner types them under
   Settings in the staff desk. Until then they stay `null` in `src/config/shop.ts`, and the site leaves them out

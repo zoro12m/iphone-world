@@ -55,7 +55,7 @@ new phones and accessories by the piece: the shop.
 
 ## Going online
 
-Each step needs the owner's yes, in this order:
+The owner tries everything in the trial copy first ([trial/README.md](../trial/README.md)). Then each step needs the owner's yes, in this order:
 
 1. Put the migrations `ledger_phones`, `buying_stock` and `ledger_requests` on the live database, one after the other, and give each local file the
    version number it got there

@@ -388,6 +388,33 @@ test('signed out while writing: sign in again, and the text is still there', asy
   await expect(page.getByRole('heading', { name: 'Staff sign in' })).toBeVisible();
 });
 
+test('signing out is final: an answer that comes late does not open the desk again', async ({ page, request }) => {
+  const from = `Late ${crypto.randomUUID().slice(0, 6)}`;
+  expect((await request.post('/api/messages', { data: { name: from, phone: phoneNumber(), body: 'Is it still there?' } })).ok()).toBe(true);
+  await signIn(page);
+  await open(page, 'Messages');
+  // The desk looks for news after every tap. On a slow connection the answer is still on its way when somebody signs out.
+  let answer = () => {}, asked = () => {};
+  const held = new Promise<void>((go) => { answer = go; }), asking = new Promise<void>((go) => { asked = go; });
+  await page.route('**/api/staff/desk', async (route) => {
+    if (route.request().method() !== 'GET') return route.continue();
+    const response = await route.fetch();
+    asked();
+    await held;
+    return route.fulfill({ response });
+  });
+  await page.locator('.dk-msgs li', { hasText: from }).getByRole('button', { name: 'Mark as answered' }).click();
+  await asking;
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  const late = page.waitForResponse((r) => r.url().endsWith('/api/staff/desk'));
+  answer();
+  await late;
+  await page.waitForTimeout(300);
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
+  await expect(page.getByText(from)).toHaveCount(0);
+});
+
 test('the first letter after the search shortcut is not lost', async ({ page }) => {
   await signIn(page);
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();

@@ -1,0 +1,179 @@
+#!/usr/bin/env node
+/**
+ * Walks through the trial copy the way the owner does, in both systems.
+ *   node check.mjs <folder that build.mjs wrote> [--only name] [--pictures <folder>]
+ */
+import { readFileSync, existsSync, mkdirSync } from 'node:fs';
+import { createServer } from 'node:http';
+import { extname, join, resolve } from 'node:path';
+import { chromium } from '../node_modules/playwright/index.mjs';
+
+const dir = resolve(process.argv[2]), option = (name) => { const i = process.argv.indexOf(name); return i < 0 ? null : process.argv[i + 1]; };
+const only = option('--only'), pictures = option('--pictures');
+if (pictures) mkdirSync(pictures, { recursive: true });
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
+const missing = [];
+// A folder of its own and strict rules about where things may come from, like the place it is published on.
+const policy = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'";
+const server = createServer((q, r) => {
+  const path = decodeURIComponent(new URL(q.url, 'http://x').pathname), file = path.startsWith('/_f/trial/') && !path.includes('..') ? join(dir, path.slice(10) || 'index.html') : '';
+  if (!file || !existsSync(file)) { if (path !== '/favicon.ico') missing.push(path); r.writeHead(404); return void r.end(); }
+  r.writeHead(200, { 'Content-Type': types[extname(file)] ?? 'application/octet-stream', 'Content-Security-Policy': policy });
+  r.end(readFileSync(file));
+});
+await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+const home = `http://127.0.0.1:${server.address().port}/_f/trial/`;
+const is = (ok, what) => { if (!ok) throw new Error(what); };
+
+async function visit(browser, viewport, walk, name, engine) {
+  const context = await browser.newContext({ viewport, reducedMotion: 'reduce', ...(viewport.width < 600 && engine === 'chromium' && { hasTouch: true, isMobile: true }) }), page = await context.newPage(), wrong = [];
+  page.setDefaultTimeout(10_000);
+  page.on('pageerror', (e) => wrong.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
+  const pane = (title) => page.frameLocator(`iframe[title="${title}"]:not(.waiting):not(.off)`);
+  const at = {
+    page, context, shop: pane('الموقع'), desk: pane('المكتب'), ledger: pane('سيستمك'),
+    tap: (where, label) => where.getByRole('button', { name: label }).filter({ visible: true }).first().click(),
+    open: async () => { await page.goto(home); await page.locator('#wait').waitFor({ state: 'hidden', timeout: 25_000 }); },
+    step: async (key) => { if (viewport.width < 1021) await page.locator('#tabs [data-view-to=guide]').click(); const li = page.locator(`#step-${key}`); if (!(await li.locator('.act').first().isVisible())) await li.locator('.name').click(); await li.locator('.act').last().click(); },
+    done: (key) => page.locator(`#step-${key}.ok`).waitFor({ state: 'attached', timeout: 10_000 }),
+    told: (text) => page.locator('#talk li', { hasText: text }).first().waitFor({ state: 'attached', timeout: 10_000 }),
+    shoot: async (as) => { if (pictures) { await page.waitForTimeout(500); await page.screenshot({ path: join(pictures, `${engine}-${name}-${as}.png`) }); } },
+  };
+  const from = Date.now();
+  try {
+    await at.open();
+    await walk(at);
+    is(!wrong.length, `The page complained: ${wrong.slice(0, 4).join(' / ')}`);
+    console.log(`ok    ${engine} ${name} (${((Date.now() - from) / 1000).toFixed(1)} s)`);
+    return true;
+  } catch (error) {
+    if (pictures) await page.screenshot({ path: join(pictures, `${engine}-${name}-stopped.png`) }).catch(() => {});
+    console.log(`FAIL  ${engine} ${name}: ${error.message.split('\n').slice(0, 6).join('\n        ')}\n        ${wrong.join('\n        ')}`);
+    return false;
+  } finally { await context.close(); }
+}
+
+const order = async ({ shop, tap }) => {
+  await tap(shop, /Add to bag/);
+  await shop.locator('a[href="/checkout"]').filter({ visible: true }).first().click();
+  await shop.getByRole('radio', { name: /pick it up/ }).check();
+  await shop.getByLabel('Full name').fill('Trial Buyer');
+  await shop.getByLabel('Phone number').fill('70 000 050');
+  await tap(shop, /Place order/);
+  await shop.getByText('We have your order').waitFor();
+};
+const approve = async ({ ledger, tap }) => {
+  await ledger.getByRole('button', { name: /^Team · 1/ }).click({ timeout: 12_000 });
+  await tap(ledger, /^Review$/);
+  await tap(ledger, /^Approve$/);
+};
+const walks = {
+  async sale(at) {
+    const { desk, ledger, page, tap } = at;
+    await at.step('buy');
+    await order(at);
+    await at.done('buy');
+    await at.step('deliver');
+    await desk.getByText('Trial Buyer').first().click();
+    await tap(desk, 'Confirm the order');
+    await tap(desk, 'They picked it up');
+    await at.told('ناطرة موافقتك');
+    await desk.getByText('Waits for a yes').first().waitFor();
+    await at.shoot('waits');
+    await at.step('approve');
+    await approve(at);
+    await at.told('سيستمك وافق، وصل رقم 1');
+    if (page.viewportSize().width < 1021) await page.locator('#tabs [data-view-to=desk]').click();
+    await desk.getByText('Receipt 1').waitFor();
+    await at.done('approve');
+    await at.shoot('approved');
+    // The profit counts in the ledger: 1,150 less the 1,010 it cost.
+    if (page.viewportSize().width < 1021) await page.locator('#tabs [data-view-to=ledger]').click();
+    await ledger.getByText('$12,895.00').first().waitFor();
+    // Everything is still there after the page was closed.
+    await page.reload();
+    await page.locator('#wait').waitFor({ state: 'hidden', timeout: 25_000 });
+    await at.done('approve');
+  },
+  async phones(at) {
+    const { shop, desk, ledger, page, tap } = at, small = page.viewportSize().width < 1021;
+    await at.step('sell');
+    await tap(ledger, /^Telephone cash$/);
+    await ledger.locator('article.phoneRow', { hasText: 'iPhone 15 Pro Max' }).getByRole('button', { name: 'Sell' }).click();
+    await tap(ledger, 'Record sale');
+    await at.done('sell');
+    await at.told('طلع من سيستمك');
+    if (small) await page.locator('#tabs [data-view-to=shop]').click();
+    await shop.locator('a[href="/shop"]').filter({ visible: true }).first().click();
+    await page.waitForFunction(() => document.getElementById('at').textContent === '/shop');
+    await shop.locator('a[href="/shop/iphone-13"]').first().waitFor();
+    is(await shop.locator('a[href="/shop/iphone-15-pro-max"]').count() === 0, 'A phone that was sold in the ledger is still in the shop');
+    // A new one in the ledger comes to the desk, and from there into the shop.
+    if (small) await page.locator('#tabs [data-view-to=ledger]').click();
+    await ledger.locator('#toast, .toast').first().waitFor({ state: 'hidden' }).catch(() => {});
+    if (await ledger.locator('dialog[open]').count()) await page.keyboard.press('Escape');
+    await tap(ledger, /Add phone/);
+    await ledger.getByLabel('Phone name').fill('14 pro max');
+    await ledger.getByLabel('Purchase price (USD)').fill('430');
+    await ledger.getByLabel(/^Selling price/).first().fill('520');
+    await ledger.locator('dialog[open]').getByRole('button', { name: 'Add phone' }).click();
+    await at.done('add');
+    await at.step('add');
+    await desk.getByText(/14 pro max/i).first().waitFor();
+    await at.shoot('new-phone');
+  },
+  async goods(at) {
+    const { desk, page, tap } = at;
+    await at.step('stock');
+    await desk.getByRole('heading', { name: 'Buying' }).first().waitFor();
+    await at.shoot('buying');
+    await desk.getByRole('button', { name: /bought|purchase/i }).filter({ visible: true }).first().click();
+    await desk.getByLabel('Product').first().selectOption({ label: 'MagSafe charger' });
+    await desk.getByLabel('How many?').fill('5');
+    await desk.getByLabel('One cost, in $').fill('20');
+    await desk.getByLabel('Supplier').fill('Trial supplier');
+    await desk.getByRole('button', { name: /Save/ }).filter({ visible: true }).last().click();
+    await at.done('stock');
+    await at.told('دفع مصاري');
+    if (page.viewportSize().width < 1021) await page.locator('#tabs [data-view-to=ledger]').click();
+    await approve(at);
+    await at.told('سيستمك وافق');
+  },
+  async around(at) {
+    const { shop, desk, ledger, page, tap } = at, small = page.viewportSize().width < 1021;
+    // An employee sees no costs in the desk, and only a till in the ledger.
+    await page.getByRole('button', { name: 'المكتب، موظفة' }).click();
+    await desk.getByRole('heading', { name: 'Dashboard' }).first().waitFor();
+    is(await desk.getByRole('link', { name: 'Buying' }).count() === 0, 'An employee sees what goods cost');
+    if (small) await page.locator('#tabs [data-view-to=guide]').click();
+    await page.getByRole('button', { name: 'سيستمك، موظفة' }).click();
+    await ledger.getByText('Sara').first().waitFor();
+    await at.shoot('employee');
+    if (small) await page.locator('#tabs [data-view-to=shop]').click(); else await page.locator('.pick [data-view-to=shop]').click();
+    // A form that only searches, links that would leave, and the way back.
+    await shop.locator('a[href="/contact"]').filter({ visible: true }).first().click();
+    await page.waitForFunction(() => document.getElementById('at').textContent === '/contact');
+    await page.locator('#back').click();
+    await page.waitForFunction(() => document.getElementById('at').textContent === '/');
+    // From the start, twice asked.
+    if (small) await page.locator('#tabs [data-view-to=guide]').click();
+    await page.locator('#again').click();
+    await page.locator('#again').click();
+    await page.locator('#wait').waitFor({ state: 'visible' });
+    await page.locator('#wait').waitFor({ state: 'hidden', timeout: 25_000 });
+    is(await page.locator('#steps .ok').count() === 0, 'Steps are done before anybody started');
+    if (small) await page.locator('#tabs [data-view-to=ledger]').click();
+    await ledger.getByText('$12,755.00').first().waitFor();
+    await tap(ledger, /^Team$/);
+  },
+};
+const sizes = [['computer', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]];
+const browser = await chromium.launch(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {});
+const jobs = Object.entries(walks).flatMap(([name, walk]) => sizes.map(([size, viewport]) => [`${name}-${size}`, viewport, walk])).filter(([name]) => !only || name.includes(only));
+let good = true;
+await Promise.all(Array.from({ length: 3 }, async () => { for (let job; (job = jobs.shift());) good = (await visit(browser, job[1], job[2], job[0], 'chromium')) && good; }));
+await browser.close();
+server.close();
+if (missing.length) { good = false; console.log('Not found:', [...new Set(missing)].join(', ')); }
+process.exit(good ? 0 : 1);

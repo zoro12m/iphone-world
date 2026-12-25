@@ -102,6 +102,10 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
 - The shop and the ledger confirm each other, 25 December 2026. A delivered order, a collected repair and a payment to a supplier are sent to the ledger as a
   request, and the desk shows whether it waits, is in the ledger with its receipt number, or was declined. The page "Ledger" says exactly what the two do not
   say the same about, with a button to put it right. Tried in Google's Firestore emulator with the rules of the ledger. **Not online yet**
+- Signing out of the desk is final, 25 December 2026. When the desk was still waiting for an answer, that answer opened it again after somebody had signed out,
+  for up to a minute, with the names of customers on it. A test that failed once led there. **Not online yet**
+- A trial copy, 25 December 2026, because the owner wants to try new work before it goes live. One private page with the shop, the desk and the ledger next to
+  each other, on made-up data, with steps to try. It needs no database and no server of its own, and costs nothing
 - Tests: 110 for the database and the rules behind the shop, 170 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
@@ -132,7 +136,7 @@ The owner asked on 25 December 2026 to work on stock and buying stock, and to li
 3. Sales confirm each other
 4. The daily check that compares both
 
-All four are built and tested, and wait for the owner's yes to go online. Then, in this order:
+All four are built and tested. The owner tries them in the trial copy ([trial/README.md](../trial/README.md)) before saying yes. Then, in this order:
 
 1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
 2. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing

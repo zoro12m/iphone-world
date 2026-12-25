@@ -6,3 +6,4 @@ test-results/
 package-lock.json
 src/data/sample.json
 supabase/seed.sql
+trial/package-lock.json

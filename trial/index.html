@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نسخة تجريبية: الموقع وسيستمك</title>
+<meta name="claude:search" content="Trial copy of the iPhone World shop, its staff desk and the money ledger, linked to each other on made-up data. Buy a phone as a customer, hand it over in the desk, approve the sale in the ledger, and watch both sides confirm it. The guide around it is in Lebanese Arabic, on ink black with lime. Nothing reaches the live shop or the real ledger.">
+<link rel="icon" href="site/icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alexandria:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light;--lime:#a7ca28;--ink:#1c1c1c;--soft:#2b2b2a;--line:#444442;--mist:#eef0ea;--pale:#d3d6cb;--bar:58px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--ink);color:#fff;font:15px/1.65 Alexandria,system-ui,sans-serif;overflow:hidden}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;padding:0}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+[hidden]{display:none!important}
+h1,h2,p,ol,ul{margin:0;padding:0}
+bdi,.ltr{direction:ltr;unicode-bidi:isolate}
+
+#app{display:grid;height:100dvh;grid-template:minmax(0,1fr)/340px minmax(0,1fr) 54px minmax(0,1fr)}
+#guide{overflow-y:auto;padding:26px 24px 40px;scrollbar-color:var(--line) transparent}
+h1{font-size:27px;line-height:1.25;font-weight:800}
+#guide>p{margin-top:10px;color:var(--pale)}
+h2{margin-top:32px;font-size:18px;font-weight:800;line-height:1.35}
+
+/* Steps: they are a sequence, one makes the next one possible. */
+#steps{list-style:none;margin-top:14px}
+#steps li{display:grid;grid-template-columns:30px 1fr;gap:2px 12px;padding:9px 0;border-top:1px solid var(--line)}
+#steps i{align-self:center;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;border:2px solid #777973;font-style:normal;font-weight:800;font-size:14px;line-height:1}
+#steps .ok i{border-color:var(--lime);background:var(--lime);color:var(--ink)}
+#steps .name{min-height:44px;text-align:start;font-weight:600;line-height:1.5}
+#steps .ok .name{color:var(--pale)}
+#steps div{grid-column:2;color:var(--pale);font-size:14px;padding-bottom:8px}
+#steps li:not(.open) div{display:none}
+#steps bdi{color:#fff;white-space:nowrap}
+#steps .act+.act{background:none;color:var(--lime);box-shadow:inset 0 0 0 1.5px var(--lime)}
+#steps .act{display:block;min-height:44px;margin-top:4px;padding:0 18px;border-radius:12px;background:var(--lime);color:var(--ink);font-weight:600}
+
+#talk{list-style:none;margin-top:12px}
+#talk li{padding:11px 0;border-top:1px solid var(--line);line-height:1.55;font-size:14px}
+#talk li b{font-weight:600}
+#talk .new{animation:flash 1.6s ease-out}
+@keyframes flash{from{background:#a7ca2866}}
+#talk small{display:block;color:var(--pale);font-size:13px}
+.empty{padding:11px 0;color:var(--pale);font-size:14px}
+
+.ways{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.ways button,.plain{min-height:46px;padding:8px 12px;border-radius:12px;background:var(--soft);font-weight:600;font-size:14px;line-height:1.4}
+.ways button:hover,.plain:hover{background:#3a3a38}
+.facts{list-style:none;margin-top:12px;color:var(--pale);font-size:14px}
+.facts li{padding:7px 0}
+.plain{margin-top:14px;width:100%}
+.plain.sure{background:#c23b22}
+.login{margin-top:12px;color:var(--pale);font-size:14px}
+.login bdi{color:#fff}
+
+/* The two sides, and what runs between them. */
+.side{display:grid;grid-template-rows:var(--bar) minmax(0,1fr);background:#fff;color:var(--ink)}
+.bar{display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--soft);color:#fff}
+.bar h2{margin:0;font-size:16px}
+.pick{display:flex;background:var(--ink);border-radius:12px;padding:4px}
+.pick button{min-height:38px;padding:0 14px;border-radius:9px;font-weight:600;font-size:14px}
+.pick [aria-pressed=true]{background:var(--lime);color:var(--ink)}
+.at{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;color:var(--pale);text-align:left}
+.icon{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;flex:none}
+.icon:hover{background:#3a3a38}
+.icon:disabled{opacity:.35;cursor:default;background:none}
+.icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.stage{position:relative;overflow:hidden;background:#fff}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.stage iframe.waiting{visibility:hidden}
+.stage iframe.off{display:none}
+#wire{position:relative;background:var(--ink)}
+#wire svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#wire path{fill:none;stroke:#5a5b56;stroke-width:2.5;vector-effect:non-scaling-stroke}
+#wire path.run{stroke:var(--lime);stroke-dasharray:.22 1;stroke-dashoffset:.22;opacity:0}
+#wire .to path.run{animation:run 1.1s cubic-bezier(.4,0,.3,1) 2}
+#wire .fro path.run{animation:run 1.1s cubic-bezier(.4,0,.3,1) 2 reverse}
+@keyframes run{0%{opacity:1;stroke-dashoffset:.22}100%{opacity:1;stroke-dashoffset:-1}}
+
+#tabs{display:none}
+#toast{position:fixed;z-index:30;inset-inline:16px;top:8px;margin:auto;width:fit-content;max-width:min(520px,calc(100vw - 32px));display:flex;align-items:center;gap:16px;padding:12px 18px;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 10px 40px #0007;line-height:1.55}
+@media (max-width:600px){#toast{flex-wrap:wrap;gap:8px 16px}}
+#toast button{flex:none;min-height:44px;padding:0 16px;border-radius:10px;background:var(--lime);font-weight:600}
+#wait{position:fixed;z-index:40;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;background:var(--ink);text-align:center}
+#wait img{width:84px;height:84px;border-radius:22px}
+#wait h1{font-size:25px}
+#wait p{color:var(--pale);max-width:42ch}
+#wait div{width:min(280px,70vw);height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+#wait div i{display:block;height:100%;width:100%;background:var(--lime);transform-origin:right;transform:scaleX(0);transition:transform .25s}
+
+@media(max-width:1180px){#app{grid-template-columns:300px minmax(0,1fr) 40px minmax(0,1fr)}#guide{padding-inline:18px}.at{display:none}.bar{justify-content:space-between}}
+@media(max-width:1020px){
+#app{grid-template:minmax(0,1fr) auto/minmax(0,1fr)}
+#wire{display:none}
+#guide,.side{grid-area:1/1}
+#guide{padding:22px 20px 32px}
+#app:not([data-view=guide]) #guide,#app:not([data-view=shop]):not([data-view=desk]) #left,#app:not([data-view=ledger]) #right{display:none}
+#app[data-view=shop] #left .pick,#app[data-view=desk] #left .pick{display:none}
+.at{display:block}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);grid-row:2;background:var(--soft);padding-bottom:env(safe-area-inset-bottom)}
+#tabs button{position:relative;display:grid;justify-items:center;gap:2px;min-height:58px;padding:8px 2px;font-size:13px;font-weight:600;color:var(--pale)}
+#tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#tabs [aria-current]{color:var(--lime)}
+#tabs .news::after{content:"";position:absolute;top:7px;inset-inline-start:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--lime)}
+:root{--bar:50px}
+}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app" data-view="guide">
+  <section id="guide" aria-label="دليل التجربة">
+    <h1>موقعك وسيستمك سوا</h1>
+    <p>نسخة للتجربة، وكل شي فيها وهمي. الموقع الحقيقي وسيستمك الحقيقي ما بيتغيّر فيهم شي.</p>
+    <h2>خطوات التجربة</h2>
+    <ol id="steps"></ol>
+    <h2>شو خبّروا بعض</h2>
+    <ul id="talk" aria-live="polite"></ul>
+    <h2>ادخل متل حدا تاني</h2>
+    <div class="ways">
+      <button type="button" data-in="desk owner">المكتب، صاحب المحل</button>
+      <button type="button" data-in="ledger owner">سيستمك، صاحب المحل</button>
+      <button type="button" data-in="desk staff">المكتب، موظفة</button>
+      <button type="button" data-in="ledger staff">سيستمك، موظفة</button>
+    </div>
+    <p class="login">إذا طلب منك إيميل وكلمة سر: <bdi>owner@trial.test</bdi> لصاحب المحل، <bdi>sara@trial.test</bdi> للموظفة، وكلمة السر للاثنين <bdi>trial-2026</bdi></p>
+    <div id="mails" hidden><h2>رسايل وهمية وصلت</h2><div id="mail"></div></div>
+    <h2>شو مختلف عن الحقيقي</h2>
+    <ul class="facts">
+      <li>هون الأخبار بين الاثنين بتوصل بثواني. بالحقيقي البيعة بتنطر دقيقتين قبل ما تنبعت، لتلحق تتراجع، وبعدها بتوصل خلال دقيقة إذا المكتب مفتوح، أو خلال ربع ساعة إذا مسكّر.</li>
+      <li>واتساب، الاتصال، التنزيل، الطباعة، الكاميرا، تنبيهات الموبايل وغوغل درايف مش شغّالين هون.</li>
+      <li id="kept">تجربتك محفوظة على هالجهاز بس.</li>
+    </ul>
+    <button class="plain" id="again" type="button">رجّع كل شي من الأول</button>
+  </section>
+
+  <section class="side" id="left" aria-label="الموقع">
+    <div class="bar">
+      <div class="pick" role="group" aria-label="شو بدك تشوف"><button type="button" data-view-to="shop" aria-pressed="true">الموقع</button><button type="button" data-view-to="desk" aria-pressed="false">المكتب</button></div>
+      <span class="at ltr" id="at"></span>
+      <button class="icon" id="back" type="button" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+      <button class="icon" id="reload" type="button" aria-label="حدّث الصفحة"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 5v6h-6"/></svg></button>
+    </div>
+    <div class="stage" id="left-stage"></div>
+  </section>
+  <div id="wire" aria-hidden="true"><svg viewBox="0 0 54 800" preserveAspectRatio="none"><path pathLength="1" d="M54 60C54 330 0 470 0 740"/><path class="run" pathLength="1" d="M54 60C54 330 0 470 0 740"/></svg></div>
+  <section class="side" id="right" aria-label="سيستمك">
+    <div class="bar"><h2>سيستمك: <bdi>8alet bassam</bdi></h2></div>
+    <div class="stage" id="right-stage"></div>
+  </section>
+
+  <nav id="tabs" aria-label="الأقسام">
+    <button type="button" data-view-to="guide"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>الخطوات</button>
+    <button type="button" data-view-to="shop"><svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6L5 8zM9 8a3 3 0 0 1 6 0"/></svg>الموقع</button>
+    <button type="button" data-view-to="desk"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H4zM9 20h6M12 16v4"/></svg>المكتب</button>
+    <button type="button" data-view-to="ledger"><svg viewBox="0 0 24 24"><path d="M6 4h13v16H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM9 9h6M9 13h6"/></svg>سيستمك</button>
+  </nav>
+</div>
+<div id="toast" role="status" hidden><span></span><button type="button"></button></div>
+<div id="wait"><img src="site/apple-touch-icon.png" alt=""><h1>عم حضّر نسختك التجريبية</h1><p id="wait-say">أول مرة بتاخد شوي، لأن الموقع وقاعدة معلوماته بينزلوا على جهازك.</p><div><i></i></div></div>
+
+<script>
+{
+const { heavy, version } = /* files */ null;
+const $ = (id) => document.getElementById(id), base = new URL('.', location.href).href, LEDGER = 'https://ledger.trial';
+const keep = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch { /* This visit only. */ } } };
+const make = (tag, text, more = {}) => Object.assign(document.createElement(tag), { textContent: text }, more);
+const wide = matchMedia('(min-width:1021px)');
+
+// ---------------------------------------------------------------- the steps
+const steps = [
+  ['buy', 'اشتري تلفون متل زبون', 'زيد {iPhone 17 Pro} عالسلة، اختار {I will pick it up}، وكمّل الطلب باسم ورقم من عندك.', ['افتح التلفون', () => go('shop', '/shop/iphone-17-pro')]],
+  ['deliver', 'سلّم الطلب من المكتب', 'افتح طلبك، اضغط {Confirm the order} وبعدها {They picked it up}. ساعتها الموقع بيبعت البيعة لسيستمك.', ['افتح الطلبات', () => go('desk', '/admin#Orders')]],
+  ['approve', 'وافق على البيعة بسيستمك', 'اضغط {Team}، وتحت {Pending review} اضغط {Review} ثم {Approve}. وبعدها شوف الطلب بالمكتب: صار مكتوب معه رقم الوصل.', ['افتح سيستمك', () => see('ledger')]],
+  ['sell', 'بيع تلفون من سيستمك', 'من {Telephone cash} اضغط {Sell} على {iPhone 15 Pro Max}. بثواني بيطلع من الموقع.', ['افتح سيستمك', () => see('ledger')]],
+  ['add', 'اشتري تلفون بسيستمك', 'من {Telephone cash} اضغط {Add phone}. التلفون بيبيّن بالمكتب، ومن هونيك بتنزّله عالموقع بكبسة.', ['افتح سيستمك', () => see('ledger')], ['شوفه بالمكتب', () => go('desk', '/admin#Products/ledger')]],
+  ['stock', 'اشتري بضاعة من مورّد', 'بالمكتب اكتب شو اشتريت وقدّيش دفعت. القطع بتزيد بالموقع، والدفعة بتنبعت لسيستمك لتوافق عليها.', ['افتح المشتريات', () => go('desk', '/admin#Buying')]],
+];
+$('steps').append(...steps.map(([key, title, text, ...acts], i) => {
+  const li = make('li', '', { id: `step-${key}` }), more = make('div', '');
+  more.append(...text.split(/\{(.+?)\}/).map((part, n) => (n % 2 ? make('bdi', part) : part)), ...acts.map(([label, act]) => make('button', label, { type: 'button', className: 'act', onclick: act })));
+  li.append(make('i', i + 1), make('button', title, { type: 'button', className: 'name', onclick: () => openStep(li.classList.contains('open') ? null : key) }), more);
+  return li;
+}));
+function openStep(key) { for (const li of $('steps').children) { const on = li.id === `step-${key}`; li.classList.toggle('open', on); li.querySelector('.name').setAttribute('aria-expanded', on); } }
+
+// ---------------------------------------------------------------- the made-up server
+let worker, asked = 0, lines = 0, lock = null, db = null;
+const waiting = new Map();
+const ask = (op, args) => new Promise((ok, no) => { const id = ++asked; waiting.set(id, { ok, no }); worker.postMessage({ id, op, args }); });
+/** Two pages on one database would spoil it, so the second one gets a copy of its own. */
+const alone = (name) => new Promise((ok) => { if (!navigator.locks) return ok(true); navigator.locks.request(name, { ifAvailable: true }, (l) => { if (!l) return void ok(false); ok(true); return new Promise((free) => { lock = free; }); }).catch(() => ok(true)); });
+async function open() {
+  let [name, of] = (keep.get('trial-db') ?? '').split(' '), kept = of === version;
+  if (name && !kept) forget(name);
+  if (!kept) name = `iphone-world-trial-${version}-${Math.random().toString(36).slice(2, 8)}`;
+  if (!(await alone(name))) { name = null; kept = false; }
+  db = name;
+  worker = new Worker(new URL('server.js', base), { type: 'module' });
+  worker.onmessage = ({ data }) => {
+    if (data.event) return heard[data.event]?.(data.detail);
+    const w = waiting.get(data.id);
+    waiting.delete(data.id);
+    if (data.error) w?.no(new Error(data.error.message)); else w?.ok(data.result);
+  };
+  worker.onerror = (e) => heard.failed(e.message);
+  worker.postMessage({ open: { files: heavy, base, kept, name, origin: location.origin } });
+}
+const forget = (name) => { try { indexedDB.deleteDatabase(`/pglite/${name}`); } catch { /* Nothing was kept. */ } };
+const heard = {
+  loading(part) { $('wait').querySelector('i').style.transform = `scaleX(${part})`; if (part === 1) $('wait-say').textContent = 'عم شغّل الموقع وسيستمك…'; },
+  failed(why) {
+    console.error(why);
+    if (db && !$('wait').hidden && !heard.tried) { heard.tried = true; worker.terminate(); forget(db); keep.set('trial-db', null); lock?.(); return void open(); }
+    $('wait').hidden = false;
+    $('wait-say').textContent = 'ما قدرت شغّل النسخة على هالجهاز. حدّث المتصفح أو جرّب من جهاز تاني.';
+    $('wait').querySelector('div').hidden = true;
+  },
+  async ready({ where, mails, fresh }) {
+    if (where === 'device') keep.set('trial-db', `${db} ${version}`);
+    else $('kept').textContent = 'هالمتصفح ما بيحفظ التجربة. إذا سكّرت الصفحة بترجع من الأول.';
+    if (fresh) await ask('come-in', { who: 'owner' });
+    showMails(mails);
+    await news(true);
+    $('wait').hidden = true;
+    see(wide.matches ? 'shop' : 'guide');
+    if (wide.matches) see('ledger');
+  },
+  docs() { run('fro'); },
+  shop() { news().catch(() => {}); },
+  mail(m) { mails.push(m); showMails(mails); toast(`وصلت رسالة وهمية لـ ${m.to}`, 'افتح الرابط يلي فيها', () => openMail(m)); },
+};
+
+// ---------------------------------------------------------------- what the two told each other
+let known = new Map();
+const kinds = { phoneSale: 'بيع تلفون', income: 'قبض مصاري', expense: 'دفع مصاري', correction: 'تصحيح' };
+const whole = (s) => `\u2068${s}\u2069`, money = (n) => whole(`$${Number(n).toLocaleString('en-US')}`);
+const said = (t) => t.kind === 'gone' ? [`${whole(t.phone)} طلع من سيستمك`, 'الموقع بطّل يبيعه']
+  : t.kind === 'came' ? [`${whole(t.phone)} صار بسيستمك`, 'ناطرك بالمكتب لتنزّله عالموقع']
+  : [`${kinds[t.kind]}${t.phone ? `، ${whole(t.phone)}` : ''}، ${money(t.amount)}`, { new: 'الموقع عم يبعتها لسيستمك', sent: 'وصلت لسيستمك وناطرة موافقتك', approved: `سيستمك وافق${t.receipt === null ? '' : `، وصل رقم ${t.receipt}`}`, declined: 'سيستمك رفضها، والمكتب عارف', voided: 'انلغت بسيستمك، والمكتب عارف', by_hand: 'مكتوبة باليد بسيستمك' }[t.status]];
+async function news(first) {
+  const { steps: done, talk } = await ask('news');
+  const next = steps.find(([key]) => !done[key])?.[0], moved = steps.some(([key]) => $(`step-${key}`).classList.contains('ok') !== done[key]);
+  for (const [key, ok] of Object.entries(done)) $(`step-${key}`).classList.toggle('ok', ok);
+  if (first || moved) openStep(next);
+  const now = new Map(talk.map((t) => [t.id, t.status])), fresh = first ? [] : talk.filter((t) => known.get(t.id) !== t.status);
+  known = now;
+  $('talk').replaceChildren(...(talk.length ? talk.map((t) => { const [what, then] = said(t), li = make('li', '', { className: fresh.includes(t) ? 'new' : '' }); li.append(make('b', what), make('small', t.ref ? `${then} · \u2068${t.ref}\u2069` : then)); return li; }) : [make('li', 'بعد ما في شي. بلّش بأول خطوة.', { className: 'empty' })]));
+  const t = fresh.find((x) => x.status !== 'new');
+  if (!t) return;
+  const [what, then] = said(t), waits = t.status === 'sent';
+  run(waits ? 'to' : 'fro');
+  if (view !== 'guide' || wide.matches) toast(`${what}. ${then}.`, waits && view !== 'ledger' && !wide.matches ? 'افتح سيستمك' : '', () => see('ledger'));
+  if (waits) for (const b of document.querySelectorAll('#tabs [data-view-to=ledger]:not([aria-current])')) b.classList.add('news');
+}
+function run(way) { const w = $('wire'); w.className = ''; void w.offsetWidth; w.className = way; }
+
+// ---------------------------------------------------------------- the frames
+let view = 'guide';
+const panes = { shop: { at: '/', past: [], stage: 'left-stage' }, desk: { at: '/admin', past: [], stage: 'left-stage' }, ledger: { at: 'ledger.html', past: [], stage: 'right-stage' } };
+const drop = (f) => { if (f.line) worker.postMessage({ drop: f.line }); f.remove(); };
+/** Every page of the shop gets a frame of its own, the way a browser starts anew with each page. The old one stays until the new one is there. */
+function load(name) {
+  const p = panes[name], f = make('iframe', '', { src: name === 'ledger' ? 'ledger.html' : 'frame.html', title: { shop: 'الموقع', desk: 'المكتب', ledger: 'سيستمك' }[name] });
+  f.pane = name;
+  f.path = p.at;
+  if (p.next) drop(p.next);
+  p.next = f;
+  f.classList.add('waiting');
+  $(p.stage).append(f);
+  setTimeout(() => shown(f), 4000);
+}
+function shown(f) {
+  const p = panes[f.pane];
+  if (p.next !== f) return;
+  if (p.frame) drop(p.frame);
+  p.frame = f;
+  p.next = null;
+  f.classList.remove('waiting');
+  draw();
+}
+function go(name, path) {
+  const p = panes[name];
+  if (p.at !== path) p.past.push(p.at);
+  p.at = path;
+  load(name);
+  see(name);
+}
+function see(name) {
+  if (name !== 'ledger' || !wide.matches) view = name;
+  if (name !== 'guide' && !panes[name].frame && !panes[name].next) load(name);
+  draw();
+}
+let side = 'shop';
+function draw() {
+  if (view === 'shop' || view === 'desk') side = view;
+  $('app').dataset.view = view;
+  for (const b of document.querySelectorAll('#tabs button')) { const on = b.dataset.viewTo === view; b.toggleAttribute('aria-current', on); if (on) b.classList.remove('news'); }
+  for (const b of document.querySelectorAll('.pick button')) b.setAttribute('aria-pressed', b.dataset.viewTo === side);
+  for (const name of ['shop', 'desk']) for (const f of [panes[name].frame, panes[name].next]) f?.classList.toggle('off', name !== side);
+  $('at').textContent = panes[side].at;
+  $('back').disabled = !panes[side].past.length;
+}
+addEventListener('message', (e) => {
+  const f = [...document.querySelectorAll('iframe')].find((x) => x.contentWindow === e.source), what = e.data?.trial;
+  if (!f || !what) return;
+  const p = panes[f.pane];
+  if (what.hello) {
+    if (f.line) worker.postMessage({ drop: f.line });
+    const { port1, port2 } = new MessageChannel();
+    f.line = ++lines;
+    worker.postMessage({ line: f.line }, [port2]);
+    f.contentWindow.postMessage({ line: true, path: f.path, base: new URL(base).pathname, ledger: LEDGER }, '*', [port1]);
+  } else if (what.shown !== undefined) shown(f);
+  else if (what.go) go(f.pane, what.go);
+  else if (what.at) { if (what.more && what.at !== p.at) p.past.push(p.at); p.at = what.at; draw(); }
+  else if (what.open) see(what.open);
+  else if (what.outside) toast({ whatsapp: 'بالموقع الحقيقي هالزر بيفتح واتساب. هون ما منبعت لحدا.', call: 'بالموقع الحقيقي هالزر بيتصل بالمحل.', download: 'التنزيل مش شغّال بالنسخة التجريبية.', print: 'الطباعة مش شغّالة بالنسخة التجريبية.', link: 'هالرابط بيطلع من النسخة التجريبية، فما فتحته.' }[what.outside]);
+});
+
+// ---------------------------------------------------------------- buttons
+let mails = [], hide;
+function toast(text, label = '', act) {
+  const [span, button] = $('toast').children;
+  span.textContent = text;
+  button.hidden = !label;
+  button.textContent = label;
+  button.onclick = () => { $('toast').hidden = true; act?.(); };
+  $('toast').hidden = false;
+  clearTimeout(hide);
+  hide = setTimeout(() => { $('toast').hidden = true; }, label ? 9000 : 5000);
+}
+async function openMail(m) { await ask('open', { id: m.id }); mails = mails.filter((x) => x.id !== m.id); showMails(mails); toast('تأكّد الإيميل.'); }
+function showMails(list) {
+  mails = list;
+  $('mails').hidden = !list.length;
+  $('mail').replaceChildren(...list.map((m) => { const b = make('button', `${m.about === 'verify' ? 'أكّد الإيميل' : 'غيّر كلمة السر'} `, { type: 'button', className: 'plain', onclick: () => openMail(m) }); b.append(make('bdi', m.to)); return b; }));
+}
+document.addEventListener('click', (e) => {
+  const to = e.target.closest('[data-view-to]')?.dataset.viewTo, into = e.target.closest('[data-in]')?.dataset.in;
+  if (to) see(to);
+  if (into) void comeIn(...into.split(' '));
+});
+async function comeIn(where, who) {
+  if (where === 'desk') { await ask('come-in', { who }); return go('desk', '/admin'); }
+  see('ledger');
+  const send = () => (panes.ledger.frame ? panes.ledger.frame.contentWindow.postMessage({ comeIn: who === 'staff' ? 'sara@trial.test' : 'owner@trial.test', password: 'trial-2026' }, '*') : setTimeout(send, 200));
+  send();
+}
+$('back').onclick = () => { const p = panes[side]; p.at = p.past.pop(); load(side); draw(); };
+$('reload').onclick = () => load(side);
+wide.onchange = () => { if (wide.matches) { if (view === 'guide' || view === 'ledger') view = side; see(view); see('ledger'); } draw(); };
+let sure;
+$('again').onclick = async () => {
+  const b = $('again');
+  if (!sure) { b.textContent = 'متأكد؟ اضغط مرة تانية'; b.classList.add('sure'); sure = setTimeout(() => { sure = null; b.textContent = 'رجّع كل شي من الأول'; b.classList.remove('sure'); }, 4000); return; }
+  clearTimeout(sure);
+  sure = null;
+  b.textContent = 'رجّع كل شي من الأول';
+  b.classList.remove('sure');
+  $('wait').hidden = false;
+  heard.loading(0);
+  for (const p of Object.values(panes)) { for (const f of [p.frame, p.next]) f?.remove(); p.frame = p.next = null; p.past = []; }
+  panes.shop.at = '/';
+  panes.desk.at = '/admin';
+  worker.terminate();
+  waiting.clear();
+  lock?.();
+  if (db) forget(db);
+  try { localStorage.clear(); sessionStorage.clear(); } catch { /* Nothing was kept. */ }
+  await open();
+};
+open();
+}
+</script>
+</body>
+</html>
