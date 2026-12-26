@@ -129,7 +129,7 @@ Updated 26 December 2026. Change this file in the same commit as the work it des
   a moment after its window, and now goes off with it. Online since 26 December
 - Products that are no iPhone, 26 December 2026. The owner wants to sell other things too. Adding them worked, but the shop took a Samsung, an iPad or a watch for an accessory
   and said nobody had checked which iPhones it fits. Now it is a thing of its own, with its own category, made in the same form. A pre-owned one shows its battery and marks, and
-  leaves the lists once it is sold. 45mm is a size, not storage. A Samsung from the ledger no longer lands under Pre-owned iPhones. Not online yet
+  leaves the lists once it is sold. 45mm is a size, not storage. A Samsung from the ledger no longer lands under Pre-owned iPhones. Online since 26 December
 - Tests: 162 for the database and the rules behind the shop, 195 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
