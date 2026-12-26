@@ -10,6 +10,7 @@ import { families, fitsList, iphones } from '~/lib/fit';
 import { groupName, groupOf, groups, isAccessory, onSale, ownCategories } from '~/lib/kind';
 import { money } from '~/lib/money';
 import { oldShopLink } from '~/lib/old-links';
+import { storageOnly } from '~/lib/pieces';
 import type { Product } from '~/lib/types';
 
 const { products: every } = await getCatalog();
@@ -30,7 +31,7 @@ const tabs = [
   { slug: 'accessories', name: 'All accessories', test: isAccessory },
   { slug: 'deals', name: 'Deals', test: onSale },
 ].map((t) => ({ ...t, n: products.filter(t.test).length })).filter((t) => t.slug === 'all' || t.n > 0);
-const sizes = [...new Set(products.filter((p) => !isAccessory(p)).flatMap((p) => p.storage_options))].sort((a, b) => Number.parseFloat(a) * (a.endsWith('TB') ? 1024 : 1) - Number.parseFloat(b) * (b.endsWith('TB') ? 1024 : 1));
+const sizes = [...new Set(products.filter((p) => !isAccessory(p)).flatMap((p) => storageOnly(p.storage_options)))].sort((a, b) => Number.parseFloat(a) * (a.endsWith('TB') ? 1024 : 1) - Number.parseFloat(b) * (b.endsWith('TB') ? 1024 : 1));
 const choices = new Map(products.map((p) => [p, choicesOf(p)]));
 // Up to the dearest size of the dearest product, so a budget can reach every one of them.
 const top = Math.ceil(Math.max(0, ...[...choices.values()].flat().map((c) => c.price ?? 0)) / 50) * 50;
@@ -82,7 +83,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
         <div class="tools" data-stays>
           <label class="search"><span class="sr">Search products</span><Icon name="search" size={20} /><input type="search" placeholder="Search in this list" data-search /></label>
           {accessories && (
-            <label class="mine field"><span class="sr">Fits my iPhone</span><Icon name="shop" size={20} />
+            <label class="mine field" data-mine hidden={!products.some((p) => tab.test(p) && isAccessory(p))}><span class="sr">Fits my iPhone</span><Icon name="shop" size={20} />
               <select data-fits><option value="">Any iPhone</option>{families.map((f) => f.models.length > 1 ? <optgroup label={`iPhone ${f.name}`}>{f.models.map((m) => <option selected={m === phone}>{m}</option>)}</optgroup> : <option selected={f.models[0] === phone}>{f.models[0]}</option>)}</select>
             </label>
           )}
@@ -221,6 +222,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   const sort = $('[data-sort]') as unknown as HTMLSelectElement;
   const max = root.querySelector<HTMLInputElement>('[data-max]');
   const fits = root.querySelector('[data-fits]') as unknown as HTMLSelectElement | null;
+  const mine = root.querySelector<HTMLElement>('[data-mine]');
   const onlyMine = root.querySelector<HTMLButtonElement>('[data-only-mine]');
   const inStock = $<HTMLInputElement>('[data-instock]');
   const plural = (n: number) => (n === 1 ? '1 product' : `${n} products`);
@@ -338,6 +340,8 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     const show = shows.find((s) => s.checked)!;
     const title = a.phone && a.show === 'all' ? (a.phone === myPhone() || !myPhone() ? `What fits your ${a.phone}` : `What fits an ${a.phone}`) : show.dataset.name!;
     all('[data-title]').forEach((t) => { t.textContent = title; });
+    // Nobody has to say which iPhone they have to look at a Samsung or a watch.
+    if (mine) mine.hidden = !items.some((x) => x.fit && x.parts.includes(a.show));
     if (onlyMine) {
       onlyMine.hidden = !a.phone && !myPhone();
       onlyMine.textContent = a.phone ? 'Show the whole shop' : `Only what fits my ${myPhone()}`;
@@ -407,9 +411,9 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   // The list on this page has its own iPhone, which the cards follow.
   onPhone(() => markFits(grid, fits?.value || myPhone()));
   onlyMine?.addEventListener('click', () => {
-    const mine = fits!.value ? '' : myPhone();
+    const next = fits!.value ? '' : myPhone();
     clear();
-    fits!.value = mine;
+    fits!.value = next;
     animate();
   });
   search.addEventListener('input', () => {

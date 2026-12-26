@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext } from '@playwright/test';
-import { addPhone, choose, expect, rest, restHeaders as headers, shift, signIn, test } from './helpers';
+import { addPhone, cards, choose, expect, newProduct, phoneNumber, rest, restHeaders as headers, shift, signIn, test } from './helpers';
 
 // These change every product, so they run one after the other, when all other tests are done.
 test.describe.configure({ mode: 'serial' });
@@ -306,4 +306,102 @@ test('the shop is copied every week, and only the owner can see, make and take a
 
   await page.goto('/privacy');
   await expect(page.locator('main')).toContainText('Once a week we save a copy');
+});
+
+test('something that is no iPhone gets its own place in the shop, made in the same form', async ({ page }) => {
+  await signIn(page);
+  const own = crypto.randomUUID().slice(0, 6), place = `Samsung ${own}`, name = `Samsung Galaxy S25 ${own}`;
+  await page.goto('/admin#Products');
+  const edit = page.getByRole('dialog', { name: 'Add a product' });
+  const under = edit.locator('label', { has: page.getByText('Category', { exact: true }) }).locator('.hint');
+  await page.getByRole('button', { name: 'Add a product' }).click();
+  await expect(edit.getByLabel('Which iPhone is it?').locator('option:checked')).toHaveText('Something else: type its name below');
+  // The desk says where customers find it, while the name is typed.
+  await edit.getByLabel('Name', { exact: true }).fill('AirPods 4');
+  await expect(under).toHaveText('Customers find it under AirPods and audio');
+  await expect(edit.getByRole('group', { name: 'Which iPhones does it fit?' })).toBeVisible();
+  await edit.getByLabel('Name', { exact: true }).fill(name);
+  await expect(under).toHaveText('Without one, customers find it under More');
+  await expect(edit.getByRole('group', { name: 'Is it made for an iPhone?' }).getByLabel('No')).toBeChecked();
+  await edit.getByLabel('Category').selectOption('New category');
+  await edit.getByRole('button', { name: 'Save product' }).click();
+  await expect(edit.locator('.notice')).toHaveText('Enter a price.');
+  await edit.getByLabel('Price in $').fill('640');
+  await edit.getByRole('button', { name: 'Save product' }).click();
+  await expect(edit.locator('.notice')).toHaveText('Enter a name for the new category.');
+  await edit.getByLabel('Name of the new category').fill(place);
+  await expect(under).toHaveText(`Customers find it under ${place}`);
+  await edit.getByRole('button', { name: 'Add a size' }).click();
+  await edit.getByLabel('Size', { exact: true }).fill('256GB');
+  await edit.getByLabel('Condition').selectOption('Pre-owned');
+  await edit.getByLabel('Battery health').fill('92%');
+  await edit.getByLabel('In stock').fill('1');
+  expect((await new AxeBuilder({ page }).include('.dk-edit').analyze()).violations).toEqual([]);
+  await edit.getByRole('button', { name: 'Save product' }).click();
+  await expect(edit).toBeHidden();
+
+  // A watch in the same category, written in another way. There is still only one of it, and it shows again although it was hidden.
+  const made = (await (await page.request.get('/api/staff/desk')).json()).categories.find((c: { name_en: string }) => c.name_en === place);
+  expect((await page.request.post('/api/staff/desk', { data: { type: 'category', id: made.id, name_en: place, sort_order: made.sort_order, active: false } })).ok()).toBe(true);
+  const watch = `Galaxy Watch 8 ${own}`;
+  await page.getByRole('button', { name: 'Add a product' }).click();
+  await edit.getByLabel('Name', { exact: true }).fill(watch);
+  await edit.getByLabel('Price in $').fill('220');
+  await edit.getByLabel('Category').selectOption('New category');
+  await edit.getByLabel('Name of the new category').fill(` ${place.toUpperCase()} `);
+  for (const [i, size] of ['40mm', '44mm'].entries()) { await edit.getByRole('button', { name: 'Add a size' }).click(); await edit.getByLabel('Size', { exact: true }).nth(i).fill(size); }
+  for (const cell of await edit.locator('.dk-cells input').all()) await cell.fill('2');
+  await edit.getByRole('button', { name: 'Save product' }).click();
+  await expect(edit).toBeHidden();
+  const { products, categories } = await (await page.request.get('/api/staff/desk')).json();
+  const mine = categories.filter((c: { name_en: string }) => c.name_en.toLowerCase() === place.toLowerCase());
+  expect(mine).toHaveLength(1);
+  expect(mine[0]).toMatchObject({ id: made.id, name_en: place, active: true });
+  const [phone, clock] = [name, watch].map((n) => products.find((p: { name_en: string }) => p.name_en === n));
+  expect([phone.category_id, clock.category_id, clock.stock]).toEqual([mine[0].id, mine[0].id, 4]);
+
+  // A customer finds both there, and reads nothing about iPhones they would fit.
+  await page.goto(`/shop?show=${mine[0].slug}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(place);
+  await expect(cards(page)).toHaveCount(2);
+  await expect(page.getByRole('group', { name: 'Storage' })).toContainText('256GB');
+  await expect(page.getByRole('group', { name: 'Storage' })).not.toContainText('44mm');
+  // Which iPhone somebody has only matters where something has to fit one.
+  await expect(page.locator('[data-mine]')).toBeHidden();
+  await page.getByRole('radio', { name: 'Everything' }).check();
+  await expect(page.locator('[data-mine]')).toBeVisible();
+  await page.getByRole('radio', { name: place }).check();
+  await expect(page.locator('[data-mine]')).toBeHidden();
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: place })).toBeVisible();
+  await page.goto(`/shop/${phone.slug}`);
+  await expect(page.locator('.crumbs')).toContainText(place);
+  await expect(page.locator('.proof')).toContainText('This exact itemBattery health92%');
+  await expect(page.locator('main')).not.toContainText(/which iPhones|Not checked yet|case/);
+  await expect(page.locator('.related')).toContainText(watch);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.goto(`/shop/${clock.slug}`);
+  await expect(page.getByRole('group', { name: 'Size' })).toContainText('44mm');
+  await expect(page.getByRole('group', { name: 'Storage' })).toHaveCount(0);
+
+  // Two small categories share one row of the home page, so it never gets long and empty.
+  const other = await (await page.request.post('/api/staff/desk', { data: { type: 'category', id: null, name_en: `Gaming ${own}`, sort_order: 900, active: true } })).json();
+  const playstation = await newProduct(page.request, { name_en: `PlayStation 5 ${own}`, category_id: other.id, price: 480 });
+  await page.goto('/');
+  const row = page.locator('section', { has: page.getByRole('heading', { name: 'Also in the shop' }) });
+  await expect(row.locator('.p-card .name')).toHaveText([phone.name_en, playstation.name_en, watch].map((n) => new RegExp(n)));
+  await expect(page.getByRole('heading', { name: place })).toHaveCount(0);
+  expect((await page.request.post('/api/staff/desk', { data: { type: 'product_delete', id: playstation.id } })).ok()).toBe(true);
+  expect((await page.request.post('/api/staff/desk', { data: { type: 'category_delete', id: other.id } })).ok()).toBe(true);
+
+  // The pre-owned one is one of a kind: once it is sold, it leaves the shop and its page leads to the others.
+  expect((await page.request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Buys A Samsung', phone: phoneNumber(), payment_method: 'pickup', expected_total: 640, items: [{ slug: phone.slug, qty: 1, storage: '256GB' }] } })).ok()).toBe(true);
+  await page.goto(`/shop?show=${mine[0].slug}`);
+  await expect(cards(page)).toHaveCount(1);
+  await page.goto(`/shop/${phone.slug}`);
+  await expect(page.locator('.buy-gone')).toHaveText('This one is sold. There are others to look at.See the others');
+
+  // Other tests look at the whole shop, so this one leaves nothing behind.
+  for (const p of [phone, clock]) expect((await page.request.post('/api/staff/desk', { data: { type: 'product_delete', id: p.id } })).ok()).toBe(true);
+  expect((await page.request.post('/api/staff/desk', { data: { type: 'category_delete', id: mine[0].id } })).ok()).toBe(true);
 });

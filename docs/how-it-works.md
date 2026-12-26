@@ -52,6 +52,8 @@ changes. Pages are the same for everyone, so Cloudflare can keep them, and the b
 - `src/lib/fit.ts` knows what fits what. In the desk, staff choose: every iPhone (`fits_all`), only some (`compatible_models`), or
   not checked yet. The last one never says that it fits: the product page asks people to ask first, and the shop leaves it out of
   "what fits" and says how many it left out
+- That is only asked of accessories (`isAccessory` in `src/lib/kind.ts`). A Samsung, an iPad, a watch or a console is a thing of its
+  own: its name says nothing about iPhones, so nobody asks which ones it fits, until staff say that it is made for one
 - Choosing another iPhone in the shop is only for this search, like for a present. "This is my iPhone now" changes the answer
 - `src/components/FitsRow.astro` on the home page holds the best four accessories for each model in a `<template>`
 - `src/client/fits.ts` puts "Fits iPhone 15 Pro" on cards made for that phone. Things that fit every iPhone do not say it
@@ -347,6 +349,8 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
 
 - The search box (`src/islands/Finder.tsx`) loads one small list from `/api/find` when it is first used, and searches it in the
   browser with `src/client/find.ts`. "Broken screen 14" leads to the repair page with the phone and the problem already chosen
-- `src/lib/kind.ts` sorts products into groups by name, for the tiles, the shop filters and the search box
+- `src/lib/kind.ts` sorts products into groups by name, for the tiles, the shop filters and the search box. What the name does not
+  say goes by its category, which gets its own place in the shop. The product form says where customers will find it, and makes a new
+  category together with the product. On the home page a category has a row once three things are in it. Smaller ones share "Also in the shop"
 - `src/lib/photos.ts` gives a product the licensed photo of the same model and colour when it has no photo of its own.
   `/credits` names the sources

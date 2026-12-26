@@ -23,10 +23,15 @@ const deals = catalog.products.filter((p) => onSale(p) && isAvailable(p)).sort((
 const shown = new Set(deals);
 const rank = (p: Product) => Number(isAvailable(p)) * 4 + Number(p.featured) * 2 + Number(p.best_seller);
 const pick = (test: (p: Product) => boolean, n = 4) => catalog.products.filter((p) => !shown.has(p) && test(p)).sort((a, b) => rank(b) - rank(a)).slice(0, n);
+// What is no iPhone and no accessory: a row for a category with enough in it. The small ones share one, so the page never gets long and empty.
+const own = ownCategories(catalog.products).map((c) => ({ title: c.name, href: `/shop?show=${c.slug}`, all: 'See them all', items: pick((p) => groupOf(p) === c.slug && !isAccessory(p)) })).filter((r) => r.items.length);
+const big = own.filter((r) => r.items.length > 2).slice(0, 3), small = own.filter((r) => !big.includes(r));
 const rows: { title: string; href: string; all: string; note?: string; items: Product[] }[] = [
   { title: 'New iPhones', href: '/shop?show=new', all: 'See all new iPhones', items: pick((p) => groupOf(p) === 'new') },
   { title: 'Pre-owned iPhones', href: '/shop?show=pre-owned', all: 'See all pre-owned', note: 'Ask for photos and the battery reading of the exact phone before you buy.', items: pick((p) => groupOf(p) === 'pre-owned') },
-  ...ownCategories(catalog.products).map((c) => ({ title: c.name, href: `/shop?show=${c.slug}`, all: 'See them all', items: pick((p) => groupOf(p) === c.slug) })),
+  ...big,
+  // One of each first, so all of them are seen.
+  ...(small.length > 1 ? [{ title: 'Also in the shop', href: '/shop', all: 'See the whole shop', items: [0, 1, 2, 3].flatMap((i) => small.flatMap((r) => r.items[i] ?? [])).slice(0, 4) }] : small),
 ].filter((r) => r.items.length);
 const tiles = [
   ...groups.filter((g) => g.tile && catalog.products.some((p) => groupOf(p) === g.slug)).map((g) => ({ name: g.name, href: `/shop?show=${g.slug}`, file: g.tile! })),

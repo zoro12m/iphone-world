@@ -38,7 +38,8 @@ same commit as the work.
 - Money counts as earned when it is collected: an order on the day it is delivered, a repair on the day it is picked up
 - What goods cost, what the shop owes its suppliers and what it earns is only for the role `owner`. For other staff it never leaves the server
 - Every purchase keeps its own cost: `product_stock.cost` is the average of what lies there, and new goods never change the cost of a sale of the past
-- An accessory fits every iPhone only when `fits_all` says so. Without it and without a list, the site says nobody has checked
+- An accessory fits every iPhone only when `fits_all` says so. Without it and without a list, the site says nobody has checked. A Samsung, an iPad or a watch is no
+  accessory (`isAccessory`), so nothing is said or asked about iPhones there
 - Size, colour, price and stock in a filter always have to be true of the same piece: `src/lib/choice.ts`
 - What somebody typed or chose always wins: a form reads the link and the remembered iPhone in `useLayoutEffect`, and the cursor never
   leaves a field somebody is typing in

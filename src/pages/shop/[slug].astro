@@ -6,10 +6,11 @@ import Buy from '~/islands/Buy';
 import Page from '~/layouts/Page.astro';
 import { conditionLabel, getCatalog, isAvailable, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { choiceQuery } from '~/lib/choice';
-import { bestFor, fitsList, fitsText, fitUnknown, modelOf } from '~/lib/fit';
-import { groupName, groupOf, isAccessory, isPhone } from '~/lib/kind';
+import { bestFor, fitsList, fitsText, modelOf } from '~/lib/fit';
+import { fitUnknown, groupName, groupOf, isAccessory, isPhone } from '~/lib/kind';
 import { money } from '~/lib/money';
 import { small } from '~/lib/photos';
+import { sizeWord } from '~/lib/pieces';
 import { otherSpecs, proofOf } from '~/lib/proof';
 import { getShop } from '~/lib/shop';
 import { productTerms } from '~/lib/terms';
@@ -20,7 +21,7 @@ const product = products.find((p) => p.slug === Astro.params.slug);
 if (!product) return Astro.rewrite('/404');
 Astro.cache.set(pageCache);
 
-const phone = isPhone(product);
+const phone = isPhone(product), accessory = isAccessory(product);
 const photos = product.images;
 const group = { slug: groupOf(product), name: groupName(product) };
 const others = products.filter((p) => p.id !== product.id && isAvailable(p)).sort((a, b) => Number(b.best_seller) - Number(a.best_seller));
@@ -28,13 +29,13 @@ const accessories = others.filter(isAccessory);
 // Next to a phone: accessories that fit it, then other phones of the same kind first.
 const model = phone ? modelOf(product.name_en) : null;
 const goesWith = model ? bestFor(accessories, model) : [];
-// Next to an accessory: other accessories for the same iPhones, never a case for another one.
+// Next to an accessory: other accessories for the same iPhones, never a case for another one. Next to a tablet or a watch: more of those.
 const fits = fitsList(product);
 const alike = (p: Product) => product.fits_all || fitUnknown(product) || p.fits_all || p.compatible_models.some((m) => product.compatible_models.includes(m));
-const related = (phone ? others.filter(isPhone) : accessories.filter(alike)).sort((a, b) => Number(groupOf(b) === group.slug) - Number(groupOf(a) === group.slug)).slice(0, 4);
+const related = (phone ? others.filter(isPhone) : accessory ? accessories.filter(alike) : others.filter((p) => groupOf(p) === group.slug)).sort((a, b) => Number(groupOf(b) === group.slug) - Number(groupOf(a) === group.slug)).slice(0, 4);
 const rows = [
   { title: `Goes with your ${model}`, href: `/shop?${new URLSearchParams({ fits: model ?? '' })}`, all: 'See all that fits', items: goesWith },
-  { title: phone ? 'Other iPhones' : 'You may also like', href: '/shop', all: 'See the whole shop', items: related },
+  { title: phone ? 'Other iPhones' : 'You may also like', ...(phone || accessory ? { href: '/shop', all: 'See the whole shop' } : { href: `/shop?show=${group.slug}`, all: 'See them all' }), items: related },
 ].filter((r) => r.items.length);
 const used = isPreOwned(product), gone = isGone(product);
 const proof = used ? proofOf(product) : [];
@@ -46,9 +47,9 @@ const facts = [
   { label: 'Condition', value: conditionLabel(product.condition) },
   ...(product.brand ? [{ label: 'Brand', value: product.brand }] : []),
   ...(used ? otherSpecs(product) : product.specs),
-  ...(product.storage_options.length ? [{ label: 'Storage', value: product.storage_options.join(', ') }] : []),
+  ...(product.storage_options.length ? [{ label: sizeWord(product.storage_options), value: product.storage_options.join(', ') }] : []),
   ...(product.colors.length ? [{ label: product.colors.length > 1 ? 'Colours' : 'Colour', value: product.colors.map((c) => c.name).join(', ') }] : []),
-  ...(phone ? [] : [{ label: 'Fits', value: product.fits_all ? 'Every iPhone' : fitUnknown(product) ? 'Not checked yet. Ask us before you order' : fitsText(product.compatible_models) }]),
+  ...(!accessory ? [] : [{ label: 'Fits', value: product.fits_all ? 'Every iPhone' : fitUnknown(product) ? 'Not checked yet. Ask us before you order' : fitsText(product.compatible_models) }]),
 ];
 // For search engines: every size in every colour with its own price, stock and link, so a result never promises a price that belongs to another one.
 const base = Astro.site ?? Astro.url.origin;
@@ -77,7 +78,7 @@ const schema = product.price_on_request ? undefined : (() => {
 const forIsland = {
   slug: product.slug, name: product.name_en, price: Number(product.price), compareAt: product.compare_at_price, pieces: product.pieces,
   preorder: product.preorder, arrives: product.arrives, priceOnRequest: product.price_on_request, storageOptions: product.storage_options,
-  // Where to look when a pre-owned phone is sold.
+  // Where to look when a pre-owned one is sold.
   gone: gone ? (others.some((p) => groupOf(p) === group.slug) ? `/shop?show=${group.slug}` : '/shop') : null,
   storagePrices: product.storage_prices, colors: product.colors, images: photos.map((i) => ({ url: small(i.url), color: i.color })),
 };
@@ -111,11 +112,11 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
           {fits?.startsWith('|') && <p class="fit" data-fit={fits} hidden><Icon name="check" size={20} /><span></span><a class="link" href="/shop" data-what-fits>See what fits</a></p>}
         </div>
         <Buy client:load product={forIsland} whatsapp={shop.whatsapp} url={page} />
-        {used && phone && !gone && (
+        {used && !gone && (phone || proof.length > 0) && (
           <section class="proof">
-            <h2>This exact phone</h2>
+            <h2>This exact {phone ? 'phone' : 'item'}</h2>
             {proof.length > 0 && <dl>{proof.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
-            {!proof.some((f) => f.label === 'Battery health') && <p>We have not written down the battery reading yet. <a class="link" href="/contact">Ask us for it</a> before you buy.</p>}
+            {phone && !proof.some((f) => f.label === 'Battery health') && <p>We have not written down the battery reading yet. <a class="link" href="/contact">Ask us for it</a> before you buy.</p>}
           </section>
         )}
         <ul class="sure">

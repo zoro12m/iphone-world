@@ -2,7 +2,7 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import { money } from '~/lib/money';
-import { isPhone } from '~/lib/kind';
+import { groupName, isPhone, kindOf } from '~/lib/kind';
 import { nameLedgerPhone } from '~/lib/ledger-names';
 import { cleanCode, isImei, productWith, type Barcode } from '~/lib/codes';
 import { count, listed, pieceName } from '~/lib/pieces';
@@ -27,6 +27,8 @@ type Draft = Omit<DeskProduct, 'id' | 'slug' | 'pieces' | 'storage_options' | 's
   id: number | null; sizes: (Line & { size: string; price: string })[]; colors: (Line & { name: string; hex: string })[]; fits: string;
   /** How many there are of each, for a new product: "line of the size|line of the colour". */
   counts: Record<string, string>;
+  /** The name of a category that is not there yet. It is made together with the product. */
+  newCategory?: string;
 };
 let lines = 0;
 
@@ -45,12 +47,14 @@ const edit = (p: DeskProduct): Draft => {
 };
 
 /** A phone of the ledger as a new product, or several that are the same. Staff look at it, and add the price and the photos. */
-const fromLedger = (phones: Alike, products: DeskProduct[]): Draft => {
-  const [f] = phones, { name, storage, color, battery } = nameLedgerPhone(f), used = !f.is_new;
+const fromLedger = (phones: Alike, { products, categories }: Pick<Part['data'], 'products' | 'categories'>): Draft => {
+  const [f] = phones, { name, storage, color, battery } = nameLedgerPhone(f), used = !f.is_new, iphone = isPhone({ name_en: name });
+  // Another maker's goes where its name says, when there is such a place: "Samsung" for a Samsung S25, "iPads" for an iPad.
+  const said = categories.filter((c) => c.name_en.trim().length > 2 && name.toLowerCase().includes(c.name_en.trim().toLowerCase().replace(/(?<=..)s$/, '')));
   return {
-    ...blank, name_en: name, brand: isPhone({ name_en: name }) ? 'Apple' : '', condition: used ? 'used' : 'new', price: typed(f.asking), stock: String(phones.length), ledger: true,
+    ...blank, name_en: name, brand: iphone ? 'Apple' : '', condition: used ? 'used' : 'new', price: typed(f.asking), stock: String(phones.length), ledger: true,
     // Where the shop keeps phones like this one. One pre-owned phone never runs low: it is there or it is gone.
-    category_id: products.find((p) => isPhone(p) && (p.condition !== 'new') === used)?.category_id ?? null, low_stock_threshold: used ? '0' : blank.low_stock_threshold,
+    category_id: (iphone ? products.find((p) => isPhone(p) && (p.condition !== 'new') === used)?.category_id : said[0]?.id) ?? null, low_stock_threshold: used ? '0' : blank.low_stock_threshold,
     sizes: storage ? [{ line: ++lines, size: storage, price: '' }] : [], colors: color ? [{ line: ++lines, name: color.name, hex: color.hex }] : [],
     specs: used && battery ? [{ label: 'Battery health' satisfies ProofLabel, value: battery }] : [],
   };
@@ -108,10 +112,10 @@ export default function Products({ data, save, go, place }: Screen) {
   const [sort, setSort] = useState<Sort>({ by: '', down: false });
   const owner = data.staff.role === 'owner';
   const waiting = waitingGroups(data), n = waiting.reduce((sum, { group }) => sum + group.length, 0);
-  const put = (phones: Alike, price?: string) => { const draft = fromLedger(phones, data.products); setPutting(phones); setOpen(price === undefined ? draft : { ...draft, price }); };
+  const put = (phones: Alike, price?: string) => { const draft = fromLedger(phones, data); setPutting(phones); setOpen(price === undefined ? draft : { ...draft, price }); };
   const doors = {
     onPut: put, onEdit: (p: DeskProduct) => setOpen(edit(p)),
-    make: (phones: Alike, price: string) => { const draft = fromLedger(phones, data.products); return productOf({ ...draft, price }, { was: draft, owner: false, fit: 'unknown' }); },
+    make: (phones: Alike, price: string) => { const draft = fromLedger(phones, data); return productOf({ ...draft, price }, { was: draft, owner: false, fit: 'unknown' }); },
   };
   const [text, setText] = useState('');
   const [category, setCategory] = useState('');
@@ -259,6 +263,9 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
   const own = (label: string) => used && (proofLabels as readonly string[]).includes(label);
   const pieces = d.id === null ? (several ? counted : Number(d.stock) || 0) : saved?.stock ?? 0;
   const fit = d.fits_all ? 'all' : d.fits.trim() || fitSome ? 'some' : 'unknown';
+  // A Samsung, an iPad, a watch: the name does not say which part of the shop it belongs to, so its category does.
+  const thing = kindOf(d.name_en) === 'other', category = d.newCategory?.trim() || data.categories.find((c) => c.id === d.category_id && c.active)?.name_en;
+  const under = !d.name_en.trim() ? null : !thing ? groupName({ ...d, category: null }) : category ?? null;
   const leave = async () => { if (!changed || await ask(unsaved)) box.current?.close(); };
 
   const add = (files: FileList | null) => void run(async () => {
@@ -281,6 +288,12 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
     if (d.id === null && several && !counted && d.active && !d.preorder && !await ask({ title: 'You have not said how many you have', text: 'Without a number for each size and colour, the shop shows this product as sold out.', yes: 'Save it as sold out', no: 'Go back and count' })) return;
     void run(async () => {
       const product = productOf(d, { was: draft, owner, fit });
+      if (d.newCategory !== undefined) {
+        if (d.newCategory.trim().length < 2) throw new SendError('Enter a name for the new category.', 'form');
+        const category_id = (await save<{ id: number }>({ type: 'category', id: null, name_en: d.newCategory.trim(), ...nextCategory(data.categories) })).id;
+        product.category_id = category_id;
+        setD((now) => ({ ...now, category_id, newCategory: undefined }));
+      }
       let { id } = d;
       if (id === null && unsure.current && !phones) {
         // The answer to the first try got lost. When the product is there already, this saves the same one again and adds no second one.
@@ -309,7 +322,7 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
         <header><h2>{phones ? 'Put in the shop' : d.id ? draft.name_en : 'Add a product'}</h2><button class="btn small quiet" type="button" onClick={() => void leave()}>Close</button></header>
         <section>
         {phones && <p class="dk-from">Your ledger says <b>{[phones[0].name, phones[0].storage, phones[0].color, phones[0].battery && `battery ${nameLedgerPhone(phones[0]).battery || phones[0].battery}`].filter(Boolean).join(', ')}</b><small>{phones.map((f) => f.imei).filter(Boolean).map((x) => `IMEI ${x}`).join(', ')}</small></p>}
-        {d.id === null && <label class="field"><span>Which iPhone is it?</span><select autofocus value={ready?.name ?? ''} onChange={(e) => choose((e.target as HTMLSelectElement).value)}><option value="">Choose an iPhone, or type a name below</option>{readyIphones.map((r) => <option key={r.name}>{r.name}</option>)}</select></label>}
+        {d.id === null && <label class="field"><span>Which iPhone is it?</span><select autofocus value={ready?.name ?? ''} onChange={(e) => choose((e.target as HTMLSelectElement).value)}><option value="">Something else: type its name below</option>{readyIphones.map((r) => <option key={r.name}>{r.name}</option>)}</select></label>}
         <label class="field"><span>Name</span><input {...text('name_en')} maxLength={120} placeholder="iPhone 17 Pro" /></label>
         <div class="dk-3">
           <label class="field"><span>Price in $</span><input type="number" min="0" step="any" inputMode="decimal" {...text('price')} /></label>
@@ -317,9 +330,9 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
           {owner && <label class="field"><span>Your cost (private)</span><input type="number" min="0" step="any" inputMode="decimal" {...text('cost_price')} />{d.id !== null && d.cost_price !== draft.cost_price && <span class="hint">For all {draft.stock} pieces you have</span>}</label>}
         </div>
         <label class="field"><span>Short description</span><textarea maxLength={2000} value={d.description_en} onInput={(e) => set({ description_en: (e.target as HTMLTextAreaElement).value })} /></label></section>
-        <fieldset><legend class="label">Storage sizes</legend>
+        <fieldset><legend class="label">{phone || !d.name_en.trim() ? 'Storage sizes' : 'Storage or size'}</legend>
           {ready && <Taps one={one} what={one ? 'size' : 'sizes'} all={ready.sizes.map((name) => ({ name }))} has={d.sizes.map((s) => s.size)} onFlip={(size) => set({ sizes: one ? [{ line: ++lines, size, price: '' }] : flip(d.sizes, (s) => s.size, ready.sizes, size, draft.sizes, { line: ++lines, size, price: '' }) })} />}
-          {d.sizes.map((s, i) => (known(ready?.sizes, s, s.size) ? (d.sizes.length > 1 || s.price) && <div class="dk-line dk-known" key={s.line}><b>{s.size}</b>{sizePrice(s, i)}</div> : <div class="dk-line" key={s.line}><input aria-label="Size" placeholder="256GB" value={s.size} onInput={(e) => set({ sizes: at(d.sizes, i, { size: (e.target as HTMLInputElement).value, typed: true }) })} />{sizePrice(s, i)}<button class="link" type="button" onClick={() => set({ sizes: without(d.sizes, i) })}>Remove</button></div>))}
+          {d.sizes.map((s, i) => (known(ready?.sizes, s, s.size) ? (d.sizes.length > 1 || s.price) && <div class="dk-line dk-known" key={s.line}><b>{s.size}</b>{sizePrice(s, i)}</div> : <div class="dk-line" key={s.line}><input aria-label="Size" placeholder={phone ? '256GB' : '256GB or 45mm'} value={s.size} onInput={(e) => set({ sizes: at(d.sizes, i, { size: (e.target as HTMLInputElement).value, typed: true }) })} />{sizePrice(s, i)}<button class="link" type="button" onClick={() => set({ sizes: without(d.sizes, i) })}>Remove</button></div>))}
           {!(one && d.sizes.length) && <button class="btn small quiet" type="button" onClick={() => set({ sizes: [...d.sizes, { line: ++lines, size: '', price: '', typed: true }] })}>Add a size</button>}
         </fieldset>
         <fieldset><legend class="label">Colours</legend>
@@ -353,10 +366,13 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
           <label class="field"><span>Condition</span><select value={d.condition} onChange={(e) => set({ condition: (e.target as HTMLSelectElement).value as Draft['condition'] })}><option value="new">New</option><option value="used">Pre-owned</option><option value="refurbished">Refurbished</option></select></label>
         </div>
         <div class="dk-3">
-          <label class="field"><span>Category</span><select value={d.category_id ?? ''} onChange={(e) => set({ category_id: Number((e.target as HTMLSelectElement).value) || null })}><option value="">None</option>{data.categories.map((c) => <option value={c.id} key={c.id}>{c.name_en}</option>)}</select></label>
+          <label class="field"><span>Category</span><select value={d.newCategory === undefined ? d.category_id ?? '' : 'new'} onChange={(e) => { const { value } = e.target as HTMLSelectElement; set(value === 'new' ? { newCategory: '' } : { category_id: Number(value) || null, newCategory: undefined }); }}><option value="">None</option>{data.categories.map((c) => <option value={c.id} key={c.id}>{c.name_en}</option>)}<option value="new">New category</option></select>
+            {d.name_en.trim() && <span class="hint">{under ? `Customers find it under ${under}` : 'Without one, customers find it under More'}</span>}</label>
           <label class="field"><span>Brand</span><input {...text('brand')} maxLength={60} placeholder="Apple" /></label>
           <label class="field"><span>Short code</span><input {...text('code')} maxLength={12} autocapitalize="characters" autocomplete="off" spellcheck={false} placeholder={d.id === null ? 'Made from the name' : ''} /><span class="hint">Finds it in every search</span></label>
-        </div></section>
+        </div>
+        {d.newCategory !== undefined && <label class="field"><span>Name of the new category</span><input autofocus maxLength={60} placeholder="Samsung" value={d.newCategory} onInput={(e) => set({ newCategory: (e.target as HTMLInputElement).value })} /><span class="hint">It gets its own place in the shop</span></label>}
+        </section>
         {!(used && phone) && <Codes d={d} set={set} products={data.products} label={saved && saved.code ? <button class="btn small quiet" type="button" onClick={() => setLabels(true)}>Print labels</button> : null} />}
         {used && (
           <section class="dk-proof" role="group" aria-labelledby="dk-proof-title"><h3 id="dk-proof-title">About this exact {phone ? 'phone' : 'item'}</h3>
@@ -373,11 +389,11 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
           {d.specs.map((s, i) => !own(s.label) && <div class="dk-line dk-spec" key={i}><input aria-label="Detail" placeholder="Screen" value={s.label} onInput={(e) => set({ specs: at(d.specs, i, { label: (e.target as HTMLInputElement).value }) })} /><input aria-label={`Value of ${s.label || 'this detail'}`} placeholder="6.1 inch" value={s.value} onInput={(e) => set({ specs: at(d.specs, i, { value: (e.target as HTMLInputElement).value }) })} /><button class="link" type="button" onClick={() => set({ specs: without(d.specs, i) })}>Remove</button></div>)}
           <button class="btn small quiet" type="button" onClick={() => set({ specs: [...d.specs, { label: '', value: '' }] })}>Add a detail</button>
         </fieldset>
-        {!phone && (
-          <fieldset><legend class="label">Which iPhones does it fit?</legend>
-            <div class="choices">{([['all', 'Every iPhone'], ['some', 'Only some'], ['unknown', 'Not checked yet']] as const).map(([v, label]) => <label class="choice" key={v}><input type="radio" name="fit" checked={fit === v} onChange={() => { setFitSome(v === 'some'); set({ fits_all: v === 'all', ...(v === 'unknown' ? { fits: '' } : {}) }); }} /><span>{label}</span></label>)}</div>
-            {fit === 'some' && <label class="field"><span>The models, with a comma between them</span><input {...text('fits')} placeholder="iPhone 17, iPhone 17 Pro" /></label>}
-            {fit === 'unknown' && <p class="soft">The shop says that it does not know yet, and does not suggest it for an iPhone.</p>}
+        {!phone && d.name_en.trim() && (
+          <fieldset><legend class="label">{thing ? 'Is it made for an iPhone?' : 'Which iPhones does it fit?'}</legend>
+            <div class="choices">{([...(thing ? [['unknown', 'No']] as const : []), ['all', thing ? 'For every iPhone' : 'Every iPhone'], ['some', thing ? 'Only for some' : 'Only some'], ...(thing ? [] : [['unknown', 'Not checked yet']] as const)] as const).map(([v, label]) => <label class="choice" key={v}><input type="radio" name="fit" checked={fit === v} onChange={() => { setFitSome(v === 'some'); set({ fits_all: v === 'all', ...(v === 'unknown' ? { fits: '' } : {}) }); }} /><span>{label}</span></label>)}</div>
+            {fit === 'some' && <label class="field"><span>The models, with a comma between them</span><input {...text('fits')} placeholder="iPhone 17, iPhone 17 Pro" />{!thing && <span class="hint">For another phone, write that one: Samsung Galaxy S25</span>}</label>}
+            {fit === 'unknown' && !thing && <p class="soft">The shop says that it does not know yet, and does not suggest it for an iPhone.</p>}
           </fieldset>
         )}
         <section><h3>In the shop</h3>
@@ -420,6 +436,9 @@ function Codes({ d, set, products, label }: { d: Draft; set(patch: Partial<Draft
   );
 }
 
+/** A new category comes after the others. */
+const nextCategory = (all: Part['data']['categories']) => ({ sort_order: Math.min(1000, Math.max(0, ...all.map((c) => c.sort_order)) + 1), active: true });
+
 function Categories({ data, save }: Part) {
   const [problem, setProblem] = useState<string | null>(null);
   const [name, setName] = useState('');
@@ -427,7 +446,7 @@ function Categories({ data, save }: Part) {
     try { await save(patch); setProblem(null); say('Categories are saved'); } catch (e) { setProblem((e as SendError).message); }
   };
   return (
-    <section class="dk-part"><p class="soft">Cases, chargers and phones sort themselves by name. A category of your own gets its own tab in the shop once a product is in it.</p>
+    <section class="dk-part"><p class="soft">iPhones, AirPods, cases and chargers sort themselves by name. Everything else, like Samsung phones, iPads or watches, goes in a category of your own. It gets its own place in the shop once a product is in it.</p>
       {problem && <Note>{problem}</Note>}
       <ul class="dk-cats">{data.categories.map((c) => {
         const used = data.products.filter((p) => p.category_id === c.id).length;
@@ -438,7 +457,7 @@ function Categories({ data, save }: Part) {
             <button class="link" type="button" aria-label={`Delete ${c.name_en}`} onClick={() => sure({ title: `Delete the category ${c.name_en}?`, text: used ? 'Its products stay in the shop, without a category.' : undefined, yes: 'Delete it' }, () => save({ type: 'category_delete', id: c.id }), `${c.name_en} is deleted`)}>Delete</button></li>
         );
       })}</ul>
-      <form method="post" class="dk-addline" onSubmit={(e) => { e.preventDefault(); void change({ type: 'category', id: null, name_en: name, sort_order: Math.min(1000, Math.max(0, ...data.categories.map((c) => c.sort_order)) + 1), active: true }).then(() => setName('')); }}>
+      <form method="post" class="dk-addline" onSubmit={(e) => { e.preventDefault(); void change({ type: 'category', id: null, name_en: name, ...nextCategory(data.categories) }).then(() => setName('')); }}>
         <label class="field"><span>New category</span><input value={name} maxLength={60} placeholder="Watches" onInput={(e) => setName((e.target as HTMLInputElement).value)} /></label><button class="btn small" disabled={name.trim().length < 2}>Add category</button>
       </form>
     </section>

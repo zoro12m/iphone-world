@@ -16,7 +16,9 @@ describe('names typed in the ledger', () => {
     for (const r of readyIphones) for (const text of [r.name, r.name.slice(7), r.name.toUpperCase()]) expect(named(text).model, text).toBe(r);
   });
   it('stay as they are when nobody can be sure', () => {
-    for (const text of ['Tab oscal pad 30 wifi', 'Samsung S24', '17 ultra', 'iPhone', '99 pro', 'case 17 pro', 'se']) { expect(named(text).model, text).toBeNull(); expect(named(text).name, text).toBe(text); }
+    for (const text of ['Tab oscal pad 30 wifi', 'Samsung S24', '17 ultra', 'iPhone', '99 pro', 'Case 17 pro', 'Se', 'Redmi note 13 pro', 'iPad 11', 'Xiaomi 15', 'Pixel 9 pro', 'Apple watch 11', 'iPad Pro 13']) { expect(named(text).model, text).toBeNull(); expect(named(text).name, text).toBe(text); }
+    // Only the spelling, so a customer reads a proper name.
+    expect(['s25 ultra', 'case 17 pro', 'ipad 11', 'IPAD air 13', 'macbook air 13', 'airpods 4', 'oscal pad 30 wifi'].map((t) => named(t).name)).toEqual(['S25 ultra', 'Case 17 pro', 'iPad 11', 'iPad air 13', 'MacBook air 13', 'AirPods 4', 'Oscal pad 30 wifi']);
     // Older ones have no list of sizes and colours, but they are iPhones.
     expect([named('xs max'), named('XR'), named('8 plus'), named('iphone x')].map((n) => [n.name, n.model])).toEqual([['iPhone XS Max', null], ['iPhone XR', null], ['iPhone 8 Plus', null], ['iPhone X', null]]);
     expect(readyFor(named('xs max').name)).toBeNull();

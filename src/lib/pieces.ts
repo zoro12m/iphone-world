@@ -23,6 +23,11 @@ export const unlisted = (p: Range): Piece[] => {
   return p.pieces.filter((x) => x.stock > 0 && !known.some((k) => same(k, x)));
 };
 
+/** What its sizes are: 256GB is storage, the 45mm of a watch is a size. */
+const isStorage = (size: string) => /^\d+\s?[gt]b\b/i.test(size.trim());
+export const storageOnly = (sizes: string[]) => sizes.filter(isStorage);
+export const sizeWord = (sizes: string[]) => (sizes.every(isStorage) ? 'Storage' : 'Size');
+
 /** The sizes somebody can buy now. All of them when there is none, or when the product is not counted at all. */
 export const sizesNow = (p: Pick<Range, 'storage_options'> & { pieces?: Piece[] }) => {
   const now = p.storage_options.filter((s) => p.pieces?.some((x) => x.storage === s && x.stock > 0));

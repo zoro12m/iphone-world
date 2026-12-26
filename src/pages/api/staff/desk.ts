@@ -255,8 +255,16 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       break;
     case 'category': {
       const category = { name_en: c.name_en, sort_order: c.sort_order, active: c.active };
-      if (c.id === null) await insert('categories', { ...category, slug: await newSlug('categories', c.name_en) });
-      else await edit(`categories?id=eq.${c.id}`, category);
+      if (c.id === null) {
+        // Two with the same name would split what belongs together. This also makes it safe to send it again.
+        const there = (await select<{ id: number; name_en: string; active: boolean }>('categories?select=id,name_en,active')).find((x) => x.name_en.trim().toLowerCase() === c.name_en.toLowerCase());
+        // One that was hidden shows again, or its products would not be found under it.
+        if (there && c.active && !there.active) await edit(`categories?id=eq.${there.id}`, { active: true });
+        const [made] = there ? [there] : await insert<{ id: number }>('categories', { ...category, slug: await newSlug('categories', c.name_en) });
+        await clearPages(ctx);
+        return { ok: true, id: made.id };
+      }
+      await edit(`categories?id=eq.${c.id}`, category);
       break;
     }
     case 'category_delete':

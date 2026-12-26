@@ -4,7 +4,8 @@ import { whatsappLink } from '~/config/shop';
 import { send } from '~/client/send';
 import { choiceQuery } from '~/lib/choice';
 import { money } from '~/lib/money';
-import { pieceName } from '~/lib/pieces';
+import { isPhone } from '~/lib/kind';
+import { pieceName, sizeWord } from '~/lib/pieces';
 import type { Color, Piece } from '~/lib/types';
 import { Field, Ico, Note, useCount, useSubmit, values } from './ui';
 import './buy.css';
@@ -20,7 +21,7 @@ interface Props {
     storageOptions: string[]; storagePrices: Record<string, number>; colors: Color[]; images: { url: string; color: string | null }[];
     /** Every colour in every size, with how many there are. */
     pieces: Piece[];
-    /** A pre-owned phone that is sold does not come back: the page with others. */
+    /** A pre-owned one that is sold does not come back: the page with others. */
     gone: string | null;
   };
 }
@@ -121,7 +122,7 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
       )}
       {p.storageOptions.length > 0 && (
         <fieldset>
-          <legend><b>Storage</b></legend>
+          <legend><b>{sizeWord(p.storageOptions)}</b></legend>
           <div class="choices">
             {p.storageOptions.map((s) => {
               const extra = Number(p.storagePrices[s] ?? p.price);
@@ -150,7 +151,7 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
           {p.priceOnRequest && <p class="soft">We call you with the price first. Nothing is final until you say yes.</p>}
         </div>
       ) : p.gone ? (
-        <div class="buy-gone"><p>This phone is sold.{p.gone.includes('show=') && ' There are others to look at.'}</p><a class="btn lime wide" href={p.gone}>{p.gone.includes('show=') ? 'See our other pre-owned iPhones' : 'See what we have now'}</a></div>
+        <div class="buy-gone"><p>This {isPhone({ name_en: p.name }) ? 'phone' : 'one'} is sold.{p.gone.includes('show=') && ' There are others to look at.'}</p><a class="btn lime wide" href={p.gone}>{p.gone.endsWith('show=pre-owned') ? 'See our other pre-owned iPhones' : p.gone.includes('show=') ? 'See the others' : 'See what we have now'}</a></div>
       ) : (
         <>
           {instead.length > 0 && (

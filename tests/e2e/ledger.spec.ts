@@ -303,6 +303,39 @@ test('a phone without a price is in the stock, the search and the scanner, and e
   await opens();
 });
 
+test('a phone or tablet of another maker goes in too, and nobody is asked which iPhones it fits', async ({ page, request }) => {
+  const f = phone({ n: `samsung s25 ultra ${crypto.randomUUID().slice(0, 6)}`, asking: 82000, color: 'black', storage: '256', battery: '95' }), name = f.n!.replace('samsung', 'Samsung');
+  await linked(request, f);
+  await signIn(page);
+  await page.goto('/admin#Products');
+  await expect(row(page, f.imei)).toContainText(`${name}Pre-owned, 256GB, Black, battery 95%`);
+  await putIn(page).click();
+  await expect(page.locator('.dk-said')).toContainText('1 phone is in the shop');
+  const { products } = await desk(request), p = products.find((x: { name_en: string }) => x.name_en === name);
+  expect(p).toMatchObject({ price: 820, stock: 1, condition: 'used', active: true, category_id: null });
+  // What is still missing is where customers look for it.
+  await page.goto('/admin#Products/finish');
+  await expect(page.locator('.dk-products > li', { hasText: name })).toContainText('a category');
+  await expect(page.locator('.dk-products > li', { hasText: name })).not.toContainText('which iPhones');
+  await page.goto(`/shop/${p.slug}`);
+  await expect(page.locator('.proof')).toContainText('This exact itemBattery health95%');
+  await expect(page.locator('main')).not.toContainText(/which iPhones|Not checked yet/);
+  await expect(page.locator('.crumbs')).toContainText('More');
+  await clean(page, 'main');
+
+  // Once there is a place for them, the next one goes there by itself.
+  const { id } = await (await request.post('/api/staff/desk', { data: { type: 'category', id: null, name_en: 'Samsung', sort_order: 9, active: true } })).json();
+  const next = phone({ n: `Samsung a16 ${crypto.randomUUID().slice(0, 6)}`, asking: 15000, color: 'blue', storage: '128' });
+  await has(request, f, next);
+  await page.goto('/admin#Products/ledger');
+  await page.reload();
+  await expect(row(page, next.imei)).toBeVisible();
+  await putIn(page).click();
+  await expect(page.locator('.dk-said')).toContainText('1 phone is in the shop');
+  expect((await desk(request)).products.find((x: { name_en: string }) => x.name_en === next.n)).toMatchObject({ category_id: id, brand: '' });
+  expect((await request.post('/api/staff/desk', { data: { type: 'category_delete', id } })).ok()).toBe(true);
+});
+
 test('an answer that gets lost on the way puts no phone in the shop twice, and the desk does not say that it is missing', async ({ page, request }) => {
   const one = phone({ asking: 41000 }), two = phone({ n: '12', asking: 25000, color: 'black' });
   await linked(request, one, two);

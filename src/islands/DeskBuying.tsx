@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { send, SendError } from '~/client/send';
 import { standing, toBuy, type Speed, type ToBuy } from '~/lib/buying';
 import { cleanCode, isImei, productWith } from '~/lib/codes';
-import { isPhone } from '~/lib/kind';
+import { isAccessory, isPhone } from '~/lib/kind';
 import { money } from '~/lib/money';
 import { listed, pieceName, same } from '~/lib/pieces';
 import { readyFor } from '~/lib/ready';
@@ -274,8 +274,8 @@ function Form({ data, save, start, suppliers, onClose, onSaved }: Part & { start
   const paid = d.paid === 'all' ? total : d.paid === 'nothing' ? 0 : cost(d.part);
   const owed = paid === null ? total : Math.round((total - paid) * 100) / 100;
   const canTell = tellsLedger(data);
-  // A phone that the owner adds in the ledger is paid for there, in the same step. Asking for it here as well would count the money twice.
-  const ledger = canTell && (d.ledger ?? !goods.some(({ p }) => isPhone(p)));
+  // A phone or tablet that the owner adds in the ledger is paid for there, in the same step. Asking for it here as well would count the money twice.
+  const ledger = canTell && (d.ledger ?? !goods.some(({ p }) => isPhone(p) || p.ledger));
   const known = suppliers.find((s) => s.name.toLowerCase() === d.supplier.trim().toLowerCase());
   const change = (id: number, part: Partial<Item>) => set({ items: d.items.map((it) => (it.id === id ? { ...it, ...part } : it)) });
 
@@ -373,7 +373,7 @@ function Form({ data, save, start, suppliers, onClose, onSaved }: Part & { start
             <Field label="Pay the rest by (optional)" name="pay_by" type="date" min={d.day} value={d.pay_by} hint="The dashboard reminds you" error={fields.pay_by} onInput={(e) => set({ pay_by: (e.target as HTMLInputElement).value })} />
           </div>}
           {canTell && d.paid !== 'nothing' && <ToLedger on={ledger} onChange={(on) => set({ ledger: on })}>Write what I paid in my ledger too, as Buy stock</ToLedger>}
-          {canTell && d.paid !== 'nothing' && goods.some(({ p }) => isPhone(p)) && <p class="soft">Leave this off for phones that you add in your ledger yourself. Their money is written down there already.</p>}
+          {canTell && d.paid !== 'nothing' && goods.some(({ p }) => !isAccessory(p)) && <p class="soft">Leave this off for what you add in your ledger yourself, like phones. That money is written down there already.</p>}
         </fieldset>
         <section class="dk-tail"><Field area label="Note (optional)" name="note" maxLength={500} value={d.note} placeholder="The number of the bill" error={fields.note} onInput={(e) => set({ note: (e.target as unknown as HTMLTextAreaElement).value })} />
           {message && <Note>{message}</Note>}</section>

@@ -37,14 +37,19 @@ export function colourName(typed: string, model: ReadyIphone | null): Named['col
   return { name: name[0].toUpperCase() + name.slice(1).toLowerCase(), hex: shades[word.split(' ').at(-1)!] ?? '#8a8a8e' };
 }
 
-/** "17 pro", "IPhone 17 Pro 256" and "17promax" are all in the list of the desk. A name it does not know stays as it was typed. */
+/** Names that Apple writes its own way. */
+const spelled = ['iPad', 'iMac', 'MacBook', 'AirPods', 'AirTag'];
+/** "s25 ultra" as a customer reads it: "S25 ultra". What somebody wrote with care stays. */
+const tidy = (name: string) => spelled.reduce((n, word) => n.replace(new RegExp(`\\b${word}\\b`, 'gi'), word), name).replace(/^(?!i[A-Z])[a-z]/, (x) => x.toUpperCase());
+
+/** "17 pro", "IPhone 17 Pro 256" and "17promax" are all in the list of the desk. A name it does not know stays the way it was typed, with a capital in front. */
 export function nameLedgerPhone(typed: Typed): Named {
   const text = typed.name.trim().replace(/\s+/g, ' ');
   // Some write the storage next to the model.
   const [, rest, size] = text.match(/^(.*\S)\s+((?:64|128|256|512|1024)\s*(?:gb?)?|[12]\s*tb?)$/i) ?? [];
   const model = known.get(short(text)) ?? (rest ? known.get(short(rest)) : null) ?? null;
   const older = /^(?:i\s?phone\s+)?((?:[6-9]|1\d|x|xs|xr)(?:s)?(?: (?:plus|pro|max|mini))*)$/i.exec(text)?.[1];
-  const name = model?.name ?? (older ? `iPhone ${older.toLowerCase().replace(/^x[sr]?/, (x) => x.toUpperCase()).replace(/ [a-z]/g, (x) => x.toUpperCase())}` : text);
+  const name = model?.name ?? (older ? `iPhone ${older.toLowerCase().replace(/^x[sr]?/, (x) => x.toUpperCase()).replace(/ [a-z]/g, (x) => x.toUpperCase())}` : tidy(text));
   const battery = typed.battery.trim().match(/^(\d{1,3})\s*%?$/)?.[1];
   return {
     name, model, storage: sizeName(typed.storage || (known.has(short(text)) ? '' : model ? size ?? '' : '')), color: colourName(typed.color, model),

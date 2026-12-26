@@ -17,7 +17,7 @@ const sale = onSale(p);
 const flag = !isAvailable(p) ? 'Sold out' : p.preorder ? 'Pre-order' : sale ? `Save ${money(Number(p.compare_at_price) - Number(p.price))}` : isPreOwned(p) ? conditionLabel(p.condition) : null;
 const battery = isPreOwned(p) && proofValue(p, 'Battery health');
 const about = p.storage_options.length > 1 ? `${p.storage_options[0]} to ${p.storage_options.at(-1)}`
-  : isPreOwned(p) || p.storage_options.length ? [p.storage_options[0], p.colors[0]?.name, battery && `battery ${battery}`].filter(Boolean).join(', ') : (otherSpecs(p)[0]?.value ?? p.description_en);
+  : isPreOwned(p) || p.storage_options.length ? [p.storage_options[0], p.colors[0]?.name, battery && `battery ${battery}`].filter(Boolean).join(', ').replace(/^b/, 'B') : (otherSpecs(p)[0]?.value ?? p.description_en);
 const stock = !isAvailable(p) ? 'Tell me when it is back' : p.preorder ? (p.arrives ? `Expected ${p.arrives}` : 'Order before it arrives') : p.stock === 1 ? 'Last one' : p.stock === 2 ? 'Two left' : 'In stock';
 // The colours somebody can have today. All of them when it is sold out or not here yet.
 const inStock = p.colors.filter((c) => p.pieces.some((x) => x.color === c.name && x.stock > 0));

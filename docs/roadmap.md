@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 25 December 2026. Change this file in the same commit as the work it describes.
+Updated 26 December 2026. Change this file in the same commit as the work it describes.
 
 ## Done
 
@@ -127,6 +127,9 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
   tapping anything. They now stand between the products and in the stock with everything the ledger knows, each with a field for its price. A price puts the phone in the shop,
   and until then no customer sees it. The window "Put several in the shop" is gone, because the list does the same. No change to the database. While testing: the camera of the scanner went off
   a moment after its window, and now goes off with it. Online since 26 December
+- Products that are no iPhone, 26 December 2026. The owner wants to sell other things too. Adding them worked, but the shop took a Samsung, an iPad or a watch for an accessory
+  and said nobody had checked which iPhones it fits. Now it is a thing of its own, with its own category, made in the same form. A pre-owned one shows its battery and marks, and
+  leaves the lists once it is sold. 45mm is a size, not storage. A Samsung from the ledger no longer lands under Pre-owned iPhones. Not online yet
 - Tests: 162 for the database and the rules behind the shop, 195 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 

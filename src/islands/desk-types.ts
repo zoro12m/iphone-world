@@ -1,8 +1,7 @@
 import type { AlertBox } from './DeskAlerts';
 import { statusText } from '~/config/services';
 import { findProducts, type Barcode } from '~/lib/codes';
-import { fitUnknown } from '~/lib/fit';
-import { isAccessory } from '~/lib/kind';
+import { fitUnknown, isAccessory, kindOf } from '~/lib/kind';
 import { listed, pieceName } from '~/lib/pieces';
 import type { LedgerState } from '~/lib/ledger';
 import type { LedgerRequest, Unsent } from '~/lib/ledger-check';
@@ -129,6 +128,8 @@ export function toFinish(p: DeskProduct, owner: boolean): string[] {
     !p.description_en.trim() && 'a description',
     ...(p.condition === 'new' ? [] : proof),
     isAccessory(p) && fitUnknown(p) && 'which iPhones it fits',
+    // Its name does not say what it is, so customers only find it under More.
+    kindOf(p.name_en) === 'other' && p.category_id === null && 'a category',
     !p.price_on_request && p.storage_options.length > 1 && p.storage_options.some((s) => p.storage_prices[s] == null) && 'a price for every size',
     p.preorder && !p.arrives && 'when it arrives',
     owner && !p.ledger && p.cost_price == null && 'what it cost you',

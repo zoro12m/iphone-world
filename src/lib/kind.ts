@@ -4,10 +4,11 @@ import type { Product } from './types';
 export type Kind = 'phone' | 'audio' | 'power' | 'case' | 'other';
 
 export function kindOf(name: string): Kind {
-  const n = name.toLowerCase();
-  if (/case|cover|protector|tempered|glass|strap|holder/.test(n)) return 'case';
+  // What comes along says nothing: "AirPods Pro with charging case" are AirPods.
+  const n = name.toLowerCase().replace(/\s(with|\+|incl\w*)\s.*$/, '');
+  if (/case|\bcover|protector|tempered|glass(?!es)|strap|holder/.test(n)) return 'case';
   if (/charg|cable|adapter|plug|power ?bank|battery pack|magsafe/.test(n)) return 'power';
-  if (/airpods|earbud|earphone|headphone|speaker|buds/.test(n)) return 'audio';
+  if (/airpod|earbud|earphone|headphone|headset|speaker|soundbar|homepod|buds|\bbeats\b/.test(n)) return 'audio';
   if (/iphone/.test(n)) return 'phone';
   return 'other';
 }
@@ -40,7 +41,15 @@ export const groupName = (p: Grouped): string => {
   return groups.find((g) => g.slug === slug)?.name ?? p.category!.name_en;
 };
 
-export const isAccessory = (p: Grouped) => ['audio', 'power', 'case', 'other'].includes(groupOf(p));
+type Fit = Pick<Product, 'fits_all' | 'compatible_models'>;
+/** Nobody has said which iPhones it fits. The shop never promises that it does. */
+export const fitUnknown = (p: Fit) => !p.fits_all && !p.compatible_models.length;
+
+/**
+ * Something that goes with a phone. When the name says nothing, it is one as soon as staff say which iPhones it fits. Until then it is a thing of its
+ * own (a Samsung, an iPad, a watch), and asking whether that fits an iPhone would make no sense.
+ */
+export const isAccessory = (p: Pick<Product, 'name_en'> & Fit) => { const kind = kindOf(p.name_en); return kind === 'other' ? !fitUnknown(p) : kind !== 'phone'; };
 
 /** The categories that are a part of the shop of their own, in the order staff gave them. */
 export function ownCategories(products: Product[]): { slug: string; name: string }[] {
