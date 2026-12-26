@@ -8,11 +8,11 @@ import { cleanCode, isImei, productWith, type Barcode } from '~/lib/codes';
 import { count, listed, pieceName } from '~/lib/pieces';
 import { proofLabels, proofValue, type ProofLabel } from '~/lib/proof';
 import { plain, readyFor, readyIphones } from '~/lib/ready';
-import { aboutPhone, FromLedger, ledgerWork, type Alike } from './DeskLedger';
+import { FromLedger, hasWords, needPrice, Waiting, waitingGroups, type Alike } from './DeskLedger';
 import { ask, Empty, FindBox, Heads, say, sorted, sure, Tabs, unsaved, type Sort } from './desk-parts';
 import { DeskLabels } from './DeskLabels';
 import { Camera, ScanWindow, type Heard } from './DeskScan';
-import { find, linkTo, runsLow, toFinish, type DeskProduct, type Go, type Part, type Screen } from './desk-types';
+import { find, runsLow, toFinish, type DeskProduct, type Go, type Part, type Screen } from './desk-types';
 import { gridRows, PieceGrid } from './Pieces';
 import { Note, useSubmit } from './ui';
 
@@ -107,17 +107,26 @@ export default function Products({ data, save, go, place }: Screen) {
   const { show, pick } = place;
   const [sort, setSort] = useState<Sort>({ by: '', down: false });
   const owner = data.staff.role === 'owner';
+  const waiting = waitingGroups(data), n = waiting.reduce((sum, { group }) => sum + group.length, 0);
+  const put = (phones: Alike, price?: string) => { const draft = fromLedger(phones, data.products); setPutting(phones); setOpen(price === undefined ? draft : { ...draft, price }); };
+  const doors = {
+    onPut: put, onEdit: (p: DeskProduct) => setOpen(edit(p)),
+    make: (phones: Alike, price: string) => { const draft = fromLedger(phones, data.products); return productOf({ ...draft, price }, { was: draft, owner: false, fit: 'unknown' }); },
+  };
   const [text, setText] = useState('');
   const [category, setCategory] = useState('');
   const [open, setOpen] = useState<Draft | null>(null);
   /** The phones of the ledger that the open form puts in the shop. */
   const [putting, setPutting] = useState<Alike | null>(null);
-  const [many, setMany] = useState<Alike[] | null>(null);
   // A link can open one product, or the form for a new one.
   useEffect(() => {
     const p = data.products.find((x) => String(x.id) === pick);
     // A barcode that nobody knows yet: "code-194253397168".
-    if (pick === 'add') setOpen(blank); else if (pick.startsWith('code-')) setOpen({ ...blank, codes: [{ code: pick.slice(5), storage: '', color: '' }] }); else if (p) setOpen(edit(p));
+    if (pick === 'add') setOpen(blank); else if (pick.startsWith('phone-')) {
+      // A phone of the ledger that is not in the shop yet. One more of a product that is there has a button of its own on the page behind.
+      const at = waiting.find(({ group, to }) => !to && group.some((f) => f.id === pick.slice(6)));
+      if (at) put(at.group);
+    } else if (pick.startsWith('code-')) setOpen({ ...blank, codes: [{ code: pick.slice(5), storage: '', color: '' }] }); else if (p) setOpen(edit(p));
   }, [place.n]);
   const close = () => { setOpen(null); setPutting(null); if (pick) go('Products', show); };
   const unfinished = data.products.filter((p) => p.active && toFinish(p, owner).length);
@@ -127,11 +136,12 @@ export default function Products({ data, save, go, place }: Screen) {
     (p, by) => (by === 'name' ? p.name_en : by === 'category' ? named.get(p.category_id ?? 0) ?? null : by === 'stock' ? p.stock : by === 'earns' ? earns(p) : p.price_on_request ? null : Number(p.price)));
   const cols: [string, string][] = [['', ''], ['name', 'Product'], ['category', 'Category'], ['stock', 'In stock'], ['price', 'Price'], ...(owner ? [['earns', 'You earn'] as [string, string]] : [])];
   const editor = open && <Editor key={putting?.[0].id ?? open.id ?? 'new'} draft={open} phones={putting ?? undefined} data={data} save={save} go={go} onClose={close} onCopy={(d) => setOpen({ ...d, id: null, code: '', codes: [], name_en: `${d.name_en} copy`, stock: '0', counts: {}, active: false })} />;
-  const work = ledgerWork(data);
-  const tabs = <Tabs area="Products" label="Show" at={show} items={[{ key: '', label: 'Everything', n: data.products.length }, ...(finish || unfinished.length ? [{ key: 'finish', label: 'To finish', n: unfinished.length }] : []), ...(show === 'hidden' || data.products.some((p) => !p.active) ? [{ key: 'hidden', label: 'Hidden from the shop', n: data.products.filter((p) => !p.active).length }] : []), ...(data.ledger?.link || show === 'ledger' ? [{ key: 'ledger', label: 'From your ledger', n: work.waiting.length }] : []), { key: 'categories', label: 'Categories' }]} />;
+  const tabs = <Tabs area="Products" label="Show" at={show} items={[{ key: '', label: 'Everything', n: data.products.length + n }, ...(finish || unfinished.length ? [{ key: 'finish', label: 'To finish', n: unfinished.length }] : []), ...(show === 'hidden' || data.products.some((p) => !p.active) ? [{ key: 'hidden', label: 'Hidden from the shop', n: data.products.filter((p) => !p.active).length }] : []), ...(data.ledger?.link || show === 'ledger' ? [{ key: 'ledger', label: 'From your ledger', n }] : []), { key: 'categories', label: 'Categories' }]} />;
   if (show === 'categories') return <>{tabs}<Categories data={data} save={save} />{editor}</>;
-  if (show === 'ledger') return <>{tabs}<FromLedger data={data} save={save} onEdit={(p) => setOpen(edit(p))} onMany={setMany} onPut={(phones) => { setPutting(phones); setOpen(fromLedger(phones, data.products)); }} />{editor}{many && <PutAll list={many} data={data} save={save} onClose={() => setMany(null)} />}</>;
-  if (!data.products.length) return <>{tabs}<Empty title="No products yet" action={<p class="dk-links">{work.waiting.length > 0 && <a class="btn lime" href={linkTo('Products', 'ledger')}>See the phones in your ledger</a>}<button class={work.waiting.length ? 'btn quiet' : 'btn lime'} type="button" onClick={() => setOpen(blank)}>Add a product</button></p>}>Choose the iPhone, tap the sizes and colours you have, and type the price. It is in the shop as soon as you save it.</Empty>{editor}</>;
+  if (show === 'ledger') return <>{tabs}<FromLedger data={data} save={save} {...doors} />{editor}</>;
+  if (!data.products.length && !n) return <>{tabs}<Empty title="No products yet" action={<button class="btn lime" type="button" onClick={() => setOpen(blank)}>Add a product</button>}>Choose the iPhone, tap the sizes and colours you have, and type the price. It is in the shop as soon as you save it.</Empty>{editor}</>;
+  // Phones of the ledger stand between the products by themselves. They have no category yet.
+  const phones = !show && !category && waiting.some(({ group }) => !text.trim() || group.some((f) => hasWords(f, text)));
   const about = (p: DeskProduct) => [p.code, p.condition === 'used' && 'Pre-owned', p.condition === 'refurbished' && 'Refurbished', p.ledger && 'From your ledger', p.preorder && 'Pre-order', p.featured && 'On the home page', !p.active && 'Hidden from the shop'].filter(Boolean).join(', ');
   return (
     <>
@@ -141,7 +151,9 @@ export default function Products({ data, save, go, place }: Screen) {
         {data.categories.length > 1 && <label class="field dk-short"><span class="sr">Category</span><select value={category} onChange={(e) => setCategory((e.target as HTMLSelectElement).value)}><option value="">Every category</option>{data.categories.map((c) => <option value={c.id} key={c.id}>{c.name_en}</option>)}</select></label>}
         <button class="btn lime" type="button" onClick={() => setOpen(blank)}>Add a product</button>
       </div>
-      {found.length ? <Heads class="dk-product-cols" cols={cols} sort={sort} onSort={setSort} /> : <p class="dk-none">{finish && !text && !category ? 'Every product in the shop is complete.' : 'Nothing matches that.'}</p>}
+      {phones && <section class="dk-part" aria-labelledby="dk-from-ledger"><h2 id="dk-from-ledger">{n === 1 ? '1 phone from your ledger is not in the shop yet' : `${n} phones from your ledger are not in the shop yet`}</h2><p class="soft">{needPrice}</p>
+        <Waiting data={data} save={save} {...doors} short text={text} /></section>}
+      {found.length ? <Heads class="dk-product-cols" cols={cols} sort={sort} onSort={setSort} /> : !phones && <p class="dk-none">{finish && !text && !category ? 'Every product in the shop is complete.' : 'Nothing matches that.'}</p>}
       <ul class="dk-products" data-owner={owner || undefined}>
         {found.map((p) => (
           <li key={p.id}><button type="button" onClick={() => setOpen(edit(p))}>
@@ -200,54 +212,6 @@ export function productOf(d: Draft, { was, owner, fit }: { was: Draft; owner: bo
         : [{ storage: '', color: '', quantity: whole(d.stock, 'Enter how many you have in stock.') }] }
       : { renamed: { sizes: renamed(sizes, (i) => sizes[i].size.trim()), colors: renamed(colors, (i) => colors[i].name.trim()) } }),
   };
-}
-
-/**
- * Several phones of the ledger at once. Everything but the price is known already: the model, the size, the colour and the battery come from the
- * ledger. Photos and details follow under To finish.
- */
-function PutAll({ list, data, save, onClose }: { list: Alike[]; onClose(): void } & Part) {
-  const box = useRef<HTMLDialogElement>(null);
-  const { busy, message, form, run } = useSubmit();
-  const [rows, setRows] = useState(() => list.map((group) => { const draft = fromLedger(group, data.products); return { group, draft, price: draft.price, on: draft.price !== '' }; }));
-  const chosen = rows.filter((r) => r.on), n = chosen.reduce((sum, r) => sum + r.group.length, 0);
-  const set = (i: number, patch: Partial<(typeof rows)[number]>) => setRows((now) => now.map((r, at) => (at === i ? { ...r, ...patch } : r)));
-  useLayoutEffect(() => box.current?.showModal(), []);
-  const submit = (e: SubmitEvent) => {
-    e.preventDefault();
-    void run(async () => {
-      if (chosen.some((r) => !(Number(r.price) > 0))) throw new SendError('Type a price for every phone you ticked, or untick it.', 'form');
-      const items = chosen.map(({ group, draft, price }) => ({ phones: group.map((f) => f.id), product: productOf({ ...draft, price }, { was: draft, owner: false, fit: 'unknown' }) }));
-      // The Worker takes some at a time. What is in the shop already leaves the list here, so trying again sends only the rest.
-      let put = 0;
-      const missed: string[] = [];
-      while (items.length) {
-        const part = items.splice(0, 8);
-        const done = await save<{ put: string[] }>({ path: 'ledger', type: 'many', items: part });
-        for (const it of part) if (it.phones.every((id) => done.put.includes(id))) put += it.phones.length; else missed.push(it.product.name_en);
-        setRows((now) => now.filter((r) => !part.some((it) => it.phones[0] === r.group[0].id)));
-      }
-      say(missed.length ? `Not in the shop yet: ${missed.join(', ')}. Your ledger changed in the meantime, so look at the list again.` : `${put} ${put === 1 ? 'phone is' : 'phones are'} in the shop`, missed.length > 0);
-      onClose();
-    });
-  };
-  return (
-    <dialog class="dk-move dk-many" ref={box} onClose={onClose} aria-labelledby="dk-many-title">
-      <form method="post" ref={form} noValidate onSubmit={submit}>
-        <header><h2 id="dk-many-title">Put several in the shop</h2><button class="btn small quiet" type="button" onClick={() => box.current?.close()}>Close</button></header>
-        <p class="soft">Check the price of each one. The rest comes from your ledger, and you can add photos and details later.</p>
-        <ul>{rows.map((r, i) => {
-          const f = r.group[0], name = `${r.group.length > 1 ? `${r.group.length} × ` : ''}${r.draft.name_en}`;
-          return <li key={f.id}>
-            <label class="dk-check"><input type="checkbox" checked={r.on} onChange={() => set(i, { on: !r.on })} /><span><b>{name}</b><small>{[f.is_new ? 'New' : 'Pre-owned', aboutPhone(f)].filter(Boolean).join(', ')}</small>{!f.is_new && f.imei && <small>IMEI {f.imei}</small>}</span></label>
-            <label class="field"><span class="sr">Price of {name} in $</span><input type="number" min="0" step="any" inputMode="decimal" placeholder="Price" value={r.price} onInput={(e) => { const price = (e.target as HTMLInputElement).value; set(i, { price, on: price !== '' }); }} /></label>
-          </li>;
-        })}</ul>
-        {message && <Note>{message}</Note>}
-        <footer><p class="dk-after num" aria-live="polite">{n === 1 ? '1 phone' : `${n} phones`}</p><button class="btn lime" disabled={busy || !n}>{busy ? 'Saving' : 'Put in the shop'}</button></footer>
-      </form>
-    </dialog>
-  );
 }
 
 function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Draft; phones?: Alike; onClose(): void; onCopy(d: Draft): void; go: Go } & Part) {

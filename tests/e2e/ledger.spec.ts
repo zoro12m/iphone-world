@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { asOwner, choose, expect, newProduct, phoneNumber, rest, restHeaders as headers, signIn, test } from './helpers';
@@ -51,7 +52,11 @@ async function inShop(request: APIRequestContext, f: Phone, over: object = {}) {
   return { id: id as number, name: product.name_en, slug: (await desk(request)).products.find((p: { id: number }) => p.id === id).slug as string };
 }
 const buy = (request: APIRequestContext, slug: string) => request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Buys Online', phone: phoneNumber(), payment_method: 'pickup', expected_total: 450, items: [{ slug, qty: 1, storage: '256GB', color: 'Sierra blue' }] } });
-const row = (page: Page, text: string | RegExp) => page.locator('.dk-ledger > li', { hasText: text });
+const row = (page: Page, text: string | RegExp) => page.locator(':is(.dk-ledger, .dk-phones) > li', { hasText: text });
+/** The field for its price, and its name, which opens the form. */
+const priceOf = (page: Page, text: string) => row(page, text).getByRole('spinbutton');
+const openForm = (page: Page, text: string | RegExp) => row(page, text).locator('.dk-one').click();
+const putIn = (page: Page) => page.locator('.dk-savebar').getByRole('button', { name: 'Put in the shop' });
 /** Scans a part of the page as it looks once it stands still: a heading that is still fading in has too little contrast for a moment. */
 const clean = async (page: Page, part: string) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -106,6 +111,10 @@ test('the owner links the ledger, and hears at every step what is still missing'
   await expect(box).toContainText('Your ledger is connected');
   await expect(box).toContainText('found 2 phones');
   await clean(page, '.dk-main');
+  // From there it is one tap to the phones themselves.
+  await box.getByRole('link', { name: 'See your phones' }).click();
+  await expect(page.locator('.dk-phones > li')).toHaveCount(2);
+  await page.goto('/admin#Settings/ledger');
 
   // The login lies in the database, and nobody can read it there.
   const [kept] = await (await request.get(`${rest}/ledger_link?select=token,email`, { headers })).json();
@@ -134,20 +143,24 @@ test('an email that is taken in the ledger is refused with a way out', async ({ 
 });
 
 test('a pre-owned phone goes in the shop with its price, and leaves when the ledger sells it', async ({ page, request }) => {
-  const f = phone(), other = phone({ n: 'Tab oscal', color: 'grey', battery: '' });
+  const f = phone(), other = phone({ n: 'Tab oscal', color: 'grey', battery: '', asking: 0 });
   await linked(request, f, other);
   await signIn(page);
   await page.getByRole('link', { name: '2 phones in your ledger to put in the shop' }).click();
   await expect(row(page, f.imei)).toContainText('iPhone 13 Pro');
   await expect(row(page, f.imei)).toContainText('Pre-owned, 256GB, Sierra blue, battery 88%');
-  await expect(row(page, f.imei)).toContainText('$450');
+  // The price of the ledger is there already, and somebody can type another one.
+  await expect(priceOf(page, f.imei)).toHaveValue('450');
+  await expect(priceOf(page, 'Tab oscal')).toHaveValue('');
+  await expect(page.locator('.dk-savebar')).toContainText('1 phone has a price');
   await clean(page, '.dk-main');
+  await priceOf(page, f.imei).fill('460');
 
-  await row(page, f.imei).getByRole('button', { name: 'Put in the shop' }).click();
+  await openForm(page, f.imei);
   const form = page.getByRole('dialog', { name: 'Put in the shop' });
   await expect(form.locator('.dk-from')).toContainText('13 pro, 256, blue, battery 88');
   await expect(form.getByLabel('Which iPhone is it?')).toHaveValue('iPhone 13 Pro');
-  await expect(form.getByLabel('Price in $')).toHaveValue('450');
+  await expect(form.getByLabel('Price in $')).toHaveValue('460');
   await expect(form.getByLabel('Battery health')).toHaveValue('88%');
   await expect(form.getByLabel('Condition')).toHaveValue('used');
   // It is one phone: another colour takes the place of the first, and there is one of it.
@@ -163,6 +176,8 @@ test('a pre-owned phone goes in the shop with its price, and leaves when the led
   await expect(form).toBeHidden();
   await expect(page.locator('.dk-said')).toContainText('is in the shop');
   await expect(row(page, f.imei)).toBeHidden();
+  // Nothing is left that somebody could lose by leaving.
+  await expect(page.locator('.dk [data-dirty]')).toHaveCount(0);
   await page.getByText('In the shop1').click();
   await expect(row(page, f.imei)).toContainText(`iPhone 13 Pro ${f.id.slice(0, 6)}, pre-owned`);
 
@@ -189,39 +204,60 @@ test('a pre-owned phone goes in the shop with its price, and leaves when the led
   expect((await request.get(`/shop/${mine.slug}`)).status()).toBe(200);
 });
 
-test('several phones go in the shop at once, each with its price', async ({ page, request }) => {
-  const mine = phone({ asking: 41000 }), other = phone({ n: '15 pro', asking: 0, color: 'black titanium', battery: '91' }), left = phone({ n: '12', asking: 25000 });
+test('phones of the ledger are between the products by themselves, and a price puts them in the shop', async ({ page, request }) => {
+  const mine = phone({ asking: 41000 }), other = phone({ n: '15 pro', asking: 0, color: 'black titanium', battery: '91' }), left = phone({ n: '12', asking: 0 });
   const pair = [phone({ isNew: true, n: '17 pro', color: 'Silver', battery: '', asking: 120000 }), phone({ isNew: true, n: '17 pro', color: 'Silver', battery: '', asking: 120000 })];
   // More than go in one request.
   const more = Array.from({ length: 8 }, () => phone({ n: '11', asking: 15000, color: 'black', storage: '64' }));
   await linked(request, mine, other, left, ...pair, ...more);
   await signIn(page);
-  await page.goto('/admin#Products/ledger');
-  await page.getByRole('button', { name: 'Put several in the shop' }).click();
-  const box = page.getByRole('dialog', { name: 'Put several in the shop' });
-  const line = (text: string) => box.getByRole('listitem').filter({ hasText: text });
-  await expect(box.getByRole('listitem')).toHaveCount(12);
-  await expect(line(mine.imei)).toContainText('iPhone 13 Pro');
-  await expect(line(mine.imei).getByRole('spinbutton')).toHaveValue('410');
-  // A phone without a price in the ledger is not ticked, and typing one ticks it.
-  await expect(line(other.imei).getByRole('checkbox')).not.toBeChecked();
-  await expect(box.locator('footer')).toContainText('12 phones');
-  await line(other.imei).getByRole('checkbox').check();
-  await box.getByRole('button', { name: 'Put in the shop' }).click();
-  await expect(box.locator('.notice')).toContainText('Type a price for every phone you ticked');
-  await line(other.imei).getByRole('spinbutton').fill('639');
-  await line(left.imei).getByRole('checkbox').uncheck();
-  await clean(page, '.dk-many');
+  await page.goto('/admin#Products');
+  // Nobody tapped anything, and they are there, the newest model first.
+  const list = page.locator('.dk-phones > li');
+  await expect(page.getByRole('heading', { name: '13 phones from your ledger are not in the shop yet' })).toBeVisible();
+  await expect(list).toHaveCount(8);
+  await expect(list.first()).toContainText('2 × iPhone 17 Pro');
+  await expect(list.nth(1)).toContainText('iPhone 15 Pro');
+  await expect(list.nth(1)).toContainText(`Pre-owned, 256GB, Black titanium, battery 91%IMEI ${other.imei}`);
+  await expect(page.locator('.dk-products > li').first()).toBeVisible();
+  // A price of the ledger only counts for phones that are on the screen, so nobody sells one they did not see.
+  await expect(page.locator('.dk-savebar')).toContainText('7 phones have a price');
+  await page.getByRole('button', { name: 'Show all 12' }).click();
+  await expect(page.locator('.dk-savebar')).toContainText('11 phones have a price');
+  await expect(list).toHaveCount(12);
+  await clean(page, '.dk-main');
+  // Customers see none of them yet.
+  expect(await (await request.get('/shop')).text()).not.toContain('href="/shop/iphone-17-pro"');
+  expect((await desk(request)).products.some((p: { ledger: boolean }) => p.ledger)).toBe(false);
 
-  // One is sold in the ledger while the window is open: the others still go in.
+  // The box above finds them too, also with an IMEI. What was typed stays while somebody looks for another one.
+  const search = page.getByLabel('Find a product');
+  await search.fill(other.imei);
+  await expect(list).toHaveCount(1);
+  await expect(page.locator('.dk-products > li')).toHaveCount(0);
+  await priceOf(page, other.imei).fill('0');
+  await search.fill('');
+  await expect(list).toHaveCount(12);
+  await expect(page.locator('.dk-savebar')).toContainText('12 phones have a price');
+  await putIn(page).click();
+  await expect(page.locator('.dk-waiting-phones .notice')).toHaveText('Type a price above 0 for iPhone 15 Pro, or leave it empty.');
+  await priceOf(page, other.imei).fill('639');
+  // Return goes to the next one without a price, and puts nothing in the shop.
+  await priceOf(page, other.imei).press('Enter');
+  await expect(priceOf(page, left.imei)).toBeFocused();
+  await expect(list).toHaveCount(12);
+  // Leaving would lose the price, so the desk asks.
+  await page.getByRole('link', { name: /From your ledger/ }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Keep writing' }).click();
+  await expect(priceOf(page, other.imei)).toHaveValue('639');
+
+  // One is sold in the ledger while the list is open: the others still go in.
   await has(request, other, left, ...pair, ...more);
-  await box.getByRole('button', { name: 'Put in the shop' }).click();
-  await expect(box).toBeHidden();
+  await putIn(page).click();
   await expect(page.locator('.dk-said')).toContainText('Not in the shop yet: iPhone 13 Pro.');
-  await expect(row(page, left.imei).getByRole('button', { name: 'Put in the shop' })).toBeVisible();
-  await expect(page.locator('.dk-ledger').first().locator('> li')).toHaveCount(1);
-  // Only one kind waits now, so there is nothing to do at once.
-  await expect(page.getByRole('button', { name: 'Put several in the shop' })).toHaveCount(0);
+  await expect(list).toHaveCount(1);
+  await expect(row(page, left.imei)).toBeVisible();
+  await expect(page.locator('.dk-savebar')).toHaveCount(0);
 
   const { products, ledger } = await desk(request);
   const of = (f: Phone) => products.find((p: { id: number }) => p.id === ledger.phones.find((l: { id: string }) => l.id === f.id).product_id);
@@ -233,20 +269,52 @@ test('several phones go in the shop at once, each with its price', async ({ page
   expect((await request.get(`/shop/${of(other).slug}`)).status()).toBe(200);
 });
 
+test('a phone without a price is in the stock, the search and the scanner, and each leads to its form', async ({ page, request }) => {
+  const f = phone({ n: '14 plus', asking: 0, storage: '128', color: 'blue', battery: '' });
+  // An IMEI that a scanner takes for one: its last digit is a check of the others.
+  const digits = `35${String(Math.floor(Math.random() * 1e12)).padStart(12, '0')}`, sum = [...digits].reduce((n, d, i) => { const x = Number(d) * (i % 2 ? 2 : 1); return n + (x > 9 ? x - 9 : x); }, 0);
+  f.imei = `${digits}${(10 - (sum % 10)) % 10}`;
+  await linked(request, f);
+  await signIn(page);
+  await page.goto('/admin#Stock');
+  await page.getByLabel('Find a product').fill(f.imei);
+  const line = page.locator('.dk-stock > li');
+  await expect(line).toHaveCount(1);
+  await expect(line).toContainText('iPhone 14 Plus, pre-owned128GB, Blue. Not in the shopNo price yet1in your ledger');
+  await clean(page, '.dk-main');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the list' }).click()]);
+  expect(await readFile(await file.path(), 'utf8')).toContain('"iPhone 14 Plus","","used","128GB","Blue","1","","","","no"');
+  const form = page.getByRole('dialog', { name: 'Put in the shop' });
+  const opens = async () => { await expect(form.locator('.dk-from')).toContainText(f.imei); await form.getByRole('button', { name: 'Close' }).click(); await expect(form).toBeHidden(); };
+  await line.getByRole('link', { name: 'Add a price for iPhone 14 Plus' }).click();
+  await opens();
+  await expect(row(page, f.imei)).toBeVisible();
+
+  await page.keyboard.press('Control+k');
+  await page.getByRole('combobox', { name: 'Search the desk' }).fill('14 plus');
+  await page.getByRole('option', { name: /iPhone 14 Plus.*No price yet/ }).click();
+  await opens();
+
+  await page.getByRole('button', { name: 'Scan', exact: true }).click();
+  const scan = page.locator('.dk-scan');
+  await scan.getByLabel('Or type the code').fill(f.imei);
+  await scan.getByLabel('Or type the code').press('Enter');
+  await scan.getByRole('button', { name: 'Give it a price' }).click();
+  await opens();
+});
+
 test('an answer that gets lost on the way puts no phone in the shop twice, and the desk does not say that it is missing', async ({ page, request }) => {
   const one = phone({ asking: 41000 }), two = phone({ n: '12', asking: 25000, color: 'black' });
   await linked(request, one, two);
   await signIn(page);
   await page.goto('/admin#Products/ledger');
-  await page.getByRole('button', { name: 'Put several in the shop' }).click();
-  const box = page.getByRole('dialog', { name: 'Put several in the shop' });
   let lost = 0;
   await page.route('**/api/staff/ledger', async (route) => { if (lost) return route.continue(); lost++; await route.fetch(); await route.abort(); });
-  await box.getByRole('button', { name: 'Put in the shop' }).click();
-  await expect(box.locator('.notice')).toBeVisible();
-  await box.getByRole('button', { name: 'Put in the shop' }).click();
-  await expect(box).toBeHidden();
+  await putIn(page).click();
+  await expect(page.locator('.dk-waiting-phones .notice')).toBeVisible();
+  await putIn(page).click();
   await expect(page.locator('.dk-said')).toContainText('2 phones are in the shop');
+  await expect(page.locator('.dk-phones')).toHaveCount(0);
   const { ledger, products } = await desk(request);
   for (const f of [one, two]) expect(products.filter((p: { id: number }) => p.id === ledger.phones.find((l: { id: string }) => l.id === f.id).product_id)).toHaveLength(1);
   const book = await (await request.get(`${rest}/stock_movements?select=change&product_id=in.(${ledger.phones.map((l: { product_id: number }) => l.product_id).join(',')})`, { headers })).json();
@@ -259,9 +327,8 @@ test('new phones that are the same go in together, and more of them with one tap
   await linked(request, ...three);
   await signIn(page);
   await page.goto('/admin#Products/ledger');
-  await expect(page.locator('.dk-ledger > li')).toHaveCount(1);
-  await expect(page.locator('.dk-ledger > li')).toContainText('3 × iPhone 17 Pro Max');
-  await row(page, '3 × iPhone 17 Pro Max').getByRole('button', { name: 'Put in the shop' }).click();
+  await expect(page.locator('.dk-phones > li')).toHaveCount(1);
+  await openForm(page, '3 × iPhone 17 Pro Max');
   const form = page.getByRole('dialog', { name: 'Put in the shop' });
   await expect(form.locator('.dk-fixed')).toContainText('3from your ledger');
   await form.getByRole('button', { name: 'Put in the shop' }).click();
@@ -441,7 +508,7 @@ test('staff can put phones in the shop, but the link belongs to the owner', asyn
   await page.goto('/admin#Settings/ledger');
   await expect(page.getByRole('link', { name: 'Your ledger' })).toHaveCount(0);
   await page.goto('/admin#Products/ledger');
-  await expect(row(page, f.imei).getByRole('button', { name: 'Put in the shop' })).toBeVisible();
+  await expect(priceOf(page, f.imei)).toBeVisible();
   const visitor = await playwright.request.newContext({ baseURL });
   expect((await visitor.post('/api/staff/ledger', { data: { type: 'look' } })).status()).toBe(401);
   await visitor.dispose();
@@ -641,16 +708,12 @@ test('fits on a small phone', async ({ page, request }) => {
   await linked(request, phone({ n: '17 pro max', isNew: true, color: 'orange' }), phone({ n: '17 pro max', isNew: true, color: 'orange' }), phone());
   await page.setViewportSize({ width: 320, height: 640 });
   await signIn(page);
-  for (const [place, part] of [['Products/ledger', '.dk-ledger'], ['Settings/ledger', '.dk-here'], ['Ledger', '.dk-sides'], ['Ledger/sent', '.dk-empty, .dk-asked']]) {
+  for (const [place, part] of [['Products', '.dk-phones'], ['Products/ledger', '.dk-phones'], ['Stock', '.dk-stock'], ['Settings/ledger', '.dk-here'], ['Ledger', '.dk-sides'], ['Ledger/sent', '.dk-empty, .dk-asked']]) {
     await page.goto(`/admin#${place}`);
     await expect(page.locator(part)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
   await page.goto('/admin#Products/ledger');
-  await page.getByRole('button', { name: 'Put several in the shop' }).click();
-  const many = page.getByRole('dialog', { name: 'Put several in the shop' });
-  expect(await many.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);
-  await many.getByRole('button', { name: 'Close' }).click();
-  await row(page, 'iPhone 13 Pro').getByRole('button', { name: 'Put in the shop' }).click();
+  await openForm(page, 'iPhone 13 Pro');
   expect(await page.locator('.dk-edit').evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);
 });

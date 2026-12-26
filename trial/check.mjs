@@ -127,12 +127,9 @@ const walks = {
     await desk.getByText(/14 pro max/i).first().waitFor();
     await at.shoot('new-phone');
     // All that wait go in the shop together, those without a price once they have one.
-    await tap(desk, 'Put several in the shop');
-    const many = desk.getByRole('dialog', { name: 'Put several in the shop' });
-    for (const price of await many.getByRole('spinbutton').all()) if (!(await price.inputValue())) await price.fill('250');
+    for (const price of await desk.locator('.dk-phones').getByRole('spinbutton').all()) if (!(await price.inputValue())) await price.fill('250');
     await at.shoot('several');
-    await tap(many, 'Put in the shop');
-    await many.waitFor({ state: 'hidden' });
+    await tap(desk.locator('.dk-savebar'), 'Put in the shop');
     await desk.getByText(/phones are in the shop/).waitFor();
     await page.locator(small ? '#tabs [data-view-to=shop]' : '.pick [data-view-to=shop]').click();
     await shop.locator('a[href="/shop"]').filter({ visible: true }).first().click();

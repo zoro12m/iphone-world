@@ -43,7 +43,7 @@ new phones and accessories by the piece: the shop.
 ## The parts, in this order
 
 1. **Phones from the ledger into the shop.** A list in the desk: phones that are in the ledger and not in the shop yet. Model, size, colour, battery and new
-   or used are filled in, staff add the price and photos. Several can go in at once, where only the price of each is asked. When a phone is sold in the ledger, it leaves the shop by itself. The Worker looks every 15
+   or used are filled in, staff add the price and photos. Since 26 December 2026 they stand between the products by themselves, and only their price is asked. When a phone is sold in the ledger, it leaves the shop by itself. The Worker looks every 15
    minutes, when the desk opens, and once more right before somebody orders such a phone, so one phone is never sold twice. The names in the
    ledger are typed by hand ("17 pro", "17 Pro"), so the desk suggests the model and staff confirm it. The IMEI stays in the desk.
 2. **Buying stock.** A page in the desk: supplier, day, what came in (model, size, colour, how many, cost of each, IMEI for phones), what was paid and

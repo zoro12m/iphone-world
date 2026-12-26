@@ -110,7 +110,7 @@ Only an owner can add or change staff accounts, and only an owner gets costs and
 | Customers | One line per phone number, from orders, repairs and trade-ins |
 | Stock | What is on the shelf and what it is worth. Sell, receive, take back, write off or count, for each colour and size. "In and out" is the stock book |
 | Buying | For the owner only: purchases with what is paid and still owed, what to buy next, what stands still, suppliers |
-| Products | Everything about a product, with photos, copy and delete, and the categories. "To finish" shows what is still missing, "From your ledger" the phones that wait there |
+| Products | Everything about a product, with photos, copy and delete, and the categories. "To finish" shows what is still missing, and phones of the ledger stand there by themselves until they have a price. "From your ledger" is everything about those |
 | Prices | Repairs, trade-in values, delivery areas, free delivery, the sale and its last day, promo codes |
 | Ledger | Once it is linked: what the shop and the ledger do not say the same about, and what the ledger was asked to write down |
 | Settings | Shop details, warranty and returns, customer accounts on or off, alerts, own password, team, the link with the ledger, backups |
@@ -206,10 +206,15 @@ ever sees, and Firebase sends a mail to that address. The owner confirms it and 
 what it found, all of it or nothing: phones that are new, phones that left, phones that came back. An older answer never undoes a newer one, and
 silence never takes a phone out of the shop.
 
-**Into the shop.** Names in the ledger are typed by hand. `src/lib/ledger-names.ts` reads "17promax, 256, orange" as an iPhone 17 Pro Max with 256GB in Cosmic
-orange. Staff see both, and confirm. New phones that are the same go in together, a pre-owned one always becomes a product of its own. When the
-product is there already, the desk asks whether the phone was counted by hand before, so nothing counts twice. "Put several in the shop" lists all
-that wait, with the price of the ledger to check; photos and details follow under To finish. One that is sold in the meantime stays out, and the others go in.
+**Into the shop.** Nobody has to fetch the phones. Those that wait stand between the products by themselves (`Waiting` in `src/islands/DeskLedger.tsx`), with their model,
+size, colour, battery and IMEI, and also show in the stock, in the search and in the scanner. They are no rows in `products` yet: the list is worked out from
+`ledger_phones` each time, so a phone that is sold before it had a price leaves nothing behind. A price makes it a product, and only then customers see it. Several prices
+are saved with one button. A tap on the name opens the form, for photos and details, which can also follow later under To finish. One that is sold in the meantime
+stays out, and the others go in.
+
+Names in the ledger are typed by hand. `src/lib/ledger-names.ts` reads "17promax, 256, orange" as an iPhone 17 Pro Max with 256GB in Cosmic
+orange. New phones that are the same go in together, a pre-owned one always becomes a product of its own. When the
+product is there already, the desk asks whether the phone was counted by hand before, so nothing counts twice.
 
 **Out of the shop.** A phone that is sold in the ledger takes its piece along, and the stock book says "Left your ledger" with the IMEI. A pre-owned phone
 also takes its page along. A pre-owned phone that is ordered but still in the ledger is sold too: it leaves the lists, the search and the home page, and

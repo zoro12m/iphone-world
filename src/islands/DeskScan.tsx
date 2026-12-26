@@ -1,10 +1,11 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { CameraError, readPhoto, watch, type Eye, type Wanted } from '~/client/scan';
 import { cleanCode, isImei, productWith } from '~/lib/codes';
 import { money } from '~/lib/money';
 import { listed, pieceName, same } from '~/lib/pieces';
 import type { Piece } from '~/lib/types';
+import { phoneLink } from './DeskLedger';
 import { say } from './desk-parts';
 import { canOpen, find, nameOf, pickOf, type DeskProduct, type Go, type Part } from './desk-types';
 import { Field, Ico, Note, useSubmit } from './ui';
@@ -28,7 +29,8 @@ export function Camera({ wanted, heard, onCode }: { wanted: Wanted; heard?: Hear
   const [text, setText] = useState('');
   const [photo, setPhoto] = useState<'' | 'looking' | 'nothing'>('');
   const on = state === 'on', words = state !== 'on' && state !== 'opening' ? state : null;
-  useEffect(() => {
+  // With the window, not a moment after it: the camera goes off before anything else shows.
+  useLayoutEffect(() => {
     const off = new AbortController();
     setState('opening');
     setLight(false);
@@ -157,7 +159,7 @@ export default function Scan({ data, save, go, onClose }: Part & { go: Go; onClo
           : <p class="dk-links"><button class="btn lime" type="button" disabled={there === 0} onClick={leave('Stock', '', pickOf('sell', p, known))}>Sell</button><button class="btn" type="button" onClick={leave(owner ? 'Buying' : 'Stock', '', pickOf(owner ? 'add' : 'in', p, known))}>Receive</button></p>}
           <p class="dk-links"><button class="btn small quiet" type="button" onClick={leave('Products', '', String(p.id))}>Open the product</button>{again}</p>
         </div>
-      : phone ? <div class="dk-found"><p><b>{phone.name}</b></p><p class="soft">{[phone.storage, phone.color, `IMEI ${phone.imei}`].filter(Boolean).join(', ')}. It is not in the shop yet.</p><p class="dk-links"><button class="btn lime" type="button" onClick={leave('Products', 'ledger')}>See the phones in your ledger</button>{again}</p></div>
+      : phone ? <div class="dk-found"><p><b>{phone.name}</b></p><p class="soft">{[phone.storage, phone.color, `IMEI ${phone.imei}`].filter(Boolean).join(', ')}. It is not in the shop yet.</p><p class="dk-links"><button class="btn lime" type="button" onClick={leave(...phoneLink(phone))}>Give it a price</button>{again}</p></div>
       : isImei(code) ? <div class="dk-found"><p>No phone here has the IMEI <b class="dk-digits">{code}</b>.</p><p class="soft">The stock book remembers the IMEI of phones that were bought or sold, when somebody wrote it down.</p><p class="dk-links"><button class="btn" type="button" onClick={leave('Stock', 'book', code)}>Look in the stock book</button>{again}</p></div>
       : <NewCode code={code} data={data} save={save} onDone={() => setCode(code)} onNew={leave('Products', '', `code-${code}`)} onBack={() => setCode('')} />}
     </ScanWindow>

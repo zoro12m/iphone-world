@@ -123,7 +123,11 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
 - While the shop and the ledger are only half linked, the desk says what is missing, 26 December 2026. The owner had tapped "Check now" and saw nothing change: the
   mail with the link was not confirmed, and only the first step said so. Now a look answers with the reason, the first step says to look in Spam too, and
   Products shows "From your ledger" from the start, with the step that is left. **Not online yet**
-- Tests: 162 for the database and the rules behind the shop, 194 in the browser on desktop and phone, including an accessibility
+- Phones of the ledger are in the desk by themselves, 26 December 2026. The owner had linked the two, did not see the phones, and wanted them to come down into the desk without
+  tapping anything. They now stand between the products and in the stock with everything the ledger knows, each with a field for its price. A price puts the phone in the shop,
+  and until then no customer sees it. The window "Put several in the shop" is gone, because the list does the same. No change to the database. While testing: the camera of the scanner went off
+  a moment after its window, and now goes off with it. **Not online yet**
+- Tests: 162 for the database and the rules behind the shop, 195 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening

@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { SendError } from '~/client/send';
 import type { Trouble } from '~/lib/ledger';
 import { nameLedgerPhone } from '~/lib/ledger-names';
-import { money } from '~/lib/money';
 import { listed, pieceName } from '~/lib/pieces';
-import { plain } from '~/lib/ready';
+import { plain, readyIphones } from '~/lib/ready';
 import { ask, attempt, Empty, say, sure } from './desk-parts';
 import { linkTo, nameOf, type DeskData, type DeskProduct, type LedgerPhone, type Part } from './desk-types';
 import { Field, niceTime, Note, useSubmit, values } from './ui';
@@ -37,6 +37,11 @@ export const aboutPhone = (f: LedgerPhone) => {
   const { storage, color, battery } = nameLedgerPhone(f);
   return [storage, color?.name, battery && `battery ${battery}`].filter(Boolean).join(', ');
 };
+const titleOf = (group: Alike) => <div class="dk-title"><b>{group.length > 1 && `${group.length} × `}{nameLedgerPhone(group[0]).name}</b><small>{[group[0].is_new ? 'New' : 'Pre-owned', aboutPhone(group[0])].filter(Boolean).join(', ')}</small><small>{imeis(group)}</small></div>;
+/** The colour of a phone, where a product has its photo. */
+export const Tone = ({ hex }: { hex?: string }) => <span class="dk-swatch" aria-hidden="true"><i style={hex && `background:${hex}`} /></span>;
+/** What a price does. */
+export const needPrice = 'Type a price, and customers see the phone. Until then it stays hidden.';
 export const ago = (iso: string) => { const minutes = Math.floor((Date.now() - Date.parse(iso)) / 60_000); return minutes < 1 ? 'a moment ago' : minutes < 60 ? `${some(minutes, 'minute')} ago` : `on ${niceTime(iso)}`; };
 
 /** What is wrong, and what to do about it. */
@@ -63,37 +68,110 @@ export function LedgerTrouble({ data }: { data: DeskData }) {
   );
 }
 
-/** The phones of the ledger under Products: put them in the shop, or say that they are not for it. */
-export function FromLedger({ data, save, onPut, onMany, onEdit }: Part & { onPut(group: Alike): void; onMany(groups: Alike[]): void; onEdit(p: DeskProduct): void }) {
+/** The words somebody can find a phone of the ledger with: the name in the shop, how it was typed there, and its IMEI. */
+export const hasWords = (f: LedgerPhone, text: string) => { const all = `${nameLedgerPhone(f).name} ${f.name} ${aboutPhone(f)} ${f.is_new ? 'new' : 'pre-owned'} ${f.imei}`.toLowerCase(); return text.toLowerCase().trim().split(/\s+/).every((w) => all.includes(w)); };
+/** Opens this phone in the desk: its form, where the price and the photos go. */
+export const phoneLink = (f: LedgerPhone) => ['Products', 'ledger', `phone-${f.id}`] as const;
+/** The phones that wait, one line for those that are the same. One more of a new model has a product to go to. What came in last is first, and then the newest iPhone. */
+export function waitingGroups(data: DeskData) {
+  const place = ([f]: Alike) => { const { model } = nameLedgerPhone(f); return model ? readyIphones.indexOf(model) : readyIphones.length; };
+  return alike(ledgerWork(data).waiting).map((group) => ({ group, at: place(group), to: group[0].is_new ? sameProduct(data, group[0]) : undefined }))
+    .sort((a, b) => b.group[0].first_seen.localeCompare(a.group[0].first_seen) || a.at - b.at || a.group[0].id.localeCompare(b.group[0].id));
+}
+
+/** What a list of phones needs from the page around it. */
+interface Doors {
+  /** The product a phone becomes with this price, the way the form would save it. */
+  make(group: Alike, price: string): { name_en: string };
+  /** Opens the form for a phone, with the price that was typed so far. */
+  onPut(group: Alike, price?: string): void;
+  onEdit(p: DeskProduct): void;
+}
+/** So many show between the products before somebody asks for all of them. */
+const FEW = 8;
+
+/**
+ * The phones of the ledger that customers do not see yet. They come by themselves, with everything the ledger knows, and only the price is missing.
+ * `short` is the list between the products: `text` is what somebody looks for there. The other one also says what else can be done with a phone.
+ */
+export function Waiting({ data, save, make, onPut, onEdit, short, text = '' }: Part & Doors & { short?: boolean; text?: string }) {
+  const [prices, setPrices] = useState<Record<string, string>>({});
+  const [all, setAll] = useState(!short);
   const [joining, setJoining] = useState<{ group: Alike; to?: DeskProduct } | null>(null);
+  const { busy, message, form, run } = useSubmit();
+  const rows = waitingGroups(data);
+  const typed = (group: Alike) => group.map((f) => prices[f.id]).find((v) => v !== undefined);
+  const priceOf = (group: Alike) => typed(group) ?? (group[0].asking ? String(Number(group[0].asking)) : '');
+  const found = text.trim() ? rows.filter((r) => r.group.some((f) => hasWords(f, text))) : rows, shown = all || text.trim() || found.length <= FEW + 2 ? found : found.slice(0, FEW);
+  // Nothing goes in the shop that nobody saw: a price of the ledger counts while it is on the screen, and one that somebody typed always does.
+  const priced = rows.filter((r) => !r.to && priceOf(r.group).trim() !== '' && (typed(r.group) !== undefined || shown.includes(r))), n = priced.reduce((sum, r) => sum + r.group.length, 0);
+  const add = (group: Alike, to: DeskProduct, piece: { storage: string; color: string }) =>
+    attempt(() => save({ path: 'ledger', type: 'add', phones: ids(group), product_id: to.id, ...piece, counted: false }), `${nameOf(to)}: ${some(group.length, 'phone')} added`);
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const wrong = priced.find((r) => !(Number(priceOf(r.group)) > 0));
+      if (wrong) throw new SendError(`Type a price above 0 for ${nameLedgerPhone(wrong.group[0]).name}, or leave it empty.`, 'form');
+      const items = priced.map(({ group }) => ({ phones: ids(group), product: make(group, priceOf(group)) }));
+      // The Worker takes some at a time. What is in the shop already leaves the list, so trying again sends only the rest.
+      let put = 0;
+      const missed: string[] = [];
+      while (items.length) {
+        const part = items.splice(0, 8);
+        const done = await save<{ put: string[] }>({ path: 'ledger', type: 'many', items: part });
+        for (const it of part) if (it.phones.every((id) => done.put.includes(id))) put += it.phones.length; else missed.push(it.product.name_en);
+      }
+      say(missed.length ? `Not in the shop yet: ${missed.join(', ')}. Your ledger changed in the meantime, so look at the list again.` : `${put} ${put === 1 ? 'phone is' : 'phones are'} in the shop`, missed.length > 0);
+      setPrices({});
+    });
+  };
+  /** Return goes to the next phone without a price, so several are quick to type. Only the button puts them in the shop. */
+  const next = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter') return;
+    e.preventDefault();
+    const fields = [...form.current!.querySelectorAll<HTMLInputElement>('input[type=number]')], after = fields.slice(fields.indexOf(e.target as HTMLInputElement) + 1);
+    (after.find((x) => !x.value) ?? form.current!.querySelector<HTMLElement>('.dk-savebar button'))?.focus();
+  };
+  return (
+    <>
+      <form method="post" class="dk-waiting-phones" ref={form} noValidate onSubmit={submit} data-dirty={rows.some((r) => typed(r.group)?.trim()) || undefined}>
+        <ul class="dk-phones" data-short={short || undefined}>{shown.map(({ group, to }) => {
+          const [f] = group, { name, color } = nameLedgerPhone(f), about = [f.is_new ? 'New' : 'Pre-owned', aboutPhone(f)].filter(Boolean).join(', '), piece = to && pieceOf(to, f);
+          return (
+            <li key={f.id}>
+              <button class="dk-one" type="button" onClick={() => onPut(group, typed(group))}><Tone hex={color?.hex} /><span class="dk-title"><b>{group.length > 1 && `${group.length} × `}{name}</b><small>{about}</small><small>{imeis(group)}</small></span></button>
+              {/* One tap is enough when nobody can have counted these before. */}
+              {to ? <button class="btn small" type="button" onClick={() => (piece && !uncounted(data, to, piece) ? add(group, to, piece) : setJoining({ group, to }))}>Add to {to.name_en}</button>
+                : <label class="field"><span class="sr">Price of {[name, aboutPhone(f)].filter(Boolean).join(', ')} in $</span><input type="number" min="0" step="any" inputMode="decimal" enterkeyhint="next" placeholder="Price in $" value={priceOf(group)} onKeyDown={next}
+                  onInput={(e) => { const v = (e.target as HTMLInputElement).value; setPrices((now) => ({ ...now, ...Object.fromEntries(group.map((x) => [x.id, v])) })); }} /></label>}
+              {!short && <p class="dk-links">
+                {to ? <button class="link" type="button" onClick={() => onPut(group)}>New product</button> : data.products.length > 0 && <button class="link" type="button" onClick={() => setJoining({ group })}>It is there already</button>}
+                <button class="link" type="button" aria-label={`${name} is not for the shop`} onClick={() => attempt(() => save({ path: 'ledger', type: 'skip', phones: ids(group), skipped: true }), 'Left out of the shop')}>Not for the shop</button>
+              </p>}
+            </li>
+          );
+        })}</ul>
+        {shown.length < found.length && <p><button class="btn small quiet" type="button" onClick={() => setAll(true)}>Show all {found.length}</button></p>}
+        {message && <Note>{message}</Note>}
+        {n > 0 && <p class="dk-links dk-savebar"><button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Put in the shop'}</button><span class="num" aria-live="polite">{n === 1 ? '1 phone has a price' : `${n} phones have a price`}</span></p>}
+      </form>
+      {joining && <Join key={joining.group[0].id} {...joining} data={data} save={save} onClose={() => setJoining(null)} onEdit={onEdit} />}
+    </>
+  );
+}
+
+/** Everything of the ledger under Products: the phones that wait, those in the shop, and those that are not for it. */
+export function FromLedger({ data, save, onEdit, ...doors }: Part & Doors) {
   const { busy, message, run } = useSubmit();
   const link = data.ledger?.link, { waiting, skipped, here } = ledgerWork(data);
   // Somebody who began to link the two and comes here to see the phones has to read what is still missing.
   if (!link?.lookedAt) return <Empty title={link ? 'Your ledger is not connected yet' : 'Your ledger is not connected'} action={data.staff.role === 'owner' && <a class="btn lime" href={linkTo('Settings', 'ledger')}>{link ? 'Finish the link' : 'Connect your ledger'}</a>}>{link?.problem ? troubles[link.problem] : 'Once it is, the phones you add there show up here by themselves.'}</Empty>;
   const product = (f: LedgerPhone) => data.products.find((p) => p.id === f.product_id);
-  // Those that are a product of their own. One more of a new model goes to the others of its kind.
-  const own = alike(waiting).filter(([f]) => !(f.is_new && sameProduct(data, f)));
-  const title = (group: Alike) => <div class="dk-title"><b>{group.length > 1 && `${group.length} × `}{nameLedgerPhone(group[0]).name}</b><small>{[group[0].is_new ? 'New' : 'Pre-owned', aboutPhone(group[0])].filter(Boolean).join(', ')}</small><small>{imeis(group)}</small></div>;
-  const add = (group: Alike, to: DeskProduct, piece: { storage: string; color: string }) =>
-    attempt(() => save({ path: 'ledger', type: 'add', phones: ids(group), product_id: to.id, ...piece, counted: false }), `${nameOf(to)}: ${some(group.length, 'phone')} added`);
   return (
     <>
-      <div class="dk-find dk-looked"><p class="soft">{link.problem ? troubles[link.problem] : `The site looked at your ledger ${ago(link.lookedAt)}.`}</p><button class="btn quiet" type="button" disabled={busy} onClick={() => void run(() => look(save))}>{busy ? 'Looking' : 'Look now'}</button>{own.length > 1 && <button class="btn lime" type="button" onClick={() => onMany(own)}>Put several in the shop</button>}</div>
+      <div class="dk-find dk-looked"><p class="soft">{link.problem ? troubles[link.problem] : `The site looked at your ledger ${ago(link.lookedAt)}.`}</p><button class="btn quiet" type="button" disabled={busy} onClick={() => void run(() => look(save))}>{busy ? 'Looking' : 'Look now'}</button></div>
       {message && <Note>{message}</Note>}
-      {waiting.length ? <ul class="dk-ledger">{alike(waiting).map((group) => {
-        const [f] = group, to = f.is_new ? sameProduct(data, f) : undefined, piece = to && pieceOf(to, f);
-        // One tap is enough when nobody can have counted these before.
-        const direct = to && piece && !uncounted(data, to, piece);
-        return (
-          <li key={f.id}>{title(group)}
-            <span class="num">{f.asking ? money(f.asking) : 'No price yet'}</span>
-            <p class="dk-links">
-              {to ? <button class="btn small" type="button" onClick={() => (direct ? add(group, to, piece) : setJoining({ group, to }))}>Add to {to.name_en}</button> : <button class="btn small" type="button" onClick={() => onPut(group)}>Put in the shop</button>}
-              {to ? <button class="btn small quiet" type="button" onClick={() => onPut(group)}>New product</button> : data.products.length > 0 && <button class="btn small quiet" type="button" onClick={() => setJoining({ group })}>It is there already</button>}
-              <button class="link" type="button" aria-label={`${nameLedgerPhone(f).name} is not for the shop`} onClick={() => attempt(() => save({ path: 'ledger', type: 'skip', phones: ids(group), skipped: true }), 'Left out of the shop')}>Not for the shop</button>
-            </p></li>
-        );
-      })}</ul> : <p class="dk-none">Every phone of your ledger is taken care of. New ones show up here by themselves.</p>}
+      {waiting.length ? <><p>{needPrice}</p><Waiting data={data} save={save} onEdit={onEdit} {...doors} /></> : <p class="dk-none">Every phone of your ledger is taken care of. New ones show up here by themselves.</p>}
       {here.length > 0 && <details class="dk-fold"><summary>In the shop<span class="num">{here.length}</span></summary>
         <ul class="dk-ledger">{here.map((f) => { const p = product(f); return (
           <li key={f.id}><div class="dk-title"><b>{p ? nameOf(p) : f.name}</b><small>{[pieceName({ storage: f.piece_storage, color: f.piece_color }), p && !p.active && 'hidden from the shop'].filter(Boolean).join(', ')}</small><small>{imeis([f])}</small></div>
@@ -101,8 +179,7 @@ export function FromLedger({ data, save, onPut, onMany, onEdit }: Part & { onPut
             <p class="dk-links">{p && <button class="btn small quiet" type="button" onClick={() => onEdit(p)}>Open</button>}{!f.order && <button class="link" type="button" aria-label={`Take it out of the shop: ${p ? nameOf(p) : f.name}`} onClick={() => sure({ title: `Take ${p ? nameOf(p) : f.name} out of the shop?`, text: 'It stays in your ledger, and waits in this list again.', yes: 'Take it out' }, () => save({ path: 'ledger', type: 'take_out', phone: f.id }), 'It is out of the shop')}>Take it out</button>}</p></li>
         ); })}</ul></details>}
       {skipped.length > 0 && <details class="dk-fold"><summary>Not for the shop<span class="num">{skipped.length}</span></summary>
-        <ul class="dk-ledger">{alike(skipped).map((group) => <li key={group[0].id}>{title(group)}<span /><p class="dk-links"><button class="btn small quiet" type="button" onClick={() => attempt(() => save({ path: 'ledger', type: 'skip', phones: ids(group), skipped: false }), 'Back on the list')}>Back on the list</button></p></li>)}</ul></details>}
-      {joining && <Join key={joining.group[0].id} {...joining} data={data} save={save} onClose={() => setJoining(null)} onEdit={onEdit} />}
+        <ul class="dk-ledger">{alike(skipped).map((group) => <li key={group[0].id}>{titleOf(group)}<span /><p class="dk-links"><button class="btn small quiet" type="button" onClick={() => attempt(() => save({ path: 'ledger', type: 'skip', phones: ids(group), skipped: false }), 'Back on the list')}>Back on the list</button></p></li>)}</ul></details>}
     </>
   );
 }
@@ -181,6 +258,7 @@ export function LedgerSettings({ data, save }: Part) {
   const link = data.ledger?.link;
   // Before the first look nobody has to hear that the mail is not confirmed: it is on its way.
   const [looked, setLooked] = useState(false);
+  const waiting = ledgerWork(data).waiting.length;
   // The ledger only says these to a login whose email is confirmed.
   const confirmed = Boolean(link?.problem && ['not_added', 'not_allowed', 'no_list'].includes(link.problem));
   const start = (e: SubmitEvent) => {
@@ -192,7 +270,7 @@ export function LedgerSettings({ data, save }: Part) {
     if (await ask({ title: 'Stop the link with your ledger?', text: 'Phones that are in the shop stay there, but selling one in your ledger does not take it out any more. In your ledger, turn off the website under Employee management too.', yes: 'Stop the link' }))
       attempt(() => save({ path: 'ledger', type: 'stop' }), 'The link is stopped');
   };
-  const check = <button class="btn lime" type="button" disabled={busy} onClick={() => void run(async () => { await look(save); setLooked(true); })}>{busy ? 'Looking' : link?.lookedAt ? 'Look now' : 'Check now'}</button>;
+  const check = <button class={`btn ${link?.lookedAt && waiting ? 'quiet' : 'lime'}`} type="button" disabled={busy} onClick={() => void run(async () => { await look(save); setLooked(true); })}>{busy ? 'Looking' : link?.lookedAt ? 'Look now' : 'Check now'}</button>;
   const quit = <button class="btn quiet" type="button" disabled={busy} onClick={() => void stop()}>{link?.lookedAt ? 'Stop the link' : 'Start over'}</button>;
   return (
     <section><h2>Your ledger</h2>
@@ -220,7 +298,7 @@ export function LedgerSettings({ data, save }: Part) {
         <div class="dk-here" data-on={!link.problem || undefined}><p><b>{link.problem ? 'The site cannot see your ledger' : 'Your ledger is connected'}</b></p>
           <p>{link.problem ? `${troubles[link.problem]} It last saw it ${ago(link.lookedAt)}.` : `The site looked ${ago(link.lookedAt)} and found ${some(data.ledger!.phones.filter((f) => !f.gone_at).length, 'phone')}. It looks again every 15 minutes, when somebody opens this desk, and before a customer orders one.`}</p>
           {message && <Note>{message}</Note>}
-          <p class="dk-links">{check}<a class="btn quiet" href="#Ledger">Compare the two</a>{quit}</p>
+          <p class="dk-links">{waiting > 0 && <a class="btn lime" href={linkTo('Products')}>See your phones</a>}{check}<a class="btn quiet" href="#Ledger">Compare the two</a>{quit}</p>
         </div>
       )}
       {link?.lookedAt && (

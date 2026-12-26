@@ -28,7 +28,7 @@ What the owner decided, and what stays true:
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is almost empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so push there only after the owner's yes |
-| Work that is not online | None. New work goes on the branch `claude/next-version`, which publishes nothing, until the owner says yes |
+| Work that is not online | Two improvements of the desk, for the phones of the ledger: the last two entries under Done in the roadmap. No change to the database. They wait on the branch `claude/next-version`, which publishes nothing, until the owner says yes. So does all new work |
 | New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 14 migrations. After the last one its fingerprint was the same as that of the tested copy, and stock, orders and the stock book were as before. 1 product, 1 order. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, `PUSH_KEY` since 25 December, and `LEDGER_URL` since 26 December |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
@@ -234,8 +234,8 @@ and send the database only the hash. Never ask for the password or the key in th
 
 **The big work: stock, buying stock, and the link with the owner's money ledger.** The owner asked for it on 25 December. The plan with its four parts is
 in [docs/ledger-link.md](docs/ledger-link.md). All four are online since 26 December, with scanning and the short codes. The owner linked the two on
-26 December, and all three permissions are ticked. The phones of the ledger are in the desk, under Products, From your ledger, and the names were understood.
-**Next, the owner gives them a price and puts them in the shop.** `select problem, looked_at from ledger_link` says how the link is. Look at the
+26 December, and all three permissions are ticked. The phones of the ledger are in the desk, under Products, and the names were understood.
+**Next, the owner types their prices, which puts them in the shop, and adds photos.** `select problem, looked_at from ledger_link` says how the link is. Look at the
 logs of the Worker `new` for `ledger_` when something does not work.
 
 The owner once typed the login of the ledger into the chat. It is stored nowhere and not used for the link. They were asked to change that password.
