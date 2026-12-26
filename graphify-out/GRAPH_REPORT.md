@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-26)
 
 ## Corpus Check
-- 242 files · ~233,173 words
+- 242 files · ~233,381 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 5, .webmanifest 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `f238356f`
+- Built from commit: `e3f031d1`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -126,8 +126,8 @@
   docs/how-it-works.md → src/lib/catalog.ts
 - `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
   docs/how-it-works.md → src/islands/ui.tsx
-- `Rules` --references--> `small()`  [INFERRED]
-  CLAUDE.md → src/lib/photo-size.ts
+- `Code` --references--> `clearPagesNow()`  [INFERRED]
+  handoff.md → src/lib/catalog.ts
 - `Rules` --references--> `isAccessory()`  [INFERRED]
   CLAUDE.md → src/lib/kind.ts
 
@@ -482,7 +482,7 @@ Cohesion: 0.19
 Nodes (7): public.export_shop(), product_codes_product, products_code_key, products_short_code, public.product_codes, public.save_codes(), public.set_short_code()
 
 ## Knowledge Gaps
-- **6 isolated node(s):** `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8292`, `RFC-8291`, `RFC-8291` (+1 more)
+- **6 isolated node(s):** `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8292`, `RFC-8291`, `RFC-8188` (+1 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 693 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -490,16 +490,16 @@ Nodes (7): public.export_shop(), product_codes_product, products_code_key, produ
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `body()` connect `api.ts` to `supabase.ts`, `lib/backup.ts`, `staff/device.ts`, `services.ts`, `globals.js`?**
-  _High betweenness centrality (0.055) - this node is a cross-community bridge._
+  _High betweenness centrality (0.069) - this node is a cross-community bridge._
 - **What connects `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8292` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `desk-types.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.1111111111111111 - nodes in this community are weakly interconnected._
-- **Why does `constructor()` connect `globals.js` to `api.ts`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+- **Why does `preact` connect `Desk.tsx` to `package.json`, `codes.ts`, `DeskLedger.tsx`, `DeskBuying.tsx`, `SendError`, `DeskOrder.tsx`, `choice.ts`, `DeskAlerts.tsx`, `DeskDashboard.tsx`, `scan.ts`, `Finder.tsx`, `DeskPaper.tsx`, `money`, `TradeIn.tsx`, `DeskProducts.tsx`, `types.ts`, `Repair.tsx`, `pendulums`, `dependencies`, `Note`, `Checkout.tsx`, `Truck.tsx`?**
+  _High betweenness centrality (0.068) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.11688311688311688 - nodes in this community are weakly interconnected._
-- **Why does `preact` connect `Desk.tsx` to `package.json`, `codes.ts`, `DeskLedger.tsx`, `DeskBuying.tsx`, `SendError`, `DeskOrder.tsx`, `choice.ts`, `DeskAlerts.tsx`, `DeskDashboard.tsx`, `scan.ts`, `Finder.tsx`, `DeskPaper.tsx`, `money`, `TradeIn.tsx`, `DeskProducts.tsx`, `types.ts`, `Repair.tsx`, `pendulums`, `dependencies`, `Note`, `Checkout.tsx`, `Truck.tsx`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Why does `constructor()` connect `globals.js` to `api.ts`?**
+  _High betweenness centrality (0.064) - this node is a cross-community bridge._
 - **Should `build-sample.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.11857707509881422 - nodes in this community are weakly interconnected._

@@ -133,10 +133,10 @@ Updated 26 December 2026. Change this file in the same commit as the work it des
 - Photos from an iPhone, 26 December 2026, found while looking for what matters next. The desk made each photo smaller before sending it, in a format that Safari cannot write. So
   an iPhone sent it many times larger than needed, or it was refused as too large. Now Safari sends a JPEG. Each photo also gets a copy of 640 pixels for lists, and the
   shop shows both from its own address, where Cloudflare keeps them. The list for the search box and the sitemap are kept there too. Tried in the engines of Safari and Firefox.
-  Not online yet
+  Online since 26 December
 - Orders and repairs on paper, 26 December 2026. They had only the name of the shop in plain letters, days without a year and headings meant for staff. Now the customer gets the logo, the
   address and phone number, the day it was ordered and paid, the IMEI, and the warranty and returns as the owner typed them under Settings. What is not typed is left out.
-  Not online yet
+  Online since 26 December
 - A full shop, 26 December 2026: tried with 300 made-up products. A page of the shop takes about 25 ms of processing when it is made again, which happens at most once a minute, and
   everybody else gets the kept one. Nothing had to change
 - Tests: 168 for the database and the rules behind the shop, 199 in the browser on desktop and phone, including an accessibility
