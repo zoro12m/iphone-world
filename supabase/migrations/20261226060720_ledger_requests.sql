@@ -61,7 +61,7 @@ grant select, insert, update, delete on public.ledger_requests to service_role;
 
 /*
  * What the ledger should know about an order, a repair or a payment to a supplier, as things are now. The parts of an order add up to its total: each
- * phone of the ledger is a sale of that phone, and the rest is one line of money in. A discount comes off the rest first, then off the phones.
+ * phone of the ledger is a sale of that phone, and the rest is one line of money in. A promo code takes its part off each of them.
  */
 create function public.ledger_wanted(p_order uuid, p_repair uuid, p_payment integer) returns table (kind text, phone_id text, amount numeric, goods numeric, note text, ref text)
 language plpgsql stable set search_path = '' as $$
