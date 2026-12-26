@@ -95,28 +95,28 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
 - Phones of the owner's money ledger in the staff desk, 25 December 2026, because the owner wants the two systems to work together. A phone that is
   added there shows up in the desk by itself, with model, size, colour, battery and IMEI. Staff add the price and photos. When it is sold there, it
   leaves the shop, and before an order the site asks the ledger once more, so nobody buys it twice. The site never sees a cost.
-  **Not online yet:** it waits for the owner's yes
+  Online since 26 December
 - Buying stock, 25 December 2026: a page of its own in the desk, for the owner only. A purchase says what came in, from whom, what each piece cost, the IMEI of
   phones, what is paid and what is still owed, and puts the pieces on the shelf. New goods do not change the cost of the old ones any more. The dashboard
-  reminds of payments that are due. "What to buy" lists what runs out at the speed it sells, "Standing still" what nobody buys. **Not online yet**
+  reminds of payments that are due. "What to buy" lists what runs out at the speed it sells, "Standing still" what nobody buys. Online since 26 December
 - The shop and the ledger confirm each other, 25 December 2026. A delivered order, a collected repair and a payment to a supplier are sent to the ledger as a
   request, and the desk shows whether it waits, is in the ledger with its receipt number, or was declined. The page "Ledger" says exactly what the two do not
-  say the same about, with a button to put it right. Tried in Google's Firestore emulator with the rules of the ledger. **Not online yet**
+  say the same about, with a button to put it right. Tried in Google's Firestore emulator with the rules of the ledger. Online since 26 December
 - Signing out of the desk is final, 25 December 2026. When the desk was still waiting for an answer, that answer opened it again after somebody had signed out,
-  for up to a minute, with the names of customers on it. A test that failed once led there. **Not online yet**
+  for up to a minute, with the names of customers on it. A test that failed once led there. Online since 26 December
 - A trial copy, 25 December 2026, because the owner wants to try new work before it goes live. One private page with the shop, the desk and the ledger next to
   each other, on made-up data, with steps to try. It needs no database and no server of its own, and costs nothing
 - A second look at everything as somebody who sees it for the first time, 25 December 2026, because the owner wants it clear, easy and exact before it goes live.
-  **Not online yet.** Several phones of the ledger go in the shop at once. A pre-owned phone that is sold leaves the lists, and its page says "Sold" and shows
+  Online since 26 December. Several phones of the ledger go in the shop at once. A pre-owned phone that is sold leaves the lists, and its page says "Sold" and shows
   the others, where it used to promise that it comes back. Undoing a purchase puts the cost back that was there before, also when nobody knew one. The page
   "Ledger" no longer says that everything matches while the link is broken. On a phone, orders say who and where without being cut off, customers say
   what the amount is, and the words above a list say that they sort it
 - Goods that were bought are "Buy stock" in the ledger, not "Money out", 25 December 2026, because the owner said that goods are not spending. Its Inventory goes up with
-  a purchase and down with each sale, by what the goods cost. **Not online yet**
+  a purchase and down with each sale, by what the goods cost. Online since 26 December
 - Scanning, short codes and labels in the staff desk, 25 December 2026, because the owner wants to add and find goods quickly. One button reads any barcode or QR code: a
   known one can be sold or received at once, an unknown one is asked about once. A purchase is written down by scanning box after box, and something new is
   added on the spot. Every product has a short code that finds it in every search, and goods without a barcode get printed labels. Free, and nothing of the camera is
-  kept. **Not online yet**
+  kept. Online since 26 December
 - Two mistakes found while reading everything once more before going live, 26 December 2026. With a small table the database could keep more phones of the ledger for
   one order than were ordered, and send more alerts in one go than asked for: `keep_ledger_phones` and `claim_notifications`. And with a promo code the ledger
   was told that a phone brought in the money of the accessories next to it. Each has a test that fails without the correction
@@ -134,8 +134,7 @@ Needs the owner:
 4. Real products with photos, a price per storage size and what each costs you, in the staff desk. The new database starts empty,
    so the iPhone 17 Pro Max from the old shop has to be added again
 5. Repair prices and trade-in values. Until then customers see "After a check" and "We will price it for you"
-6. Phone, WhatsApp, address, hours, social links and the line "Cash on delivery all over Lebanon", under Settings in the staff
-   desk. The WhatsApp buttons appear as soon as the number is there
+6. Opening hours, under Settings in the staff desk. Phone, WhatsApp, address, map and Instagram are there since 26 December 2026
 7. Decide the warranty and return terms and type them under Settings, What you promise. Nothing is promised until then
 8. Read the privacy page once and say whether it is right
 9. Have a trademark adviser look at the logo and name. Both use Apple's marks, and Apple can object
@@ -150,7 +149,7 @@ The owner asked on 25 December 2026 to work on stock and buying stock, and to li
 3. Sales confirm each other
 4. The daily check that compares both
 
-All four are built and tested. The owner tries them in the trial copy ([trial/README.md](../trial/README.md)) before saying yes. Then, in this order:
+All four are online since 26 December 2026, with the owner's yes. The owner still has to link the two, at `/admin` under Settings, Your ledger. Then, in this order:
 
 1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
 2. In the ledger: what sold goods cost comes back as cash, and only the net profit is added. The owner's plan of 26 December 2026, for a later version

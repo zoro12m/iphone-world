@@ -552,15 +552,15 @@
     "semantic_hash": ""
   },
   "docs/launch.md": {
-    "mtime": 1798213372.577744,
-    "seen": 1798213851.9134297,
-    "ast_hash": "7659a66c1b6e0fde1c79d75207c7c03b",
+    "mtime": 1798265568.0819638,
+    "seen": 1798265569.887184,
+    "ast_hash": "4a58998f63e3abf32ee3ccb45e257f75",
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798264851.0516214,
-    "seen": 1798264857.6230316,
-    "ast_hash": "f8312436c09ff93f83cae979837a98ae",
+    "mtime": 1798265568.082403,
+    "seen": 1798265569.8871865,
+    "ast_hash": "7dcce4eb8a877b12f8a694584f543b22",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -1314,9 +1314,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798264851.0559225,
-    "seen": 1798264857.6230328,
-    "ast_hash": "850bc298c0530582f1458833a2f052e6",
+    "mtime": 1798265568.0829864,
+    "seen": 1798265569.8871875,
+    "ast_hash": "2bac2473bf4956c134b9fcddb1aa3676",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {
@@ -1590,9 +1590,9 @@
     "semantic_hash": ""
   },
   "docs/ledger-link.md": {
-    "mtime": 1798264465.317984,
-    "seen": 1798264857.6230302,
-    "ast_hash": "7b5b3efbc473684ee9f5a8b1d7cbf5d4",
+    "mtime": 1798265555.271521,
+    "seen": 1798265569.887185,
+    "ast_hash": "bccf49b54827a1a70d52f799714e7645",
     "semantic_hash": ""
   },
   "src/islands/DeskLedger.tsx": {
@@ -1629,12 +1629,6 @@
     "mtime": 1798227483.6725557,
     "seen": 1798228131.644547,
     "ast_hash": "1e839e2c58d45df0b9e0f4514c4e6134",
-    "semantic_hash": ""
-  },
-  "supabase/migrations/20261226090000_ledger_phones.sql": {
-    "mtime": 1798264190.2183807,
-    "seen": 1798264857.6229522,
-    "ast_hash": "d08fc2a60a96579ce4a0a297675268fe",
     "semantic_hash": ""
   },
   "tests/e2e/ledger.spec.ts": {
@@ -1683,18 +1677,6 @@
     "mtime": 1798218342.0981026,
     "seen": 1798219765.3323724,
     "ast_hash": "0057b8ae9b98f7bc3df28b9fc267e5cc",
-    "semantic_hash": ""
-  },
-  "supabase/migrations/20261226100000_buying_stock.sql": {
-    "mtime": 1798229987.1364539,
-    "seen": 1798236119.5292962,
-    "ast_hash": "aa99033a6de32fbd92c098670fe12d17",
-    "semantic_hash": ""
-  },
-  "supabase/migrations/20261226110000_ledger_requests.sql": {
-    "mtime": 1798263906.9491415,
-    "seen": 1798264857.622956,
-    "ast_hash": "a4b80f1f4d480dc2d38132f5487438cc",
     "semantic_hash": ""
   },
   "tests/e2e/buying.spec.ts": {
@@ -1859,12 +1841,6 @@
     "ast_hash": "9a3df9a4d7b90b656c98e93a4e557723",
     "semantic_hash": ""
   },
-  "supabase/migrations/20261226095000_product_codes.sql": {
-    "mtime": 1798235577.0318956,
-    "seen": 1798236119.5292933,
-    "ast_hash": "82768afb8261cce467ee8be03cf4347c",
-    "semantic_hash": ""
-  },
   "tests/e2e/scan.spec.ts": {
     "mtime": 1798235452.8928928,
     "seen": 1798236119.529323,
@@ -1883,9 +1859,33 @@
     "ast_hash": "3052823017d4b5ea579f00931011d58b",
     "semantic_hash": ""
   },
-  "supabase/migrations/20261226120000_claim_exactly.sql": {
+  "supabase/migrations/20261226060358_ledger_phones.sql": {
+    "mtime": 1798264190.2183807,
+    "seen": 1798265569.8871121,
+    "ast_hash": "d08fc2a60a96579ce4a0a297675268fe",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261226060432_product_codes.sql": {
+    "mtime": 1798235577.0318956,
+    "seen": 1798265569.8871145,
+    "ast_hash": "82768afb8261cce467ee8be03cf4347c",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261226060606_buying_stock.sql": {
+    "mtime": 1798229987.1364539,
+    "seen": 1798265569.8871157,
+    "ast_hash": "aa99033a6de32fbd92c098670fe12d17",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261226060720_ledger_requests.sql": {
+    "mtime": 1798265238.3830798,
+    "seen": 1798265569.887117,
+    "ast_hash": "9f638b93fa65dc5ad519fede4b66de0e",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20261226060722_claim_exactly.sql": {
     "mtime": 1798264200.5858939,
-    "seen": 1798264857.6229577,
+    "seen": 1798265569.8871179,
     "ast_hash": "34fd940decb72d9f75a5452c412bae34",
     "semantic_hash": ""
   }

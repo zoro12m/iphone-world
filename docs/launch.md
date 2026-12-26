@@ -5,12 +5,13 @@ Do these in order. Nothing here costs money.
 ## 1. Database
 
 The site has its own free Supabase project, `iphone-world` in Frankfurt, made on 24 December 2026 because the owner asked for a new
-one. All eight files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The fifth
-added the sale with a last day, the sixth the stock for each colour and size, the seventh what came out of the owner's review, and the
-eighth the weekly copy, all with the owner's yes. After the seventh, all 21 tables, 33 functions, indexes and rules were compared with the
-tested copy and were identical, and nothing was open to the public. The one function of the eighth was compared the same way.
-After the first four, a trial order, a sale over the counter and a staff sign-in worked. The trial was undone, so the database is
-empty. Since then, no order was tried there yet: that is the full trial order together with the owner.
+one. All 14 files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The fifth
+added the sale with a last day, the sixth the stock for each colour and size, the seventh what came out of the owner's review, the
+eighth the weekly copy, the ninth the alerts on phones, and the last five the phones of the ledger, codes, purchases and requests, all
+with the owner's yes. After the seventh, all 21 tables, 33 functions, indexes and rules were compared with the tested copy and were
+identical, and nothing was open to the public. All later ones were compared the same way, the last on 26 December.
+After the first four, a trial order, a sale over the counter and a staff sign-in worked. The trial was undone. Since then, no order was
+tried there by us: that is the full trial order together with the owner.
 
 The old project `iPhone-world-store` holds one product, one staff login and no orders, and the old shop still uses it. On 23 December,
 before there was a new project, `checkout_repairs_trade_ins` was added to it with the owner's yes. The old shop does not use that part,

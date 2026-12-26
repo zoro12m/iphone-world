@@ -24,18 +24,18 @@ What the owner decided, and what stays true:
 
 ## 2. Where things stand
 
-| What | State on 25 December 2026 |
+| What | State on 26 December 2026 |
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is almost empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so push there only after the owner's yes |
-| Work that is not online | On GitHub in the branch `claude/next-version`, which publishes nothing. The ledger's is in its own repository, in the branch `quality-2`. The owner asked for both on 25 December 2026: on GitHub, but not live |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | 9 of the 13 migrations: `ledger_phones`, `product_codes`, `buying_stock` and `ledger_requests` wait for the owner's yes. Read on 25 December in the evening: 1 product, 1 order. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
-| Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, and `PUSH_KEY` since 25 December |
+| Work that is not online | None. New work goes on the branch `claude/next-version`, which publishes nothing, until the owner says yes |
+| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 14 migrations. After the last one its fingerprint was the same as that of the tested copy, and stock, orders and the stock book were as before. 1 product, 1 order. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
+| Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, `PUSH_KEY` since 25 December, and `LEDGER_URL` since 26 December |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
-| Buying stock, and the link with the owner's ledger | Built and tested here, **not online**: the ledger's own update, the four migrations, the secret `LEDGER_URL` and the push wait for the owner's yes. Going online is rehearsed, with a way back: [docs/ledger-link.md](docs/ledger-link.md), Going online |
-| Scanning, short codes and labels in the desk | Built and tested, **not online** either. Its migration is `product_codes`. A real phone camera has not been tried yet: that is for the owner, in the trial copy |
-| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". **The owner tries the four parts there first**, before anything goes online. How it is made: [trial/README.md](trial/README.md) |
+| Buying stock, and the link with the owner's ledger | **Online since 26 December**, both systems. The owner has not linked the two yet: that is done at `/admin`, Settings, Your ledger. The way back is in [docs/ledger-link.md](docs/ledger-link.md), Going online |
+| Scanning, short codes and labels in the desk | **Online since 26 December.** A real phone camera has not been tried yet: that is for the owner |
+| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". New work can be tried there first. How it is made: [trial/README.md](trial/README.md) |
 | Tests | 162 database and unit tests and 194 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
@@ -135,16 +135,22 @@ What the owner decided, and what stays true:
   rules, and all of it was accepted. That copy holds a number of the owner's account, so it is not in this repository
 - Made a trial copy of both systems in one private page, because the owner does not want to begin with the live ones. The real server of the shop and the
   real page of the ledger run in it, on made-up data, all inside the browser. Tried in the engines of Chrome, Safari and Firefox
-- Fixed the desk opening again after signing out, when an answer came late: `leave` in `src/islands/Desk.tsx`. The live site still has this mistake until the
-  next push
+- Fixed the desk opening again after signing out, when an answer came late: `leave` in `src/islands/Desk.tsx`. Online since 26 December
 - Reviewed the code of the ledger, because the owner asked for it. That repository is private and this one is not, so what was found was told to the owner and is
   not written here
 - Then the owner asked to look for everything that can be better in both systems, to work on it until it is sure, and only then to go live. What changed on this side is in
   [docs/roadmap.md](docs/roadmap.md), under Done, "A second look". The ledger has its changes on a branch of its own, `quality-2`, with notes in its own
-  repository. **Publishing either of them waits for the owner's yes.** Publishing the ledger is a yes of its own: a push to its `main` puts it online
+  repository. A push to its `main` puts the ledger online, and needs a yes of its own
 - Then the owner asked for three things: both systems on GitHub without going live, goods that are bought as "Buy stock" in the ledger and not as "Money out", and
   adding goods by scanning, with a short code for each so they are quick to find. All of it is built: [docs/ledger-link.md](docs/ledger-link.md), Buy stock, and
   [docs/how-it-works.md](docs/how-it-works.md), Short codes and scanning
+
+26 December:
+
+- Read every line again before going live, and found two mistakes: [docs/roadmap.md](docs/roadmap.md), under Done, "Two mistakes found"
+- With the owner's yes, put all of it online: first the ledger, then the five migrations, then the secret `LEDGER_URL`, then the site. Each step was checked
+  before the next. Afterwards every page was opened on a phone and a computer without an error, and the desk asks for a login everywhere.
+  No order, purchase or request was tried on the live systems: that is for the owner, or together with the owner
 
 ## 5. What failed, and why
 
@@ -226,8 +232,9 @@ The owner has their own password since 25 December. The desk has no "forgot my p
 and send the database only the hash. Never ask for the password or the key in the chat.
 
 **The big work: stock, buying stock, and the link with the owner's money ledger.** The owner asked for it on 25 December. The plan with its four parts is
-in [docs/ledger-link.md](docs/ledger-link.md). All four are built. The owner tries them in the trial copy first, and then says yes: the steps are there, under "Going online". First the
-ledger, then the four migrations, then the secret, then the push. Scanning and the short codes go online with them. After that the owner links the two under Settings, and ticks Sell phone, Money in and Money out for the website.
+in [docs/ledger-link.md](docs/ledger-link.md). All four are online since 26 December, with scanning and the short codes. **Next, the owner links the two**, at `/admin` under Settings, Your ledger, and
+ticks Sell phone, Money in and Money out for the website. Then one phone from the ledger goes in the shop, to see that it arrives. Look at the
+logs of the Worker `new` for `ledger_` when something does not work.
 
 The owner once typed the login of the ledger into the chat. It is stored nowhere and not used for the link. They were asked to change that password.
 
@@ -242,7 +249,7 @@ made. The logs of the Worker `new` have a line `backup_made` or `backup_failed`.
 
 **After that, in this order:**
 
-1. The owner adds products, prices, delivery areas, the WhatsApp number, and the warranty and returns at `/admin`
+1. The owner adds products, prices, delivery areas, opening hours, and the warranty and returns at `/admin`. Phone, WhatsApp and address are there
 2. Try one full order together. It writes to the live database, so ask the owner first
 3. Customer accounts stay off until emails arrive: [docs/launch.md](docs/launch.md), step 3
 4. When the owner says "switch", follow the four steps in [docs/launch.md](docs/launch.md), step 2

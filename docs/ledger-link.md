@@ -70,22 +70,23 @@ would write "Money out" instead: that is why it goes online first. What goods co
 
 ## Going online
 
-The owner tries everything in the trial copy first ([trial/README.md](../trial/README.md)). Then each step needs the owner's yes, in this order:
+Done on 26 December 2026, with the owner's yes, in this order. A later change goes the same way: the ledger, the database, the site.
 
-1. Publish the ledger: its branch `quality-2` into its `main`. It works with the shop of today, and without it a purchase would be "Money out"
-2. Put the migrations `ledger_phones`, `product_codes`, `buying_stock` and `ledger_requests` on the live database, one after the other, and give each local file the
-   version number it got there
+1. Publish the ledger: its branch `quality-2` into its `main`. It works with every version of the shop, and without it a purchase would be "Money out"
+2. Put the migrations `ledger_phones`, `product_codes`, `buying_stock`, `ledger_requests` and `claim_exactly` on the live database, one after the other, and give
+   each local file the version number it got there
 3. Add the address of the ledger to the Worker `new` as the secret `LEDGER_URL`. It is not in this repository, because everybody can read that
 4. Push `claude/next-version` to `claude/charming-noether-s1we56`, the branch Cloudflare publishes. The desk then shows "Buying" in the menu, "Scan" at the top and
    "Your ledger" under Settings
 
-Rehearsed on 25 December 2026. The live database was read, not changed: its tables, columns, rules, functions and indexes have the same fingerprint as
-a local one made from the nine files that are live. The new ones, without `product_codes`, which is younger, went on such a copy with products, orders and a stock book in it. Each took less than
-a tenth of a second, and stock, orders and book were the same before and after. A second run of the same file is refused as a whole. Between step 2 and
-step 4 the site of today runs on the new database: all 160 of its own browser tests pass there
+It was rehearsed first, on a copy with products, orders and a stock book in it. Each migration took less than a tenth of a second there, and a second run of the
+same file is refused as a whole. On the live database the tables, columns, rules, functions and indexes were compared with the tested copy before and
+after: they had the same fingerprint, and stock, orders and book did not change. Between step 2 and step 4 the site before it runs on the new database: all
+160 of its own browser tests pass there
 
-The way back, when something is wrong after step 4: in Cloudflare, open the Worker `new`, Deployments, and go back to the version before. The database can
-stay as it is, because the site of today works with it. Do not take the four migrations out again: new purchases and requests would be lost
+The way back, when something is wrong after step 4: in Cloudflare, open the Worker `new`, Deployments, and go back to the version of
+25 December (`0065959f`). The database can stay as it is, because that version works with it. Do not take the migrations out again: new purchases and
+requests would be lost
 
 After that the owner links the two, at `/admin` under Settings, Your ledger. The page leads through it: an email for the website, a mail to confirm, and
 "Website" under Employee management with **Sell phone**, **Money in** and **Money out** ticked, and nothing else. Nobody else can do this, and nobody should
