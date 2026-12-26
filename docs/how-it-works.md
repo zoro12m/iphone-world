@@ -229,7 +229,8 @@ leaves these phones out.
 what was paid to a supplier (`buy`, which the ledger writes as "Buy stock"), what went back to a customer (`expense`), or that something was undone (`correction`). Triggers write them when an order is delivered, a repair is collected
 or a payment is saved, and only for what the owner ticked in the ledger. Sales at the counter are asked for when staff tick "Write it in my ledger too".
 With a sale goes what its goods cost,
-so the Inventory of the ledger goes down with it: [ledger-link.md](ledger-link.md), Buy stock. Two minutes pass before one is sent, so a wrong tap can be taken back without a trace. What is there already cannot be taken back, so the site asks for a correction.
+so the Inventory of the ledger goes down with it: [ledger-link.md](ledger-link.md), Buy stock. A promo code takes its part off everything in the order, so each phone counts with
+what was paid for it, and accessories next to it still go to the ledger with their cost. Two minutes pass before one is sent, so a wrong tap can be taken back without a trace. What is there already cannot be taken back, so the site asks for a correction.
 
 **Sending.** `tell` in `src/lib/ledger.ts` runs after every look. The id of a request is its number in the ledger too, and the ledger takes each number once, so a lost
 answer never books anything twice. When it says no, the reason stays with the request and the site tries again, later each time.

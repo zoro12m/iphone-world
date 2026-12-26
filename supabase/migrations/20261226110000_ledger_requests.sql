@@ -69,19 +69,26 @@ declare
   o public.orders;
   f record;
   v_rest numeric;
+  v_left numeric;
 begin
   if p_order is not null then
     select * into o from public.orders where id = p_order and status = 'delivered';
     if found then
       ref := o.number;
       v_rest := o.total;
+      -- What is still to come after a phone, at the prices before a promo code.
+      v_left := o.subtotal + o.delivery_fee;
       for f in
         select l.id, l.gone_at is null or exists (select 1 from public.ledger_requests r where r.phone_id = l.id and r.order_id = o.id and r.kind = 'phoneSale' and (not r.over or r.status = 'approved')) as ours, i.unit_price
         from public.ledger_phones l cross join lateral (select x.unit_price from public.order_items x where x.order_id = o.id and x.product_id = l.product_id and not x.preorder
           and coalesce(x.storage, '') = l.piece_storage and coalesce(x.color, '') = l.piece_color order by x.id limit 1) i
         where l.order_id = o.id order by i.unit_price desc, l.id
       loop
-        kind := 'phoneSale'; phone_id := f.id; amount := least(f.unit_price, v_rest); goods := 0; note := format('Order %s on the website', o.number);
+        kind := 'phoneSale'; phone_id := f.id; goods := 0; note := format('Order %s on the website', o.number);
+        -- A promo code takes its part off everything in the order. So each phone counts with what was paid for it, and the rest is still
+        -- there to go to the ledger with what it cost. When nothing else is left, the last cents of the order are this phone's.
+        v_left := v_left - f.unit_price;
+        amount := case when v_left <= 0 then v_rest else least(round(f.unit_price * (o.subtotal - o.discount) / nullif(o.subtotal, 0), 2), v_rest) end;
         v_rest := v_rest - amount;
         -- One that left the ledger before we asked was written down there by hand.
         if f.ours and amount > 0 then

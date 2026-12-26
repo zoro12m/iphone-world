@@ -227,9 +227,10 @@ end $$;
 create function public.keep_ledger_phones() returns trigger
 language plpgsql set search_path = '' as $$
 begin
-  update public.ledger_phones set order_id = new.order_id where id in (
+  -- As a list it is looked up once. After "in (select ... limit ... for update)" the database may look again for every row, and takes too many.
+  update public.ledger_phones set order_id = new.order_id where id = any (array(
     select id from public.ledger_phones where product_id = new.product_id and piece_storage = coalesce(new.storage, '') and piece_color = coalesce(new.color, '')
-      and gone_at is null and order_id is null order by first_seen, id limit new.quantity for update);
+      and gone_at is null and order_id is null order by first_seen, id limit new.quantity for update));
   return null;
 end $$;
 create trigger order_items_keep_ledger_phones after insert on public.order_items for each row

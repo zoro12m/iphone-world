@@ -99,6 +99,12 @@ What the owner should know:
 - The ledger writes its list of phones anew when the owner saves something. A page of the ledger whose employees have not loaded yet does not. Then the
   next save does it
 - Phones without a price in the ledger need one in the desk before they can go in the shop
+- Goods written down in the desk as "Broken or lost", or corrected with "Counted the shelf", leave the shelf here and nothing goes to the ledger. Its
+  Inventory still holds them, until the owner corrects it there
+
+What the owner plans for later, said on 26 December 2026, and **not built**: when goods are sold, what they cost comes back as cash, and only the net profit makes
+the shop's cash grow. Today the cost leaves Inventory and the whole price is money in, and the owner confirmed that for this version. The site sends the cost
+with every sale already, so the change is one in the ledger. Its own notes say what has to be decided first.
 
 ## Watch out for
 

@@ -39,6 +39,18 @@ async function setStock(slug: string, n: number, storage = slug === 'iphone-15-p
 const setCost = (slug: string, value: number | null) => pool.query('with p as (update products set cost_price = $2 where slug = $1 returning id) update product_stock s set cost = $2 from p where s.product_id = p.id', [slug, value]);
 /** What is on the shelf of each size and colour, without the empty places. */
 const shelf = async (slug: string) => Object.fromEntries((await pool.query("select concat_ws(' ', nullif(s.storage, ''), nullif(s.color, '')) as name, s.stock from product_stock s join products p on p.id = s.product_id where p.slug = $1 and s.stock > 0 order by 1", [slug])).rows.map((r) => [r.name, r.stock])) as Record<string, number>;
+/** Runs something in one of the ways the database may choose: it goes through a list again for every row. */
+async function lookingAgain(sql: string) {
+  const db = await pool.connect();
+  try {
+    await db.query(['begin', ...['hashjoin', 'mergejoin', 'hashagg', 'material', 'sort'].map((way) => `set local enable_${way} = off`)].join('; '));
+    const { rows } = await db.query(sql);
+    await db.query('commit');
+    return rows;
+  } finally {
+    db.release();
+  }
+}
 
 beforeAll(async () => {
   await pool.query('select 1');
@@ -890,6 +902,11 @@ describe('notifications', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(ids).toHaveLength(30);
   });
+
+  it('hands over as many as it is asked for, whatever way the database looks for them', async () => {
+    await pool.query("insert into notifications (kind, ref, body) select 'order', g::text, 'x' from generate_series(1, 30) g");
+    expect(await lookingAgain('select id from claim_notifications(10)')).toHaveLength(10);
+  });
 });
 
 describe('phones of the ledger', () => {
@@ -1050,6 +1067,16 @@ describe('phones of the ledger', () => {
     expect(await stock(slug)).toBe(0);
   });
 
+  it('keeps one phone for an order of one, whatever way the database looks for it', async () => {
+    // It remembers a table of one phone. Then it may go through the list again for every phone that is there by now.
+    await has(phone('9', { is_new: true }));
+    await pool.query('vacuum (full, analyze) ledger_phones');
+    await shelfOfThree();
+    const { data } = await buy();
+    expect((await pool.query('select f.id from ledger_phones f join orders o on o.id = f.order_id where o.number = $1', [data.number])).rows).toEqual([{ id: '1' }]);
+    expect(await stock(slug)).toBe(2);
+  });
+
   it('puts a phone back when its order is cancelled, unless the ledger sold it', async () => {
     await shelfOfThree();
     const { data: first } = await buy();
@@ -1121,20 +1148,35 @@ describe('phones of the ledger', () => {
 
     it('asks for each phone and for the rest once an order is delivered, and it adds up to the total', async () => {
       await shelfOfThree();
+      await pool.query("update product_stock set cost = 4.25 where product_id = (select id from products where slug = 'usb-c-cable')");
       const { number, total } = (await buy({ ...both, promo_code: 'test10' })).data;
       await status(number, 'confirmed');
       expect(await asked()).toEqual([]);
       await status(number, 'delivered');
       const all = await asked();
-      expect(all.map((r) => [r.kind, r.phone, r.amount])).toEqual([['phoneSale', '1', 799], ['phoneSale', '2', expect.any(Number)]]);
+      // The code took 10% off everything, so each phone counts with what was paid for it, and the cables are not lost.
+      expect(all.map((r) => [r.kind, r.phone, r.amount])).toEqual([['phoneSale', '1', 719.1], ['phoneSale', '2', 719.1], ['income', null, expect.any(Number)]]);
       expect(all.reduce((n, r) => n + r.amount, 0)).toBeCloseTo(total, 2);
       expect(all.every((r) => r.ref === number && r.status === 'new')).toBe(true);
       // Nothing leaves for two minutes, and then with the name in the ledger and whoever bought it.
       expect((await rpc('claim_ledger_requests', {})).data).toEqual([]);
       const out = await send();
-      expect(out[0]).toMatchObject({ kind: 'phoneSale', cents: 79900, name: '13 pro', phone_id: '1', buyer: 'Test buyer', buyer_phone: '03 123 456', note: `Order ${number} on the website` });
+      expect(out.find((r) => r.phone_id === '1')).toMatchObject({ kind: 'phoneSale', cents: 71910, name: '13 pro', buyer: 'Test buyer', buyer_phone: '03 123 456', note: `Order ${number} on the website` });
+      expect(out.find((r) => r.kind === 'income')).toMatchObject({ goods: 850, note: expect.stringContaining('2 x USB-C to USB-C cable') });
       // Handed out once. The next try comes by itself, later.
       expect((await rpc('claim_ledger_requests', {})).data).toEqual([]);
+    });
+
+    it('never makes a sale of a cent out of what rounding leaves over', async () => {
+      await shelfOfThree();
+      const priced = (price: number) => pool.query("update products set storage_prices = storage_prices || jsonb_build_object('256GB', $2::numeric) where slug = $1", [slug, price]);
+      await priced(799.96);
+      const { number, total } = (await buy({ items: both.items.slice(0, 1), promo_code: 'test10', payment_method: 'pickup' })).data;
+      await priced(799);
+      await status(number, 'delivered');
+      const all = await asked();
+      expect(all.map((r) => [r.kind, r.amount])).toEqual([['phoneSale', 719.97], ['phoneSale', 719.96]]);
+      expect(all.reduce((n, r) => n + r.amount, 0)).toBeCloseTo(total, 2);
     });
 
     it('sends what is not a phone of the ledger as money in, without the customer', async () => {

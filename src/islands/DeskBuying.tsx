@@ -24,6 +24,8 @@ interface Bought { purchases: Purchase[]; suppliers: Supplier[]; month: number; 
 
 const today = () => new Date().toLocaleDateString('en-CA');
 const some = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
+/** A sentence that is put together starts like any other one. */
+const sentence = (parts: (string | false)[]) => { const all = parts.filter(Boolean).join(', '); return all.slice(0, 1).toUpperCase() + all.slice(1); };
 const piecesOf = (b: Purchase) => b.lines.reduce((n, l) => n + l.quantity, 0);
 const whatCame = (b: Purchase) => b.lines.map((l) => `${l.quantity} × ${l.name}`).filter((x, i, all) => all.indexOf(x) === i).join(', ');
 const isLate = (b: Purchase) => b.owed > 0 && b.pay_by !== null && b.pay_by < today();
@@ -186,12 +188,12 @@ function Pay({ data, save, purchase: b, onDone }: Part & { purchase: Purchase; o
   );
 }
 
-const how = (x: ToBuy<DeskProduct>) => [
+const how = (x: ToBuy<DeskProduct>) => sentence([
   x.waiting > 0 && `${some(x.waiting, 'person', 'people')} ${x.waiting === 1 ? 'waits' : 'wait'} for it`,
   x.month > 0 && `${x.month} sold in 30 days`,
   x.stock > 0 && x.days !== null && (x.days < 1 ? 'gone by tomorrow' : `gone in about ${some(x.days, 'day')}`),
   x.buy === null && `your limit is ${x.product.low_stock_threshold}`,
-].filter(Boolean).join(', ');
+]);
 
 function ToBuyList({ rows, onBuy }: { rows: ToBuy<DeskProduct>[]; onBuy(items: Start): void }) {
   if (!rows.length) return <Empty title="Nothing to buy right now">This list fills by itself: what runs out within two weeks at the speed it sells, what is sold out, and what people asked for.</Empty>;
@@ -358,7 +360,7 @@ function Form({ data, save, start, suppliers, onClose, onSaved }: Part & { start
         </section>
         <section><h3>From whom, and when</h3>
           <div class="dk-half">
-            <Field label="Supplier" name="supplier" {...{ list: 'dk-suppliers' }} autocomplete="off" maxLength={80} value={d.supplier} hint={known ? [known.phone, Number(known.owed) > 0 && `you owe them ${money(Number(known.owed))}`].filter(Boolean).join(', ') || undefined : d.supplier.trim() ? 'New on your list' : undefined} error={fields.supplier} onInput={(e) => set({ supplier: (e.target as HTMLInputElement).value })} />
+            <Field label="Supplier" name="supplier" {...{ list: 'dk-suppliers' }} autocomplete="off" maxLength={80} value={d.supplier} hint={known ? sentence([known.phone, Number(known.owed) > 0 && `you owe them ${money(Number(known.owed))}`]) || undefined : d.supplier.trim() ? 'New on your list' : undefined} error={fields.supplier} onInput={(e) => set({ supplier: (e.target as HTMLInputElement).value })} />
             <Field label="Day" name="day" type="date" max={today()} value={d.day} error={fields.day} onInput={(e) => set({ day: (e.target as HTMLInputElement).value })} />
             {d.supplier.trim() && !known && <Field label="Their phone (optional)" name="phone" type="tel" inputMode="tel" maxLength={40} value={d.phone} error={fields.phone} onInput={(e) => set({ phone: (e.target as HTMLInputElement).value })} />}
           </div>

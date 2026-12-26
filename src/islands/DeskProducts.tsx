@@ -344,7 +344,7 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
       <form method="post" onSubmit={submit} ref={form} noValidate>
         <header><h2>{phones ? 'Put in the shop' : d.id ? draft.name_en : 'Add a product'}</h2><button class="btn small quiet" type="button" onClick={() => void leave()}>Close</button></header>
         <section>
-        {phones && <p class="dk-from">Your ledger says <b>{[phones[0].name, phones[0].storage, phones[0].color, phones[0].battery && `battery ${phones[0].battery}`].filter(Boolean).join(', ')}</b><small>{phones.map((f) => f.imei).filter(Boolean).map((x) => `IMEI ${x}`).join(', ')}</small></p>}
+        {phones && <p class="dk-from">Your ledger says <b>{[phones[0].name, phones[0].storage, phones[0].color, phones[0].battery && `battery ${nameLedgerPhone(phones[0]).battery || phones[0].battery}`].filter(Boolean).join(', ')}</b><small>{phones.map((f) => f.imei).filter(Boolean).map((x) => `IMEI ${x}`).join(', ')}</small></p>}
         {d.id === null && <label class="field"><span>Which iPhone is it?</span><select autofocus value={ready?.name ?? ''} onChange={(e) => choose((e.target as HTMLSelectElement).value)}><option value="">Choose an iPhone, or type a name below</option>{readyIphones.map((r) => <option key={r.name}>{r.name}</option>)}</select></label>}
         <label class="field"><span>Name</span><input {...text('name_en')} maxLength={120} placeholder="iPhone 17 Pro" /></label>
         <div class="dk-3">

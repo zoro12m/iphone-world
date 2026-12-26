@@ -117,7 +117,10 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
   known one can be sold or received at once, an unknown one is asked about once. A purchase is written down by scanning box after box, and something new is
   added on the spot. Every product has a short code that finds it in every search, and goods without a barcode get printed labels. Free, and nothing of the camera is
   kept. **Not online yet**
-- Tests: 159 for the database and the rules behind the shop, 194 in the browser on desktop and phone, including an accessibility
+- Two mistakes found while reading everything once more before going live, 26 December 2026. With a small table the database could keep more phones of the ledger for
+  one order than were ordered, and send more alerts in one go than asked for: `keep_ledger_phones` and `claim_notifications`. And with a promo code the ledger
+  was told that a phone brought in the money of the accessories next to it. Each has a test that fails without the correction
+- Tests: 162 for the database and the rules behind the shop, 194 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening
@@ -150,13 +153,14 @@ The owner asked on 25 December 2026 to work on stock and buying stock, and to li
 All four are built and tested. The owner tries them in the trial copy ([trial/README.md](../trial/README.md)) before saying yes. Then, in this order:
 
 1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
-2. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
-3. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
-4. Reviews from real customers, only after there are some
-5. A dark look with its own design, and saved items. The old shop has both
+2. In the ledger: what sold goods cost comes back as cash, and only the net profit is added. The owner's plan of 26 December 2026, for a later version
+3. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
+4. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
+5. Reviews from real customers, only after there are some
+6. A dark look with its own design, and saved items. The old shop has both
 
-The review asks for these too, and they wait for a reason: 1 needs the shop's own footage, 2 a provider, 3 a contract and fees,
-4 delivered orders, 5 visitors who come back. Its Arabic version is left out: the owner wants the site in English only.
+The review asks for these too, and they wait for a reason: videos need the shop's own footage, emails a provider, paying online a contract and fees,
+reviews delivered orders, and saved items visitors who come back. Its Arabic version is left out: the owner wants the site in English only.
 
 ## The competition
 

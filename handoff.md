@@ -36,7 +36,7 @@ What the owner decided, and what stays true:
 | Buying stock, and the link with the owner's ledger | Built and tested here, **not online**: the ledger's own update, the four migrations, the secret `LEDGER_URL` and the push wait for the owner's yes. Going online is rehearsed, with a way back: [docs/ledger-link.md](docs/ledger-link.md), Going online |
 | Scanning, short codes and labels in the desk | Built and tested, **not online** either. Its migration is `product_codes`. A real phone camera has not been tried yet: that is for the owner, in the trial copy |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". **The owner tries the four parts there first**, before anything goes online. How it is made: [trial/README.md](trial/README.md) |
-| Tests | 159 database and unit tests and 194 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 162 database and unit tests and 194 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -191,6 +191,12 @@ Do not try these again in the same way.
 | **FAILED** | `float: left` on a `<legend>` to get the space above it right | Safari leaves out the padding of the fieldset and the gap of its grid | A plain `<legend>` with its own padding. Where there is a background, a `<section>` with a heading |
 | **FAILED** | `@zxing/library`, written in JavaScript, to read codes with the camera | It read clear codes, but no QR code that was far away, turned or a little blurred, and took up to 150 ms for each picture | `zxing-wasm`. It read all of the same pictures except the worst, and reads the same in every browser. The desk needs `'wasm-unsafe-eval'` for it |
 | **FAILED** | A narrow `<select>` with a long first choice, in Safari | The hidden words made the page 47 px wider than the phone | `overflow: hidden` on `.field select` |
+
+### Database
+
+| Status | What was tried | Why it failed | What works |
+| --- | --- | --- | --- |
+| **FAILED** | `update ... where id in (select ... limit 1 for update)` | With a small table Postgres may run the list again for every row, and takes more rows than the limit. It passed for days and then failed in one run | `where id = any (array(select ...))`, which runs once. When a test fails only now and then, find out why before running it again |
 
 ### Testing
 
