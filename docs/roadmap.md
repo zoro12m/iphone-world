@@ -130,7 +130,16 @@ Updated 26 December 2026. Change this file in the same commit as the work it des
 - Products that are no iPhone, 26 December 2026. The owner wants to sell other things too. Adding them worked, but the shop took a Samsung, an iPad or a watch for an accessory
   and said nobody had checked which iPhones it fits. Now it is a thing of its own, with its own category, made in the same form. A pre-owned one shows its battery and marks, and
   leaves the lists once it is sold. 45mm is a size, not storage. A Samsung from the ledger no longer lands under Pre-owned iPhones. Online since 26 December
-- Tests: 162 for the database and the rules behind the shop, 195 in the browser on desktop and phone, including an accessibility
+- Photos from an iPhone, 26 December 2026, found while looking for what matters next. The desk made each photo smaller before sending it, in a format that Safari cannot write. So
+  an iPhone sent it many times larger than needed, or it was refused as too large. Now Safari sends a JPEG. Each photo also gets a copy of 640 pixels for lists, and the
+  shop shows both from its own address, where Cloudflare keeps them. The list for the search box and the sitemap are kept there too. Tried in the engines of Safari and Firefox.
+  Not online yet
+- Orders and repairs on paper, 26 December 2026. They had only the name of the shop in plain letters, days without a year and headings meant for staff. Now the customer gets the logo, the
+  address and phone number, the day it was ordered and paid, the IMEI, and the warranty and returns as the owner typed them under Settings. What is not typed is left out.
+  Not online yet
+- A full shop, 26 December 2026: tried with 300 made-up products. A page of the shop takes about 25 ms of processing when it is made again, which happens at most once a minute, and
+  everybody else gets the kept one. Nothing had to change
+- Tests: 168 for the database and the rules behind the shop, 199 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening
@@ -222,4 +231,6 @@ the iPhone 17 and 18 are chosen but not downloaded yet: the library limits how o
 - Cloudflare KV, for the weekly copies: 1 GB, and 1,000 writes, deletions and lists a day. It stops at the limit and does not charge. An order takes
   about 1.6 KB in a copy, so 12 copies of 25,000 orders are half of it. Tried with that many: a copy takes 2.5 seconds. Look at the processing time
   of the scheduled job from about 5,000 orders on
+- Supabase also counts what it sends out: 5 GB a month, and 5 GB more for what its own cache answers. Above that it stops the project until the next month, or until somebody pays. Photos were
+  the one thing that could reach it, so the shop shows them from its own address and Cloudflare asks Supabase for each one only now and then
 - Supabase: 500 MB database, 1 GB of photos. The project pauses after a week without use; the scheduled job prevents that

@@ -443,6 +443,11 @@ test('an order says which phone to hand over, and the ledger writes the sale dow
   await expect(page.locator('.dk-hand')).toContainText('Give them this phone');
   await expect(page.locator('.dk-hand')).toContainText(`IMEI ${f.imei}`);
   await clean(page, '.dk-pane');
+  // The customer gets the number of the phone on paper, without the words for staff.
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('.dk-hand').getByText(`IMEI ${f.imei}`)).toBeVisible();
+  await expect(page.locator('.dk-hand').getByText('Give them this phone')).toBeHidden();
+  await page.emulateMedia({ media: 'screen' });
   await page.goto('/admin#Products/ledger');
   await page.getByText('In the shop1').click();
   await expect(row(page, f.imei).getByRole('link', { name: `Ordered, ${number}` })).toBeVisible();

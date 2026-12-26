@@ -107,7 +107,7 @@ Only an owner can add or change staff accounts, and only an owner gets costs and
 | Part | What it does |
 | --- | --- |
 | Dashboard | What needs doing now, the steps to get a new shop ready, alerts that did not arrive, a ledger that cannot be seen, money collected and still to collect, 30 days as bars and where it came from, next visits, latest orders, what sold most, what runs low, what visitors did not find, what is still missing |
-| Orders, Repairs, Trade-ins | A list with a tab for each stage. The one that is open stands next to it: the next step first, then the customer, what it is, a note for the team, and what happened, when and by whom. Search also finds finished work of any age. Orders and repairs can be printed, and chat or phone orders written down |
+| Orders, Repairs, Trade-ins | A list with a tab for each stage. The one that is open stands next to it: the next step first, then the customer, what it is, a note for the team, and what happened, when and by whom. Search also finds finished work of any age. Orders and repairs can be printed for the customer (`DeskPaper.tsx`), with the warranty from Settings, and chat or phone orders written down |
 | Messages | What people wrote, to answer or answered |
 | Customers | One line per phone number, from orders, repairs and trade-ins |
 | Stock | What is on the shelf and what it is worth. Sell, receive, take back, write off or count, for each colour and size. "In and out" is the stock book |
@@ -354,3 +354,9 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
   category together with the product. On the home page a category has a row once three things are in it. Smaller ones share "Also in the shop"
 - `src/lib/photos.ts` gives a product the licensed photo of the same model and colour when it has no photo of its own.
   `/credits` names the sources
+- A photo added in the desk is made smaller in the browser (`DeskProducts.tsx`) and sent twice under one number: `<id>-1200w` for the page of the product and
+  `<id>-640w` for lists. The number is its short side. Safari cannot write WebP, so an iPhone sends JPEG. The database keeps the address at Supabase, and
+  `photos.ts` turns it into `/img/<name>`, which `src/pages/img/[name].ts` reads from Supabase once and Cloudflare then keeps. `src/lib/photo-size.ts` knows the copies.
+  Photos from before have one size, and still show
+- Cloudflare keeps an answer only when the page or endpoint calls `cache.set`. A plain `Cache-Control` header is not enough: the Astro adapter tells
+  Cloudflare not to keep anything else

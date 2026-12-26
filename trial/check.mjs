@@ -181,6 +181,32 @@ const walks = {
     await tap(desk, 'Receive');
     await desk.getByRole('dialog').getByText('AirPods Pro').first().waitFor();
   },
+  async photo(at) {
+    const { shop, desk, page, tap } = at, small = page.viewportSize().width < 1021;
+    // A photo of the shop's own, in both sizes, in the desk and in the shop.
+    await page.locator(`${small ? '#tabs' : '.pick'} [data-view-to=desk]`).click();
+    await desk.getByRole('heading', { name: 'Dashboard' }).first().waitFor();
+    await desk.locator('body').evaluate(() => { location.hash = '#Products'; });
+    await desk.getByRole('button', { name: /AirPods Pro/ }).filter({ visible: true }).first().click();
+    const picture = await page.evaluate(async () => {
+      const canvas = Object.assign(document.createElement('canvas'), { width: 1200, height: 1500 }), pen = canvas.getContext('2d');
+      pen.fillStyle = '#a7ca28'; pen.fillRect(0, 0, 1200, 1500); pen.fillStyle = '#1c1c1c'; pen.fillRect(300, 400, 600, 700);
+      return canvas.toDataURL('image/png').split(',')[1];
+    });
+    await desk.locator('form input[type=file]').first().setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') });
+    const drawn = (img) => img.evaluate(async (el) => { await el.decode(); return el.naturalWidth; });
+    // Here a photo has the address of a file in the browser, which does not say that there is a smaller one.
+    is([640, 1200].includes(await drawn(desk.locator('.dk-photos img').first())), 'The desk does not show a new photo');
+    await tap(desk, /^Save/);
+    await desk.locator('.dk-photos').waitFor({ state: 'detached' });
+    await page.locator(`${small ? '#tabs' : '.pick'} [data-view-to=shop]`).click();
+    await shop.locator('a[href="/shop"]').filter({ visible: true }).first().click();
+    await page.waitForFunction(() => document.getElementById('at').textContent === '/shop');
+    const card = shop.locator('[data-grid] li, [data-grid] article, [data-grid] > *').filter({ has: shop.locator('a[href="/shop/airpods-pro"]') }).first();
+    await card.scrollIntoViewIfNeeded();
+    is(await drawn(card.locator('img').first()) > 0 && (await card.locator('img').first().evaluate((el) => el.currentSrc)).startsWith('blob:'), 'The shop does not show a new photo');
+    await at.shoot('photo');
+  },
   async around(at) {
     const { shop, desk, ledger, page, tap } = at, small = page.viewportSize().width < 1021;
     // An employee sees no costs in the desk, and only a till in the ledger.

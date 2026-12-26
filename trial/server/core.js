@@ -20,7 +20,12 @@ export async function start({ db, origin, base = '/', tell = () => {}, addressOf
   await book.load();
   /** Photos of products: a page can only show them from an address of its own. */
   const photos = new Map();
-  const show = (path, type, bytes) => { if (addressOf) photos.set(`${DB}/storage/v1/object/public/${path}`, addressOf(new Blob([bytes], { type }))); };
+  const show = (path, type, bytes) => {
+    if (!addressOf) return;
+    const at = addressOf(new Blob([bytes], { type }));
+    // As the desk saves it, and as the shop shows it. A form that comes back gets the first one.
+    photos.set(`${DB}/storage/v1/object/public/${path}`, at).set(path.replace(/^products\/products\//, '/img/'), at);
+  };
   for (const f of (await db.query('select path, type, bytes from trial.files')).rows) show(f.path, f.type, f.bytes);
 
   globalThis.trialEnv = {

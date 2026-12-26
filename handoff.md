@@ -28,7 +28,7 @@ What the owner decided, and what stays true:
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is almost empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so push there only after the owner's yes |
-| Work that is not online | None. New work goes on the branch `claude/next-version`, which publishes nothing, until the owner says yes |
+| Work that is not online | On the branch `claude/next-version`, which publishes nothing: photos from an iPhone, a small copy of each photo, and orders and repairs on paper. No change to the database. It waits for the owner's yes |
 | New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 14 migrations. After the last one its fingerprint was the same as that of the tested copy, and stock, orders and the stock book were as before. 1 product, 1 order. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, `PUSH_KEY` since 25 December, and `LEDGER_URL` since 26 December |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
@@ -36,7 +36,7 @@ What the owner decided, and what stays true:
 | Buying stock, and the link with the owner's ledger | **Online since 26 December**, both systems. The owner linked the two the same day. The way back is in [docs/ledger-link.md](docs/ledger-link.md), Going online |
 | Scanning, short codes and labels in the desk | **Online since 26 December.** A real phone camera has not been tried yet: that is for the owner |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". New work can be tried there first. How it is made: [trial/README.md](trial/README.md) |
-| Tests | 166 database and unit tests and 197 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 168 database and unit tests and 199 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -193,6 +193,8 @@ Do not try these again in the same way.
 | **FAILED** | Text and a `<span>` directly inside `.btn` | The button's gap also goes between the words | One `<span>` around the whole text |
 | **FAILED** | `cache.purge` of `cloudflare:workers` without a `try` around it | The local preview does not have it and throws at once, not as a promise | `clearPagesNow` in `src/lib/catalog.ts` |
 | **FAILED** | `useEffect` to read the link, open a window or move the cursor | It runs after the next picture. A letter or a choice made in between was lost, or landed in another field | `useLayoutEffect` |
+| **FAILED** | `canvas.toBlob` with `image/webp` for every photo | No Safari can write it, and it gives back a huge PNG without a word. The owner works on an iPhone | Look at the type of what came back, and make a JPEG instead: `pack` in `src/islands/DeskProducts.tsx` |
+| **FAILED** | `Cache-Control: public` on an endpoint, so that Cloudflare keeps it | The Astro adapter adds a header for Cloudflare that says not to | `cache.set` |
 | **FAILED** | `overflow-wrap: anywhere` for the whole page | It broke normal words such as "Orders" in 30 of 96 views | `break-word`, and `minmax(0, 1fr)` instead of `1fr` for columns with text |
 | **FAILED** | `float: left` on a `<legend>` to get the space above it right | Safari leaves out the padding of the fieldset and the gap of its grid | A plain `<legend>` with its own padding. Where there is a background, a `<section>` with a heading |
 | **FAILED** | `@zxing/library`, written in JavaScript, to read codes with the camera | It read clear codes, but no QR code that was far away, turned or a little blurred, and took up to 150 ms for each picture | `zxing-wasm`. It read all of the same pictures except the worst, and reads the same in every browser. The desk needs `'wasm-unsafe-eval'` for it |

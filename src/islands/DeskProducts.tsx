@@ -5,6 +5,7 @@ import { money } from '~/lib/money';
 import { groupName, isPhone, kindOf } from '~/lib/kind';
 import { nameLedgerPhone } from '~/lib/ledger-names';
 import { cleanCode, isImei, productWith, type Barcode } from '~/lib/codes';
+import { SMALL, small } from '~/lib/photo-size';
 import { count, listed, pieceName } from '~/lib/pieces';
 import { proofLabels, proofValue, type ProofLabel } from '~/lib/proof';
 import { plain, readyFor, readyIphones } from '~/lib/ready';
@@ -83,25 +84,48 @@ const today = () => new Date().toLocaleDateString('en-GB', { day: 'numeric', mon
 /** The picture is shown up to 600 pixels wide, twice as many on a sharp screen. Below this it looks blurry everywhere. */
 const SMALLEST = 500;
 
-/** Shrinks a phone photo to web size before it is sent, so uploads are quick and storage stays free. */
-async function shrink(file: File): Promise<Blob> {
+/** Draws a picture so that its short side has `side` pixels, and packs it as small as this browser can. */
+async function pack(image: ImageBitmap | HTMLCanvasElement, side: number): Promise<{ canvas: HTMLCanvasElement; blob: Blob }> {
+  const scale = side / Math.min(image.width, image.height);
+  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
+  const pen = canvas.getContext('2d')!;
+  pen.imageSmoothingQuality = 'high';
+  pen.drawImage(image, 0, 0, canvas.width, canvas.height);
+  const as = (type: string) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, 0.84));
+  let blob = await as('image/webp');
+  if (blob?.type !== 'image/webp') {
+    // Safari cannot write WebP. It says nothing and gives a PNG, more than ten times as large. A JPEG has no see-through parts, so white goes behind it.
+    pen.globalCompositeOperation = 'destination-over';
+    pen.fillStyle = '#fff';
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    blob = await as('image/jpeg');
+  }
+  if (!blob) throw new SendError('That photo could not be prepared. Try another one.', 'photo');
+  return { canvas, blob };
+}
+
+/** Shrinks a phone photo to web size before it is sent, so uploads are quick and storage stays free. A larger one gets a small copy for lists. */
+async function shrink(file: File): Promise<{ side: number; photo: Blob; copy: Blob | null }> {
   const image = await createImageBitmap(file).catch(() => { throw new SendError('That file is not a photo we can read. Use a JPG or PNG.', 'photo'); });
   const side = Math.min(image.width, image.height);
   if (side < SMALLEST) throw new SendError(`That photo is only ${side} pixels on its short side, so it looks blurry in the shop. Choose one of ${SMALLEST} or more.`, 'photo');
-  const scale = Math.min(1, 1600 / Math.max(image.width, image.height));
-  const canvas = Object.assign(document.createElement('canvas'), { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
-  canvas.getContext('2d')!.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/webp', 0.84));
-  if (!blob) throw new SendError('That photo could not be prepared. Try another one.', 'photo');
-  return blob;
+  const to = Math.round(side * Math.min(1, 1600 / Math.max(image.width, image.height)));
+  const { canvas, blob } = await pack(image, to);
+  image.close();
+  return { side: to, photo: blob, copy: to > SMALL ? (await pack(canvas, SMALL)).blob : null };
 }
 
 async function upload(file: File): Promise<string> {
-  const photo = await shrink(file);
-  const res = await fetch('/api/staff/photo', { method: 'POST', headers: { 'Content-Type': photo.type }, body: photo }).catch(() => null);
-  const result = (await res?.json().catch(() => null)) as { url?: string; message?: string } | null;
-  if (!res?.ok || !result?.url) throw new SendError(result?.message ?? 'The photo did not upload. Try again.', 'photo');
-  return result.url;
+  const { side, photo, copy } = await shrink(file), id = crypto.randomUUID();
+  const put = async (body: Blob, name: string) => {
+    const res = await fetch(`/api/staff/photo${name}`, { method: 'POST', headers: { 'Content-Type': body.type }, body }).catch(() => null);
+    const result = (await res?.json().catch(() => null)) as { url?: string; message?: string } | null;
+    if (!res?.ok || !result?.url) throw new SendError(result?.message ?? 'The photo did not upload. Try again.', 'photo');
+    return result.url;
+  };
+  // The small one first: the name of the large one promises that it is there.
+  if (copy) await put(copy, `?name=${id}-${SMALL}w`);
+  return put(photo, copy ? `?name=${id}-${side}w` : '');
 }
 
 /** What one piece leaves over, for the owner. Without a cost nobody knows. */
@@ -346,7 +370,7 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
           {!d.images.length && d.photo && <p class="soft">The shop shows a picture of this model from a free photo library until you add your own.</p>}
           <ul class="dk-photos">
             {d.images.map((img, i) => (
-              <li key={img.url}><img src={img.url} alt={`Photo ${i + 1}`} />
+              <li key={img.url}><img src={small(img.url)} alt={`Photo ${i + 1}`} />
                 {d.colors.length > 0 && <label><span class="sr">Colour in photo {i + 1}</span><select value={img.color ?? ''} onChange={(e) => set({ images: at(d.images, i, { color: (e.target as HTMLSelectElement).value || null }) })}><option value="">Any colour</option>{d.colors.map((c) => <option key={c.name}>{c.name}</option>)}</select></label>}
                 <span>{i > 0 ? <button class="link" type="button" onClick={() => set({ images: [img, ...without(d.images, i)] })}>Make first</button> : <b>First</b>}<button class="link" type="button" onClick={() => set({ images: without(d.images, i) })}>Remove</button></span></li>
             ))}

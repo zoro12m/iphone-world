@@ -110,6 +110,17 @@ export async function uploadPhoto(name: string, type: string, bytes: ArrayBuffer
   return `${env.SUPABASE_URL}/storage/v1/object/public/products/${name}`;
 }
 
+/** One of those photos, as it lies in the bucket. Null when it is not there. */
+export async function readPhoto(name: string): Promise<ReadableStream | null> {
+  const res = await fetch(`${env.SUPABASE_URL}/storage/v1/object/public/products/products/${name}`, { signal: AbortSignal.timeout(8000) }).catch((error) => {
+    throw new DbError('unreachable', String(error), 503);
+  });
+  if (res.ok) return res.body;
+  await res.body?.cancel();
+  if (res.status >= 500 || res.status === 402 || res.status === 429) throw new DbError('unreachable', `HTTP ${res.status}`, 503);
+  return null;
+}
+
 /** Checks a customer's sign-in token with Supabase Auth. Returns null for guests. */
 export async function customerId(request: Request): Promise<string | null> {
   const auth = request.headers.get('Authorization');

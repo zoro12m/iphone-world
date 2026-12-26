@@ -7,6 +7,7 @@ import { ask, attempt, dayName, Empty, say, Status, sure, Tabs, when } from './d
 import { closed, fresh, linkTo, statusName, waited, type Area, type Booking, type Customer, type Order, type Part, type Person, type Screen, type Trade } from './desk-types';
 import { InLedger } from './DeskCheck';
 import { aboutPhone } from './DeskLedger';
+import { orderPaper, repairPaper, type Paper } from './DeskPaper';
 import NewOrder from './DeskOrder';
 import { chat, Ico, niceDate, Note, useSubmit } from './ui';
 
@@ -37,7 +38,7 @@ export function Orders({ data, save, go, place }: Screen) {
         action={<button class="btn lime" type="button" onClick={() => setAdding(true)}>New order</button>}
         line={(o) => ({ what: items(o), where: o.payment_method === 'pickup' ? 'Picks up' : o.city, side: side(o) })}
         pane={(o, close) => (
-          <Pane key={o.number} row={o} close={close} all="All orders" go={go} side={side(o)} steps={o.payment_method === 'pickup' ? pickupSteps : orderSteps} last={['cancelled']} print
+          <Pane key={o.number} row={o} close={close} all="All orders" go={go} side={side(o)} steps={o.payment_method === 'pickup' ? pickupSteps : orderSteps} last={['cancelled']} paper={orderPaper(o, data.settings, data.products)}
             asks={o.has_price_on_request ? { delivered: 'One item has no price yet. Is the order really delivered?' } : undefined}
             onSave={(status) => save({ type: 'order', number: o.number, status })}
             contact={<>
@@ -47,7 +48,7 @@ export function Orders({ data, save, go, place }: Screen) {
             </>}
             extra={<><InLedger data={data} number={o.number} /><OrderNote order={o} save={save} /></>}
             foot={owner && o.status === 'cancelled' && <button class="link dk-bad" type="button" onClick={() => sure({ title: `Delete ${o.number} for good?`, text: 'It disappears from the customer\'s list too. This cannot be undone.', yes: 'Delete it' }, () => { close(); return save({ type: 'order_delete', number: o.number }); }, `${o.number} is deleted`)}>Delete this order</button>}>
-            <h3>What they ordered</h3>
+            <h3 class="dk-screen">What they ordered</h3>
             <ul class="dk-sum">
               {o.order_items.map((i) => <li key={i.id}><span>{i.quantity} × {i.name}<small>{[i.storage, i.color].filter(Boolean).join(', ')}</small></span>{i.price_on_request && !closed.has(o.status) ? <Agree order={o.number} item={i} save={save} /> : <span class="num">{money(Number(i.unit_price) * i.quantity)}</span>}</li>)}
               {Number(o.discount) > 0 && <li><span>Discount{o.promo_code && `, code ${o.promo_code}`}</span><span class="num">{money(-Number(o.discount))}</span></li>}
@@ -68,7 +69,7 @@ function HandOver({ data, order }: { data: Part['data']; order: Order }) {
   if (!mine.length || order.status === 'cancelled') return null;
   const done = order.status === 'delivered';
   return (
-    <div class="dk-hand"><h3>{done ? 'They got' : 'Give them'} {mine.length === 1 ? 'this phone' : 'these phones'}</h3>
+    <div class="dk-hand"><h3 class="dk-screen">{done ? 'They got' : 'Give them'} {mine.length === 1 ? 'this phone' : 'these phones'}</h3>
       <ul class="dk-sum">{mine.map((f) => <li key={f.id}><span>{data.products.find((p) => p.id === f.product_id)?.name_en ?? f.name}<small>{aboutPhone(f)}</small></span><span class="num">{f.imei ? `IMEI ${f.imei}` : 'No IMEI'}</span></li>)}</ul>
       {done && mine.some((f) => !f.gone_at && !data.ledger!.requests.some((r) => r.phone_id === f.id)) && <p class="notice">Your ledger does not know about this sale yet. <a class="link" href="#Ledger">See what to do</a></p>}
       {!done && mine.some((f) => f.gone_at) && <p class="notice">{mine.length === 1 ? 'This phone' : 'One of these phones'} has left your ledger. <a class="link" href="#Ledger">See what to do</a></p>}
@@ -114,12 +115,12 @@ export function Repairs({ data, save, go, place }: Screen) {
       empty={<Empty title="No repairs booked yet">When somebody asks for a visit on the site, it appears here. You confirm the day and the time.</Empty>}
       line={(r) => ({ what: `${r.model}: ${r.services.map(repairName).join(', ')}`, side: side(r), when: r.preferred_date ? <>{dayName(r.preferred_date)}<small>{r.preferred_time || 'No time yet'}</small></> : 'No day chosen' })}
       pane={(r, close) => (
-        <Pane key={r.number} row={r} close={close} all="All repairs" go={go} side={side(r)} steps={repairSteps} last={['cancelled']} print extra={<InLedger data={data} number={r.number} />} words={words(r)} amount={{ label: 'Price for the customer', value: r.quote }}
+        <Pane key={r.number} row={r} close={close} all="All repairs" go={go} side={side(r)} steps={repairSteps} last={['cancelled']} paper={repairPaper(r, data.settings)} extra={<InLedger data={data} number={r.number} />} words={words(r)} amount={{ label: 'Price for the customer', value: r.quote }}
           visit={{ date: r.preferred_date, time: r.preferred_time, others: others(r) }} onSave={(status, amount, visit) => save({ type: 'repair', number: r.number, status, amount, date: visit?.date || null, time: visit?.time ?? '' })}>
           <h3>{r.model}</h3>
           <ul class="dk-sum">{r.services.map((s) => <li key={s}><span>{repairName(s)}</span></li>)}
-            <li class="dk-total"><b>{r.quote != null ? 'Price' : 'Estimate they saw'}</b><b class="num">{r.quote != null ? money(Number(r.quote)) : r.estimate != null ? money(Number(r.estimate)) : 'After a check'}</b></li></ul>
-          <p>{visitOf(r) ? `${r.status === 'booked' ? 'They asked for' : 'Coming'} ${visitOf(r)}` : 'No day chosen'}</p>
+            <li class="dk-total"><b>{r.quote != null ? 'Price' : <>Estimate<span class="dk-screen"> they saw</span></>}</b><b class="num">{r.quote != null ? money(Number(r.quote)) : r.estimate != null ? money(Number(r.estimate)) : 'After a check'}</b></li></ul>
+          <p class="dk-screen">{visitOf(r) ? `${r.status === 'booked' ? 'They asked for' : 'Coming'} ${visitOf(r)}` : 'No day chosen'}</p>
           {r.details && <blockquote>{r.details}</blockquote>}
         </Pane>
       )} />
@@ -230,7 +231,7 @@ function Work<T extends Person>({ area, kind, rows, heads, tabs, empty, action, 
 
 interface Visit { date: string | null; time: string | null; others(day: string): string[] }
 interface PaneProps {
-  row: Person; close(): void; all: string; go: Screen['go']; side: string; steps: string[]; last: string[]; amount?: { label: string; value: number | null }; visit?: Visit; print?: boolean;
+  row: Person; close(): void; all: string; go: Screen['go']; side: string; steps: string[]; last: string[]; amount?: { label: string; value: number | null }; visit?: Visit; paper?: Paper;
   contact?: ComponentChildren; extra?: ComponentChildren; foot?: ComponentChildren;
   /** What the WhatsApp message says after the greeting, when there is something better than the status. */
   words?: string;
@@ -240,7 +241,7 @@ interface PaneProps {
 }
 
 /** One order, repair or trade-in: what to do next first, then who it is for, what it is and what happened. */
-function Pane({ row, close, all, go, side, steps, last, amount, visit, print, contact, extra, foot, words, asks, onSave, children }: PaneProps) {
+function Pane({ row, close, all, go, side, steps, last, amount, visit, paper, contact, extra, foot, words, asks, onSave, children }: PaneProps) {
   const at = steps.indexOf(row.status);
   const after = steps[at + 1];
   const [status, setStatus] = useState(row.status);
@@ -272,6 +273,7 @@ function Pane({ row, close, all, go, side, steps, last, amount, visit, print, co
   const hello = `Hello ${row.customer_name}, this is iPhone World${words ? `: ${words}` : ` about ${row.number}: ${statusName(row.status).toLowerCase()}.`}`;
   return (
     <aside class="dk-pane" aria-labelledby="dk-pane-title">
+      {paper?.head}
       <header>
         <button class="dk-back" type="button" onClick={close}><Ico name="left" />{all}</button>
         <h2 id="dk-pane-title" class="num" tabIndex={-1} ref={title}>{row.number}</h2><Status status={row.status} />
@@ -295,7 +297,7 @@ function Pane({ row, close, all, go, side, steps, last, amount, visit, print, co
       )}
 
       <section class="dk-person">
-        <h3>{row.customer_name}</h3><p class="dk-phone">{row.phone}, {niceDate(row.created_at)}</p>
+        <h3>{row.customer_name}</h3><p class="dk-phone">{row.phone}{!paper && `, ${niceDate(row.created_at)}`}</p>
         <p class="dk-links"><a class="btn small" href={chat(row.phone, hello)} target="_blank" rel="noopener">WhatsApp</a><a class="btn small quiet" href={`tel:${row.phone}`}>Call {row.phone}</a></p>
         {contact}
         <Before phone={row.phone} go={go} />
@@ -304,12 +306,13 @@ function Pane({ row, close, all, go, side, steps, last, amount, visit, print, co
       {extra}
       <History row={row} />
       <footer>
-        {print && <button class="btn small quiet" type="button" onClick={() => window.print()}><Ico name="print" size={18} />Print</button>}
+        {paper && <button class="btn small quiet" type="button" onClick={() => window.print()}><Ico name="print" size={18} />Print</button>}
         {!gone && <details class="dk-more"><summary>Change the status by hand</summary>
           <div><label class="field"><span>Status</span><select value={status} onChange={(e) => setStatus((e.target as HTMLSelectElement).value)}>{[...steps, ...last].map((s) => <option value={s} key={s}>{statusName(s)}</option>)}</select></label>
             <button class="btn small" type="button" disabled={busy || status === row.status} onClick={() => void move(status)}>{busy ? 'Saving' : 'Save changes'}</button></div></details>}
         {foot}
       </footer>
+      {paper?.foot}
     </aside>
   );
 }

@@ -278,9 +278,13 @@
 @media (prefers-reduced-motion: reduce) { .dk-pane, .dk-said p, .dk-eye > i { animation: none !important; } .dk-edit, .dk-menu, .dk-move, .dk-search-box, .dk-ask, .dk-pop { transition: none; } }
 
 /* ---------------------------------------------------------------- the paper slip: one order or repair */
+/* On paper: a letter of the shop, src/islands/DeskPaper.tsx, and the order or the repair without anything only staff need. */
+.dk-phone, .dk-paper { display: none; }
 @media print {
-  html { background: #fff; } .dk { display: block; background: none; font-size: 11pt; } .dk :is(.dk-side, .dk-top, .dk-dock, .dk-head, .dk-left, .dk-said, .dk-steps, .dk-act, .dk-late, .dk-back, .dk-x, .dk-status, .dk-links, .dk-note, .dk-pane footer, .dk-pane section:has(.dk-history), .dk-person .soft, .dk-inledger, .dk-hand .notice) { display: none !important; }
-  .dk .dk-main { padding: 0; } .dk-main:has(.dk-pane)::before { content: 'iPhone World'; font-size: 1.75rem; font-weight: 740; } .dk-pane { position: static; width: auto; max-width: none; margin: 0; border: 0; overflow: visible; } .dk-pane > :is(header, section) { padding-inline: 0; } .dk-phone { display: block !important; }
+  html { background: #fff; } .dk { display: block; background: none; font-size: 11pt; } .dk :is(.dk-side, .dk-top, .dk-dock, .dk-head, .dk-left, .dk-said, .dk-steps, .dk-act, .dk-late, .dk-back, .dk-x, .dk-status, .dk-links, .dk-note, .dk-pane footer, .dk-pane section:has(.dk-history), .dk-person .soft, .dk-inledger, .dk-hand .notice, .dk-screen, .dk-paper-head + header) { display: none !important; }
+  .dk .dk-main { padding: 0; } .dk-main:has(.dk-pane):not(:has(.dk-paper))::before { content: 'iPhone World'; font-size: 1.75rem; font-weight: 740; } .dk-pane { position: static; width: auto; max-width: none; margin: 0; border: 0; overflow: visible; } .dk-pane > :is(header, section) { padding-inline: 0; } .dk-phone { display: block; }
+  .dk-paper { display: block; } .dk-paper.dk-paper-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 24px; align-items: start; padding-bottom: 12pt; } .dk-paper-head .dk-mark { width: 40mm; } .dk-paper-head address { display: grid; font-style: normal; text-align: end; }
+  .dk-paper-head h1 { margin: 14pt 0 0; font-size: 18pt; } .dk-paper-head p { display: grid; margin: 14pt 0 0; text-align: end; } .dk-paper-foot { padding-top: 14pt; } .dk-paper-foot section { margin-bottom: 10pt; break-inside: avoid; } .dk-paper-foot h2 { margin: 0 0 2pt; font-size: 11pt; } .dk-paper-foot p { margin: 0; }
 }
 /* Labels: only the sheet, cut to no paper size, so it fits a page of stickers and a label printer. */
 @media print {
@@ -288,4 +292,3 @@
   html:has(.dk-labels[open]) body { visibility: hidden; } .dk:has(.dk-labels[open]) { height: 0; min-height: 0; overflow: hidden; } .dk-labels[open] { position: absolute; inset: 0; width: auto; max-width: none; max-height: none; margin: 0; border-radius: 0; overflow: visible; } .dk-labels[open] > div:first-child { display: none; }
   .dk-labels[open] .dk-sheet { visibility: visible; display: flex; flex-wrap: wrap; gap: 3mm; } .dk-sheet .dk-label { width: 62mm; break-inside: avoid; }
 }
-.dk-phone { display: none; }

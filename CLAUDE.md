@@ -58,6 +58,8 @@ same commit as the work.
   Settings in the staff desk. Until then they stay `null` in `src/config/shop.ts`, and the site leaves them out
 - Product pictures: the shop's own photos, or pictures with a licence that allows a shop to use them, listed in
   `src/data/photos.json`. No 3D renders and no drawn phones
+- A photo that is uploaded goes up in two sizes and shows from `/img`, never straight from Supabase, whose free plan counts what it sends. A list uses `small()`
+- What the customer gets on paper (`DeskPaper.tsx`) has nothing on it that only staff need, and promises only what the owner typed under Settings
 - Guests can always buy, book and track without an account
 
 ## Look and motion

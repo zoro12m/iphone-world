@@ -40,6 +40,56 @@ test('staff move an order along, and the customer sees it without staff names', 
   expect(html).not.toContain('cost_price');
 });
 
+test('a photo from an iPhone arrives small, and lists show a smaller copy of it', async ({ page, request }) => {
+  await signIn(page);
+  await open(page, 'Products');
+  const pictures = async (files: string[]) => {
+    const name = `Photo test ${crypto.randomUUID().slice(0, 8)}`;
+    await page.getByRole('button', { name: 'Add a product' }).click();
+    const editor = page.locator('.dk-edit');
+    await editor.getByLabel('Name', { exact: true }).fill(name);
+    await editor.getByLabel('Price in $').fill('19.5');
+    await editor.locator('input[type=file]').setInputFiles(files);
+    await expect(editor.locator('.dk-photos img')).toHaveCount(files.length);
+    await editor.getByRole('button', { name: 'Save product' }).click();
+    await expect(editor).toHaveCount(0);
+    return `/shop/${name.toLowerCase().replaceAll(' ', '-')}`;
+  };
+  const shown = async (address: string) => {
+    await page.goto(address);
+    const img = page.locator('img.photo').first();
+    // It is there, and not only its address.
+    await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true);
+    return { large: (await img.getAttribute('src'))!, set: (await img.getAttribute('srcset')) ?? '' };
+  };
+  const size = async (url: string) => { const r = await request.get(url); return { type: r.headers()['content-type'], kept: r.headers()['cache-control'], bytes: (await r.body()).length }; };
+
+  const photo = 'public/photos/iphone-16-pro-natural.webp';
+  const one = await shown(await pictures([photo]));
+  expect(one.large).toMatch(/^\/img\/[0-9a-f-]{36}-1000w\.webp$/);
+  expect(one.set).toBe(`${one.large.replace('1000w', '640w')} 640w, ${one.large} 1000w`);
+  const [large, copy] = await Promise.all([size(one.large), size(one.large.replace('1000w', '640w'))]);
+  expect(large).toMatchObject({ type: 'image/webp', kept: 'public, max-age=31536000, immutable' });
+  expect(copy.bytes).toBeLessThan(large.bytes);
+
+  // Safari cannot write WebP, and hands over a PNG without a word.
+  await page.goto('/admin#Products');
+  await page.evaluate(() => {
+    const real = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (done, type, quality) { real.call(this, done, type === 'image/webp' ? 'image/png' : type, quality); };
+  });
+  const two = await shown(await pictures([photo, 'public/icon-512.png']));
+  expect(two.large).toMatch(/^\/img\/[0-9a-f-]{36}-1000w\.jpg$/);
+  expect(await size(two.large)).toMatchObject({ type: 'image/jpeg' });
+  // One that is small already has one size.
+  expect(await page.locator('img[src^="/img/"]:not([src*="w."])').count()).toBeGreaterThan(0);
+
+  // Only photos of the shop come from this address.
+  for (const wrong of ['x.webp', `${crypto.randomUUID()}.webp`, `${crypto.randomUUID()}.svg`, '..%2F..%2Fsecret.webp']) expect((await request.get(`/img/${wrong}`)).status(), wrong).toBe(404);
+  await page.goto('/admin');
+  expect((await page.request.post('/api/staff/photo?name=../other', { data: Buffer.from('RIFF0000WEBP'), headers: { 'Content-Type': 'image/webp' } })).status()).toBe(422);
+});
+
 test('the list of orders on a phone says who it is and where it goes', async ({ page, request }) => {
   const city = 'Al Mina, Tripoli', name = `Rana ${crypto.randomUUID().slice(0, 4)}`;
   const { number } = await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name, phone: phoneNumber(), payment_method: 'cod', zone_id: 1, city, address: 'Street 1', expected_total: 332, items: [{ slug: 'iphone-12', qty: 1, storage: '128GB', color: 'Black' }] } })).json();

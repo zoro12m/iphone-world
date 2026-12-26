@@ -1,5 +1,5 @@
 import { json } from '~/lib/api';
-import { getCatalog, isAvailable, isGone, isPreOwned } from '~/lib/catalog';
+import { getCatalog, isAvailable, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { repairName, repairs } from '~/config/services';
 import { groupName } from '~/lib/kind';
 import { money, priceLabel } from '~/lib/money';
@@ -26,7 +26,8 @@ const words: Record<string, string> = {
 };
 
 /** Everything the search box knows. The browser filters it, so answers appear while typing. */
-export const GET: APIRoute = async () => {
+export const GET: APIRoute = async ({ cache }) => {
+  cache.set(pageCache);
   const [{ products, repairPrices, tradeInValues }, shop] = await Promise.all([getCatalog(), getShop()]);
   const best = new Map<string, number>();
   for (const t of tradeInValues) best.set(t.model, Math.max(best.get(t.model) ?? 0, Number(t.value)));

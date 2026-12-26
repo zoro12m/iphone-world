@@ -1,8 +1,9 @@
 import type { APIContext } from 'astro';
-import { getCatalog } from '~/lib/catalog';
+import { getCatalog, pageCache } from '~/lib/catalog';
 
 /** Pages worth finding in a search engine: the public ones and every product. */
-export async function GET({ url, site }: APIContext) {
+export async function GET({ url, site, cache }: APIContext) {
+  cache.set(pageCache);
   const { products, isSample } = await getCatalog();
   const paths = ['/', '/shop', '/choose', '/repair', '/trade-in', '/track', '/contact', '/privacy', ...(isSample ? [] : products.map((p) => `/shop/${p.slug}`))];
   const base = site ?? url.origin;

@@ -4,7 +4,7 @@ import { select, selectAll } from './supabase';
 export const work = {
   orders: {
     from: 'orders',
-    columns: 'number,customer_name,phone,email,city,address,notes,admin_note,subtotal,discount,promo_code,total,zone_id,delivery_fee,payment_method,source,has_price_on_request,status,history,created_at,updated_at,order_items(id,name,quantity,storage,color,unit_price,price_on_request)',
+    columns: 'number,customer_name,phone,email,city,address,notes,admin_note,subtotal,discount,promo_code,total,zone_id,delivery_fee,payment_method,source,has_price_on_request,status,history,created_at,updated_at,order_items(id,product_id,name,quantity,storage,color,unit_price,price_on_request)',
     done: 'delivered,cancelled',
   },
   repairs: {

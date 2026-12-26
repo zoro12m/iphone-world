@@ -1,3 +1,15 @@
-/** Our own files have a half-size copy. Uploaded photos have one size, because resizing them is not free. */
-export const small = (url: string) => (url.startsWith('/photos/') ? url.replace(/\.webp$/, '-500.webp') : url);
-export const srcset = (url: string, width = 1000) => (url.startsWith('/photos/') ? `${small(url)} 500w, ${url} ${width}w` : undefined);
+/**
+ * Every photo has a smaller copy for lists and small screens. Our own files are called `x.webp` and `x-500.webp`. An uploaded photo is
+ * `<id>-1200w.webp` and `<id>-640w.webp`: the number is its short side, because the shop shows every photo in a square. The desk makes both
+ * before it sends them, since resizing them at Cloudflare or Supabase is not free. A photo without a number has one size.
+ */
+export const SMALL = 640;
+const uploaded = /-(\d+)w(\.\w+)$/;
+const ours = (url: string) => url.startsWith('/photos/');
+
+export const small = (url: string) => (ours(url) ? url.replace(/\.webp$/, '-500.webp') : url.replace(uploaded, `-${SMALL}w$2`));
+export const srcset = (url: string, width = 1000) => {
+  if (ours(url)) return `${small(url)} 500w, ${url} ${width}w`;
+  const side = uploaded.exec(url)?.[1];
+  return side ? `${small(url)} ${SMALL}w, ${url} ${side}w` : undefined;
+};

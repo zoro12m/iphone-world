@@ -405,3 +405,50 @@ test('something that is no iPhone gets its own place in the shop, made in the sa
   for (const p of [phone, clock]) expect((await page.request.post('/api/staff/desk', { data: { type: 'product_delete', id: p.id } })).ok()).toBe(true);
   expect((await page.request.post('/api/staff/desk', { data: { type: 'category_delete', id: mine[0].id } })).ok()).toBe(true);
 });
+
+test('an order and a repair on paper: who the shop is, days with a year, and the warranty that goes with it', async ({ page, request }) => {
+  const words = { addressEn: 'Test street 5\nTripoli', phoneDisplay: '70 555 123', warrantyNew: 'One year, for this test.', warrantyUsed: 'Thirty days, for this test.', warrantyRepair: 'Ninety days, for this test.', returns: 'Seven days, for this test.' };
+  const keys = Object.keys(words).join();
+  const before: { key: string; value: unknown }[] = await (await request.get(`${rest}/settings?select=key,value&key=in.(${keys})`, { headers })).json();
+  const keep = async (rows: { key: string; value: unknown }[]) => expect((await request.post(`${rest}/settings?on_conflict=key`, { headers: { ...headers, Prefer: 'resolution=merge-duplicates' }, data: rows })).ok()).toBe(true);
+  try {
+    await keep(Object.entries(words).map(([key, value]) => ({ key, value })));
+    await signIn(page);
+    const [plain, used] = [await newProduct(page.request, { price: 25 }), await newProduct(page.request, { price: 300, condition: 'used' })];
+    const { number } = await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Paper Test', phone: phoneNumber(), payment_method: 'pickup', expected_total: 325, items: [{ slug: plain.slug, qty: 1 }, { slug: used.slug, qty: 1 }] } })).json();
+    const year = String(new Date().getFullYear());
+    await page.goto(`/admin#Orders/${number}`);
+    const pane = page.locator('.dk-pane');
+    await expect(pane.getByRole('button', { name: 'Print' })).toBeVisible();
+    // Nothing of it is on the screen.
+    await expect(pane.locator('.dk-paper').first()).toBeHidden();
+    await page.emulateMedia({ media: 'print' });
+    await expect(pane.locator('.dk-paper-head')).toContainText(/Test street 5Tripoli70 555 123/);
+    await expect(pane.getByRole('heading', { name: `Order ${number}` })).toBeVisible();
+    await expect(pane.locator('.dk-paper-head')).toContainText(year);
+    await expect(pane.locator('.dk-paper-head')).not.toContainText('Paid');
+    for (const text of ['Warranty on new products', words.warrantyNew, 'Warranty on pre-owned phones', words.warrantyUsed, words.returns, `/track, with ${number}`]) await expect(pane.locator('.dk-paper-foot')).toContainText(text);
+    // Only staff need these.
+    for (const text of ['Note for the team', 'What happened', 'What they ordered', 'WhatsApp']) await expect(pane.getByText(text, { exact: true })).toBeHidden();
+
+    for (const status of ['confirmed', 'delivered']) expect((await page.request.post('/api/staff/desk', { data: { type: 'order', number, status } })).ok()).toBe(true);
+    await page.reload();
+    await expect(pane.locator('.dk-paper-head')).toContainText(new RegExp(`Paid and picked up \\d+ \\w+ ${year}`));
+    await expect(pane.locator('.dk-paper-foot')).not.toContainText('/track');
+
+    const repair = await (await request.post('/api/repairs', { data: { key: crypto.randomUUID(), name: 'Paper Test', phone: phoneNumber(), model: 'iPhone 14 Pro', services: ['screen'], preferred_date: new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10), preferred_time: 'Morning' } })).json();
+    await page.goto(`/admin?x=1#Repairs/${repair.number}`);
+    await expect(pane.getByRole('heading', { name: `Repair ${repair.number}` })).toBeVisible();
+    await expect(pane.locator('.dk-paper-foot')).toContainText(words.warrantyRepair);
+    await expect(pane.locator('.dk-paper-foot')).not.toContainText(words.returns);
+
+    // What the owner has not typed is left out, not made up.
+    await keep(Object.keys(words).map((key) => ({ key, value: '' })));
+    await page.goto(`/admin?x=2#Orders/${number}`);
+    await expect(pane.getByRole('heading', { name: `Order ${number}` })).toBeVisible();
+    await expect(pane.locator('.dk-paper-foot')).toHaveCount(0);
+    await expect(pane.locator('address')).toHaveText('');
+  } finally {
+    await keep(Object.keys(words).map((key) => ({ key, value: before.find((r) => r.key === key)?.value ?? '' })));
+  }
+});
