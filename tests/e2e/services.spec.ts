@@ -58,7 +58,7 @@ test('shop filters, search and shareable links', async ({ page }) => {
   await page.goto('/shop?show=pre-owned');
   // Six in the example data, and the yellow iPhone 11 is sold.
   await expect(own).toHaveCount(5);
-  await page.getByRole('radio', { name: 'All accessories' }).check();
+  await page.getByRole('radio', { name: 'Accessories' }).check();
   await expect(page).toHaveURL(/show=accessories/);
   await page.getByLabel('Search products').fill('case');
   await expect(own).toHaveCount(2);
@@ -98,12 +98,12 @@ test('words typed before the search box has loaded get their answers too', async
   await expect(box).toHaveValue('how much for a broken screen 14');
 });
 
-test('the shop opens with the swinging phones only for people who come to look around', async ({ page }) => {
+test('the shop opens with the large iPhone only for people who come to look around', async ({ page }) => {
   await page.goto('/shop');
-  await expect(page.locator('[data-swing-hero]')).toBeVisible();
+  await expect(page.locator('[data-top]')).toBeVisible();
   for (const link of ['/shop?show=new', '/shop?q=case', '/shop?fits=iPhone+16']) {
     await page.goto(link);
-    await expect(page.locator('[data-swing-hero]')).toHaveCount(0);
+    await expect(page.locator('[data-top]')).toHaveCount(0);
   }
 });
 

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
+import { shopDay } from '~/lib/day';
 import { money } from '~/lib/money';
 import { listed, pieceName, unlisted } from '~/lib/pieces';
 import { nameLedgerPhone } from '~/lib/ledger-names';
@@ -246,6 +247,6 @@ function download(products: DeskProduct[], waiting: ReturnType<typeof waitingGro
     // Phones of the ledger lie in the shop too. They have no price yet, and their cost is in the ledger.
     ...waiting.map(({ group }) => { const [f] = group, { name, storage, color } = nameLedgerPhone(f); return [name, null, f.is_new ? 'new' : 'used', storage, color?.name ?? '', group.length, null, ...(owner ? [null, null] : []), 'no']; })];
   const url = URL.createObjectURL(new Blob([`\uFEFF${lines.map((l) => l.map(cell).join(',')).join('\r\n')}`], { type: 'text/csv' }));
-  Object.assign(document.createElement('a'), { href: url, download: `iphone-world-stock-${new Date().toLocaleDateString('en-CA')}.csv` }).click();
+  Object.assign(document.createElement('a'), { href: url, download: `iphone-world-stock-${shopDay()}.csv` }).click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

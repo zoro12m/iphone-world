@@ -16,10 +16,10 @@ export interface Option {
   choices: Choice[];
 }
 export const needs = [
-  { slug: 'case', name: 'Keep it safe', what: 'Cases and screen protection' },
-  { slug: 'power', name: 'Charge it', what: 'Chargers, cables and adapters' },
-  { slug: 'audio', name: 'Listen with it', what: 'AirPods, headphones and speakers' },
-  { slug: 'phone', name: 'Replace it', what: 'New and pre-owned iPhones' },
+  { slug: 'case', name: 'Keep it safe', what: 'Cases and screen protection', photo: 'tile-cases' },
+  { slug: 'power', name: 'Charge it', what: 'Chargers, cables and adapters', photo: 'tile-power' },
+  { slug: 'audio', name: 'Listen with it', what: 'AirPods, headphones and speakers', photo: 'tile-audio' },
+  { slug: 'phone', name: 'Replace it', what: 'New and pre-owned iPhones', photo: 'tile-new' },
 ] as const;
 export type Need = (typeof needs)[number]['slug'];
 

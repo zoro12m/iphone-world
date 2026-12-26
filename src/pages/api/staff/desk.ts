@@ -3,6 +3,7 @@ import { lastVisitDay, orderSteps, repairs, repairSteps, tradeInSteps } from '~/
 import { ApiError, body, endpoint, field } from '~/lib/api';
 import { clearPages } from '~/lib/catalog';
 import { cleanCode } from '~/lib/codes';
+import { shopDay } from '~/lib/day';
 import { listening, pushKey } from '~/lib/devices';
 import { env } from '~/lib/env';
 import { openAndRecent } from '~/lib/desk-rows';
@@ -55,7 +56,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     ledgerOn() ? selectAll(`ledger_requests?select=id,kind,amount,booked,note,ref,status,receipt_no,problem,tries,fine,phone_id,created_at,answered_at&over=is.false${owner ? '' : '&payment_id=is.null'}&or=(status.in.(new,sent,declined,voided),created_at.gt.${new Date(Date.now() - 60 * 86_400_000).toISOString()})&order=created_at.desc,id`) : [],
     ledgerOn() ? rpc('ledger_missing', {}) : [],
     // Money for suppliers that is due in the next days, or is late.
-    owner ? select(`purchases?select=number,owed,pay_by,supplier:suppliers(name)&owed=gt.0&pay_by=lte.${new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10)}&order=pay_by`) : [],
+    owner ? select(`purchases?select=number,owed,pay_by,supplier:suppliers(name)&owed=gt.0&pay_by=lte.${shopDay(Date.now() + 3 * 86_400_000)}&order=pay_by`) : [],
   ]);
   const fromLedger = new Set(phones.filter((f) => !f.gone_at).map((f) => f.product_id));
   return { staff, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,

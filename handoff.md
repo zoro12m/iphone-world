@@ -28,7 +28,7 @@ What the owner decided, and what stays true:
 | --- | --- |
 | Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is almost empty, because the database is |
 | Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so push there only after the owner's yes |
-| Work that is not online | None. New work goes on the branch `claude/next-version`, which publishes nothing, until the owner says yes |
+| Work that is not online | The new top of the shop page, its row of parts, pictures in "Help me choose", and the day of the shop in the desk. New work goes on the branch `claude/next-version`, which publishes nothing, until the owner says yes |
 | New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 14 migrations. After the last one its fingerprint was the same as that of the tested copy, and stock, orders and the stock book were as before. 1 product, 1 order. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, `PUSH_KEY` since 25 December, and `LEDGER_URL` since 26 December |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
@@ -36,7 +36,7 @@ What the owner decided, and what stays true:
 | Buying stock, and the link with the owner's ledger | **Online since 26 December**, both systems. The owner linked the two the same day. The way back is in [docs/ledger-link.md](docs/ledger-link.md), Going online |
 | Scanning, short codes and labels in the desk | **Online since 26 December.** A real phone camera has not been tried yet: that is for the owner |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". New work can be tried there first. How it is made: [trial/README.md](trial/README.md) |
-| Tests | 168 database and unit tests and 199 browser tests pass, 1 is skipped on purpose, no type errors |
+| Tests | 176 database and unit tests and 203 browser tests pass, 1 is skipped on purpose, no type errors |
 
 `main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
 
@@ -53,7 +53,7 @@ What the owner decided, and what stays true:
 | `src/islands/DeskLogin.tsx`, `DeskLamp.tsx` | Sign-in of the desk: the form, and the room with the lamp |
 | `src/islands/Desk.tsx`, `desk-parts.tsx`, `DeskSearch.tsx`, `desk.css` | The frame of the desk with its addresses, what its parts share, the search over everything, and its look |
 | `src/components/Hero.astro`, `PhonePicker.astro` | First screen of the home page |
-| `src/components/SwingHero.astro`, `src/client/pendulum.ts` | The swinging iPhones on the shop page |
+| `src/components/ShopTop.astro`, `ShopParts.astro`, `src/lib/star.ts` | Top of the shop page: the large iPhone, which one it is, and the row of parts |
 | `src/components/Sale.astro` | Sale with a countdown |
 | `src/lib/supabase.ts`, `src/lib/catalog.ts` | Talking to the database, and the example products when there is no key |
 | `src/lib/staff.ts` | Staff sign-in |
@@ -90,7 +90,7 @@ What the owner decided, and what stays true:
 24 December:
 
 - Made a new, separate free database, because the owner asked for one
-- Home page in the style of the first shop. The swinging iPhones moved to the shop page and swing twice as fast
+- Home page in the style of the first shop. The swinging iPhones moved to the shop page, and left it on 26 December
 - Added a sale that really ends, orders by WhatsApp, "Fits your iPhone", a shorter phone home page
 - Put the test site online: made the Worker `new`, connected it to GitHub, turned off extra public addresses
 - Made `STAFF_SESSION_SECRET` at random, seen by nobody
@@ -184,6 +184,9 @@ Do not try these again in the same way.
 | Status | What was tried | Why it failed | What works |
 | --- | --- | --- | --- |
 | **FAILED** | Judging the animation with `npm run dev` only | In the production build the phone had no size and nothing moved | Always check the production build |
+| **FAILED** | Pictures of cases and headphones at the top of the shop page | The owner does not find it professional | One iPhone, large, with its price. The parts of the shop in words |
+| **FAILED** | Searching Unsplash with a script | Unsplash refuses it (403). Do not go around that | Photos that are in `src/data/photos.json` already, in full size, or ask the owner for photos |
+| **FAILED** | `new Date().toLocaleDateString('en-CA')` for today's date | It is the day of the device. After midnight in Beirut a test on another time zone wrote yesterday | `shopDay()` in `src/lib/day.ts` |
 | **FAILED** | `click()` in a browser test on something that swings | Playwright waits until it stands still, and gives up | `click({ force: true })`, or the mouse at its place |
 | **FAILED** | Checking the live site in the first seconds after publishing | Cloudflare still mixes the old and the new version, so scripts look missing (404) | Wait half a minute, then check |
 | **FAILED** | `column-reverse` or `order: -1` to put a photo above the words on a phone | The words arrive first and are pushed down, but only now and then, on a slow start | The photo first in the page, and placed with the grid on large screens |
@@ -225,6 +228,10 @@ Do not try these again in the same way.
 | **FAILED** | Playwright's own WebKit and Firefox in a cloud session | They cannot be downloaded there | `apt install webkit2gtk-driver xvfb`, Firefox and geckodriver from conda-forge, and a small WebDriver script |
 | **FAILED** | A finished database as one packed file in the trial page | The place it is published on takes no packed files | The browser makes the database at the first opening, from plain files |
 | **FAILED** | Saying the trial is ready while its database was still being written to the device | A quick reload found half of it | Wait for the writing, and write one after the other: `trial/server/device.js`. Nothing is shown as done before it is on the device |
+
+- The owner found the swinging phones on the shop page not professional and asked for something world-class. A shelf with cut-out phones, cases and headphones
+  was turned down at once. What came instead: one large iPhone in the light, on black, like the stores of the large brands. It waits on `claude/next-version`
+  and in the trial copy for the owner's yes
 
 ## 6. Next step
 

@@ -10,7 +10,6 @@ Updated 26 December 2026. Change this file in the same commit as the work it des
 - The home page opens like the owner's current shop: "Everything your iPhone needs." with the curves of the logo, and "Which
   iPhone do you have?" as the first question. The answer is remembered, and then the whole shop shows what fits: a row on the
   home page, a filter, a sign on the product cards, a line on the product page and suggestions next to the bag
-- The phones on a cable moved to the top of the shop page and swing twice as fast
 - From the owner's comparison with Mobile Zone, 24 December 2026: a sale with a last day and a countdown, after which the old
   prices really come back; orders by WhatsApp from the product page and the bag, with the message written; the shop's filters
   stay on screen and open as a sheet on phones; search within reach on every page of a phone; a shorter home page on phones
@@ -139,7 +138,13 @@ Updated 26 December 2026. Change this file in the same commit as the work it des
   Online since 26 December
 - A full shop, 26 December 2026: tried with 300 made-up products. A page of the shop takes about 25 ms of processing when it is made again, which happens at most once a minute, and
   everybody else gets the kept one. Nothing had to change
-- Tests: 168 for the database and the rules behind the shop, 199 in the browser on desktop and phone, including an accessibility
+- A new top for the shop page, 26 December 2026, because the owner found the swinging phones not professional: one large iPhone in the light with its name, its price
+  and one button, the way the stores of the large brands open. It is always a phone that can be bought today, at its real price. Below it the parts of the
+  shop in one row of words, which used to hide behind "Filters" on a phone. The filters only ask what makes sense in each part. "Help me choose" has pictures for
+  its answers and no empty half any more. Not online yet
+- A mistake found while testing after midnight, 26 December 2026: the desk took today's date from the device, not from the shop. On a phone or a computer set to another
+  time zone a purchase could be written down on the day before. Now the whole desk uses the day in Beirut (`src/lib/day.ts`), like the database. Not online yet
+- Tests: 176 for the database and the rules behind the shop, 203 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening

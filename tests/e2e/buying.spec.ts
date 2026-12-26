@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Page } from '@playwright/test';
+import { shopDay } from '../../src/lib/day';
 import { asOwner, expect, newProduct, signIn, test } from './helpers';
 
 // What the shop bought, from whom, and what it still owes. Every test has goods and a supplier of its own. The iPhones are not in the shop, because
@@ -7,7 +8,7 @@ import { asOwner, expect, newProduct, signIn, test } from './helpers';
 const sold = (request: APIRequestContext, id: number, quantity: number) => request.post('/api/staff/stock', { data: { key: crypto.randomUUID(), product_id: id, reason: 'sold', pieces: [{ quantity }], unit_price: 20 } });
 const product = async (request: APIRequestContext, id: number) => (await (await request.get('/api/staff/desk')).json()).products.find((p: { id: number }) => p.id === id);
 const someone = () => `Supplier ${crypto.randomUUID().slice(0, 8)}`;
-const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toLocaleDateString('en-CA');
+const inDays = (n: number) => shopDay(Date.now() + n * 86_400_000);
 const purchase = (request: APIRequestContext, id: number, over: object = {}) => request.post('/api/staff/buying', { data: { type: 'purchase', key: crypto.randomUUID(), supplier: '', phone: '', day: inDays(0), note: '', paid: 0, pay_by: null, ledger: false, lines: [{ product_id: id, storage: '', color: '', quantity: 1, unit_cost: 5, imeis: [] }], ...over } });
 const clean = async (page: Page, part: string) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -231,3 +232,25 @@ test('fits on a small phone, with every field in reach', async ({ page }) => {
   await page.getByRole('alertdialog').getByRole('button', { name: 'Keep writing' }).click();
   await expect(form.getByLabel('512GB, Midnight', { exact: true })).toHaveValue('1');
 });
+
+// Whatever the hour is, one of these two is on another day than the shop.
+for (const timezoneId of ['Pacific/Kiritimati', 'Pacific/Honolulu']) {
+  test.describe(`a device on the time of ${timezoneId}`, () => {
+    test.use({ timezoneId });
+    test('writes down the day it is in the shop', async ({ page }) => {
+      await signIn(page);
+      const p = await newProduct(page.request);
+      await page.goto(`/admin#Buying//add-${p.id}`);
+      await page.reload();
+      const form = page.locator('.dk-purchase');
+      await expect(form.getByLabel('Day', { exact: true })).toHaveValue(inDays(0));
+      await form.getByLabel('How many?').fill('1');
+      await form.getByLabel('One cost, in $').fill('3');
+      await form.getByRole('button', { name: 'Save the purchase' }).click();
+      await expect(page.locator('.dk-pane h2')).toHaveText(/^BU-/);
+      await page.goto('/admin#Buying');
+      await page.reload();
+      await expect(page.locator('.dk-rows, .dk-list').first()).toContainText('Today');
+    });
+  });
+}

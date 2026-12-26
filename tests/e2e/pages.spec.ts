@@ -20,31 +20,60 @@ for (const path of pages) {
   });
 }
 
-test('the phones on the shop page swing over the question, never over the answer, and can be paused', async ({ page }) => {
+test('the iPhone at the top of the shop is one that can be bought, at its price and in the colour of the picture', async ({ page }) => {
   await page.goto('/shop');
-  const phone = page.locator('[data-phone]');
-  const place = () => phone.evaluate((el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y)}`; }); // where it is on screen
-  const question = page.locator('[data-question][data-on=true]');
-  const rest = await place();
-  const first = await question.textContent();
-  await expect.poll(place, { intervals: [50] }).not.toBe(rest);
-  await page.locator('[data-toggle]').click();
-  // Pausing lets the swing finish: a new question, fully readable, and the phones back in their place.
-  await expect(question).not.toHaveText(first!);
-  await expect.poll(place).toBe(rest);
-  await expect(page.locator('[data-ask]')).toHaveCSS('clip-path', 'none');
-  await page.waitForTimeout(5000);
-  expect(await place()).toBe(rest);
+  const top = page.locator('[data-top]');
+  await expect(top.getByRole('heading')).toHaveText('iPhone 16 Pro');
+  const card = page.locator('[data-grid] > li', { has: page.locator('a[href="/shop/iphone-16-pro"]') });
+  await expect(top.locator('p')).toHaveText((await card.locator('.price strong').textContent())!);
+  expect(await top.locator('img').evaluate(async (img: HTMLImageElement) => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
+  await top.getByRole('link', { name: 'Choose yours' }).click();
+  await expect(page).toHaveURL(/\/shop\/iphone-16-pro\?storage=128GB&colour=Natural\+titanium$/);
+  await expect(page.getByRole('radio', { name: 'Natural titanium' })).toBeChecked();
+  await expect(page.locator('.add')).toBeEnabled();
 });
 
-test('the phones stand still for people who asked for less motion', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
+test('the light at the top of the shop goes on once, and not at all for people who asked for less motion', async ({ page }) => {
+  const moving = () => page.locator('[data-top]').evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
   await page.goto('/shop');
-  const place = () => page.locator('[data-phone]').evaluate((el) => el.getBoundingClientRect().x);
-  const rest = await place();
-  await expect(page.locator('[data-toggle]')).toBeHidden();
-  await page.waitForTimeout(4000);
-  expect(await place()).toBe(rest);
+  await expect.poll(moving).toBe(0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/shop', { waitUntil: 'domcontentloaded' });
+  expect(await moving()).toBe(0);
+});
+
+test('the parts of the shop: one tap, and its products are in view', async ({ page, isMobile }) => {
+  await page.goto('/shop');
+  const part = (name: string) => page.getByRole('radio', { name, exact: true });
+  const line = page.locator('[data-part].on'), title = page.getByRole('heading', { level: 1 }), first = page.locator('[data-grid] > li:visible').first();
+  await expect(part('Everything')).toBeChecked();
+  await expect(line).toHaveText('Everything');
+  await expect(part('Cases and protection')).toBeHidden(); // a kind of accessory, so not yet
+
+  await part('Pre-owned iPhones').check();
+  await expect(title).toHaveText('Pre-owned iPhones');
+  await expect(page).toHaveURL('/shop?show=pre-owned');
+  await expect(first).toBeInViewport({ ratio: 0.5 });
+  await expect(line).toBeInViewport({ ratio: 0.99 });
+
+  // Accessories have kinds. What makes no sense for them is not asked: a charger has no 256GB.
+  await part('Accessories').check();
+  await expect(title).toHaveText('Accessories');
+  await part('Chargers and cables').check();
+  await expect(title).toHaveText('Chargers and cables');
+  await expect(line).toHaveText('Accessories');
+  await expect(first).toBeInViewport({ ratio: 0.5 });
+  if (isMobile) await page.getByRole('button', { name: /^Filters/ }).click();
+  await expect(page.getByLabel('In stock only')).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Storage' })).toHaveCount(0);
+  if (isMobile) await page.getByRole('button', { name: /^Show \d+ products/ }).click();
+
+  // The same from a link, before and after the script.
+  await page.goto('/shop?show=case');
+  await expect(title).toHaveText('Cases and protection');
+  await expect(line).toHaveText('Accessories');
+  await expect(line).toBeInViewport({ ratio: 0.99 });
+  await expect(part('Cases and protection')).toBeChecked();
 });
 
 test('the answers are not left under the phone keyboard', async ({ page, isMobile }) => {
@@ -75,16 +104,16 @@ test('the filters of the shop stay in reach, and work on a phone too', async ({ 
   await page.locator('[data-grid] > li:visible').nth(9).scrollIntoViewIfNeeded();
   await expect(page.locator('[data-fits]')).toBeInViewport();
   if (isMobile) await page.getByRole('button', { name: /^Filters/ }).click();
-  const group = page.getByRole('radio', { name: /^Cases and protection/ });
-  await expect(group).toBeVisible();
-  await group.check();
+  const size = page.getByRole('checkbox', { name: '512GB' });
+  await expect(size).toBeVisible();
+  await size.check();
   if (isMobile) {
     await page.getByRole('button', { name: /^Show \d+ products/ }).click();
-    await expect(group).toBeHidden();
+    await expect(size).toBeHidden();
     await expect(page.locator('[data-open]')).toHaveText('Filters2');
   }
-  await expect(page).toHaveURL(/show=case/);
-  await expect(page.locator('[data-grid] > li:visible').filter({ hasText: 'Snake-texture case' })).toHaveCount(1);
+  await expect(page).toHaveURL(/size=512GB/);
+  await expect(page.locator('[data-grid] > li:visible').filter({ hasText: 'iPhone 16 Pro' })).toHaveCount(1);
   await expect(page.locator('[data-grid] > li:visible').filter({ hasText: 'AirPods' })).toHaveCount(0);
 });
 

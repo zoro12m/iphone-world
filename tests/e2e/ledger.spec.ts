@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Page } from '@playwright/test';
+import { shopDay } from '../../src/lib/day';
 import { asOwner, choose, expect, newProduct, phoneNumber, rest, restHeaders as headers, signIn, test } from './helpers';
 
 // The shop has one ledger, so these come one after the other: see playwright.config.ts. The ledger here is made up: tests/support/gateway.mjs.
@@ -720,7 +721,7 @@ test('staff see whether both match, but nothing that the shop pays', async ({ pa
   await may(request, ...everything);
   await look(request);
   const p = await newProduct(request);
-  expect((await request.post('/api/staff/buying', { data: { type: 'purchase', key: crypto.randomUUID(), supplier: 'Secret Supplies', phone: '', day: new Date().toLocaleDateString('en-CA'), note: '', paid: 77, pay_by: null, ledger: true, lines: [{ product_id: p.id, storage: '', color: '', quantity: 7, unit_cost: 11, imeis: [] }] } })).ok()).toBe(true);
+  expect((await request.post('/api/staff/buying', { data: { type: 'purchase', key: crypto.randomUUID(), supplier: 'Secret Supplies', phone: '', day: shopDay(), note: '', paid: 77, pay_by: null, ledger: true, lines: [{ product_id: p.id, storage: '', color: '', quantity: 7, unit_cost: 11, imeis: [] }] } })).ok()).toBe(true);
   await talk(request);
   const [out] = await asked(request, 'BU-');
   await decide(request, { id: out.id, status: 'Declined' });

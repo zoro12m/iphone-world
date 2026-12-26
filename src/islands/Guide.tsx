@@ -53,9 +53,9 @@ export default function Guide({ options: packed }: { options: Packed[] }) {
           <option value="">There is none yet</option>
           {families.map((f) => (f.models.length > 1 ? <optgroup key={f.name} label={`iPhone ${f.name}`}>{f.models.map((m) => <option key={m}>{m}</option>)}</optgroup> : <option key={f.name}>{f.models[0]}</option>))}
         </Field>
-        <fieldset>
+        <fieldset class="gd-needs">
           <legend class="label">What should it do?</legend>
-          <div class="choices two">{here.map((n) => <label class="choice" key={n.slug}><input type="radio" name="show" value={n.slug === 'phone' ? 'all' : n.slug} checked={need === n.slug} onChange={() => setNeed(n.slug)} /><span>{n.name}<small>{n.what}</small></span></label>)}</div>
+          <div class="choices">{here.map((n) => <label class="choice" key={n.slug}><input type="radio" name="show" value={n.slug === 'phone' ? 'all' : n.slug} checked={need === n.slug} onChange={() => setNeed(n.slug)} /><span><img src={`/photos/${n.photo}-500.webp`} alt="" width="500" height="500" /><b>{n.name}</b><small>{n.what}</small></span></label>)}</div>
         </fieldset>
         <div class="gd-budget">
           <Field label="Up to how much? (optional)" name="max" type="text" inputMode="numeric" placeholder="Any price" value={budget} hint="In dollars. We show nothing that costs more." onInput={(e) => setBudget((e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 5))} />
@@ -72,7 +72,7 @@ export default function Guide({ options: packed }: { options: Packed[] }) {
               return (
                 <li key={o.slug}>
                   <a href={`/shop/${o.slug}${q && `?${q}`}`}>
-                    {o.image ? <img src={o.image} alt="" width="110" height="110" loading="lazy" /> : <span class="gd-none" aria-hidden="true" />}
+                    {o.image ? <img src={o.image} alt="" width="640" height="640" /> : <span class="gd-none" aria-hidden="true" />}
                     <span><b>{o.name}</b><small>{[choice.storage, choice.color].filter(Boolean).join(', ')}</small><strong class="num">{money(choice.price)}</strong></span>
                   </a>
                   <ul>{reasons.map((r) => <li key={r}>{r}</li>)}</ul>

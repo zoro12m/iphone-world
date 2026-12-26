@@ -67,6 +67,10 @@ looks for one choice that is everything at once, so "512GB under $850" does not 
 then shows the price of that choice, and its link opens it: `/shop/iphone-15-pro?storage=512GB&colour=Blue+titanium`. The same links are
 in the data for Google. Real colours belong to a few families (`src/lib/colour.ts`), so "Blue" finds Sierra blue.
 
+The parts of the shop stand in one row of words under the large iPhone (`src/components/ShopParts.astro`): one of them is always chosen, so they are
+radio buttons. Kinds of accessories show once somebody looks at accessories. The filters next to the list only ask what makes sense in that part: no
+storage for a charger. Below five products there are no filters at all.
+
 `/choose` asks which iPhone, what for and how much. `src/lib/guide.ts` leaves out what does not fit, costs too much or is sold out,
 and then takes up to three different products, each with the reason.
 
@@ -306,9 +310,9 @@ reference, keeps at most 200 different words a day, and deletes everything after
 ## Motion
 
 - Home: `src/components/Curves.astro` draws the curves of the logo once. A light runs along them, and again when a phone is chosen
-- Top of the shop page: `src/client/pendulum.ts` swings the phones on their cable, twice as fast as real ones (`SPEED`). The cable
-  wipes the question away; the question changes at the far left, where nobody sees it, and the way back reveals the next one. It
-  can be grabbed, thrown and paused. It is only there when the address asks for nothing in particular
+- Top of the shop page: `src/components/ShopTop.astro` turns the light on over one iPhone, once, and then everything stands still. Which iPhone it is
+  says `src/lib/star.ts`: a new one that can be bought today, in the colour of the picture, and the one marked as featured first. Without one it speaks of
+  iPhones in general and leads to the three questions. It is only there when the address asks for nothing in particular
 - Sale: each digit of the countdown pushes the old one out. It runs only while it is on screen
 - Order button: `src/islands/Truck.tsx` becomes a truck while the order is sent and leaves only when the order is confirmed.
 - Sign-in: `src/client/wave.ts` floods the card and drains to the other side.

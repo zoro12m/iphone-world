@@ -1,16 +1,18 @@
 ---
 import Icon from '~/components/Icon.astro';
 import ProductCard from '~/components/ProductCard.astro';
-import SwingHero from '~/components/SwingHero.astro';
+import ShopParts from '~/components/ShopParts.astro';
+import ShopTop from '~/components/ShopTop.astro';
 import Page from '~/layouts/Page.astro';
 import { getCatalog, isGone, isPreOwned, pageCache } from '~/lib/catalog';
-import { choicesOf, pack, suits } from '~/lib/choice';
+import { type Choice, choicesOf, pack, suits } from '~/lib/choice';
 import { colourFamilies, colourFamily } from '~/lib/colour';
 import { families, fitsList, iphones } from '~/lib/fit';
 import { groupName, groupOf, groups, isAccessory, onSale, ownCategories } from '~/lib/kind';
 import { money } from '~/lib/money';
 import { oldShopLink } from '~/lib/old-links';
 import { storageOnly } from '~/lib/pieces';
+import { starOf } from '~/lib/star';
 import type { Product } from '~/lib/types';
 
 const { products: every } = await getCatalog();
@@ -19,7 +21,7 @@ if (moved) return Astro.redirect(moved, 308);
 Astro.cache.set(pageCache);
 const products = every.filter((p) => !isGone(p));
 
-/** The show at the top is for people who come to look around. A link to something in particular opens on the products. */
+/** The iPhone at the top is for people who come to look around. A link to something in particular opens on the products. */
 const looking = !['show', 'q', 'size', 'colour', 'max', 'stock', 'sort', 'fits'].some((k) => Astro.url.searchParams.has(k));
 const accessories = products.some(isAccessory);
 
@@ -28,7 +30,7 @@ const tabs = [
   { slug: 'all', name: 'Everything', test: () => true },
   ...groups.map((g) => ({ slug: g.slug as string, name: g.name as string, test: (p: Product) => groupOf(p) === g.slug })),
   ...ownCategories(products).map((c) => ({ ...c, test: (p: Product) => groupOf(p) === c.slug })),
-  { slug: 'accessories', name: 'All accessories', test: isAccessory },
+  { slug: 'accessories', name: 'Accessories', test: isAccessory },
   { slug: 'deals', name: 'Deals', test: onSale },
 ].map((t) => ({ ...t, n: products.filter(t.test).length })).filter((t) => t.slug === 'all' || t.n > 0);
 const sizes = [...new Set(products.filter((p) => !isAccessory(p)).flatMap((p) => storageOnly(p.storage_options)))].sort((a, b) => Number.parseFloat(a) * (a.endsWith('TB') ? 1024 : 1) - Number.parseFloat(b) * (b.endsWith('TB') ? 1024 : 1));
@@ -43,32 +45,35 @@ const phone = accessories ? (iphones.find((m) => m === asked.get('fits')) ?? '')
 const heading = phone && tab.slug === 'all' ? `What fits your ${phone}` : tab.slug === 'all' ? 'Shop' : tab.name;
 const here = products.filter((p) => tab.test(p) && suits(fitsList(p), { phone, show: tab.slug }));
 const shown = new Set(here), first = new Set(here.slice(0, 3));
+/** What only accessories are divided into. It shows once somebody is there. */
+const kinds = tabs.filter((t) => ['audio', 'power', 'case'].includes(t.slug)), parts = tabs.filter((t) => !kinds.includes(t));
+/** A size or a colour is only offered where something comes in it: nobody looks for a charger with 256GB. */
+const has = (test: (c: Choice) => boolean) => products.some((p) => tab.test(p) && choices.get(p)!.some(test));
+/** With a handful of products, filters and a search line are only in the way. Unless a link came with one of them. */
+const bare = products.length < 5 && ![...asked.keys()].some((k) => k !== 'show');
 const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned(p) ? 'used' : '', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' ').toLowerCase();
 ---
 <Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases.">
-  {looking && <SwingHero />}
-  <div class="wrap shop" data-shop>
-    <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/">Home</a></li><li><span aria-current="page" data-title>{heading}</span></li></ol></nav>
-    <div class="title"><h1 data-title>{heading}</h1><p class="soft" aria-live="polite" data-count hidden={!products.length}>{here.length === 1 ? '1 product' : `${here.length} products`}</p>{accessories && <button class="link" type="button" data-only-mine hidden={!phone}>{phone && 'Show the whole shop'}</button>}</div>
+  {looking && products.length > 0 && <ShopTop star={starOf(products)} />}
+  <div data-shop>
+  <div data-bar hidden={parts.length < 3}><ShopParts parts={parts} kinds={kinds} now={tab.slug} /></div>
+  <div class="wrap shop">
+    <div class:list={['title', { quiet: looking && products.length > 0 }]} data-title-row><h1>{heading}</h1><p class="soft" aria-live="polite" data-count hidden={!products.length}>{here.length === 1 ? '1 product' : `${here.length} products`}</p>{accessories && <button class="link" type="button" data-only-mine hidden={!phone}>{phone && 'Show the whole shop'}</button>}</div>
     <p class="gift" data-gift hidden><span></span> <button class="link" type="button" data-make-mine>This is my iPhone now</button></p>
-    <div class:list={['grid', { bare: !products.length }]}>
+    <div class:list={['grid', { bare }]}>
       {/* A column on a wide screen. On a phone the button opens it as a sheet from the bottom. */}
       <div class="side" id="filters" popover data-side>
         <div class="filters">
-          <fieldset>
-            <legend>Show</legend>
-            {tabs.map((t) => <label class="tick"><input type="radio" name="show" value={t.slug} data-name={t.slug === 'all' ? 'Shop' : t.name} checked={t === tab} /><span>{t.name}</span><small class="num">{t.n}</small></label>)}
-          </fieldset>
           {sizes.length > 1 && (
-            <fieldset>
+            <fieldset hidden={!sizes.some((s) => has((c) => c.storage === s))}>
               <legend>Storage</legend>
-              <div class="choices">{sizes.map((s) => <label class="choice"><input type="checkbox" name="size" value={s} /><span>{s}</span></label>)}</div>
+              <div class="choices">{sizes.map((s) => <label class="choice" hidden={!has((c) => c.storage === s)}><input type="checkbox" name="size" value={s} /><span>{s}</span></label>)}</div>
             </fieldset>
           )}
           {tones.length > 1 && (
-            <fieldset>
+            <fieldset hidden={!tones.some((f) => has((c) => c.family === f.name))}>
               <legend>Colour</legend>
-              <div class="tones">{tones.map((f) => <label class="tone"><input type="checkbox" name="colour" value={f.name} /><span><i style={`background:${f.hex}`}></i>{f.name}</span></label>)}</div>
+              <div class="tones">{tones.map((f) => <label class="tone" hidden={!has((c) => c.family === f.name)}><input type="checkbox" name="colour" value={f.name} /><span><i style={`background:${f.hex}`}></i>{f.name}</span></label>)}</div>
             </fieldset>
           )}
           {top > 100 && (
@@ -116,11 +121,15 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
       </div>
     </div>
   </div>
+  </div>
 </Page>
 
 <style>
   .shop { padding-block: 14px var(--section); }
-  .title { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-block: 4px 24px; }
+  .title { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-block: 14px 24px; }
+  /* Below the large iPhone the parts say enough. The title is there for whoever listens to the page. */
+  .title.quiet { margin-block: 0; } .title.quiet button { margin-bottom: 10px; }
+  .title.quiet :is(h1, p) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .grid { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: clamp(28px, 3.4vw, 52px); align-items: start; }
   .side { position: sticky; inset: calc(var(--header) + 14px) auto auto; display: block; width: auto; height: auto; max-height: calc(100svh - var(--header) - 28px); margin: 0; padding: 0 8px 0 0; border: 0; overflow: hidden auto; scrollbar-width: thin; background: none; color: inherit; }
   .see, .open { display: none; }
@@ -171,7 +180,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   @media (max-width: 1040px) { .grid { grid-template-columns: 200px minmax(0, 1fr); gap: 28px; } .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 760px) {
     .grid { display: block; }
-    .title { margin-block: 0 8px; } .gift { margin: 0 0 6px; }
+    .title { margin-block: 6px 8px; } .gift { margin: 0 0 6px; }
     /* Two lines. The search line slides away under the header, and the line with the iPhone and the filters stays. */
     .tools { top: calc(var(--header) - 56px); flex-wrap: wrap; gap: 10px 8px; margin: 0 calc(var(--gutter) * -1) 10px; padding: 8px var(--gutter) 10px; }
     .search { order: -2; flex: 1 0 100%; max-width: none; }
@@ -225,6 +234,8 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   const mine = root.querySelector<HTMLElement>('[data-mine]');
   const onlyMine = root.querySelector<HTMLButtonElement>('[data-only-mine]');
   const inStock = $<HTMLInputElement>('[data-instock]');
+  const top = document.querySelector('[data-top]'), bar = root.querySelector<HTMLElement>('[data-bar]'), kinds = root.querySelector<HTMLElement>('[data-kinds]');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const plural = (n: number) => (n === 1 ? '1 product' : `${n} products`);
 
   /** Each card, with the words it had at first. A filter changes them, and taking it away brings them back. */
@@ -318,9 +329,22 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     $('[data-why]').textContent = buttons.length ? 'Change one thing and there is something:' : 'Try a shorter word or fewer filters, or ask us to find it for you.';
   }
 
+  /** The line under the chosen part. On a phone the row is longer than the screen, so it moves until that part is in view. */
+  let marked = '', opened = false;
+  function mark(show: string) {
+    if (show === marked) return;
+    marked = show;
+    const kind = Boolean(kinds?.querySelector(`[value='${show}']`)), part = kind ? 'accessories' : show;
+    if (kinds) kinds.hidden = Number(kinds.dataset.kinds) < 2 || part !== 'accessories';
+    for (const label of all('[data-part]')) {
+      label.classList.toggle('on', label.dataset.part === part);
+      const row = label.parentElement!;
+      if (label.dataset.part === part && row.scrollWidth > row.clientWidth) row.scrollTo({ left: label.offsetLeft - (row.clientWidth - label.offsetWidth) / 2, behavior: still || !opened ? 'instant' : 'smooth' });
+    }
+  }
+
   function apply() {
     const a = read();
-    for (const s of shows) s.parentElement!.querySelector('small')!.textContent = String(items.filter((x) => x.parts.includes(s.value) && suits(x.fit, { ...a, show: s.value })).length);
     const found = items.map((x) => ({ x, m: has(x, a) }));
     for (const { x, m } of found) {
       x.li.hidden = !m;
@@ -338,8 +362,15 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     markFits(grid, a.phone || myPhone());
 
     const show = shows.find((s) => s.checked)!;
+    mark(a.show);
+    // What was chosen before stays in sight, so it can be taken back.
+    for (const [boxes, of] of [[sizes, 'storage'], [tones, 'family']] as const) {
+      for (const box of boxes) box.parentElement!.hidden = !box.checked && !items.some((x) => x.parts.includes(a.show) && x.choices.some((c) => c[of] === box.value));
+      const group = boxes[0]?.closest('fieldset');
+      if (group) group.hidden = boxes.every((box) => box.parentElement!.hidden);
+    }
     const title = a.phone && a.show === 'all' ? (a.phone === myPhone() || !myPhone() ? `What fits your ${a.phone}` : `What fits an ${a.phone}`) : show.dataset.name!;
-    all('[data-title]').forEach((t) => { t.textContent = title; });
+    $('h1').textContent = title;
     // Nobody has to say which iPhone they have to look at a Samsung or a watch.
     if (mine) mine.hidden = !items.some((x) => x.fit && x.parts.includes(a.show));
     if (onlyMine) {
@@ -358,10 +389,11 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     if (!n && items.length) ways(a);
     $('[data-count]').textContent = plural(n) + (n > 1 && sort.value ? `, ${sort.selectedOptions[0].text.toLowerCase()} first` : '');
     $('[data-see]').textContent = n ? `Show ${plural(n)}` : 'Nothing matches';
-    const chosen = a.sizes.length + a.families.length + Number(a.max !== anything.max) + Number(a.inStock) + Number(a.show !== 'all');
+    const chosen = a.sizes.length + a.families.length + Number(a.max !== anything.max) + Number(a.inStock);
     $('[data-on]').hidden = !chosen;
     $('[data-on]').textContent = String(chosen);
     $('[data-reset]').hidden = !chosen && !a.phone;
+    $('[data-title-row]').classList.toggle('quiet', Boolean(top) && a.show === 'all' && !a.phone && !a.words.length);
     const next = new URLSearchParams();
     if (a.show !== 'all') next.set('show', a.show);
     if (search.value) next.set('q', search.value);
@@ -375,27 +407,21 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     history.replaceState(history.state, '', location.pathname + (query ? `?${query}` : ''));
   }
 
-  /** After a choice the swinging phones make room, and the first products are in view. Not while the sheet lies over them. */
+  /** After a choice the first products are in view, with the parts right under the header. Not while the sheet lies over them. */
   function arrive() {
     if ('popover' in side && side.matches(':popover-open')) return;
-    const hero = document.querySelector('[data-swing-hero]'), title = $('.title');
-    if (hero) {
-      const from = title.getBoundingClientRect().top;
-      hero.remove();
-      scrollBy({ top: title.getBoundingClientRect().top - from, behavior: 'instant' });
-    }
-    const top = grid.getBoundingClientRect().top, bar = $('[data-stays]').getBoundingClientRect().bottom;
-    if (top < bar - 40 || top > innerHeight * 0.6) scrollTo({ top: title.getBoundingClientRect().top + scrollY - document.querySelector('.site-header')!.clientHeight - 14, behavior: 'instant' });
+    const first = grid.getBoundingClientRect().top, tools = $('[data-stays]').getBoundingClientRect().bottom;
+    const to = bar && !bar.hidden ? bar : $('[data-title-row]');
+    if (first < tools - 40 || first > innerHeight * 0.6) scrollTo({ top: to.getBoundingClientRect().top + scrollY - document.querySelector('.site-header')!.clientHeight, behavior: 'instant' });
   }
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function animate() {
     const change = () => { apply(); arrive(); };
     if (!('startViewTransition' in document) || still) return change();
     // A second choice during the first one skips its animation. That is fine, and not an error.
     document.startViewTransition(change).ready.catch(() => {});
   }
+  /** Without the part of the shop: that is a place, and not a filter. */
   const clear = () => {
-    shows[0].checked = true;
     for (const box of [...sizes, ...tones, inStock]) box.checked = false;
     if (max) max.value = max.max;
     if (fits) fits.value = '';
@@ -413,6 +439,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   onlyMine?.addEventListener('click', () => {
     const next = fits!.value ? '' : myPhone();
     clear();
+    shows[0].checked = true;
     fits!.value = next;
     animate();
   });
@@ -423,6 +450,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   });
   max?.addEventListener('input', apply);
   $('[data-reset]').addEventListener('click', () => { clear(); animate(); });
-  root.querySelector('[data-everything]')?.addEventListener('click', () => { clear(); search.value = ''; animate(); });
+  root.querySelector('[data-everything]')?.addEventListener('click', () => { clear(); shows[0].checked = true; search.value = ''; animate(); });
   apply();
+  opened = true;
 </script>

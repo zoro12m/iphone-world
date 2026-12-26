@@ -66,13 +66,15 @@ same commit as the work.
 
 - Lime `#a7ca28`, ink `#1c1c1c`, Mona Sans. Tokens are at the top of `src/styles/global.css`
 - White pages and real photos. The home page opens on `--mist` with the thin curves of the logo, in the style of the owner's
-  first shop. Lime for the main button and the top of the shop page, ink for the sale, repairs and the footer
+  first shop. Lime for the main button, ink for the top of the shop page, the sale, repairs and the footer
 - Headings are wide and heavy (`font-stretch: 125%`, weight 800), like the logo
 - "Which iPhone do you have?" comes first, and the shop follows the answer
+- The shop page opens like the stores of the large brands: one iPhone in the light, its name, its price, one lime button. The owner turned down swinging phones
+  there, and also a shelf with cases and headphones. The parts of the shop are words, never pictures. The phone at the top is always one that can be bought today
 - The owner wants every page calm and clear to somebody who sees it for the first time. The first screen of the home page has two buttons and one
   question. Something new takes the place of something else, or gets a page of its own
 - The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect
-- Interface motion stays under 300 ms, except the first screen, the swinging phones, the truck, the wave and the lamp of the desk. Always support reduced motion
+- Interface motion stays under 300 ms, except the first screen, the light at the top of the shop page, the truck, the wave and the lamp of the desk. Always support reduced motion
 - Plain sentences. No labels above headings, no numbering that is not a sequence, no words in capitals
 
 ## Before a commit

@@ -3,6 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { send, SendError } from '~/client/send';
 import { standing, toBuy, type Speed, type ToBuy } from '~/lib/buying';
 import { cleanCode, isImei, productWith } from '~/lib/codes';
+import { shopDay } from '~/lib/day';
 import { isAccessory, isPhone } from '~/lib/kind';
 import { money } from '~/lib/money';
 import { listed, pieceName, same } from '~/lib/pieces';
@@ -22,7 +23,7 @@ interface Purchase { number: string; supplier_id: number | null; supplier: strin
 interface Supplier { id: number; name: string; phone: string; note: string; purchases: number; bought: number; owed: number; last: string | null }
 interface Bought { purchases: Purchase[]; suppliers: Supplier[]; month: number; owed: number; speed: Speed[] }
 
-const today = () => new Date().toLocaleDateString('en-CA');
+const today = () => shopDay();
 const some = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 /** A sentence that is put together starts like any other one. */
 const sentence = (parts: (string | false)[]) => { const all = parts.filter(Boolean).join(', '); return all.slice(0, 1).toUpperCase() + all.slice(1); };

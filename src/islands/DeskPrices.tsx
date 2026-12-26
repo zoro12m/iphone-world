@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { SendError } from '~/client/send';
 import { repairModels, repairs } from '~/config/services';
+import { shopDay } from '~/lib/day';
 import { money } from '~/lib/money';
 import { ask, attempt, say, sure, Tabs } from './desk-parts';
 import type { Part, Promo, Screen } from './desk-types';
@@ -66,7 +67,6 @@ function SaleTime({ data, save }: Part) {
   const { busy, message, fields, form, run } = useSubmit();
   const { saleTitle, saleEnds } = data.settings;
   const n = data.products.filter((p) => p.active && !p.price_on_request && Number(p.compare_at_price) > Number(p.price)).length;
-  const beirut = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'Asia/Beirut' });
   const products = n === 1 ? '1 product is' : `${n} products are`;
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
@@ -80,7 +80,7 @@ function SaleTime({ data, save }: Part) {
       {saleEnds && <p class="notice good">{saleTitle || 'The sale'} runs until the end of {niceDate(saleEnds)}.</p>}
       <form method="post" class="dk-addline" ref={form} noValidate onSubmit={submit} key={saleTitle + saleEnds}>
         <Field label="Name of the sale" name="title" placeholder="End of year sale" maxLength={60} defaultValue={saleTitle} error={fields.title} />
-        <Field label="Last day" name="until" type="date" min={beirut(new Date())} defaultValue={saleEnds ? beirut(new Date(saleEnds)) : ''} error={fields.until} />
+        <Field label="Last day" name="until" type="date" min={shopDay()} defaultValue={saleEnds ? shopDay(new Date(saleEnds)) : ''} error={fields.until} />
         <button class="btn small" disabled={busy}>{saleEnds ? 'Save the sale' : 'Start the countdown'}</button>{message && !Object.keys(fields).length && <Note>{message}</Note>}
       </form>
       {(saleEnds || n > 0) && <p class="dk-links">
@@ -94,10 +94,10 @@ function SaleTime({ data, save }: Part) {
 function Promos({ data, save }: Part) {
   const { busy, message, fields, form, run } = useSubmit();
   const [kind, setKind] = useState<Promo['type']>('percent');
-  const today = new Date().toLocaleDateString('en-CA');
+  const today = shopDay();
   const state = (p: Promo) => (!p.active ? 'Off' : p.expires_at && new Date(p.expires_at) < new Date() ? 'Over' : p.max_uses != null && p.used_count >= p.max_uses ? 'Used up' : 'On');
   const terms = (p: Promo) => [Number(p.min_subtotal) > 0 && `orders over ${money(Number(p.min_subtotal))}`, p.expires_at && `until ${niceDate(p.expires_at)}`].filter(Boolean).join(', ') || 'Every order';
-  const on = (p: Promo) => save({ type: 'promo', id: p.id, code: p.code, kind: p.type, value: Number(p.value), min_subtotal: Number(p.min_subtotal), max_uses: p.max_uses, until: p.expires_at && new Date(p.expires_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Beirut' }), active: !p.active });
+  const on = (p: Promo) => save({ type: 'promo', id: p.id, code: p.code, kind: p.type, value: Number(p.value), min_subtotal: Number(p.min_subtotal), max_uses: p.max_uses, until: p.expires_at && shopDay(new Date(p.expires_at)), active: !p.active });
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     const v = values(form.current!);

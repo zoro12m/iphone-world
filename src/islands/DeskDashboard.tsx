@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { repairName } from '~/config/services';
+import { shopDay } from '~/lib/day';
 import { money } from '~/lib/money';
 import { unlisted } from '~/lib/pieces';
 import { proofLabels } from '~/lib/proof';
@@ -49,7 +50,7 @@ export default function Dashboard({ data, save, alerts }: Screen) {
 
   const now = sales?.totals.now, open = sales?.waiting;
   const span = spans.find(([d]) => d === days)!;
-  const today = new Date().toLocaleDateString('en-CA');
+  const today = shopDay();
   const visits = data.repairs.filter((r) => r.status === 'visit_confirmed' && r.preferred_date && r.preferred_date >= today).sort((a, b) => `${a.preferred_date} ${a.preferred_time}`.localeCompare(`${b.preferred_date} ${b.preferred_time}`));
   return (
     <>

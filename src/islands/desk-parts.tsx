@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { shopDay } from '~/lib/day';
 import { closed, fresh, linkTo, statusName, type Area } from './desk-types';
 
 interface Question { title: string; text?: string; yes: string; no?: string; bad?: boolean }
@@ -83,7 +84,9 @@ const dayOf = (d: Date) => d.toLocaleDateString('en-CA');
 /** The day as people say it: today, yesterday, tomorrow, or the date. */
 export function dayName(iso: string): string {
   const d = new Date(iso.length === 10 ? `${iso}T12:00` : iso);
-  const near = [['Yesterday', -1], ['Today', 0], ['Tomorrow', 1]].find(([, n]) => dayOf(new Date(Date.now() + Number(n) * 86_400_000)) === dayOf(d));
+  // A day that was written down is a day of the shop. A moment shows in the time of the device, like the clock next to it.
+  const [day, dayAt] = iso.length === 10 ? [iso, shopDay] : [dayOf(d), dayOf];
+  const near = [['Yesterday', -1], ['Today', 0], ['Tomorrow', 1]].find(([, n]) => dayAt(new Date(Date.now() + Number(n) * 86_400_000)) === day);
   if (near) return String(near[0]);
   return d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', ...(d.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
 }

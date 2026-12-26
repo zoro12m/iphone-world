@@ -1,0 +1,52 @@
+---
+import type { Star } from '~/lib/star';
+import { large } from '~/lib/star';
+
+/** The top of the shop page: one iPhone in the light, its name, its price and the way to buy it. Without one in the shop it speaks of iPhones in general. */
+interface Props { star: Star | null }
+const { star } = Astro.props;
+const file = star?.file ?? large[0].file;
+---
+<section class="top" data-top>
+  <div class="wrap in">
+    <div class="say">
+      <h2>{star ? star.name : 'Your next iPhone'}</h2>
+      {star ? <p class="num">{star.price}</p> : <p>New or pre-owned</p>}
+      <div class="go">
+        {star ? <a class="btn lime" href={star.href}>Choose yours</a> : <a class="btn lime" href="/choose">Help me choose</a>}
+        <a class="btn line" href="/trade-in">Trade in yours</a>
+      </div>
+    </div>
+    <img src={`/photos/${file}.webp`} srcset={`/photos/${file}-660.webp 660w, /photos/${file}.webp 1121w`} sizes="(max-width: 760px) 290px, (max-width: 1430px) 35vw, 501px" width="1121" height="1700" alt="" fetchpriority="high" decoding="async" draggable="false" />
+  </div>
+</section>
+
+<style>
+  .top { --night: #0f0f0f; --tall: clamp(360px, 52svh, 500px); position: relative; overflow: clip; height: var(--tall); background: radial-gradient(60% 95% at 74% 44%, #4b3d35 0, #2a2522 34%, #141313 70%, var(--night)); color: #fff; }
+  .in { position: relative; height: 100%; display: flex; align-items: center; }
+  .say { position: relative; z-index: 1; max-width: 56%; }
+  h2 { font-size: clamp(3rem, 6.1vw, 5.6rem); line-height: 0.94; letter-spacing: -0.035em; text-wrap: balance; }
+  p { margin: 16px 0 26px; color: #d8d5d1; font-size: 1.25rem; font-weight: 500; }
+  .go { display: flex; flex-wrap: wrap; gap: 10px; }
+  /* The phone stands in the light and fades into the dark below. */
+  img { position: absolute; top: 44px; right: calc(var(--gutter) + 1%); height: clamp(480px, 53vw, 760px); width: auto; max-width: none; pointer-events: none; -webkit-mask: linear-gradient(#000 calc(var(--tall) - 230px), transparent calc(var(--tall) - 44px)); mask: linear-gradient(#000 calc(var(--tall) - 230px), transparent calc(var(--tall) - 44px)); }
+  .btn:focus-visible { outline-color: #fff; }
+
+  /* Once, when the page opens: the light goes on. Then everything stands still. */
+  @media (prefers-reduced-motion: no-preference) {
+    img { animation: light 900ms var(--out); }
+    @keyframes light { from { filter: brightness(0.12); transform: translateY(16px); } }
+  }
+
+  @media (max-width: 760px) {
+    .top { --tall: clamp(390px, 55svh, 480px); background: radial-gradient(95% 60% at 50% 74%, #4b3d35 0, #2a2522 42%, #141313 82%, var(--night)); }
+    .in { flex-direction: column; align-items: stretch; }
+    .say { max-width: none; padding-top: 24px; }
+    h2 { font-size: clamp(2.1rem, 10.6vw, 2.9rem); }
+    p { margin: 8px 0 16px; font-size: 1.0625rem; }
+    .btn { min-height: 48px; padding-inline: clamp(12px, calc(12px + (100vw - 320px) * 0.11), 20px); }
+    /* Below the buttons, however many lines the name takes. */
+    img { position: static; flex: none; align-self: center; height: 440px; margin-top: 26px; -webkit-mask: none; mask: none; }
+    .top::after { content: ''; position: absolute; inset: auto 0 0; height: 120px; background: linear-gradient(transparent, var(--night)); pointer-events: none; }
+  }
+</style>
