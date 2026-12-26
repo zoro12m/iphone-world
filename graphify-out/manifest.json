@@ -168,9 +168,9 @@
     "semantic_hash": ""
   },
   "src/islands/DeskProducts.tsx": {
-    "mtime": 1798264079.494199,
-    "seen": 1798264857.6228034,
-    "ast_hash": "0d82637b607771d444800bd0cddcd09c",
+    "mtime": 1798273290.3427713,
+    "seen": 1798273649.7531643,
+    "ast_hash": "5ccdb20d8780061919a1ba4e3e75b126",
     "semantic_hash": ""
   },
   "src/islands/Repair.tsx": {
@@ -558,9 +558,9 @@
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798265568.082403,
-    "seen": 1798265569.8871865,
-    "ast_hash": "7dcce4eb8a877b12f8a694584f543b22",
+    "mtime": 1798273668.829784,
+    "seen": 1798273789.6810865,
+    "ast_hash": "d1393bca3a8870d5015d8859f9317274",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -1314,9 +1314,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798265568.0829864,
-    "seen": 1798265569.8871875,
-    "ast_hash": "2bac2473bf4956c134b9fcddb1aa3676",
+    "mtime": 1798273668.8295302,
+    "seen": 1798273789.6810882,
+    "ast_hash": "9300820d29d13320f81ea325d8d9f54c",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {
@@ -1596,9 +1596,9 @@
     "semantic_hash": ""
   },
   "src/islands/DeskLedger.tsx": {
-    "mtime": 1798229612.6002893,
-    "seen": 1798236119.5289693,
-    "ast_hash": "cd0ac32d927eba9cd76380de76a747d6",
+    "mtime": 1798273160.1351285,
+    "seen": 1798273649.7531586,
+    "ast_hash": "c0843b028db2d5cedd1261afa7e9afa6",
     "semantic_hash": ""
   },
   "src/lib/firestore.ts": {
@@ -1632,9 +1632,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/ledger.spec.ts": {
-    "mtime": 1798229651.2434757,
-    "seen": 1798236119.529316,
-    "ast_hash": "ae65b9f28a7e8fb897a91cb7140b1fd8",
+    "mtime": 1798273290.3431602,
+    "seen": 1798273649.7533243,
+    "ast_hash": "684f01ed168b14680a7caf1ba1cbcdd6",
     "semantic_hash": ""
   },
   "tests/unit/ledger-names.test.ts": {

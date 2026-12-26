@@ -43,7 +43,7 @@ export const ago = (iso: string) => { const minutes = Math.floor((Date.now() - D
 export const troubles: Record<Trouble, string> = {
   no_answer: 'Your ledger did not answer. The site keeps trying by itself.',
   signed_out: 'The login of the website does not work any more. Stop the link, then connect again.',
-  not_verified: 'The mail is not confirmed yet. Open it and tap the link in it.',
+  not_verified: 'The email of the website is not confirmed yet. Open the mail your ledger sent there and tap the link in it. If it is not in the inbox, look in Spam.',
   not_added: 'The website is not under Employee management in your ledger yet, or with another email.',
   not_allowed: 'The website is under Employee management, but it cannot see your phones. Turn on Active for it, and tick Sell phone.',
   no_list: 'Your ledger has not made its list of phones yet. Open the website under Employee management and save it once more.',
@@ -68,7 +68,8 @@ export function FromLedger({ data, save, onPut, onMany, onEdit }: Part & { onPut
   const [joining, setJoining] = useState<{ group: Alike; to?: DeskProduct } | null>(null);
   const { busy, message, run } = useSubmit();
   const link = data.ledger?.link, { waiting, skipped, here } = ledgerWork(data);
-  if (!link?.lookedAt) return <Empty title="Your ledger is not connected" action={data.staff.role === 'owner' && <a class="btn lime" href={linkTo('Settings', 'ledger')}>Connect your ledger</a>}>Once it is, the phones you add there show up here by themselves.</Empty>;
+  // Somebody who began to link the two and comes here to see the phones has to read what is still missing.
+  if (!link?.lookedAt) return <Empty title={link ? 'Your ledger is not connected yet' : 'Your ledger is not connected'} action={data.staff.role === 'owner' && <a class="btn lime" href={linkTo('Settings', 'ledger')}>{link ? 'Finish the link' : 'Connect your ledger'}</a>}>{link?.problem ? troubles[link.problem] : 'Once it is, the phones you add there show up here by themselves.'}</Empty>;
   const product = (f: LedgerPhone) => data.products.find((p) => p.id === f.product_id);
   // Those that are a product of their own. One more of a new model goes to the others of its kind.
   const own = alike(waiting).filter(([f]) => !(f.is_new && sameProduct(data, f)));
@@ -178,16 +179,20 @@ function Join({ group, to, data, save, onClose, onEdit }: Part & { group: Alike;
 export function LedgerSettings({ data, save }: Part) {
   const { busy, message, fields, form, run } = useSubmit();
   const link = data.ledger?.link;
+  // Before the first look nobody has to hear that the mail is not confirmed: it is on its way.
+  const [looked, setLooked] = useState(false);
+  // The ledger only says these to a login whose email is confirmed.
+  const confirmed = Boolean(link?.problem && ['not_added', 'not_allowed', 'no_list'].includes(link.problem));
   const start = (e: SubmitEvent) => {
     e.preventDefault();
     const { email } = values(form.current!);
-    void run(async () => { await save({ path: 'ledger', type: 'start', email }); say('The mail is on its way'); });
+    void run(async () => { await save({ path: 'ledger', type: 'start', email }); setLooked(false); say('The mail is on its way'); });
   };
   const stop = async () => {
     if (await ask({ title: 'Stop the link with your ledger?', text: 'Phones that are in the shop stay there, but selling one in your ledger does not take it out any more. In your ledger, turn off the website under Employee management too.', yes: 'Stop the link' }))
       attempt(() => save({ path: 'ledger', type: 'stop' }), 'The link is stopped');
   };
-  const check = <button class="btn lime" type="button" disabled={busy} onClick={() => void run(() => look(save))}>{busy ? 'Looking' : link?.lookedAt ? 'Look now' : 'Check now'}</button>;
+  const check = <button class="btn lime" type="button" disabled={busy} onClick={() => void run(async () => { await look(save); setLooked(true); })}>{busy ? 'Looking' : link?.lookedAt ? 'Look now' : 'Check now'}</button>;
   const quit = <button class="btn quiet" type="button" disabled={busy} onClick={() => void stop()}>{link?.lookedAt ? 'Stop the link' : 'Start over'}</button>;
   return (
     <section><h2>Your ledger</h2>
@@ -200,13 +205,13 @@ export function LedgerSettings({ data, save }: Part) {
         </form>
       </>}
       {link && !link.lookedAt && (
-        <div class="dk-here"><p><b>Three things are left to do</b></p>
+        <div class="dk-here"><p><b>{confirmed ? 'Two things are left to do' : 'Three things are left to do'}</b></p>
           <ol class="dk-steplist">
-            <li data-done={link.problem !== 'not_verified' || undefined}>Open the mail your ledger just sent to {link.email}, and tap the link in it. {link.problem === 'not_verified' && <button class="link" type="button" onClick={() => attempt(() => save({ path: 'ledger', type: 'mail' }), 'The mail is on its way again')}>Send it again</button>}</li>
+            <li data-done={confirmed || undefined}>Open the mail your ledger sent to {link.email}, and tap the link in it. {!confirmed && <>It can take a minute. If it is not in the inbox, look in Spam: the sender begins with noreply. <button class="link" type="button" onClick={() => attempt(() => save({ path: 'ledger', type: 'mail' }), 'The mail is on its way again')}>Send it again</button></>}</li>
             <li>In your ledger, open <b>Employee management</b> and tap <b>Add employee</b>. Write <b>Website</b> as the name and <b>{link.email}</b> as the email. <button class="link" type="button" onClick={() => attempt(() => navigator.clipboard.writeText(link.email!), 'The email is copied')}>Copy the email</button><br />Leave <b>Active</b> on, tick <b>Sell phone</b>, <b>Money in</b> and <b>Money out</b>, and save.</li>
             <li>Come back here and tap <b>Check now</b>.</li>
           </ol>
-          {link.problem && link.problem !== 'not_verified' && <p class="notice">{troubles[link.problem]}</p>}
+          {link.problem && (looked || link.problem !== 'not_verified') && <p class="notice" role="status">{troubles[link.problem]}</p>}
           {message && <Note>{message}</Note>}
           <p class="dk-links">{check}{quit}</p>
         </div>

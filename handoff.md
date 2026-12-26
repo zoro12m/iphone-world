@@ -33,7 +33,7 @@ What the owner decided, and what stays true:
 | Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, `PUSH_KEY` since 25 December, and `LEDGER_URL` since 26 December |
 | Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
-| Buying stock, and the link with the owner's ledger | **Online since 26 December**, both systems. The owner has not linked the two yet: that is done at `/admin`, Settings, Your ledger. The way back is in [docs/ledger-link.md](docs/ledger-link.md), Going online |
+| Buying stock, and the link with the owner's ledger | **Online since 26 December**, both systems. The owner linked the two the same day. The way back is in [docs/ledger-link.md](docs/ledger-link.md), Going online |
 | Scanning, short codes and labels in the desk | **Online since 26 December.** A real phone camera has not been tried yet: that is for the owner |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". New work can be tried there first. How it is made: [trial/README.md](trial/README.md) |
 | Tests | 162 database and unit tests and 194 browser tests pass, 1 is skipped on purpose, no type errors |
@@ -209,6 +209,7 @@ Do not try these again in the same way.
 | Status | What was tried | Why it failed | What works |
 | --- | --- | --- | --- |
 | **FAILED** | Measuring sideways scroll with `scrollWidth - innerWidth` on a phone | A phone widens its own window when something does not fit, so the answer was always 0 | Compare with the width of the screen |
+| **FAILED** | Stopping the browser tests with `timeout`, then starting them again | Only the outer command stopped. The tests went on behind it, used the same database, and took the stand-in server along when they ended, so 20 tests of the next run failed | Let them run in the background to the end. After stopping them, look with `pgrep -af playwright` that nothing is left |
 | **FAILED** | Leaving a page in a test right after a tap | On a cold start the page had not taken the tap yet | `addToBag` in `tests/e2e/helpers.ts`, which waits for it |
 | **FAILED** | Database tests and browser tests at the same time | They share one database, and one deletes the other's orders | One after the other |
 | **FAILED** | `playwright test` directly, a second time | The first run bought the stock | `npm run test:e2e`, which resets the database first |
@@ -232,8 +233,9 @@ The owner has their own password since 25 December. The desk has no "forgot my p
 and send the database only the hash. Never ask for the password or the key in the chat.
 
 **The big work: stock, buying stock, and the link with the owner's money ledger.** The owner asked for it on 25 December. The plan with its four parts is
-in [docs/ledger-link.md](docs/ledger-link.md). All four are online since 26 December, with scanning and the short codes. **Next, the owner links the two**, at `/admin` under Settings, Your ledger, and
-ticks Sell phone, Money in and Money out for the website. Then one phone from the ledger goes in the shop, to see that it arrives. Look at the
+in [docs/ledger-link.md](docs/ledger-link.md). All four are online since 26 December, with scanning and the short codes. The owner linked the two on
+26 December, and all three permissions are ticked. The phones of the ledger are in the desk, under Products, From your ledger, and the names were understood.
+**Next, the owner gives them a price and puts them in the shop.** `select problem, looked_at from ledger_link` says how the link is. Look at the
 logs of the Worker `new` for `ledger_` when something does not work.
 
 The owner once typed the login of the ledger into the chat. It is stored nowhere and not used for the link. They were asked to change that password.

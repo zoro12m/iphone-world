@@ -120,6 +120,9 @@ Updated 25 December 2026. Change this file in the same commit as the work it des
 - Two mistakes found while reading everything once more before going live, 26 December 2026. With a small table the database could keep more phones of the ledger for
   one order than were ordered, and send more alerts in one go than asked for: `keep_ledger_phones` and `claim_notifications`. And with a promo code the ledger
   was told that a phone brought in the money of the accessories next to it. Each has a test that fails without the correction
+- While the shop and the ledger are only half linked, the desk says what is missing, 26 December 2026. The owner had tapped "Check now" and saw nothing change: the
+  mail with the link was not confirmed, and only the first step said so. Now a look answers with the reason, the first step says to look in Spam too, and
+  Products shows "From your ledger" from the start, with the step that is left. **Not online yet**
 - Tests: 162 for the database and the rules behind the shop, 194 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
@@ -149,7 +152,7 @@ The owner asked on 25 December 2026 to work on stock and buying stock, and to li
 3. Sales confirm each other
 4. The daily check that compares both
 
-All four are online since 26 December 2026, with the owner's yes. The owner still has to link the two, at `/admin` under Settings, Your ledger. Then, in this order:
+All four are online since 26 December 2026, with the owner's yes. The owner linked the two the same day. Then, in this order:
 
 1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
 2. In the ledger: what sold goods cost comes back as cash, and only the net profit is added. The owner's plan of 26 December 2026, for a later version

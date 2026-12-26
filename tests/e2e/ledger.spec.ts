@@ -76,14 +76,26 @@ test('the owner links the ledger, and hears at every step what is still missing'
   await email.fill('Shop+Website@Example.test');
   await page.getByRole('button', { name: 'Connect your ledger' }).click();
   const box = page.locator('.dk-here');
-  await expect(box).toContainText(`Open the mail your ledger just sent to ${website}`);
+  await expect(box).toContainText(`Open the mail your ledger sent to ${website}`);
   await box.getByRole('button', { name: 'Send it again' }).click();
   await expect.poll(async () => (await made(request)).mails).toEqual([{ to: website, language: 'en' }, { to: website, language: 'en' }]);
   await clean(page, '.dk-main');
   const check = async () => { await link(request, { tried_at: '2026-01-01T00:00:00Z' }); await box.getByRole('button', { name: 'Check now' }).click(); };
 
+  // Before the mail is confirmed, a look has to say that this is what is missing. The page with the phones says it too.
+  await expect(box.locator('.notice')).toHaveCount(0);
+  await check();
+  await expect(box.locator('.notice')).toContainText('The email of the website is not confirmed yet');
+  await expect(box.locator('li').first()).not.toHaveAttribute('data-done');
+  await clean(page, '.dk-main');
+  await page.goto('/admin#Products');
+  await page.locator('.dk-main').getByRole('link', { name: /From your ledger/ }).click();
+  await expect(page.locator('.dk-main')).toContainText('The email of the website is not confirmed yet');
+  await page.getByRole('link', { name: 'Finish the link' }).click();
+
   await made(request, { verify: website });
   await check();
+  await expect(box).toContainText('Two things are left to do');
   await expect(box.locator('.notice')).toContainText('not under Employee management');
   await expect(box.locator('li').first()).toHaveAttribute('data-done', 'true');
   await made(request, { staff: { [website]: { active: true, phoneSale: false } } });
