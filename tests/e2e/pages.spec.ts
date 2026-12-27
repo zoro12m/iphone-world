@@ -163,10 +163,11 @@ test('the home page stays easy: little to choose from on the first screen, and n
   const main = page.locator('main');
   // Two ways in and one question. Something new belongs further down, or in the place of one of these.
   await expect(main.locator('[data-hero]').locator('a:visible, button:visible, select:visible, input:visible')).toHaveCount(4);
-  // Then at once what the shop has, all of it on the screen without a swipe to the side.
+  // The owner wants the names of the brands to pass by right below. Then at once what the shop has, all of it on the screen without a swipe to the side.
   const tiles = main.locator('.tiles a');
   await expect(tiles).toHaveText(['New iPhones', 'Pre-owned iPhones', 'AirPods and audio', 'Chargers and cables', 'Cases and protection', 'Repairs']);
-  await expect(main.locator(':scope > section').nth(1).locator('.tiles')).toBeVisible();
+  await expect(main.locator(':scope > section').nth(1)).toHaveAttribute('aria-label', 'Brands at iPhone World');
+  await expect(main.locator(':scope > section').nth(2).locator('.tiles')).toBeVisible();
   const width = page.viewportSize()!.width;
   for (const tile of await tiles.all()) { const box = (await tile.boundingBox())!; expect(box.x + box.width).toBeLessThanOrEqual(width); }
   const products = await main.locator('.p-card .name a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
@@ -175,6 +176,35 @@ test('the home page stays easy: little to choose from on the first screen, and n
   const links = await main.locator('a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
   // The way to a part of the shop is there as a picture and next to its row. Nothing is there more often.
   for (const href of new Set(links)) expect(links.filter((x) => x === href).length, href!).toBeLessThanOrEqual(3);
+});
+
+test('the names of the brands pass by without an end, and one tap stops them', async ({ page, browser, baseURL }) => {
+  await page.goto('/');
+  const strip = page.getByRole('region', { name: 'Brands at iPhone World' }), belt = strip.locator('.belt');
+  // Whoever listens to the page hears each name once.
+  await expect(strip.getByRole('listitem')).toHaveText(['Apple', 'Samsung', 'Tecno']);
+  const at = () => belt.evaluate((b) => new DOMMatrix(getComputedStyle(b).transform).e);
+  const from = await at();
+  await expect.poll(at).toBeLessThan(from - 5);
+  // One round is wider than the screen, and the second one starts like the first: nobody sees where it begins again.
+  const [first, again] = await belt.locator(':scope > div').evaluateAll((all) => all.map((d) => ({ wide: (d as HTMLElement).offsetWidth, says: (d as HTMLElement).innerText })));
+  expect(first.wide).toBeGreaterThan(page.viewportSize()!.width);
+  expect(again).toEqual(first);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+
+  const stop = strip.getByRole('checkbox', { name: 'Stop the moving names' });
+  await stop.focus();
+  await page.keyboard.press('Space');
+  await expect(belt).toHaveCSS('animation-play-state', 'paused');
+  await strip.locator('.go').click();
+  await expect(stop).not.toBeChecked();
+
+  // Somebody who asked their device for less motion sees every name once, standing still.
+  const calm = await browser.newPage({ baseURL, viewport: page.viewportSize(), reducedMotion: 'reduce' });
+  await calm.goto('/');
+  await expect(calm.locator('.belt span:visible')).toHaveText(['Apple', 'Samsung', 'Tecno']);
+  await expect(calm.locator('.belt')).toHaveCSS('transform', 'none');
+  await calm.close();
 });
 
 test('what is on top of a page also arrives first, so nothing pushes the words down', async ({ page }) => {

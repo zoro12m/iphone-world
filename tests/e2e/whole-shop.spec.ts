@@ -126,6 +126,31 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
   }
 });
 
+test('the owner says which brands pass by on the home page, and an empty box takes the strip away', async ({ page, request }) => {
+  const box = page.getByLabel('Brands you deal with'), saved = page.getByText('Saved. The site shows it now.'), save = page.getByRole('button', { name: 'Save shop details' });
+  const names = page.getByRole('region', { name: 'Brands at iPhone World' }).getByRole('listitem');
+  const write = async (text: string) => { await page.goto('/admin#Settings'); await page.reload(); await box.fill(text); await save.click(); };
+  try {
+    await signIn(page);
+    await page.goto('/admin#Settings');
+    await expect(box).toHaveValue('Apple\nSamsung\nTecno');
+    await write('Samsung, JBL\n\n  <b>Anker</b> \nsamsung');
+    await expect(saved).toBeVisible();
+    await page.goto('/');
+    // What somebody types is shown as text, and no name comes twice.
+    await expect(names).toHaveText(['Samsung', 'JBL', '<b>Anker</b>']);
+    await write('One very long sentence about every brand in this shop');
+    await expect(page.locator('.field .error')).toHaveText('Write one name on each line, or put commas between them.');
+    await write('');
+    await expect(saved).toBeVisible();
+    await page.goto('/');
+    await expect(page.locator('[data-hero]')).toBeVisible();
+    await expect(page.locator('[data-brands]')).toHaveCount(0);
+  } finally {
+    expect((await request.delete(`${rest}/settings?key=eq.brands`, { headers })).ok()).toBe(true);
+  }
+});
+
 test('what the shop promises shows wherever somebody decides, and accounts only when they are on', async ({ page, request }) => {
   const keys = 'key=in.(warrantyNew,warrantyUsed,warrantyRepair,returns)';
   // Nothing is promised until the owner writes it down.

@@ -144,7 +144,10 @@ Updated 26 December 2026. Change this file in the same commit as the work it des
   its answers and no empty half any more. Not online yet
 - A mistake found while testing after midnight, 26 December 2026: the desk took today's date from the device, not from the shop. On a phone or a computer set to another
   time zone a purchase could be written down on the day before. Now the whole desk uses the day in Beirut (`src/lib/day.ts`), like the database. Not online yet
-- Tests: 176 for the database and the rules behind the shop, 203 in the browser on desktop and phone, including an accessibility
+- The names of the brands the shop deals with pass by below the first screen of the home page, 27 December 2026, because the owner asked for a banner that keeps
+  moving. Apple, Samsung and Tecno for a start. The owner changes them under Settings, Brands, and an empty box takes the strip away. Names and no logos, because
+  a logo belongs to its brand. Not online yet
+- Tests: 179 for the database and the rules behind the shop, 206 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening

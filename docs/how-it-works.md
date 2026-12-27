@@ -313,6 +313,9 @@ reference, keeps at most 200 different words a day, and deletes everything after
 - Top of the shop page: `src/components/ShopTop.astro` turns the light on over one iPhone, once, and then everything stands still. Which iPhone it is
   says `src/lib/star.ts`: a new one that can be bought today, in the colour of the picture, and the one marked as featured first. Without one it speaks of
   iPhones in general and leads to the three questions. It is only there when the address asks for nothing in particular
+- Names of the brands: `src/components/Brands.astro` shows two equal rounds and moves by one, so it never seems to start again. Only styles move it. A button
+  stops it, the mouse holds it, and with less motion every name stands there once. The names come from the setting `brands`, or from `src/config/shop.ts` until
+  somebody saves that box. `src/lib/brands.ts` works out how often they repeat to fill a screen
 - Sale: each digit of the countdown pushes the old one out. It runs only while it is on screen
 - Order button: `src/islands/Truck.tsx` becomes a truck while the order is sent and leaves only when the order is confirmed.
 - Sign-in: `src/client/wave.ts` floods the card and drains to the other side.

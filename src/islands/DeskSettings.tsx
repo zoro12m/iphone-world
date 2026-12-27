@@ -66,6 +66,9 @@ function Details({ data: { settings: s }, save, place }: Pick<Screen, 'data' | '
         <div class="dk-wide"><Field label="Line at the top of every page" name="announcementEn" maxLength={140} placeholder="Cash on delivery all over Lebanon" defaultValue={s.announcementEn} error={fields.announcementEn} />
           <label class="dk-check"><input type="checkbox" name="announcementEnabled" defaultChecked={s.announcementEnabled} />Show this line</label></div>
         </div></section>
+        <section><header><h2>Brands</h2><p>Their names pass by on the home page, below the first screen.</p></header><div class="dk-form">
+        <div class="dk-wide"><Field area label="Brands you deal with" name="brands" hint="One on each line. Leave it empty and the strip goes away." defaultValue={s.brands} error={fields.brands} /></div>
+        </div></section>
         <section id="dk-promises"><header><h2>What you promise</h2><p>Customers read this before they buy. Write only what you really do.</p></header><div class="dk-form">
         <Field area label="Warranty on new products" name="warrantyNew" maxLength={400} hint="How long, and what it covers. It shows on every new product and in the bag." defaultValue={s.warrantyNew} error={fields.warrantyNew} />
         <Field area label="Warranty on pre-owned phones" name="warrantyUsed" maxLength={400} hint="It shows on every pre-owned phone." defaultValue={s.warrantyUsed} error={fields.warrantyUsed} />

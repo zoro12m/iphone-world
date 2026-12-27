@@ -73,8 +73,10 @@ same commit as the work.
   there, and also a shelf with cases and headphones. The parts of the shop are words, never pictures. The phone at the top is always one that can be bought today
 - The owner wants every page calm and clear to somebody who sees it for the first time. The first screen of the home page has two buttons and one
   question. Something new takes the place of something else, or gets a page of its own
+- The names of the brands pass by below the first screen of the home page: the owner asked for it. Names only, never a logo of another company, and nothing that
+  sounds like an official partner. The owner types them under Settings
 - The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect
-- Interface motion stays under 300 ms, except the first screen, the light at the top of the shop page, the truck, the wave and the lamp of the desk. Always support reduced motion
+- Interface motion stays under 300 ms, except the first screen, the light at the top of the shop page, the strip with the names of the brands, the truck, the wave and the lamp of the desk. Always support reduced motion
 - Plain sentences. No labels above headings, no numbering that is not a sequence, no words in capitals
 
 ## Before a commit

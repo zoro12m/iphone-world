@@ -18,6 +18,8 @@ export interface Shop {
   tiktok: string | null;
   /** One line above every page, when the shop switches it on. */
   announcement: string | null;
+  /** The brands the shop deals with, as names passing by on the home page. Empty: no strip. */
+  brands: string[];
   /** Delivery is free from this amount. 0 means never. The database applies it to the order. */
   freeDeliveryOver: number;
   /** A sale with a last day. When `ends` has passed, the database puts the old prices back: see src/middleware.ts. */
@@ -42,6 +44,8 @@ export const shop: Shop = {
   facebook: null,
   tiktok: null,
   announcement: null,
+  // The owner named these three on 27 December 2026.
+  brands: ['Apple', 'Samsung', 'Tecno'],
   freeDeliveryOver: 0,
   sale: null,
   terms: { warrantyNew: null, warrantyUsed: null, warrantyRepair: null, returns: null },

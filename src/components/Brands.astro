@@ -1,0 +1,55 @@
+---
+import { logo } from '~/config/logo';
+import { rounds } from '~/lib/brands';
+import Icon from './Icon.astro';
+
+/**
+ * The names of the brands in the shop, passing by without an end. Names only: a logo belongs to its brand, and showing one looks like
+ * an official partner. Only styles move it, so it runs without scripts, and one tap stops it.
+ */
+interface Props { names: string[] }
+const { names } = Astro.props;
+const wide = rounds(names, 3840, 30, 96), small = rounds(names, 760, 21, 64);
+/** The seconds one round takes, so that a long list is not faster than a short one. */
+const pace = `--wide:${Math.round(wide.width / 48)}s;--small:${Math.round(small.width / 34)}s`;
+const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => ({ name, first: n === 0, far: n >= small.times }))).flat();
+---
+<section class="brands" aria-label="Brands at iPhone World" data-brands>
+  <ul class="sr">{names.map((n) => <li>{n}</li>)}</ul>
+  <div class="belt" style={pace} aria-hidden="true">
+    {[0, 1].map((half) => (
+      <div class:list={{ again: half === 1 }}>
+        {round.map((r) => <span class:list={{ more: !r.first, far: r.far }}>{r.name}<svg viewBox="460 12 44 49"><path d={logo.leaf} /></svg></span>)}
+      </div>
+    ))}
+  </div>
+  <label class="stop"><input class="sr" type="checkbox" autocomplete="off" /><span class="sr">Stop the moving names</span><span class="go"><Icon name="play" size={18} /></span><span class="hold"><Icon name="pause" size={18} /></span></label>
+</section>
+
+<style>
+  .brands { position: relative; overflow: clip; background: var(--ink); color: #fff; --focus: var(--lime); }
+  .belt { display: flex; width: max-content; animation: pass var(--wide) linear infinite; }
+  .belt > div { display: flex; }
+  .belt span { display: flex; align-items: center; font-size: 30px; font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; padding-block: 27px 29px; }
+  .belt svg { flex: none; width: 15px; margin-inline: 40px; fill: var(--lime); }
+  @keyframes pass { to { transform: translateX(-50%); } }
+
+  /* The names fade out below the button that stops them. */
+  .stop { position: absolute; inset: 0 0 0 auto; display: grid; align-items: center; justify-items: end; width: 150px; padding-right: 10px; background: linear-gradient(90deg, transparent, var(--ink) 62%); color: #b9bfbc; cursor: pointer; }
+  .stop > :is(.go, .hold) { grid-area: 1 / 1; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
+  .stop > .go, .stop:has(:checked) > .hold { visibility: hidden; } .stop:has(:checked) > .go { visibility: visible; }
+  .stop:has(:focus-visible) > :is(.go, .hold) { outline: 2px solid var(--lime); outline-offset: -4px; }
+  .brands:has(:checked) .belt { animation-play-state: paused; }
+  @media (hover: hover) { .stop:hover { color: #fff; } .brands:hover .belt { animation-play-state: paused; } }
+
+  @media (max-width: 760px) {
+    .belt { animation-duration: var(--small); } .belt .far { display: none; }
+    .belt span { font-size: 21px; padding-block: 19px 21px; } .belt svg { width: 11px; margin-inline: 26px; }
+    .stop { width: 104px; padding-right: 4px; }
+  }
+  /* Nothing moves: every name once, side by side. */
+  @media (prefers-reduced-motion: reduce) {
+    .belt { width: auto; animation: none; } .belt > div { flex: 1; flex-wrap: wrap; justify-content: center; gap: 0 clamp(28px, 6vw, 88px); padding: 14px var(--gutter); }
+    .belt span { padding-block: 9px; } .belt :is(svg, .again, .more), .stop { display: none; }
+  }
+</style>

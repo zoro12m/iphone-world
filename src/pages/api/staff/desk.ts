@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { lastVisitDay, orderSteps, repairs, repairSteps, tradeInSteps } from '~/config/services';
 import { ApiError, body, endpoint, field } from '~/lib/api';
+import { brandsFrom } from '~/lib/brands';
 import { clearPages } from '~/lib/catalog';
 import { cleanCode } from '~/lib/codes';
 import { shopDay } from '~/lib/day';
@@ -146,6 +147,8 @@ const change = z.discriminatedUnion('type', [
     phoneDisplay: z.union([z.literal(''), field.phone]), email: z.union([z.literal(''), z.email('Check the email address.')]),
     addressEn: field.text(300), mapsUrl: link, hoursEn: field.text(300), instagram: link, facebook: link, tiktok: link,
     announcementEnabled: z.boolean(), announcementEn: field.text(140),
+    // Not from a desk that was open since before this box existed: then the names stay as they are.
+    brands: z.string().trim().transform((v) => brandsFrom(v)).refine((v) => v.length <= 30, 'Keep it to 30 names.').refine((v) => v.every((n) => n.length <= 30), 'Write one name on each line, or put commas between them.').transform((v) => v.join('\n')).optional(),
     warrantyNew: field.text(400), warrantyUsed: field.text(400), warrantyRepair: field.text(400), returns: field.text(400), accountsOn: z.boolean(),
   }),
   z.object({
@@ -167,7 +170,7 @@ export async function newSlug(table: 'products' | 'categories', name: string) {
 }
 
 const saveSettings = (settings: Record<string, unknown>) =>
-  upsert('settings', 'key', Object.entries(settings).map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() })));
+  upsert('settings', 'key', Object.entries(settings).filter(([, value]) => value !== undefined).map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() })));
 
 export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
   const staff = await requireStaff(ctx);
