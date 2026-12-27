@@ -275,6 +275,8 @@ made. The logs of the Worker `new` have a line `backup_made` or `backup_failed`.
 3. Customer accounts stay off until emails arrive: [docs/launch.md](docs/launch.md), step 3
 4. When the owner says "switch", follow the four steps in [docs/launch.md](docs/launch.md), step 2
 5. What comes after that is in [docs/roadmap.md](docs/roadmap.md), under Next. Ask the owner which one first
+6. **Remind the owner of the gift card once the site is open to customers.** They asked for the reminder on 27 December 2026: six orders, then a gift that depends on
+   what those six cost. The idea and what they have to decide are in [docs/roadmap.md](docs/roadmap.md), The gift card
 
 **To test on a fresh machine**, two things are missing from Git: the program PostgREST and the file `.dev.vars`. Postgres 16 has to
 be installed. In a cloud session it is. This brings both back, with values that only work locally. These commands were tried on

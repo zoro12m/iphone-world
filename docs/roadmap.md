@@ -183,13 +183,32 @@ All four are online since 26 December 2026, with the owner's yes. The owner link
 
 1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
 2. In the ledger: what sold goods cost comes back as cash, and only the net profit is added. The owner's plan of 26 December 2026, for a later version
-3. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
-4. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
-5. Reviews from real customers, only after there are some
-6. A dark look with its own design, and saved items. The old shop has both
+3. The gift card: every sixth order brings a gift. The owner's idea of 27 December 2026, below
+4. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
+5. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
+6. Reviews from real customers, only after there are some
+7. A dark look with its own design, and saved items. The old shop has both
 
 The review asks for these too, and they wait for a reason: videos need the shop's own footage, emails a provider, paying online a contract and fees,
 reviews delivered orders, and saved items visitors who come back. Its Arabic version is left out: the owner wants the site in English only.
+
+## The gift card
+
+The owner asked on 27 December 2026 to be reminded of it: people get used to the site and keep ordering there. Six orders fill a card. What the six cost
+together decides the gift, which can be a discount or a thing.
+
+**Nothing is built yet.** What follows is a proposal, to go through with the owner first. Start when the site is open to customers: before that nobody can collect.
+
+- An order counts on the day it is delivered and paid, like all money here. A cancelled one never counts
+- No account and no paper card. The phone number is the card, as in tracking: the customer sees "4 of 6" where they look up their order
+- After the gift the next card starts empty. The next gift again depends on those six orders
+- A discount is a promo code for one use, tied to that phone number and with a last day. A thing leaves the stock like everything else, so its cost stays in the books
+- The gift shows in the desk, and the customer is told what it is before the order is placed
+
+For the owner to decide: the smallest order that counts, so that six cheap cables do not fill a card. The levels and their gifts. Whether phones count like
+accessories: a phone costs much and leaves little, so a gift worked out from its price can cost more than the shop earned. Whether what is bought or repaired in the shop counts too.
+
+It needs a migration, a line on the privacy page and a page of its own, not another box on the home page. It fits the free plans.
 
 ## The competition
 
@@ -203,8 +222,7 @@ that cannot be checked, the pop-up on arrival, and Arabic: the owner wants the s
 
 The owner's own comparison of 24 December 2026 found more. Weak there and settled here: stars without reviews, a buy button that
 scrolls away on phones, search without suggestions, tracking with only a phone number, pale button text, no product title or photo
-for WhatsApp and Google. Left out on purpose: numbers that count up, a strip of brands that never stops, fireworks, cards that
-tilt, a magazine view.
+for WhatsApp and Google. Left out on purpose: numbers that count up, fireworks, cards that tilt, a magazine view.
 
 ## Ready for 1,000 users?
 
