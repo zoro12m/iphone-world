@@ -528,9 +528,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798384660.2947862,
-    "seen": 1798385183.9681938,
-    "ast_hash": "3d4e107839bc93c9c16c680bc5f2d12d",
+    "mtime": 1798385953.4067733,
+    "seen": 1798385955.149843,
+    "ast_hash": "7ed124e3470dca779b41650543a98206",
     "semantic_hash": ""
   },
   "README.md": {
@@ -552,9 +552,9 @@
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798384829.439198,
-    "seen": 1798385183.9682002,
-    "ast_hash": "8b83367e6311a43ecc8a5e90ec92e380",
+    "mtime": 1798385953.407947,
+    "seen": 1798385955.1498492,
+    "ast_hash": "136ddc3ad27039d2773dfdda2d7a539a",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -1290,9 +1290,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798385054.973935,
-    "seen": 1798385183.9682014,
-    "ast_hash": "a48fd5fae07397614302729b1079c702",
+    "mtime": 1798385953.4084287,
+    "seen": 1798385955.1498504,
+    "ast_hash": "d7e1a9ee0f9f954ff2e24d8e192e707d",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {
@@ -1938,9 +1938,9 @@
     "semantic_hash": ""
   },
   "src/components/Brands.astro": {
-    "mtime": 1798384660.2943876,
-    "seen": 1798385183.9679196,
-    "ast_hash": "945e673a37064ad79f6e2b326f6ee595",
+    "mtime": 1798385449.9410477,
+    "seen": 1798385955.1495514,
+    "ast_hash": "caf046429f013fe8fde285aed259b1be",
     "semantic_hash": ""
   },
   "src/lib/brands.ts": {
@@ -1950,9 +1950,9 @@
     "semantic_hash": ""
   },
   "tests/unit/brands.test.ts": {
-    "mtime": 1798381972.7557788,
-    "seen": 1798382464.843645,
-    "ast_hash": "cd9013738e1efcb653433e9db2f51940",
+    "mtime": 1798385449.94203,
+    "seen": 1798385955.149803,
+    "ast_hash": "c2ac02ed4b72c311c9b26f160b6e80b4",
     "semantic_hash": ""
   }
 }

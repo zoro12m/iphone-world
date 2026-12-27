@@ -74,7 +74,8 @@ same commit as the work.
 - The owner wants every page calm and clear to somebody who sees it for the first time. The first screen of the home page has two buttons and one
   question. Something new takes the place of something else, or gets a page of its own
 - The names of the brands pass by below the first screen of the home page: the owner asked for it. Names only, never a logo of another company, and nothing that
-  sounds like an official partner. A short green dash stands between two names: the owner chose it, and turned down the leaf of the logo there. The owner types the names under Settings
+  sounds like an official partner. A short green dash stands between two names: the owner chose it, and turned down the leaf of the logo there. The strip stays thin, 54 px on a computer and 44 px
+  on a phone: a thicker one was too much for the owner. The owner types the names under Settings
 - The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect
 - Interface motion stays under 300 ms, except the first screen, the light at the top of the shop page, the strip with the names of the brands, the truck, the wave and the lamp of the desk. Always support reduced motion
 - Plain sentences. No labels above headings, no numbering that is not a sequence, no words in capitals

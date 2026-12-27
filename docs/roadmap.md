@@ -146,7 +146,8 @@ Updated 26 December 2026. Change this file in the same commit as the work it des
   time zone a purchase could be written down on the day before. Now the whole desk uses the day in Beirut (`src/lib/day.ts`), like the database. Not online yet
 - The names of the brands the shop deals with pass by below the first screen of the home page, 27 December 2026, because the owner asked for a banner that keeps
   moving. Apple, Samsung and Tecno for a start. The owner changes them under Settings, Brands, and an empty box takes the strip away. Names and no logos, because
-  a logo belongs to its brand. A short green dash stands between them: the owner chose it in place of the leaf of the logo. Not online yet
+  a logo belongs to its brand. A short green dash stands between them: the owner chose it in place of the leaf of the logo, and
+  wanted the strip thinner. Not online yet
 - A mistake found by a test that failed once, 27 December 2026: "Close without saving?" could go away by itself when it came up right after the one before. A browser
   tells a moment later that a window closed, and that late word answered the next question with no. Nothing was lost. Now every question has a window of its own. Not online yet
 - Tests: 179 for the database and the rules behind the shop, 206 in the browser on desktop and phone, including an accessibility

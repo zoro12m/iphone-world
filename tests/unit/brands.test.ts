@@ -9,7 +9,7 @@ describe('the names of the brands', () => {
   });
   it('shows no name twice', () => expect(brandsFrom('Apple\nsamsung\nSamsung\nAPPLE')).toEqual(['Apple', 'samsung']));
   it('fills a screen with one name, and never repeats a list that is long enough', () => {
-    expect(rounds(['LG'], 3840, 30, 96).width * 0.8).toBeGreaterThanOrEqual(3840);
-    expect(rounds(Array.from({ length: 30 }, (_, i) => `Brand number ${i}`), 760, 21, 64).times).toBe(1);
+    expect(rounds(['LG'], 3840, 24, 88).width * 0.8).toBeGreaterThanOrEqual(3840);
+    expect(rounds(Array.from({ length: 30 }, (_, i) => `Brand number ${i}`), 760, 18, 58).times).toBe(1);
   });
 });

@@ -237,7 +237,10 @@ Do not try these again in the same way.
 
 - The owner asked for a banner that keeps moving, with the companies the shop deals with: Apple, Samsung, Tecno "and so on". It is on the home page, right below the
   first screen. The other names are for the owner to add, under Settings, Brands. The leaf of the logo stood between the names first. The owner did not
-  find it professional and chose a short green dash. It waits with the rest
+  find it professional and chose a short green dash, and a thinner strip. It waits with the rest
+- The money ledger gets an iPhone app and a new look, in a session of its own, on a branch of its own repository. Looked through on 27 December: no money rule, no
+  permission and nothing of the link with this site changes, its 38 tests pass, and all 12 walks of `trial/check.mjs` pass with that version. Neither is live. Build a
+  throwaway trial with that branch again before it goes live: `node build.mjs <its folder> <another folder>`
 - One browser test failed once. It was no chance: a question in the desk could go away by itself when it came right after another. Fixed in `Asker`, with a test
 
 ## 6. Next step

@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-27)
 
 ## Corpus Check
-- 249 files · ~236,424 words
+- 249 files · ~236,536 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 5, .webmanifest 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bd887a34`
+- Built from commit: `ce6b9aa0`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -116,12 +116,12 @@
 10. `Desk()` - 36 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `The visitor's iPhone` --references--> `isAccessory()`  [INFERRED]
+  docs/how-it-works.md → src/lib/kind.ts
 - `Catalogue` --references--> `getCatalog()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
 - `Phones of the ledger` --references--> `isGone()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
-- `The visitor's iPhone` --references--> `isAccessory()`  [INFERRED]
-  docs/how-it-works.md → src/lib/kind.ts
 - `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
   docs/how-it-works.md → src/islands/ui.tsx
 - `Rules` --references--> `isAccessory()`  [INFERRED]
@@ -462,24 +462,24 @@ Cohesion: 0.13
 Nodes (7): public.export_shop(), public.ledger_put(), product_codes_product, products_code_key, public.product_codes, public.save_codes(), public.change_stock()
 
 ## Knowledge Gaps
-- **6 isolated node(s):** `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8188`, `RFC-8292`, `RFC-8291` (+1 more)
+- **6 isolated node(s):** `astro/tsconfigs/strict`, `RFC-8292`, `RFC-8291`, `JWT_SECRET`, `RFC-8188` (+1 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 715 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `shopDay()` connect `shopDay` to `DeskProducts.tsx`, `DeskBuying.tsx`, `supabase.ts`, `DeskStock.tsx`, `ledger.spec.ts`, `DeskStock.tsx`, `SendError`, `Handoff`, `desk.ts`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
-- **What connects `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8188` to the rest of the system?**
+- **Why does `body()` connect `api.ts` to `supabase.ts`, `supabase.ts`, `staff.ts`, `push.ts`, `desk.ts`, `globals.js`?**
+  _High betweenness centrality (0.059) - this node is a cross-community bridge._
+- **What connects `astro/tsconfigs/strict`, `RFC-8292`, `RFC-8291` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Desk.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.0915915915915916 - nodes in this community are weakly interconnected._
-- **Why does `money()` connect `DeskBuying.tsx` to `Checkout.tsx`, `build-sample.mjs`, `DeskProducts.tsx`, `codes.ts`, `DeskStock.tsx`, `choice.ts`, `DeskStock.tsx`, `shop/index.astro`, `pages/index.astro`, `money.ts`, `SendError`, `DeskScan.tsx`, `[slug].astro`, `TradeIn.tsx`, `desk-types.ts`, `SendError`, `Buy`, `Note`, `Repair.tsx`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+- **Why does `constructor()` connect `globals.js` to `api.ts`?**
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.11067193675889328 - nodes in this community are weakly interconnected._
-- **Why does `body()` connect `api.ts` to `supabase.ts`, `supabase.ts`, `staff.ts`, `push.ts`, `desk.ts`, `globals.js`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+- **Why does `shopDay()` connect `shopDay` to `DeskProducts.tsx`, `DeskBuying.tsx`, `supabase.ts`, `DeskStock.tsx`, `ledger.spec.ts`, `DeskStock.tsx`, `SendError`, `Handoff`, `desk.ts`?**
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
 - **Should `Checkout.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.10634920634920635 - nodes in this community are weakly interconnected._

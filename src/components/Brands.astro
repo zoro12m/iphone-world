@@ -8,7 +8,7 @@ import Icon from './Icon.astro';
  */
 interface Props { names: string[] }
 const { names } = Astro.props;
-const wide = rounds(names, 3840, 30, 96), small = rounds(names, 760, 21, 64);
+const wide = rounds(names, 3840, 24, 88), small = rounds(names, 760, 18, 58);
 /** The seconds one round takes, so that a long list is not faster than a short one. */
 const pace = `--wide:${Math.round(wide.width / 48)}s;--small:${Math.round(small.width / 34)}s`;
 const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => ({ name, first: n === 0, far: n >= small.times }))).flat();
@@ -29,9 +29,9 @@ const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => (
   .brands { position: relative; overflow: clip; background: var(--ink); color: #fff; --focus: var(--lime); }
   .belt { display: flex; width: max-content; animation: pass var(--wide) linear infinite; }
   .belt > div { display: flex; }
-  .belt span { display: flex; align-items: center; font-size: 30px; font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; padding-block: 27px 29px; }
+  .belt span { display: flex; align-items: center; font-size: 24px; font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; padding-block: 14px 16px; }
   /* A short green dash between two names. */
-  .belt span::after { content: ''; flex: none; width: 34px; height: 2px; margin-inline: 39px; background: var(--lime); }
+  .belt span::after { content: ''; flex: none; width: 28px; height: 2px; margin-inline: 30px; background: var(--lime); }
   @keyframes pass { to { transform: translateX(-50%); } }
 
   /* The names fade out below the button that stops them. */
@@ -44,12 +44,12 @@ const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => (
 
   @media (max-width: 760px) {
     .belt { animation-duration: var(--small); } .belt .far { display: none; }
-    .belt span { font-size: 21px; padding-block: 19px 21px; } .belt span::after { width: 24px; margin-inline: 24px; }
+    .belt span { font-size: 18px; padding-block: 12px 14px; } .belt span::after { width: 20px; margin-inline: 19px; }
     .stop { width: 104px; padding-right: 4px; }
   }
   /* Nothing moves: every name once, side by side. */
   @media (prefers-reduced-motion: reduce) {
-    .belt { width: auto; animation: none; } .belt > div { flex: 1; flex-wrap: wrap; justify-content: center; gap: 0 clamp(28px, 6vw, 88px); padding: 14px var(--gutter); }
-    .belt span { padding-block: 9px; } .belt :is(.again, .more), .belt span::after, .stop { display: none; }
+    .belt { width: auto; animation: none; } .belt > div { flex: 1; flex-wrap: wrap; justify-content: center; gap: 0 clamp(28px, 6vw, 88px); padding: 8px var(--gutter); }
+    .belt span { padding-block: 7px; } .belt :is(.again, .more), .belt span::after, .stop { display: none; }
   }
 </style>
