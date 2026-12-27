@@ -528,9 +528,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798382040.395613,
-    "seen": 1798382464.8436854,
-    "ast_hash": "cbb83328dfa6628382a4a80f81e4e301",
+    "mtime": 1798384660.2947862,
+    "seen": 1798385183.9681938,
+    "ast_hash": "3d4e107839bc93c9c16c680bc5f2d12d",
     "semantic_hash": ""
   },
   "README.md": {
@@ -552,9 +552,9 @@
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798382459.8222373,
-    "seen": 1798382464.8436913,
-    "ast_hash": "34c7aff5f6868d3b4afe1514802f5c84",
+    "mtime": 1798384829.439198,
+    "seen": 1798385183.9682002,
+    "ast_hash": "8b83367e6311a43ecc8a5e90ec92e380",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -1290,9 +1290,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798382459.819545,
-    "seen": 1798382464.8436923,
-    "ast_hash": "2a90ec84c22c63fb7fe3dd77be7c1d2c",
+    "mtime": 1798385054.973935,
+    "seen": 1798385183.9682014,
+    "ast_hash": "a48fd5fae07397614302729b1079c702",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {
@@ -1392,9 +1392,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/desk.spec.ts": {
-    "mtime": 1798223421.423377,
-    "seen": 1798224094.7460952,
-    "ast_hash": "57c5d586b7c4c9c2240e63bf300203dd",
+    "mtime": 1798384729.9816873,
+    "seen": 1798385183.968133,
+    "ast_hash": "2259a61798bba16ee4c8a63db616aeab",
     "semantic_hash": ""
   },
   "tests/e2e/shop.spec.ts": {
@@ -1428,9 +1428,9 @@
     "semantic_hash": ""
   },
   "src/islands/desk-parts.tsx": {
-    "mtime": 1798323696.7438166,
-    "seen": 1798324153.509021,
-    "ast_hash": "a223965e6f30c5b794fc66d4847bac54",
+    "mtime": 1798384747.3020463,
+    "seen": 1798385183.9679966,
+    "ast_hash": "07e54faea775c33f2137a72f6fdc4d80",
     "semantic_hash": ""
   },
   "src/pages/500.astro": {
@@ -1938,9 +1938,9 @@
     "semantic_hash": ""
   },
   "src/components/Brands.astro": {
-    "mtime": 1798381955.6825812,
-    "seen": 1798382464.8433912,
-    "ast_hash": "72aa0e613d69a0b6dd2bd45126baa960",
+    "mtime": 1798384660.2943876,
+    "seen": 1798385183.9679196,
+    "ast_hash": "945e673a37064ad79f6e2b326f6ee595",
     "semantic_hash": ""
   },
   "src/lib/brands.ts": {

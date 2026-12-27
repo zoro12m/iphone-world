@@ -1,5 +1,4 @@
 ---
-import { logo } from '~/config/logo';
 import { rounds } from '~/lib/brands';
 import Icon from './Icon.astro';
 
@@ -19,7 +18,7 @@ const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => (
   <div class="belt" style={pace} aria-hidden="true">
     {[0, 1].map((half) => (
       <div class:list={{ again: half === 1 }}>
-        {round.map((r) => <span class:list={{ more: !r.first, far: r.far }}>{r.name}<svg viewBox="460 12 44 49"><path d={logo.leaf} /></svg></span>)}
+        {round.map((r) => <span class:list={{ more: !r.first, far: r.far }}>{r.name}</span>)}
       </div>
     ))}
   </div>
@@ -31,7 +30,8 @@ const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => (
   .belt { display: flex; width: max-content; animation: pass var(--wide) linear infinite; }
   .belt > div { display: flex; }
   .belt span { display: flex; align-items: center; font-size: 30px; font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; padding-block: 27px 29px; }
-  .belt svg { flex: none; width: 15px; margin-inline: 40px; fill: var(--lime); }
+  /* A short green dash between two names. */
+  .belt span::after { content: ''; flex: none; width: 34px; height: 2px; margin-inline: 39px; background: var(--lime); }
   @keyframes pass { to { transform: translateX(-50%); } }
 
   /* The names fade out below the button that stops them. */
@@ -44,12 +44,12 @@ const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => (
 
   @media (max-width: 760px) {
     .belt { animation-duration: var(--small); } .belt .far { display: none; }
-    .belt span { font-size: 21px; padding-block: 19px 21px; } .belt svg { width: 11px; margin-inline: 26px; }
+    .belt span { font-size: 21px; padding-block: 19px 21px; } .belt span::after { width: 24px; margin-inline: 24px; }
     .stop { width: 104px; padding-right: 4px; }
   }
   /* Nothing moves: every name once, side by side. */
   @media (prefers-reduced-motion: reduce) {
     .belt { width: auto; animation: none; } .belt > div { flex: 1; flex-wrap: wrap; justify-content: center; gap: 0 clamp(28px, 6vw, 88px); padding: 14px var(--gutter); }
-    .belt span { padding-block: 9px; } .belt :is(svg, .again, .more), .stop { display: none; }
+    .belt span { padding-block: 9px; } .belt :is(.again, .more), .belt span::after, .stop { display: none; }
   }
 </style>

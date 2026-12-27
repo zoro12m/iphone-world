@@ -270,7 +270,15 @@ test('what somebody typed in a product is never lost without asking', async ({ p
   expect((await new AxeBuilder({ page }).include('.dk-ask').analyze()).violations).toEqual([]);
   await sure.getByRole('button', { name: 'Keep writing' }).click();
   await expect(edit.getByLabel('Name', { exact: true })).toHaveValue('Half a product');
-  await edit.getByRole('button', { name: 'Close' }).click();
+  // Somebody who is quick closes the form again before the browser has told that the first question is gone. That late word may not answer the second one.
+  await page.keyboard.press('Escape');
+  await expect(sure).toBeVisible();
+  await page.evaluate(async () => {
+    const press = (where: string, words: string) => [...document.querySelectorAll<HTMLButtonElement>(`${where} button`)].find((x) => (x.getAttribute('aria-label') ?? x.textContent) === words)!.click();
+    press('.dk-ask', 'Keep writing');
+    press('.dk-edit', 'Close');
+    for (let i = 0; i < 4; i++) await new Promise(requestAnimationFrame);
+  });
   await sure.getByRole('button', { name: 'Close without saving' }).click();
   await expect(edit).toHaveCount(0);
   await expect(page).toHaveURL(/#Products$/);

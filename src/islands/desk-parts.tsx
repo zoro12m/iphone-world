@@ -11,15 +11,17 @@ export const ask = (q: Question) => new Promise<boolean>((answer) => { if (show)
 
 /** Shows the question of `ask`. There is one, in the frame of the desk. */
 export function Asker() {
-  const [q, setQ] = useState<(Question & { answer(yes: boolean): void }) | null>(null);
+  const [q, setQ] = useState<(Question & { answer(yes: boolean): void; n: number }) | null>(null);
   const box = useRef<HTMLDialogElement>(null);
-  const said = useRef(false);
-  useEffect(() => { show = (next) => { said.current = false; setQ(next); }; return () => { show = null; }; }, []);
+  const n = useRef(0);
+  useEffect(() => { show = (next) => setQ({ ...next, n: ++n.current }); return () => { show = null; }; }, []);
   useLayoutEffect(() => { if (q) box.current?.showModal(); }, [q]);
   if (!q) return null;
-  const close = (yes: boolean) => { said.current = yes; box.current?.close(); };
+  // A browser tells a moment later that a window closed. By then the next question can stand there, so every question has a window of its own and ends only itself.
+  const end = (yes: boolean) => { q.answer(yes); setQ((now) => (now === q ? null : now)); };
+  const close = (yes: boolean) => { box.current?.close(); end(yes); };
   return (
-    <dialog class="dk-ask" ref={box} role="alertdialog" aria-labelledby="dk-ask-title" aria-describedby={q.text ? 'dk-ask-text' : undefined} onClose={() => { q.answer(said.current); setQ(null); }}>
+    <dialog key={q.n} class="dk-ask" ref={box} role="alertdialog" aria-labelledby="dk-ask-title" aria-describedby={q.text ? 'dk-ask-text' : undefined} onClose={() => end(false)}>
       <h2 id="dk-ask-title">{q.title}</h2>{q.text && <p id="dk-ask-text">{q.text}</p>}
       <p class="dk-links"><button class="btn quiet" type="button" autofocus onClick={() => close(false)}>{q.no ?? 'Keep it'}</button><button class={q.bad === false ? 'btn lime' : 'btn dk-danger'} type="button" onClick={() => close(true)}>{q.yes}</button></p>
     </dialog>
