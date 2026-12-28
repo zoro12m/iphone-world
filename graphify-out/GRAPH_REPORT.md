@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-28)
 
 ## Corpus Check
-- 258 files · ~246,276 words
+- 258 files · ~246,298 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 5, .webmanifest 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `54071df9`
+- Built from commit: `8989c816`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -118,22 +118,22 @@
 4. `public.products` - 50 edges
 5. `public.orders` - 45 edges
 6. `Field()` - 41 edges
-7. `body()` - 40 edges
-8. `SendError` - 40 edges
+7. `SendError` - 40 edges
+8. `body()` - 40 edges
 9. `ApiError` - 38 edges
-10. `send()` - 38 edges
+10. `values()` - 38 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `The visitor's iPhone` --references--> `isAccessory()`  [INFERRED]
+  docs/how-it-works.md → src/lib/kind.ts
 - `The gift card` --references--> `CardLine()`  [INFERRED]
   docs/how-it-works.md → src/islands/GiftCard.tsx
 - `Catalogue` --references--> `getCatalog()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
-- `The visitor's iPhone` --references--> `isAccessory()`  [INFERRED]
-  docs/how-it-works.md → src/lib/kind.ts
 - `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
   docs/how-it-works.md → src/islands/ui.tsx
-- `Staff desk` --references--> `go()`  [INFERRED]
-  docs/how-it-works.md → src/islands/Desk.tsx
+- `Code` --references--> `clearPagesNow()`  [INFERRED]
+  handoff.md → src/lib/catalog.ts
 
 ## Import Cycles
 - None detected.
@@ -497,7 +497,7 @@ Cohesion: 0.16
 Nodes (8): RFC-8188, [file], newDevice(), newKey(), TestDevice, unlock(), example, RFC-8291
 
 ## Knowledge Gaps
-- **6 isolated node(s):** `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8188`, `RFC-8292`, `RFC-8291` (+1 more)
+- **6 isolated node(s):** `RFC-8188`, `RFC-8291`, `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8292` (+1 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 730 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **13 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -505,16 +505,16 @@ Nodes (8): RFC-8188, [file], newDevice(), newKey(), TestDevice, unlock(), exampl
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `money()` connect `money` to `Checkout.tsx`, `DeskProducts.tsx`, `Desk.tsx`, `DeskBuying.tsx`, `DeskScan.tsx`, `DeskStock.tsx`, `desk-parts.tsx`, `shop/index.astro`, `pages/index.astro`, `DeskWork.tsx`, `api/find.ts`, `[slug].astro`, `desk-types.ts`, `TradeIn.tsx`, `pieces.ts`, `SendError`, `GiftCard.tsx`, `FitsRow.astro`, `Guide.tsx`, `Form`, `bag.ts`, `Repair.tsx`?**
-  _High betweenness centrality (0.066) - this node is a cross-community bridge._
-- **What connects `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8188` to the rest of the system?**
+  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **What connects `RFC-8188`, `RFC-8291`, `astro/tsconfigs/strict` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `money` be split into smaller, more focused modules?**
   _Cohesion score 0.0803633822501747 - nodes in this community are weakly interconnected._
-- **Why does `body()` connect `api.ts` to `requireStaff`, `staff.ts`, `desk.ts`, `desk.ts`, `core.js`?**
-  _High betweenness centrality (0.051) - this node is a cross-community bridge._
+- **Why does `vitest` connect `choice.ts` to `package.json`, `DeskScan.tsx`, `desk-parts.tsx`, `kind.ts`, `Brands.astro`, `store.test.ts`, `ledger-check.ts`, `Editor`, `pieces.ts`, `GiftCard.tsx`, `photos.ts`, `Guide.tsx`, `firestore.ts`, `backup.test.ts`, `package.json`, `push.test.ts`?**
+  _High betweenness centrality (0.042) - this node is a cross-community bridge._
 - **Should `Checkout.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.1383399209486166 - nodes in this community are weakly interconnected._
-- **Why does `constructor()` connect `core.js` to `api.ts`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Why does `body()` connect `api.ts` to `requireStaff`, `staff.ts`, `desk.ts`, `desk.ts`, `core.js`?**
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
 - **Should `build-sample.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.11231884057971014 - nodes in this community are weakly interconnected._

@@ -150,7 +150,7 @@ Updated 28 December 2026. Change this file in the same commit as the work it des
   wanted the strip thinner. Online since 28 December
 - A mistake found by a test that failed once, 27 December 2026: "Close without saving?" could go away by itself when it came up right after the one before. A browser
   tells a moment later that a window closed, and that late word answered the next question with no. Nothing was lost. Now every question has a window of its own. Online since 28 December
-- The gift card, 28 December 2026: built, tried on made-up data, and in the trial copy. See below. Not online yet
+- The gift card, 28 December 2026: six delivered orders fill a card, by phone number. Online since the same day, with the owner's yes, and switched off until they type the gifts. See below
 - Tests: 196 for the database and the rules behind the shop, 207 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
@@ -184,7 +184,7 @@ All four are online since 26 December 2026, with the owner's yes. The owner link
 
 1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
 2. In the ledger: what sold goods cost comes back as cash, and only the net profit is added. The owner's plan of 26 December 2026, for a later version
-3. The gift card goes live, once the owner has seen it in the trial copy and said yes, below
+3. The background of a product photo goes away by itself when it is uploaded. The owner asked on 28 December 2026. What is known is in [handoff.md](../handoff.md), Next step
 4. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
 5. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
 6. Reviews from real customers, only after there are some
@@ -198,8 +198,7 @@ reviews delivered orders, and saved items visitors who come back. Its Arabic ver
 The owner asked for it on 27 December 2026, and on 28 December for it to show where people shop: small, so it hides nothing, with a few words that lead somebody who never
 bought here to a first order, and tied to the phone number. Six orders fill a card. What the six cost together decides the gift.
 
-**Built, and not online yet.** It is switched off until the owner turns it on, so it can go live before the gifts are decided. Going live needs a yes for the migration
-`20261228120000_gift_card.sql` first, and then for the code. How it works: [how-it-works.md](how-it-works.md), The gift card.
+**Online since 28 December 2026, and switched off** until the owner types the gifts and turns it on. How it works: [how-it-works.md](how-it-works.md), The gift card.
 
 For the owner to decide, all of it typed in the desk under Prices, Gift card:
 

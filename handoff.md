@@ -27,9 +27,9 @@ What the owner decided, and what stays true:
 
 | What | State on 28 December 2026 |
 | --- | --- |
-| Live site, https://new.iphoneworld.workers.dev | Commit `54071df`, published on 28 December with the owner's yes, version `039bb5d6`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | Branch `claude/next-version`: the gift card, see section 4. It needs a **database change first**. All tests passed on it on 28 December |
-| Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with the first 14 migrations. The 15th, `20261228120000_gift_card.sql`, is **not applied**. Almost empty: 1 product, and 1 order of 25 December, which is marked as delivered. No repairs, trade-ins or purchases yet |
+| Live site, https://new.iphoneworld.workers.dev | Commit `8989c81`, published on 28 December with the owner's yes, version `b9fd7036`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
+| Work that waits for a yes | Nothing. The **gift card is online but switched off**: the owner types the gifts first |
+| Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. Almost empty: 1 product, and 1 order of 25 December, which is marked as delivered. No repairs, trade-ins or purchases yet |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. **Its phones are in the desk, and none has a price yet, so none is in the shop** |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
@@ -83,8 +83,8 @@ The rest of the site:
 
 ## 4. What changed
 
-Waiting on `claude/next-version`, and **not live**: the **gift card**. Six delivered orders fill a card, by phone number, and what they cost decides the gift. It shows small on the
-shop list and on products, with "Your gift starts here" for somebody who has not bought yet. It is off until the owner turns it on in the desk and types the gifts.
+The newest thing, live since 28 December but **switched off**: the **gift card**. Six delivered orders fill a card, by phone number, and what they cost decides the gift. It shows small on
+the shop list and on products, with "Your gift starts here" for somebody who has not bought yet. The site says nothing about it until the owner types the gifts and turns it on in the desk.
 
 Before that, all live. The details are in [docs/roadmap.md](docs/roadmap.md), under Done:
 
@@ -94,7 +94,7 @@ Before that, all live. The details are in [docs/roadmap.md](docs/roadmap.md), un
 | 24 December | A database of its own, stock for each colour and size, the review of the owner worked through, a new desk, the site online |
 | 25 December | Weekly copies, a calmer home page, the sign-in page with the lamp, the ready list of iPhones, alerts. Built: the link with the ledger, buying stock, scanning, the trial copy |
 | 26 December | The link, buying and scanning online, and linked by the owner. Phones of the ledger show in the desk by themselves. Products that are no iPhone. Photos from an iPhone, small copies, orders and repairs on paper |
-| 28 December | Published: the large iPhone at the top of the shop page, pictures in "Help me choose", the day in Beirut for the whole desk, the strip with the brands, and questions in the desk that no longer go away by themselves. Built: the gift card |
+| 28 December | Published: the large iPhone at the top of the shop page, pictures in "Help me choose", the day in Beirut for the whole desk, the strip with the brands, and questions in the desk that no longer go away by themselves. In the afternoon the gift card, first its database change, then the code |
 | 27 December | The strip with the brands. Looked through the coming iPhone app of the ledger. Looked up what an own domain costs. Wrote down the gift card |
 
 ## 5. What failed, and why
@@ -184,10 +184,12 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**First: ask the owner whether the gift card goes live.** They can try it in the trial copy, step 8. With a yes, in this order:
+**First, by the owner: the gifts.** In the desk under Prices, Gift card: what a full card brings, the smallest order that counts, and then "Customers can collect". Before the site is open
+to customers nobody can collect, so there is no hurry.
 
-1. The database: apply `supabase/migrations/20261228120000_gift_card.sql` to the project `iphone-world`. Tell the owner before sending it, because Supabase asks them to confirm. It only adds
-   things, so the site that is live now goes on working with it
+**To publish later work**, always with a yes for that release:
+
+1. When it needs a change of the database, that goes first. Tell the owner before sending it, because Supabase can ask them to confirm. Compare the live functions with the file afterwards
 2. Run the three checks at the end of this file. Look through what is pushed for anything private: the address and the logins of the ledger, email addresses, keys
 3. The code:
 
@@ -196,9 +198,8 @@ Do not try these again in the same way.
    ```
 
 4. Wait two minutes. Then look at the home page, `/shop`, a product and the sign-in of `/admin` on the live site, on a phone and on a computer
-5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to version `039bb5d6`, which is what is live today
-6. Change "Not online yet" in [docs/roadmap.md](docs/roadmap.md) and this file
-7. The owner types the gifts in the desk, under Prices, Gift card, and ticks "Customers can collect" when the shop opens
+5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the gift card it was `039bb5d6`, which works with the database of today
+6. Correct [docs/roadmap.md](docs/roadmap.md) and this file
 
 **The owner also asked on 28 December** whether the background of every product photo can go away by itself. Not built. Cloudflare Images can do it when a photo is uploaded
 (`segment: 'foreground'`), 5,000 new pictures a month are free, and beyond that it stops instead of charging. It has not been tried on a real photo. Clear cases, white things on white and thin cables are
@@ -223,7 +224,7 @@ the ones to look at first, so staff should see both pictures and be able to keep
 
 After a change of address everybody signs in to the desk again and turns alerts on again, and labels that were printed before hold the old address. So print few until then.
 
-**After the opening:** see that the gift card is switched on. A reminder about it is also set in the chat of 27 December for 4 January, 11:00 in Beirut.
+**After the opening:** see that the gift card has its gifts and is switched on. A reminder about it is also set in the chat of 27 December for 4 January, 11:00 in Beirut.
 What else can come is under Next in [docs/roadmap.md](docs/roadmap.md). Ask the owner which one first.
 
 ## 7. Important
