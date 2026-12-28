@@ -16,6 +16,7 @@ const parts: [string, string[]][] = [
     'When you order: your name, phone number, delivery area and address, your email and notes if you add them, and what you bought. For some phones that includes its IMEI, so we know which one you have.',
     'When you book a repair or ask for a trade-in: your name, phone number, what you tell us about the phone, and which one you would like for it.',
     'When you write to us: your name, phone number and message. When you ask to hear that a product is back: your phone number, for that product.',
+    ...(shop.giftCard ? ['For the gift card: how many orders reached your phone number and what they cost together, and which gift you got.'] : []),
     ...(shop.accounts ? ['If you make an account: your email. Your password is stored so that nobody can read it, not even us.'] : []),
     'Small counts for each day: how often people search, go to their bag and open WhatsApp, and the words of a search that found nothing. They do not say who it was. Words that look like a phone number, an email or a reference are not kept, and all of it is deleted after about half a year.',
   ]],
@@ -26,7 +27,7 @@ const parts: [string, string[]][] = [
     ...(ledgerOn() ? ['When you buy a phone from us, your name and phone number also go on its receipt in the cash book of the shop, which we keep with Firebase, a service of Google.'] : []),
     'To stop abuse, we count how often forms are sent from one internet address within a minute.',
   ]],
-  ['In your browser', ['Your bag, the iPhone you picked and your sign-in stay in your own browser, so they are there when you come back. Clearing your browser data removes them. This site has no advertising or tracking cookies.']],
+  ['In your browser', [`Your bag, the iPhone you picked${shop.giftCard ? ', your gift card' : ''} and your sign-in stay in your own browser, so they are there when you come back. Clearing your browser data removes them. This site has no advertising or tracking cookies.`]],
 ];
 ---
 <Page title="Your privacy" description="What iPhone World keeps when you order, book a repair or write to us, and how to have it corrected or deleted.">

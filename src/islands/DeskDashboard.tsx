@@ -38,6 +38,7 @@ export default function Dashboard({ data, save, alerts }: Screen) {
     ['repair', isNew(data.repairs), 'repair visit to confirm', 'repair visits to confirm', 'Repairs', 'new'],
     ['trade', isNew(data.tradeIns), 'trade-in to price', 'trade-ins to price', 'Trade-ins', 'new'],
     ['chat', data.messages.filter((m) => !m.read).length, 'message to answer', 'messages to answer', 'Messages'],
+    ['gift', data.gifts.due.length, 'gift card is full', 'gift cards are full', 'Prices', 'gifts'],
     ['shop', ledger.waiting.length, 'phone in your ledger to put in the shop', 'phones in your ledger to put in the shop', 'Products', 'ledger'],
     ['approve', differencesOf(data).length, 'thing is not the same in your ledger', 'things are not the same in your ledger', 'Ledger'],
     ['cash', data.bills.length, 'payment to a supplier is due', 'payments to suppliers are due', 'Buying'],

@@ -26,7 +26,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   // While the desk opens, the site looks whether the ledger changed. What it finds is on the screen the next time the desk loads.
   lookSoon(ctx);
   const message = 'messages?select=id,name,phone,body,read,created_at&order=created_at.desc,id.desc';
-  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills] = await Promise.all([
+  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts] = await Promise.all([
     openAndRecent('orders'),
     openAndRecent('repairs'),
     openAndRecent('tradeIns'),
@@ -58,10 +58,11 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     ledgerOn() ? rpc('ledger_missing', {}) : [],
     // Money for suppliers that is due in the next days, or is late.
     owner ? select(`purchases?select=number,owed,pay_by,supplier:suppliers(name)&owed=gt.0&pay_by=lte.${shopDay(Date.now() + 3 * 86_400_000)}&order=pay_by`) : [],
+    rpc('staff_gifts', {}),
   ]);
   const fromLedger = new Set(phones.filter((f) => !f.gone_at).map((f) => f.product_id));
   return { staff, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
-    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
+    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, gifts, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
 });
 
 const amount = z.number('Enter a number.').min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.');
@@ -136,6 +137,13 @@ const change = z.discriminatedUnion('type', [
     max_uses: z.number().int().min(1).max(1_000_000).nullable(), until: z.iso.date('Choose a date.').nullable(), active: z.boolean(),
   }),
   z.object({ type: z.literal('promo_delete'), id }),
+  z.object({
+    type: z.literal('gift_card'), on: z.boolean(), smallest: amount,
+    // The first gift is for any six orders. The others need more.
+    gifts: z.array(z.object({ from: amount, gift: field.text(80) })).min(1).max(5),
+  }),
+  z.object({ type: z.literal('gift_given'), key: field.key, phone: z.string().trim().min(6).max(30) }),
+  z.object({ type: z.literal('gift_undo'), id }),
   z.object({ type: z.literal('category'), id: id.nullable(), name_en: z.string().trim().min(2, 'Enter a name.').max(60), sort_order: z.number().int().min(0).max(1000), active: z.boolean() }),
   z.object({ type: z.literal('category_delete'), id }),
   z.object({ type: z.literal('product'), id: id.nullable(), product }),
@@ -158,7 +166,7 @@ const change = z.discriminatedUnion('type', [
 ]);
 
 /** Changes that no page of the shop shows. */
-const quiet = new Set(['order_note', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete', 'barcode']);
+const quiet = new Set(['order_note', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete', 'barcode', 'gift_given', 'gift_undo']);
 
 const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
@@ -286,6 +294,24 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       break;
     case 'product_delete':
       await remove(`products?id=eq.${c.id}`);
+      break;
+    case 'gift_card': {
+      const wrong: Record<string, string> = {};
+      const gifts = c.gifts.map((g, i) => ({ ...g, from: i ? g.from : 0 }));
+      gifts.forEach((g, i) => {
+        if (!g.gift && (i || c.on)) wrong[`gift${i}`] = 'Say what they get.';
+        if (i && g.gift && !g.from) wrong[`from${i}`] = 'From how much on?';
+        else if (i && gifts.some((x, n) => n < i && x.from === g.from)) wrong[`from${i}`] = 'Two gifts cannot start at the same amount.';
+      });
+      if (Object.keys(wrong).length) throw new ApiError(422, 'check_fields', Object.values(wrong)[0], wrong);
+      await saveSettings({ giftCard: { on: c.on, smallest: c.smallest, gifts: gifts.filter((g) => g.gift).sort((a, b) => a.from - b.from) } });
+      break;
+    }
+    case 'gift_given':
+      await rpc('staff_give_gift', { p_key: c.key, p_phone: c.phone, p_by: by });
+      break;
+    case 'gift_undo':
+      if (!(await remove(`gifts?id=eq.${c.id}`)).length) throw new DbError('not_found', '', 404);
       break;
     case 'settings': {
       const { type: _type, ...settings } = c;

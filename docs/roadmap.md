@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 26 December 2026. Change this file in the same commit as the work it describes.
+Updated 28 December 2026. Change this file in the same commit as the work it describes.
 
 ## Done
 
@@ -141,16 +141,17 @@ Updated 26 December 2026. Change this file in the same commit as the work it des
 - A new top for the shop page, 26 December 2026, because the owner found the swinging phones not professional: one large iPhone in the light with its name, its price
   and one button, the way the stores of the large brands open. It is always a phone that can be bought today, at its real price. Below it the parts of the
   shop in one row of words, which used to hide behind "Filters" on a phone. The filters only ask what makes sense in each part. "Help me choose" has pictures for
-  its answers and no empty half any more. Not online yet
+  its answers and no empty half any more. Online since 28 December
 - A mistake found while testing after midnight, 26 December 2026: the desk took today's date from the device, not from the shop. On a phone or a computer set to another
-  time zone a purchase could be written down on the day before. Now the whole desk uses the day in Beirut (`src/lib/day.ts`), like the database. Not online yet
+  time zone a purchase could be written down on the day before. Now the whole desk uses the day in Beirut (`src/lib/day.ts`), like the database. Online since 28 December
 - The names of the brands the shop deals with pass by below the first screen of the home page, 27 December 2026, because the owner asked for a banner that keeps
   moving. Apple, Samsung and Tecno for a start. The owner changes them under Settings, Brands, and an empty box takes the strip away. Names and no logos, because
   a logo belongs to its brand. A short green dash stands between them: the owner chose it in place of the leaf of the logo, and
-  wanted the strip thinner. Not online yet
+  wanted the strip thinner. Online since 28 December
 - A mistake found by a test that failed once, 27 December 2026: "Close without saving?" could go away by itself when it came up right after the one before. A browser
-  tells a moment later that a window closed, and that late word answered the next question with no. Nothing was lost. Now every question has a window of its own. Not online yet
-- Tests: 179 for the database and the rules behind the shop, 206 in the browser on desktop and phone, including an accessibility
+  tells a moment later that a window closed, and that late word answered the next question with no. Nothing was lost. Now every question has a window of its own. Online since 28 December
+- The gift card, 28 December 2026: built, tried on made-up data, and in the trial copy. See below. Not online yet
+- Tests: 196 for the database and the rules behind the shop, 207 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening
@@ -183,7 +184,7 @@ All four are online since 26 December 2026, with the owner's yes. The owner link
 
 1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
 2. In the ledger: what sold goods cost comes back as cash, and only the net profit is added. The owner's plan of 26 December 2026, for a later version
-3. The gift card: every sixth order brings a gift. The owner's idea of 27 December 2026, below
+3. The gift card goes live, once the owner has seen it in the trial copy and said yes, below
 4. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
 5. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
 6. Reviews from real customers, only after there are some
@@ -194,21 +195,22 @@ reviews delivered orders, and saved items visitors who come back. Its Arabic ver
 
 ## The gift card
 
-The owner asked on 27 December 2026 to be reminded of it: people get used to the site and keep ordering there. Six orders fill a card. What the six cost
-together decides the gift, which can be a discount or a thing.
+The owner asked for it on 27 December 2026, and on 28 December for it to show where people shop: small, so it hides nothing, with a few words that lead somebody who never
+bought here to a first order, and tied to the phone number. Six orders fill a card. What the six cost together decides the gift.
 
-**Nothing is built yet.** What follows is a proposal, to go through with the owner first. Start when the site is open to customers: before that nobody can collect.
+**Built, and not online yet.** It is switched off until the owner turns it on, so it can go live before the gifts are decided. Going live needs a yes for the migration
+`20261228120000_gift_card.sql` first, and then for the code. How it works: [how-it-works.md](how-it-works.md), The gift card.
 
-- An order counts on the day it is delivered and paid, like all money here. A cancelled one never counts
-- No account and no paper card. The phone number is the card, as in tracking: the customer sees "4 of 6" where they look up their order
-- After the gift the next card starts empty. The next gift again depends on those six orders
-- A discount is a promo code for one use, tied to that phone number and with a last day. A thing leaves the stock like everything else, so its cost stays in the books
-- The gift shows in the desk, and the customer is told what it is before the order is placed
+For the owner to decide, all of it typed in the desk under Prices, Gift card:
 
-For the owner to decide: the smallest order that counts, so that six cheap cables do not fill a card. The levels and their gifts. Whether phones count like
-accessories: a phone costs much and leaves little, so a gift worked out from its price can cost more than the shop earned. Whether what is bought or repaired in the shop counts too.
+- The gifts: one for any six orders, and up to two better ones from an amount on. A gift is words, like "A MagSafe charger" or "$25 off your next order"
+- The smallest order that counts, so that six cheap cables do not fill a card
+- When to turn it on. Before the site is open to customers nobody can collect
 
-It needs a migration, a line on the privacy page and a page of its own, not another box on the home page. It fits the free plans.
+Phones count like everything else. A phone costs much and leaves little, so the gift for a large amount should be one the shop can carry with six thin sales behind it.
+
+Left for later, when it turns out to be needed: a gift that makes its own promo code or takes itself off the shelf. Now staff do that by hand. Repairs, and what is bought
+in the shop without an order in the desk, do not count.
 
 ## The competition
 

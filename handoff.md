@@ -3,7 +3,7 @@
 Written anew on 28 December 2026 for whoever continues, with no memory of the work before. The state below was looked up that day, on the live systems, without
 changing anything there. The file before this one is in Git: `git show 5b76604:handoff.md`.
 
-**Read this first.** Until the owner says yes to the waiting work, the newest version of this file is on the branch `claude/next-version`. The branch that is
+**Read this first.** While work waits for a yes, the newest version of this file is on the branch `claude/next-version`. The branch that is
 live holds an older one. Rules are in [CLAUDE.md](CLAUDE.md), everything that is done in [docs/roadmap.md](docs/roadmap.md), how it works in
 [docs/how-it-works.md](docs/how-it-works.md). When this file and the live site disagree, believe the live site and correct this file.
 
@@ -27,16 +27,16 @@ What the owner decided, and what stays true:
 
 | What | State on 28 December 2026 |
 | --- | --- |
-| Live site, https://new.iphoneworld.workers.dev | Online since 26 December, commit `1a78d33`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | Branch `claude/next-version`: the five things under section 4, "Waiting". All tests passed on it on 28 December. No database change is needed |
-| Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 14 migrations. Almost empty: 1 product, and 1 order of 25 December, which is marked as delivered. No repairs, trade-ins or purchases yet |
+| Live site, https://new.iphoneworld.workers.dev | Commit `54071df`, published on 28 December with the owner's yes, version `039bb5d6`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
+| Work that waits for a yes | Branch `claude/next-version`: the gift card, see section 4. It needs a **database change first**. All tests passed on it on 28 December |
+| Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with the first 14 migrations. The 15th, `20261228120000_gift_card.sql`, is **not applied**. Almost empty: 1 product, and 1 order of 25 December, which is marked as delivered. No repairs, trade-ins or purchases yet |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. **Its phones are in the desk, and none has a price yet, so none is in the shop** |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
 | Weekly copy of the data | The newest is of 25 December. The next one is due on 1 January: see that it comes by itself |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the waiting work |
-| Tests, run on 28 December | 179 for the database and the rules and 206 in the browser pass, 1 is skipped on purpose, no type errors |
+| Tests, run on 28 December | 196 for the database and the rules and 207 in the browser pass, 1 is skipped on purpose, no type errors |
 
 The branches of this repository, which everybody can read:
 
@@ -52,12 +52,11 @@ What the waiting work touches:
 
 | File | What it is for |
 | --- | --- |
-| `src/components/ShopTop.astro`, `ShopParts.astro`, `src/lib/star.ts`, `src/pages/shop/index.astro` | Top of the shop page: the large iPhone, which one it is, and the parts of the shop as a row of words |
-| `src/components/Brands.astro`, `src/lib/brands.ts`, `src/pages/index.astro` | The strip with the names of the brands on the home page |
-| `src/islands/Guide.tsx`, `guide.css`, `src/lib/guide.ts` | "Help me choose", now with pictures |
-| `src/lib/day.ts` | Today in Beirut, for the whole desk |
-| `src/islands/desk-parts.tsx` | `Asker`: every question of the desk has a window of its own |
-| `src/islands/DeskSettings.tsx`, `src/lib/shop.ts`, `src/pages/api/staff/desk.ts` | The names of the brands under Settings |
+| `supabase/migrations/20261228120000_gift_card.sql` | The table `gifts`, `orders.gift_id`, and the functions that count a card and give a gift |
+| `src/lib/gift.ts`, `src/client/card.ts`, `src/pages/api/card.ts` | The rules and words, what the browser remembers, and the one address that answers |
+| `src/islands/GiftCard.tsx`, `gift-card.css` | The small card, the whole one, and the line after an order. On `/shop`, on products, in checkout and tracking |
+| `src/islands/DeskGifts.tsx`, `src/pages/api/staff/desk.ts` | Prices, Gift card: the gifts, full cards, gifts that were given |
+| `src/islands/Logo.tsx` | The logo for the interactive parts. It was in `Desk.tsx` before |
 
 The rest of the site:
 
@@ -76,6 +75,7 @@ The rest of the site:
 | `src/lib/push.ts`, `devices.ts`, `notify.ts`, `src/client/alerts.ts`, `public/desk-sw.js` | Alerts on the phones of the staff |
 | `src/pages/img/`, `src/islands/DeskProducts.tsx`, `DeskPaper.tsx` | Photos in two sizes, the form of a product, orders and repairs on paper |
 | `src/lib/backup.ts`, `scripts/restore-backup.mjs` | The weekly copy, and putting one back |
+| `src/components/ShopTop.astro`, `ShopParts.astro`, `src/lib/star.ts`, `src/components/Brands.astro`, `src/lib/brands.ts` | The top of the shop page, and the strip with the names of the brands |
 | `src/data/photos.json`, `src/config/shop.ts`, `src/styles/global.css` | Licensed photos, contact details, colours and type |
 | `tests/`, `scripts/db-local.sh` | Tests, the made-up ledger in `tests/support/gateway.mjs`, the local database |
 | `trial/` | The trial copy: [trial/README.md](trial/README.md) |
@@ -83,13 +83,8 @@ The rest of the site:
 
 ## 4. What changed
 
-Waiting on `claude/next-version`, seen by the owner in the trial copy or in a video, and **not live**:
-
-1. The shop page opens on one large iPhone in the light, with its name, its price and one button. Below it the parts of the shop in one row of words
-2. "Help me choose" has pictures for its answers
-3. The desk uses the day in Beirut, not that of the device. Before, a purchase after midnight could be written down on the day before
-4. The names of the brands pass by on the home page: Apple, Samsung, Tecno, with a short green dash between them. The owner changes them under Settings, Brands
-5. "Close without saving?" can no longer go away by itself
+Waiting on `claude/next-version`, and **not live**: the **gift card**. Six delivered orders fill a card, by phone number, and what they cost decides the gift. It shows small on the
+shop list and on products, with "Your gift starts here" for somebody who has not bought yet. It is off until the owner turns it on in the desk and types the gifts.
 
 Before that, all live. The details are in [docs/roadmap.md](docs/roadmap.md), under Done:
 
@@ -99,6 +94,7 @@ Before that, all live. The details are in [docs/roadmap.md](docs/roadmap.md), un
 | 24 December | A database of its own, stock for each colour and size, the review of the owner worked through, a new desk, the site online |
 | 25 December | Weekly copies, a calmer home page, the sign-in page with the lamp, the ready list of iPhones, alerts. Built: the link with the ledger, buying stock, scanning, the trial copy |
 | 26 December | The link, buying and scanning online, and linked by the owner. Phones of the ledger show in the desk by themselves. Products that are no iPhone. Photos from an iPhone, small copies, orders and repairs on paper |
+| 28 December | Published: the large iPhone at the top of the shop page, pictures in "Help me choose", the day in Beirut for the whole desk, the strip with the brands, and questions in the desk that no longer go away by themselves. Built: the gift card |
 | 27 December | The strip with the brands. Looked through the coming iPhone app of the ledger. Looked up what an own domain costs. Wrote down the gift card |
 
 ## 5. What failed, and why
@@ -140,7 +136,7 @@ Do not try these again in the same way.
 | **FAILED** | Judging the animation with `npm run dev` only | In the production build the phone had no size and nothing moved | Always check the production build |
 | **FAILED** | `new Date().toLocaleDateString('en-CA')` for today's date | It is the day of the device. After midnight in Beirut a test on another time zone wrote yesterday | `shopDay()` in `src/lib/day.ts` |
 | **FAILED** | `click()` in a browser test on something that swings | Playwright waits until it stands still, and gives up | `click({ force: true })`, or the mouse at its place |
-| **FAILED** | Checking the live site in the first seconds after publishing | Cloudflare still mixes the old and the new version, so scripts look missing (404) | Wait half a minute, then check |
+| **FAILED** | Checking the live site in the first seconds after publishing | Cloudflare still mixes the old and the new version, so scripts and styles look missing (404), and visitors can see a page without its style | It took two minutes on 28 December. Wait that long, then check. Publish at a quiet hour |
 | **FAILED** | `column-reverse` or `order: -1` to put a photo above the words on a phone | The words arrive first and are pushed down, but only now and then, on a slow start | The photo first in the page, and placed with the grid on large screens |
 | **FAILED** | `scroll-padding-top` for the fixed header | The page jumped while typing in the search box | `scroll-margin-top` on things inside `main` |
 | **FAILED** | Letting the headline wrap by itself | It went from 2 to 3 lines when the font arrived, and the page moved | Fixed lines with `<br />` |
@@ -160,6 +156,7 @@ Do not try these again in the same way.
 
 | Status | What was tried | Why it failed | What works |
 | --- | --- | --- | --- |
+| **FAILED** | Showing a gift card to whoever knows the reference of an order and its phone number | Anybody can order with the number of somebody else, and then saw how often that person bought and for how much | The whole card only for an order that was delivered |
 | **FAILED** | `update ... where id in (select ... limit 1 for update)` | With a small table Postgres may run the list again for every row, and takes more rows than the limit. It passed for days and then failed in one run | `where id = any (array(select ...))`, which runs once. When a test fails only now and then, find out why before running it again |
 
 ### Testing
@@ -187,18 +184,25 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**First: ask the owner whether the waiting work goes live.** They were asked on 27 December and have not said yes. With a yes:
+**First: ask the owner whether the gift card goes live.** They can try it in the trial copy, step 8. With a yes, in this order:
 
-1. Run the three checks at the end of this file. Look through what is pushed for anything private: the address and the logins of the ledger, email addresses, keys
-2. Publish it:
+1. The database: apply `supabase/migrations/20261228120000_gift_card.sql` to the project `iphone-world`. Tell the owner before sending it, because Supabase asks them to confirm. It only adds
+   things, so the site that is live now goes on working with it
+2. Run the three checks at the end of this file. Look through what is pushed for anything private: the address and the logins of the ledger, email addresses, keys
+3. The code:
 
    ```bash
    git push origin claude/next-version:claude/charming-noether-s1we56
    ```
 
-3. Wait a minute. Then look at the home page, `/shop`, `/choose` and the sign-in of `/admin` on the live site, on a phone and on a computer
-4. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to version `95cce9bc`, which is what is live today
-5. Change "Not online yet" in [docs/roadmap.md](docs/roadmap.md) and this file
+4. Wait two minutes. Then look at the home page, `/shop`, a product and the sign-in of `/admin` on the live site, on a phone and on a computer
+5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to version `039bb5d6`, which is what is live today
+6. Change "Not online yet" in [docs/roadmap.md](docs/roadmap.md) and this file
+7. The owner types the gifts in the desk, under Prices, Gift card, and ticks "Customers can collect" when the shop opens
+
+**The owner also asked on 28 December** whether the background of every product photo can go away by itself. Not built. Cloudflare Images can do it when a photo is uploaded
+(`segment: 'foreground'`), 5,000 new pictures a month are free, and beyond that it stops instead of charging. It has not been tried on a real photo. Clear cases, white things on white and thin cables are
+the ones to look at first, so staff should see both pictures and be able to keep the original.
 
 **Then the owner fills the shop.** Only they can do it, and without it the shop cannot open:
 
@@ -219,9 +223,8 @@ Do not try these again in the same way.
 
 After a change of address everybody signs in to the desk again and turns alerts on again, and labels that were printed before hold the old address. So print few until then.
 
-**After the opening:** remind the owner of the **gift card**, which they asked for on 27 December: six orders, then a gift that depends on what they cost. Nothing is built.
-What is a proposal and what they have to decide is in [docs/roadmap.md](docs/roadmap.md), The gift card. A reminder is also set in the chat of 27 December for 4 January, 11:00 in Beirut.
-What else can come is under Next there. Ask the owner which one first.
+**After the opening:** see that the gift card is switched on. A reminder about it is also set in the chat of 27 December for 4 January, 11:00 in Beirut.
+What else can come is under Next in [docs/roadmap.md](docs/roadmap.md). Ask the owner which one first.
 
 ## 7. Important
 

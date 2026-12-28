@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { alertsHere, turnOff, type Alerts } from '~/client/alerts';
 import { send, SendError } from '~/client/send';
 import type { IconName } from '~/config/icons';
-import { logo } from '~/config/logo';
 import { ask, Asker, Said, unsaved } from './desk-parts';
 import { canOpen, fresh, isRef, linkTo, runsLow, type Area, type DeskData, type Go, type Place, type Save } from './desk-types';
 import { stopAndLeave } from './DeskAlerts';
@@ -18,6 +17,7 @@ import Search from './DeskSearch';
 import Settings from './DeskSettings';
 import Stock from './DeskStock';
 import { Messages, Orders, Repairs, TradeIns } from './DeskWork';
+import { Mark } from './Logo';
 import { Ico, Note } from './ui';
 import './desk.css';
 
@@ -45,13 +45,6 @@ const go: Go = (area, show, pick) => {
   const to = linkTo(area, show, pick);
   if (location.hash === to) dispatchEvent(new HashChangeEvent('hashchange')); else location.hash = to;
 };
-
-export const Mark = () => (
-  <svg class="dk-mark" viewBox={logo.viewBox} role="img" aria-label="iPhone World">
-    <path fill="currentColor" fill-rule="evenodd" d={logo.letters} /><path fill="currentColor" d={logo.body} /><path fill="var(--lime)" d={logo.crescent} /><path fill="var(--lime)" d={logo.leaf} />
-    <path fill="none" stroke="currentColor" stroke-width="8.600" stroke-linejoin="round" d={logo.world} />
-  </svg>
-);
 
 function Again({ onIn }: { onIn(): void }) {
   const box = useRef<HTMLDialogElement>(null);

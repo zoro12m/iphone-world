@@ -108,6 +108,18 @@ export async function seed(trial, db) {
   await send('/api/trade-ins', { key: key(), ...who('Yara (made up)', 5), model: 'iPhone 13', storage: '128GB', condition: 'good', battery: '', wanted: 'iPhone 17 Pro' }, false);
   await send('/api/messages', { ...who('Omar (made up)', 6), body: 'Do you have a case for the iPhone 16?', key: key() }, false);
 
+  // ------------------------------------------------------------ the gift card, and somebody whose card is full
+  await send('/api/staff/desk', { type: 'gift_card', on: true, smallest: 10, gifts: [{ from: 0, gift: 'A USB-C cable' }, { from: 300, gift: 'A MagSafe charger' }, { from: 1500, gift: '$50 off your next phone' }] });
+  // Her orders are from before the two were linked, so the ledger is asked for nothing.
+  const { rows: [old] } = await db.query("select id, name_en, price from public.products where slug = 'airpods-pro'");
+  for (let i = 0; i < 6; i++) {
+    const at = (d) => new Date(Date.now() - (60 - i * 8 - d) * 86_400_000).toISOString();
+    const history = [['pending', 0], ['confirmed', 1], ['delivered', 2]].map(([status, d]) => ({ status, at: at(d), ...(d && { by: 'Trial owner' }) }));
+    const { rows: [o] } = await db.query(`insert into public.orders (number, customer_name, phone, city, address, status, subtotal, discount, delivery_fee, total, payment_method, history, created_at, updated_at)
+      values ($1, 'Samar (made up)', '70 000 007', 'Trial town', 'Made-up street 7', 'delivered', $2, 0, 0, $2, 'pickup', $3, $4, $5) returning id`, [`IW-TRY${i + 2}22`, old.price, JSON.stringify(history), at(0), at(2)]);
+    await db.query('insert into public.order_items (order_id, product_id, name, quantity, unit_price) values ($1, $2, $3, 1, $4)', [o.id, old.id, old.name_en, old.price]);
+  }
+
   // ------------------------------------------------------------ goods from a supplier, partly paid
   d = await desk();
   const id = (s) => d.products.find((p) => p.slug === s).id;

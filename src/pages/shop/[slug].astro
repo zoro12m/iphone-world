@@ -3,12 +3,13 @@ import Icon from '~/components/Icon.astro';
 import Photo from '~/components/Photo.astro';
 import ProductCard from '~/components/ProductCard.astro';
 import Buy from '~/islands/Buy';
+import GiftCard from '~/islands/GiftCard';
 import Page from '~/layouts/Page.astro';
 import { conditionLabel, getCatalog, isAvailable, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { choiceQuery } from '~/lib/choice';
 import { bestFor, fitsList, fitsText, modelOf } from '~/lib/fit';
 import { fitUnknown, groupName, groupOf, isAccessory, isPhone } from '~/lib/kind';
-import { money } from '~/lib/money';
+import { lowestPrice, money } from '~/lib/money';
 import { small } from '~/lib/photos';
 import { sizeWord } from '~/lib/pieces';
 import { otherSpecs, proofOf } from '~/lib/proof';
@@ -112,6 +113,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
           {fits?.startsWith('|') && <p class="fit" data-fit={fits} hidden><Icon name="check" size={20} /><span></span><a class="link" href="/shop" data-what-fits>See what fits</a></p>}
         </div>
         <Buy client:load product={forIsland} whatsapp={shop.whatsapp} url={page} />
+        {shop.giftCard && !gone && <GiftCard client:idle as="row" rules={shop.giftCard} shop={{ whatsapp: shop.whatsapp }} tooSmall={!product.price_on_request && lowestPrice(product) < shop.giftCard.smallest} />}
         {used && !gone && (phone || proof.length > 0) && (
           <section class="proof">
             <h2>This exact {phone ? 'phone' : 'item'}</h2>

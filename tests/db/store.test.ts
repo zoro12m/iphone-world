@@ -61,7 +61,7 @@ afterEach(async () => {
   expect((await pool.query('select slug, stock from products p where stock <> (select coalesce(sum(s.stock), 0) from product_stock s where s.product_id = p.id)')).rows).toEqual([]);
 });
 // The browser tests use the same database, so everything they may have left behind goes as well.
-beforeEach(() => pool.query("delete from ledger_link; delete from ledger_requests; delete from ledger_phones; delete from purchases; delete from suppliers; delete from orders; delete from repair_bookings; delete from trade_in_requests; delete from notifications; delete from staff_login_attempts; delete from stock_movements; delete from settings where key = 'freeDeliveryOver'; update promo_codes set used_count = 0"));
+beforeEach(() => pool.query("delete from ledger_link; delete from ledger_requests; delete from ledger_phones; delete from purchases; delete from suppliers; delete from orders; delete from gifts; delete from repair_bookings; delete from trade_in_requests; delete from notifications; delete from staff_login_attempts; delete from stock_movements; delete from settings where key = 'freeDeliveryOver'; update promo_codes set used_count = 0"));
 
 describe('checkout', () => {
   it('sells the last phone once when 60 people order at the same moment', async () => {
@@ -1409,6 +1409,145 @@ describe('phones of the ledger', () => {
   });
 });
 
+describe('gift card', () => {
+  const RULES = { on: true, smallest: 10, gifts: [{ from: 0, gift: 'A cable' }, { from: 200, gift: 'A charger' }, { from: 1000, gift: '$50 off' }] };
+  const rules = (value: object | null) => (value
+    ? pool.query("insert into settings (key, value) values ('giftCard', $1) on conflict (key) do update set value = excluded.value", [JSON.stringify(value)])
+    : pool.query("delete from settings where key = 'giftCard'"));
+  /** An order as it stands in the book, without taking anything from the shelf. The later `n`, the later it was placed. */
+  let n = 0;
+  const bought = async (phone: string, subtotal: number, over: Record<string, unknown> = {}) => {
+    const row = { number: `IW-G${String(++n).padStart(5, '0')}`, customer_name: 'Gift Test', phone, status: 'delivered', subtotal, discount: 0, delivery_fee: 3, total: subtotal + 3, payment_method: 'cod', city: 'Testville', address: 'Main street 1', created_at: new Date(Date.now() - 1e8 + n * 1000).toISOString(), ...over };
+    const keys = Object.keys(row);
+    return (await pool.query(`insert into orders (${keys.join()}) values (${keys.map((_, i) => `$${i + 1}`).join()}) returning id, number`, Object.values(row))).rows[0] as { id: string; number: string };
+  };
+  const times = async (count: number, phone: string, subtotal: number) => { const all = []; for (let i = 0; i < count; i++) all.push(await bought(phone, subtotal)); return all; };
+  const card = async (number: string, phone: string) => (await rpc('gift_card', { p_number: number, p_phone: phone })).data;
+  const give = (phone: string, key: string = randomUUID()) => rpc('staff_give_gift', { p_key: key, p_phone: phone, p_by: 'Rana' });
+  beforeEach(async () => { await pool.query('delete from gifts'); await rules(RULES); });
+  afterAll(async () => { await pool.query('delete from orders'); await pool.query('delete from gifts'); await rules(null); });
+
+  it('counts an order once it is delivered, and never a cancelled one', async () => {
+    await setStock('iphone-15-pro', 5);
+    const { data: placed } = await rpc('place_order', { p: order() });
+    expect(await card(placed.number, '03 123 456')).toMatchObject({ number: placed.number, proven: false, places: 6, have: 0, coming: 1, spent: 0, gift: null });
+    await rpc('staff_set_order_status', { p_number: placed.number, p_status: 'delivered', p_by: 'Rana' });
+    expect(await card(placed.number, '03 123 456')).toMatchObject({ have: 1, coming: 0, spent: 799 });
+    const { data: second } = await rpc('place_order', { p: order() });
+    await rpc('staff_set_order_status', { p_number: second.number, p_status: 'cancelled', p_by: 'Rana' });
+    expect(await card(placed.number, '03 123 456')).toMatchObject({ have: 1, coming: 0 });
+  });
+
+  it('is one card however the number is typed, and shows nothing without the right number', async () => {
+    const mine = await bought('03 123 456', 50);
+    await bought('+961 3 123 456', 60);
+    await bought('70 999 888', 500);
+    const c = await card(mine.number.toLowerCase(), '009613123456');
+    expect(c).toMatchObject({ card: mine.id, have: 2, spent: 110 });
+    // Nothing in the answer says who it is.
+    expect(Object.keys(c).sort()).toEqual(['card', 'coming', 'gift', 'have', 'number', 'places', 'proven', 'spent']);
+    expect((await rpc('gift_card', { p_card: mine.id })).data).toEqual(c);
+    expect(await card(mine.number, '70 999 888')).toBeNull();
+    expect(await card(mine.number, '')).toBeNull();
+    expect((await rpc('gift_card', { p_card: randomUUID() })).data).toBeNull();
+    expect((await rpc('gift_card', {})).data).toBeNull();
+  });
+
+  it('says nothing about a number to somebody who only ordered with it', async () => {
+    const [mine] = await times(5, '03 111 222', 300);
+    const fake = await bought('03 111 222', 40, { status: 'pending' });
+    expect(await card(fake.number, '03 111 222')).toMatchObject({ card: fake.id, proven: false, have: 0, coming: 1, spent: 0, gift: null });
+    expect((await rpc('gift_card', { p_card: fake.id })).data).toMatchObject({ proven: false, have: 0, coming: 1, spent: 0 });
+    // Nor when it is cancelled.
+    await pool.query("update orders set status = 'cancelled' where id = $1", [fake.id]);
+    expect(await card(fake.number, '03 111 222')).toMatchObject({ proven: false, have: 0, coming: 0, spent: 0 });
+    // Whoever has the card already keeps seeing it, with the new order on its way.
+    const next = await bought('03 111 222', 40, { status: 'pending' });
+    const both = (number: string, phone: string, id: string) => rpc('gift_card', { p_number: number, p_phone: phone, p_card: id }).then((r) => r.data);
+    expect(await both(next.number, '03 111 222', mine.id)).toMatchObject({ card: mine.id, proven: true, have: 5, coming: 1 });
+    // The card of another number does not come along, and a wrong reference opens nothing with it.
+    const other = await bought('70 999 888', 40, { status: 'pending' });
+    expect(await both(other.number, '70 999 888', mine.id)).toMatchObject({ card: other.id, proven: false, have: 0, coming: 1 });
+    expect(await both('IW-NOTHER', '03 111 222', mine.id)).toBeNull();
+  });
+
+  it('counts what the goods cost, without delivery, and leaves out what is too small', async () => {
+    const first = await bought('03 111 222', 10);
+    await bought('03 111 222', 9.99);
+    await bought('03 111 222', 12, { discount: 3 });
+    await bought('03 111 222', 5, { status: 'pending' });
+    expect(await card(first.number, '03 111 222')).toMatchObject({ have: 1, coming: 0, spent: 10 });
+  });
+
+  it('gives the gift that belongs to what the six cost, and starts the next card with the orders after them', async () => {
+    const [first] = await times(5, '03 111 222', 30);
+    expect((await give('03 111 222')).data.message).toBe('card_not_full');
+    await times(3, '03 111 222', 50);
+    // The oldest six: five times 30 and one of 50.
+    expect(await card(first.number, '03 111 222')).toMatchObject({ have: 6, spent: 200, gift: 'A charger' });
+    expect((await rpc('staff_gifts', {})).data.due).toEqual([{ phone: '03 111 222', name: 'Gift Test', spent: 200, gift: 'A charger' }]);
+    expect((await give('+961 3 111 222')).data).toMatchObject({ gift: 'A charger' });
+    expect(await card(first.number, '03 111 222')).toMatchObject({ have: 2, spent: 100, gift: null });
+    const { due, given } = (await rpc('staff_gifts', {})).data;
+    expect(due).toEqual([]);
+    expect(given).toMatchObject([{ name: 'Gift Test', spent: 200, gift: 'A charger', given_by: 'Rana' }]);
+  });
+
+  it('gives one card once, also when two of the staff do it in the same moment', async () => {
+    await times(7, '03 111 222', 30);
+    const results = await Promise.all(Array.from({ length: 12 }, () => give('03 111 222')));
+    expect(results.filter((r) => r.ok)).toHaveLength(1);
+    expect(results.filter((r) => r.data.message === 'card_not_full')).toHaveLength(11);
+    // A second try of the same tap is not another gift.
+    await times(5, '03 111 222', 30);
+    const key = randomUUID();
+    const again = await Promise.all(Array.from({ length: 5 }, () => give('03 111 222', key)));
+    expect(new Set(again.map((r) => r.data.id)).size).toBe(1);
+    expect((await pool.query('select count(*)::int as n from gifts')).rows[0].n).toBe(2);
+    expect((await pool.query('select count(*)::int as n from orders where gift_id is not null')).rows[0].n).toBe(12);
+  });
+
+  it('puts the six orders back when a gift is taken back', async () => {
+    const [first] = await times(6, '03 111 222', 30);
+    const { data } = await give('03 111 222');
+    expect(await card(first.number, '03 111 222')).toMatchObject({ have: 0 });
+    expect((await fetch(`${API}/gifts?id=eq.${data.id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } })).ok).toBe(true);
+    expect(await card(first.number, '03 111 222')).toMatchObject({ have: 6, gift: 'A cable' });
+  });
+
+  it('promises nothing while it is switched off, or while nobody has said what the gift is', async () => {
+    const [first] = await times(6, '03 111 222', 30);
+    for (const off of [null, { ...RULES, on: false }, { ...RULES, gifts: [] }, { on: true }, { ...RULES, gifts: 'a cable' }]) {
+      await rules(off);
+      expect(await card(first.number, '03 111 222'), JSON.stringify(off)).toBeNull();
+      expect((await rpc('staff_gifts', {})).data).toEqual({ due: [], given: [] });
+      expect((await give('03 111 222')).data.message).toBe('card_not_full');
+      expect((await rpc('staff_customers', {})).data[0].card).toBeNull();
+    }
+  });
+
+  it('shows staff how full a card is, in the list of customers', async () => {
+    await times(8, '03 111 222', 30);
+    await bought('70 999 888', 5);
+    const { data } = await rpc('staff_customers', {});
+    expect(data.find((c: { phone: string }) => c.phone === '03 111 222')).toMatchObject({ orders: 8, card: 6 });
+    expect(data.find((c: { phone: string }) => c.phone === '70 999 888')).toMatchObject({ orders: 1, card: 0 });
+  });
+
+  it('is closed to visitors', async () => {
+    for (const [name, args] of [['gift_card', {}], ['gift_rules', {}], ['gift_for', { p_spent: 1 }], ['staff_gifts', {}], ['staff_give_gift', { p_key: randomUUID(), p_phone: '03111222', p_by: 'x' }]] as const) expect((await raw(`rpc/${name}`, args, null)).ok, name).toBe(false);
+    expect((await raw('gifts', undefined, null)).ok).toBe(false);
+  });
+
+  it('goes along in the weekly copy', async () => {
+    await times(6, '03 111 222', 30);
+    await give('03 111 222');
+    const { data } = await rpc('export_shop', {});
+    expect(data.rows.gifts).toBe(1);
+    expect(data.tables.orders.filter((o: { gift_id: number | null }) => o.gift_id)).toHaveLength(6);
+  });
+});
+
 describe('the weekly copy', () => {
   const skipped = ['ledger_link', 'notifications', 'staff_devices', 'staff_login_attempts'];
   const tables = async (db: pg.Pool) => (await db.query("select relname as name from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' order by 1")).rows.map((r) => r.name as string);
@@ -1438,6 +1577,9 @@ describe('the weekly copy', () => {
     await rpc('staff_set_order_status', { p_number: first.number, p_status: 'delivered', p_by: 'Rana' });
     expect((await pool.query('select count(*)::int as n from ledger_requests')).rows[0].n).toBeGreaterThan(0);
     await pool.query("insert into ledger_phones (id, name, imei, product_id, piece_storage, piece_color, order_id) select 'a', '15 pro', '350000000000009', p.id, '256GB', 'Blue titanium', o.id from products p, orders o where p.slug = 'iphone-15-pro' and o.number = $1", [first.number]);
+    // A gift, and the order it was for.
+    const { rows: [gift] } = await pool.query("insert into gifts (idempotency_key, phone, customer_name, spent, gift, given_by) values ($1, '3123456', $2, 799, $2, 'Rana') returning id", [randomUUID(), odd]);
+    await pool.query('update orders set gift_id = $1 where number = $2', [gift.id, first.number]);
     return { customer, number: first.number as string };
   }
 
@@ -1457,7 +1599,7 @@ describe('the weekly copy', () => {
       expect(data.tables.admins.length).toBeGreaterThan(0);
       expect(JSON.stringify(data)).not.toMatch(/password_hash|\$2[aby]\$|locked-token/);
       expect(data.rows.ledger_phones).toBe(1);
-    } finally { await pool.query('delete from orders'); await pool.query('delete from auth.users where id = $1', [customer]); }
+    } finally { await pool.query('delete from orders; delete from gifts'); await pool.query('delete from auth.users where id = $1', [customer]); }
   });
 
   it('is closed to visitors', async () => {
@@ -1538,7 +1680,7 @@ describe('the weekly copy', () => {
       await pool.query(`drop database ${name} with (force)`);
       await pool.query(`drop database if exists ${older} with (force)`);
       rmSync(folder, { recursive: true });
-      await pool.query('delete from orders');
+      await pool.query('delete from orders; delete from gifts');
       await pool.query('delete from auth.users where id = $1', [customer]);
     }
   });

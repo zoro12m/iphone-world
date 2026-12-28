@@ -43,6 +43,7 @@ same commit as the work.
 - Size, colour, price and stock in a filter always have to be true of the same piece: `src/lib/choice.ts`
 - What somebody typed or chose always wins: a form reads the link and the remembered iPhone in `useLayoutEffect`, and the cursor never
   leaves a field somebody is typing in
+- The gift card belongs to a phone number. Anybody can order with the number of somebody else, so the whole card shows only for an order that was delivered. The gifts are what the owner typed
 - Counts of what visitors do never hold who it was. Anything new the site keeps also goes on the privacy page
 - The site never changes anything in the money ledger of the owner. With a login of its own it reads the phones and asks for a sale or a payment to be written down, and
   the owner approves or declines it there. Each request has one number for ever, so it cannot count twice. Test with the made-up one in `tests/support/gateway.mjs`, never with the real

@@ -8,6 +8,7 @@ import { closed, fresh, linkTo, statusName, waited, type Area, type Booking, typ
 import { InLedger } from './DeskCheck';
 import { aboutPhone } from './DeskLedger';
 import { orderPaper, repairPaper, type Paper } from './DeskPaper';
+import { GiftHere } from './DeskGifts';
 import NewOrder from './DeskOrder';
 import { chat, Ico, niceDate, Note, useSubmit } from './ui';
 
@@ -46,7 +47,7 @@ export function Orders({ data, save, go, place }: Screen) {
               {o.email && <p><a class="link" href={`mailto:${o.email}`}>{o.email}</a></p>}
               {o.notes && <blockquote>{o.notes}</blockquote>}
             </>}
-            extra={<><InLedger data={data} number={o.number} /><OrderNote order={o} save={save} /></>}
+            extra={<>{o.status !== 'cancelled' && <GiftHere data={data} save={save} phone={o.phone} />}<InLedger data={data} number={o.number} /><OrderNote order={o} save={save} /></>}
             foot={owner && o.status === 'cancelled' && <button class="link dk-bad" type="button" onClick={() => sure({ title: `Delete ${o.number} for good?`, text: 'It disappears from the customer\'s list too. This cannot be undone.', yes: 'Delete it' }, () => { close(); return save({ type: 'order_delete', number: o.number }); }, `${o.number} is deleted`)}>Delete this order</button>}>
             <h3 class="dk-screen">What they ordered</h3>
             <ul class="dk-sum">

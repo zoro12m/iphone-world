@@ -102,6 +102,24 @@ price, and a link that opens the same one. The message says it is a question and
 it becomes an order, staff write it down with "New order" in the desk. It goes through `place_order` like any other, with its
 own reference, and is marked `source = staff`.
 
+## The gift card
+
+Six delivered orders fill a card, and a full card brings a gift. The phone number is the card, the way `normalize_phone` writes it, so there is no account. The setting
+`giftCard` holds the switch, the smallest order that counts and the gifts. While it is off, or while no gift is typed, `gift_rules()` gives no row, and the site,
+`/api/card` and the desk say nothing about it.
+
+- **Counting** happens in the database, in `gift_card`: what an order cost after its discount, without delivery, once it is delivered. The oldest six make a card, and more
+  orders already belong to the next one. `staff_give_gift` writes a line in `gifts` with what it was that day and marks the six orders with `gift_id`. Deleting the line
+  puts them back, which is what "Undo" in the desk does
+- **Whose card.** The shop pages are the same for everybody, so the card is drawn in the browser. `src/client/card.ts` keeps the id of one order and how the card looked, never the
+  number. An order placed here, or found on the tracking page, connects it. In another browser it takes the reference and the phone number, as in tracking
+- **What it does not tell.** Anybody can place an order with the number of somebody else. So the whole card shows only for an order that was delivered. Until then the answer
+  is about that one order (`proven` is false)
+- **Where it shows.** `GiftCard.tsx`: in a corner of the shop list next to WhatsApp, where it shrinks to its six places while somebody scrolls down, and below the buttons on the
+  page of a product. Not on the home page. On the thank-you page and in tracking it is one line (`CardLine`). The words are in `src/lib/gift.ts`
+- **In the desk.** Full cards show on the dashboard, under Prices, Gift card, in the open order and next to the customer. Staff hand over the gift and press "Gift given". A
+  discount they give as a promo code, and a thing from the shelf they take out under Stock
+
 ## Staff desk
 
 `/admin` signs in against the existing `admins` table. The session is a signed cookie for 12 hours, and every request checks
@@ -117,7 +135,7 @@ Only an owner can add or change staff accounts, and only an owner gets costs and
 | Stock | What is on the shelf and what it is worth. Sell, receive, take back, write off or count, for each colour and size. "In and out" is the stock book |
 | Buying | For the owner only: purchases with what is paid and still owed, what to buy next, what stands still, suppliers |
 | Products | Everything about a product, with photos, copy and delete, and the categories. "To finish" shows what is still missing, and phones of the ledger stand there by themselves until they have a price. "From your ledger" is everything about those |
-| Prices | Repairs, trade-in values, delivery areas, free delivery, the sale and its last day, promo codes |
+| Prices | Repairs, trade-in values, delivery areas, free delivery, the sale and its last day, promo codes, the gift card |
 | Ledger | Once it is linked: what the shop and the ledger do not say the same about, and what the ledger was asked to write down |
 | Settings | Shop details, warranty and returns, customer accounts on or off, alerts, own password, team, the link with the ledger, backups |
 

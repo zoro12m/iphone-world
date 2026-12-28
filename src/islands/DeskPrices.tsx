@@ -5,6 +5,7 @@ import { shopDay } from '~/lib/day';
 import { money } from '~/lib/money';
 import { ask, attempt, say, sure, Tabs } from './desk-parts';
 import type { Part, Promo, Screen } from './desk-types';
+import { GiftCards } from './DeskGifts';
 import { Field, niceDate, Note, useSubmit, values } from './ui';
 
 const num = (v: string) => (v.trim() === '' ? null : Number(v));
@@ -22,7 +23,7 @@ function Cell({ label, value, onSave }: { label: string; value: number | null; o
   return <td data-state={message ? 'bad' : busy ? 'busy' : saved ? 'saved' : undefined}><input aria-label={label} type="number" min="0" step="any" inputMode="decimal" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} onBlur={blur} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />{message && <small role="alert">{message}</small>}{saved && <small role="status">Saved</small>}</td>;
 }
 
-const parts = [['', 'Repairs'], ['trade-in', 'Trade-in values'], ['delivery', 'Delivery'], ['sale', 'Sale'], ['codes', 'Promo codes']] as const;
+const parts = [['', 'Repairs'], ['trade-in', 'Trade-in values'], ['delivery', 'Delivery'], ['sale', 'Sale'], ['codes', 'Promo codes'], ['gifts', 'Gift card']] as const;
 
 export default function Prices({ data, save, place }: Screen) {
   const at = parts.find(([key]) => key === place.show)?.[0] ?? '';
@@ -57,6 +58,7 @@ export default function Prices({ data, save, place }: Screen) {
       </section>}
       {at === 'sale' && <SaleTime data={data} save={save} />}
       {at === 'codes' && <Promos data={data} save={save} />}
+      {at === 'gifts' && <GiftCards data={data} save={save} />}
       </div>
     </>
   );

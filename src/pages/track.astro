@@ -7,7 +7,7 @@ const shop = await getShop();
 ---
 <Page title="Track an order or repair" description="See where your order, repair or trade-in is, with your reference and phone number.">
   <div class="wrap page">
-    <div class="main"><h1>Track your order or repair</h1><p>Enter the reference we gave you and the phone number you used.</p><Track client:load /></div>
+    <div class="main"><h1>Track your order or repair</h1><p>Enter the reference we gave you and the phone number you used.</p><Track client:load giftCard={Boolean(shop.giftCard)} /></div>
     <aside>
       <h2>Where is my reference?</h2>
       <ul>

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { accessToken, type AuthConfig } from '~/client/auth';
 import { addToBag, bagLines, clearBag, lineKey, onBag, setQty } from '~/client/bag';
 import { myPhone } from '~/client/phone';
+import { linkCard } from '~/client/card';
 import { countOnce } from '~/client/count';
 import { send, SendError, submissionKey } from '~/client/send';
 import { icons } from '~/config/icons';
@@ -11,13 +12,14 @@ import { modelOf } from '~/lib/fit';
 import { money } from '~/lib/money';
 import { bagTerms } from '~/lib/terms';
 import type { BagLine, Quote, Receipt, Zone } from '~/lib/types';
+import { CardLine } from './GiftCard';
 import Truck, { type TruckPhase } from './Truck';
 import { Field, Ico, Note, useSubmit, values } from './ui';
 import './checkout.css';
 
 /** An accessory that can go straight into the bag. `fit` is "*" for every iPhone, models between bars, or "?" when nobody has checked. */
 export interface Extra extends BagLine { fit: string }
-interface Props { zones: Zone[]; freeOver: number; auth: AuthConfig | null; shop: Pick<Shop, 'whatsapp' | 'address' | 'hours' | 'mapUrl' | 'terms'>; site: string; extras: Extra[] }
+interface Props { zones: Zone[]; freeOver: number; auth: AuthConfig | null; shop: Pick<Shop, 'whatsapp' | 'address' | 'hours' | 'mapUrl' | 'terms'>; site: string; extras: Extra[]; giftCard: boolean }
 
 const key = submissionKey('order');
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -34,7 +36,7 @@ const Goes = ({ model, items }: { model: string; items: Extra[] }) => (
   </section>
 );
 
-export default function Checkout({ zones, freeOver, auth, shop, site, extras }: Props) {
+export default function Checkout({ zones, freeOver, auth, shop, site, extras, giftCard }: Props) {
   const [lines, setLines] = useState<BagLine[]>([]);
   const [ready, setReady] = useState(false);
   const [how, setHow] = useState<'cod' | 'pickup'>('cod');
@@ -181,6 +183,8 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras }: 
         // The truck needs a second to get its wheels on. The order is already on its way meanwhile.
         const [result] = await Promise.all([work, wait(1000)]);
         key.done();
+        // From now on this browser knows the card of this number. The order stands without it, so nobody waits for it.
+        if (giftCard) void linkCard(result.number, v.phone).catch(() => {});
         setReceipt({ order: result, priced: Number(checked.subtotal) > 0 });
         setPhase('leaving');
       } catch (error) {
@@ -233,6 +237,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras }: 
         {(!open || priced) && <p>{open ? 'Everything else comes to ' : 'You pay '}{sum}{pickup ? ' at the shop' : ' in cash when it arrives'}{feeUnknown ? ', plus delivery. We tell you that price when we call' : ''}.</p>}
         {pickup && <Pickup shop={shop} />}
         <div class="co-actions"><a class="btn" href={`/track?ref=${o.number}`}>Track this order</a><a class="btn quiet" href="/shop">Keep shopping</a></div>
+        {giftCard && <CardLine number={o.number} />}
       </div>
     );
   }

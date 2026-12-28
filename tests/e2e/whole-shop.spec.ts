@@ -477,3 +477,158 @@ test('an order and a repair on paper: who the shop is, days with a year, and the
     await keep(Object.keys(words).map((key) => ({ key, value: before.find((r) => r.key === key)?.value ?? '' })));
   }
 });
+
+test('the gift card: small while people shop, theirs by phone number, and one gift for six orders', async ({ page, request, browser }) => {
+  test.setTimeout(60_000);
+  const phone = phoneNumber();
+  const saved = async () => (await (await request.get(`${rest}/settings?select=key,value&key=eq.whatsapp`, { headers })).json())[0]?.value ?? '';
+  const whatsapp = await saved();
+  const keep = (key: string, value: unknown) => request.post(`${rest}/settings?on_conflict=key`, { headers: { ...headers, Prefer: 'resolution=merge-duplicates' }, data: [{ key, value }] });
+  try {
+    // While it is off, the shop says nothing about it, and nobody can ask.
+    await page.goto('/shop');
+    await expect(page.locator('.gc')).toHaveCount(0);
+    expect((await request.post('/api/card', { data: { number: 'IW-000000', phone } })).status()).toBe(404);
+    await expect(page.locator('body')).not.toContainText('Gift card');
+
+    await keep('whatsapp', '96170555123');
+    await signIn(page);
+    const charger = await newProduct(page.request, { price: 40, pieces: [{ quantity: 9 }] }), clip = await newProduct(page.request, { price: 5 });
+    await page.goto('/admin?x=1#Prices/gifts');
+    const form = page.locator('.dk-form');
+    await form.getByLabel('Customers can collect').check();
+    await form.getByRole('button', { name: 'Save the gift card' }).click();
+    await expect(form.getByText('Say what they get.')).toBeVisible();
+    await form.getByLabel('The gift for any six orders').fill('A cable, for this test');
+    await form.getByLabel('They get this instead').first().fill('$25 off, for this test');
+    await form.getByRole('button', { name: 'Save the gift card' }).click();
+    await expect(form.getByText('From how much on?')).toBeVisible();
+    await form.getByLabel('When the six cost at least $').first().fill('200');
+    await form.getByLabel('Smallest order that counts, in $').fill('20');
+    await form.getByRole('button', { name: 'Save the gift card' }).click();
+    await expect(page.locator('.dk-said')).toHaveText('Customers can collect now');
+
+    // Somebody who never bought here, on a phone.
+    const visitor = await browser.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true, baseURL: new URL(page.url()).origin, extraHTTPHeaders: { 'CF-Connecting-IP': '2001:db8::6:1' } });
+    const v = await visitor.newPage();
+    await v.goto('/shop');
+    const card = v.locator('.gc.float'), box = async (l: typeof card) => (await l.boundingBox())!;
+    await expect(card).toContainText('Your gift starts here');
+    const full = await box(card), chat = await box(v.locator('.wa')), dock = await box(v.locator('.dock'));
+    expect(full.height).toBeLessThanOrEqual(56);
+    expect(full.x + full.width).toBeLessThan(chat.x);
+    expect(full.y + full.height).toBeLessThan(dock.y);
+    expect(await card.locator('.gc-words > *').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
+    // It gets out of the way while they look through the list, and comes back when they go up again.
+    await v.evaluate(() => scrollTo(0, 900));
+    await expect(card).toHaveAttribute('data-small', 'true');
+    await expect.poll(async () => (await box(card)).width).toBeLessThan(72);
+    await v.evaluate(() => scrollTo(0, 700));
+    await expect(card).not.toHaveAttribute('data-small');
+    await card.getByRole('button').click();
+    const whole = v.getByRole('dialog', { name: 'Your gift starts here' });
+    for (const text of ['Any six orders', 'A cable, for this test', 'If they cost $200 or more together', '$25 off, for this test', 'Orders from $20 count']) await expect(whole).toContainText(text);
+    await expect(whole.getByRole('button', { name: 'Choose my first order' })).toBeInViewport({ ratio: 1 });
+    await v.waitForTimeout(350);
+    expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
+    await whole.getByRole('button', { name: 'Choose my first order' }).click();
+    await expect(whole).toHaveCount(0);
+
+    // A product that is too small for a place says so, and is not where anybody should start.
+    await v.goto(`/shop/${clip.slug}`);
+    await expect(v.locator('.gc.row')).toContainText('Orders from $20 count');
+    await v.locator('.gc.row').getByRole('button').click();
+    await expect(v.getByRole('button', { name: 'Start with this one' })).toHaveCount(0);
+
+    // Their first order connects this phone with their number.
+    await v.goto(`/shop/${charger.slug}`);
+    await expect(v.locator('.gc.row')).toContainText('Your first order fills a place');
+    await v.locator('.add').click();
+    await expect(v.locator('.add')).toHaveAttribute('data-added', 'true');
+    await v.goto('/checkout');
+    await choose(v, 'I will pick it up');
+    await v.getByLabel('Full name').fill('Gift Test');
+    await v.getByLabel('Phone number').fill(phone);
+    await v.getByRole('button', { name: /^Place order/ }).click();
+    await expect(v.locator('.gc-line')).toContainText('Your place is on its way', { timeout: 15_000 });
+    // The browser keeps how the card looks, never whose it is.
+    const kept = await v.evaluate(() => localStorage.getItem('iw-card')!);
+    expect(kept).not.toContain(phone);
+    const { number } = JSON.parse(kept) as { number: string };
+    await v.goto('/shop');
+    await expect(card).toContainText('Your place is on its way');
+
+    const deliver = async (n: string) => { for (const status of ['confirmed', 'delivered']) expect((await page.request.post('/api/staff/desk', { data: { type: 'order', number: n, status } })).ok()).toBe(true); };
+    const older = () => v.evaluate(() => localStorage.setItem('iw-card', JSON.stringify({ ...JSON.parse(localStorage.getItem('iw-card')!), at: 0 })));
+    await deliver(number);
+    await older();
+    await v.goto('/shop');
+    await expect(card).toContainText('5 more orders to your gift');
+    await expect(card).toContainText('1 of 6 places full');
+
+    // Five more, with the number typed in another way.
+    for (let i = 0; i < 5; i++) {
+      const order = await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Gift Test', phone: `+961 ${phone}`, payment_method: 'pickup', expected_total: 40, items: [{ slug: charger.slug, qty: 1 }] } });
+      await deliver((await order.json()).number);
+    }
+    // Anybody can order with this number. That opens nothing of the card, until somebody at the shop handed that order over.
+    const stranger = await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Somebody Else', phone, payment_method: 'pickup', expected_total: 40, items: [{ slug: charger.slug, qty: 1 }] } })).json();
+    expect(await (await request.post('/api/card', { data: { number: stranger.number, phone } })).json()).toMatchObject({ proven: false, have: 0, coming: 1, spent: 0, gift: null });
+    expect((await page.request.post('/api/staff/desk', { data: { type: 'order', number: stranger.number, status: 'cancelled' } })).ok()).toBe(true);
+    // Another browser: the number alone opens nothing, the reference with it does.
+    const other = await browser.newContext({ viewport: { width: 1280, height: 860 }, baseURL: new URL(page.url()).origin, extraHTTPHeaders: { 'CF-Connecting-IP': '2001:db8::6:2' } });
+    const o = await other.newPage();
+    await o.goto('/shop');
+    await o.locator('.gc').getByRole('button').click();
+    await o.getByRole('button', { name: 'I ordered before' }).click();
+    await o.getByLabel('Phone number you gave us').fill(phone);
+    await o.getByLabel('Reference of an order').fill('IW-000000');
+    await o.getByRole('button', { name: 'Find my card' }).click();
+    await expect(o.getByText('No order matches that reference')).toBeVisible();
+    await o.getByLabel('Reference of an order').fill(number.toLowerCase());
+    await o.getByRole('button', { name: 'Find my card' }).click();
+    const ready = o.getByRole('dialog', { name: 'Your gift is ready' });
+    await expect(ready).toContainText('Your six orders came to $240. This is yours: $25 off, for this test.');
+    expect(decodeURIComponent((await ready.getByRole('link', { name: 'Ask for my gift' }).getAttribute('href'))!)).toContain(number);
+    await o.waitForTimeout(350);
+    expect((await new AxeBuilder({ page: o }).analyze()).violations).toEqual([]);
+    await other.close();
+
+    // The desk says so by itself, on the dashboard and in the order.
+    await page.goto(`/admin?x=2#Orders/${number}`);
+    await expect(page.locator('.dk-gift')).toContainText('$25 off, for this test');
+    await page.emulateMedia({ media: 'print' });
+    await expect(page.locator('.dk-gift')).toBeHidden();
+    await page.emulateMedia({ media: 'screen' });
+    await page.goto('/admin?x=3#Dashboard');
+    await page.getByRole('link', { name: 'gift card is full' }).click();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    const give = page.getByRole('button', { name: 'Gift given to Gift Test' });
+    await give.click();
+    await page.getByRole('button', { name: 'They have it' }).click();
+    await expect(page.locator('.dk-said')).toHaveText('Gift Test has the gift');
+    await expect(give).toHaveCount(0);
+    // A slip of the finger can be put right.
+    await page.getByRole('button', { name: 'Undo the gift for Gift Test' }).click();
+    await page.getByRole('button', { name: 'Put them back' }).click();
+    await expect(give).toBeVisible();
+    await give.click();
+    await page.getByRole('button', { name: 'They have it' }).click();
+    await expect(give).toHaveCount(0);
+
+    // The card starts again.
+    await older();
+    await v.goto('/shop');
+    await expect(card).toContainText('Your gift starts here');
+    await v.goto('/privacy');
+    await expect(v.locator('main')).toContainText('For the gift card');
+    await visitor.close();
+    for (const p of [charger, clip]) expect((await page.request.post('/api/staff/desk', { data: { type: 'product_delete', id: p.id } })).ok()).toBe(true);
+  } finally {
+    await request.delete(`${rest}/settings?key=eq.giftCard`, { headers });
+    await request.delete(`${rest}/gifts?id=gt.0`, { headers });
+    await keep('whatsapp', whatsapp);
+    await signIn(page).catch(() => {});
+    await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } });
+  }
+});

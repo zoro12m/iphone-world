@@ -1,7 +1,9 @@
 import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { linkCard } from '~/client/card';
 import { send } from '~/client/send';
 import { orderSteps, repairName, repairSteps, statusText, tradeInSteps } from '~/config/services';
 import { money } from '~/lib/money';
+import { CardLine } from './GiftCard';
 import { Field, niceDate, Note, useSubmit, values } from './ui';
 import './track.css';
 
@@ -116,7 +118,7 @@ export function Journey({ found: f }: { found: Found }) {
   );
 }
 
-export default function Track() {
+export default function Track({ giftCard }: { giftCard: boolean }) {
   const [ref, setRef] = useState('');
   const [found, setFound] = useState<Found | null>(null);
   const { busy, message, fields, form, run } = useSubmit();
@@ -130,6 +132,8 @@ export default function Track() {
       setFound(null);
       const result = await send<Found>('track', { number: v.number, phone: v.phone });
       setFound(result);
+      // The same two answers open the gift card of this number.
+      if (giftCard && result.kind === 'order') void linkCard(v.number, v.phone).catch(() => {});
       history.replaceState(history.state, '', `/track?ref=${result.number}`);
       requestAnimationFrame(() => document.querySelector('.journey')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
     });
@@ -143,6 +147,7 @@ export default function Track() {
         {message && <Note>{message} <a class="link" href="/contact">Lost your reference? Ask us</a></Note>}
       </form>
       <div aria-live="polite">{found && <Journey found={found} key={found.number + found.updated_at} />}</div>
+      {giftCard && found?.kind === 'order' && <CardLine number={found.number} />}
     </div>
   );
 }

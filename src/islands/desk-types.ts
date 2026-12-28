@@ -43,6 +43,9 @@ export interface DeskZone { id: number; name_en: string; fee: number; eta_en: st
 export interface Promo { id: number; code: string; type: 'percent' | 'fixed'; value: number; min_subtotal: number; max_uses: number | null; used_count: number; expires_at: string | null; active: boolean }
 export interface Member { id: number; email: string; name: string; role: 'owner' | 'staff'; active: boolean; last_login_at: string | null }
 export interface Alert { id: number; product_id: number; phone: string; storage: string | null; color: string | null; created_at: string }
+/** Somebody whose gift card is full, and what their six orders cost. */
+export interface GiftDue { phone: string; name: string; spent: number; gift: string }
+export interface GiftGiven extends GiftDue { id: number; given_by: string | null; created_at: string }
 /** An alert for the shop's phone that did not arrive. */
 export interface Notice { id: number; kind: string; ref: string | null; body: string; attempts: number; last_error: string; created_at: string }
 export interface DeskData {
@@ -55,6 +58,8 @@ export interface DeskData {
   ledger: { link: LedgerState | null; phones: LedgerPhone[]; /** What the ledger was asked to write down. */ requests: LedgerRequest[]; /** Finished work it never heard of. */ missing: Unsent[] } | null;
   /** For the owner: what is due to suppliers within three days, or late. */
   bills: { number: string; owed: number; pay_by: string; supplier: { name: string } | null }[];
+  /** Full gift cards, and the last gifts that were given. */
+  gifts: { due: GiftDue[]; given: GiftGiven[] };
   /** When the newest copy of all this was made. For the owner, and only where copies can be made. */
   backup: { last: string | null } | null;
 }
@@ -66,7 +71,7 @@ interface Total { sales: number; deals: number; profit?: number; uncosted?: numb
 /** What visitors did, counted without knowing who they are. */
 interface Visitors { searches: number; none: number; bags: number; chats: number; orders: number; words: { words: string; times: number }[] }
 export interface Sales { visitors: Visitors; waiting: { orders: number; amount: number; unpriced: number }; totals: { now: Total; before: Total }; days: { day: string; sales: number; deals: number }[]; top: { name: string; quantity: number; sales: number }[] }
-export interface Customer { name: string; phone: string; city: string | null; orders: number; repairs: number; trades: number; spent: number; last: string }
+export interface Customer { name: string; phone: string; city: string | null; orders: number; repairs: number; trades: number; spent: number; last: string; /** How many places of their gift card are full. Null without a card. */ card: number | null }
 
 /** Sends a change and loads the desk again, so the screen always shows what the database has. */
 export type Save = <T = void>(change: Record<string, unknown>) => Promise<T>;

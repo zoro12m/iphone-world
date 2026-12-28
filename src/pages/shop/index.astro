@@ -3,6 +3,7 @@ import Icon from '~/components/Icon.astro';
 import ProductCard from '~/components/ProductCard.astro';
 import ShopParts from '~/components/ShopParts.astro';
 import ShopTop from '~/components/ShopTop.astro';
+import GiftCard from '~/islands/GiftCard';
 import Page from '~/layouts/Page.astro';
 import { getCatalog, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { type Choice, choicesOf, pack, suits } from '~/lib/choice';
@@ -12,10 +13,11 @@ import { groupName, groupOf, groups, isAccessory, onSale, ownCategories } from '
 import { money } from '~/lib/money';
 import { oldShopLink } from '~/lib/old-links';
 import { storageOnly } from '~/lib/pieces';
+import { getShop } from '~/lib/shop';
 import { starOf } from '~/lib/star';
 import type { Product } from '~/lib/types';
 
-const { products: every } = await getCatalog();
+const [{ products: every }, { giftCard, whatsapp }] = await Promise.all([getCatalog(), getShop()]);
 const moved = oldShopLink(Astro.url, every);
 if (moved) return Astro.redirect(moved, 308);
 Astro.cache.set(pageCache);
@@ -122,6 +124,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     </div>
   </div>
   </div>
+  {giftCard && products.length > 0 && <GiftCard client:idle as="float" rules={giftCard} shop={{ whatsapp }} />}
 </Page>
 
 <style>

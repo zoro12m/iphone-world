@@ -1,6 +1,6 @@
 import { useLayoutEffect, useState } from 'preact/hooks';
 import { send } from '~/client/send';
-import { Mark } from './Desk';
+import { Mark } from './Logo';
 import Room from './DeskLamp';
 import { Field, Ico, Note, useSubmit, values } from './ui';
 

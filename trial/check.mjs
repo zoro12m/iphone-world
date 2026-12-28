@@ -71,6 +71,29 @@ const approve = async ({ ledger, tap }) => {
   await tap(ledger, /^Approve$/);
 };
 const walks = {
+  async gift(at) {
+    const { shop, desk, page, tap } = at, small = page.viewportSize().width < 1021;
+    await page.locator('#step-gift .name').click();
+    await page.locator('#step-gift .act').first().click();
+    await shop.locator('.gc.float').getByText('Your gift starts here').waitFor();
+    await at.shoot('small');
+    await shop.locator('.gc-open').click();
+    await shop.getByText('A MagSafe charger').waitFor();
+    await at.shoot('whole');
+    // Her card, with the reference of one of her orders.
+    await tap(shop, 'I ordered before');
+    await shop.getByLabel('Reference of an order').fill('IW-TRY222');
+    await shop.getByLabel('Phone number you gave us').fill('70 000 007');
+    await tap(shop, 'Find my card');
+    await shop.getByText('Your gift is ready').first().waitFor();
+    await at.shoot('ready');
+    if (small) await page.locator('#tabs [data-view-to=guide]').click();
+    await at.step('gift');
+    await tap(desk, 'Gift given to Samar (made up)');
+    await tap(desk, 'They have it');
+    await at.done('gift');
+    await at.shoot('given');
+  },
   async sale(at) {
     const { desk, ledger, page, tap } = at;
     await at.step('buy');

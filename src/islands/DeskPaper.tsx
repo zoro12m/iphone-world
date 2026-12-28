@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import type { ShopSettings } from '~/lib/shop';
-import { Mark } from './Desk';
+import { Mark } from './Logo';
 import type { Booking, DeskProduct, Order, Person } from './desk-types';
 import { niceDate } from './ui';
 

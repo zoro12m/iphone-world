@@ -1,5 +1,6 @@
 import { shop as start, type Shop } from '~/config/shop';
 import { brandsFrom } from './brands';
+import { readGiftCard, type GiftRules } from './gift';
 import { isConfigured, select } from './supabase';
 
 /**
@@ -26,6 +27,7 @@ export interface ShopSettings {
   warrantyRepair: string;
   returns: string;
   accountsOn: boolean;
+  giftCard: GiftRules & { on: boolean };
   /** The last second of the sale, or nothing. Only `staff_set_sale` and `end_sale` write it. */
   saleEnds: string;
 }
@@ -46,7 +48,7 @@ export function readSettings(rows: SettingRow[]): ShopSettings {
     // Until somebody saves this box the names the site starts with count. An empty box means no strip.
     brands: saved.has('brands') ? text('brands') : start.brands.join('\n'),
     freeDeliveryOver: Number(saved.get('freeDeliveryOver')) || 0, saleTitle: text('saleTitle'),
-    warrantyNew: text('warrantyNew'), warrantyUsed: text('warrantyUsed'), warrantyRepair: text('warrantyRepair'), returns: text('returns'), accountsOn: saved.get('accountsOn') === true,
+    warrantyNew: text('warrantyNew'), warrantyUsed: text('warrantyUsed'), warrantyRepair: text('warrantyRepair'), returns: text('returns'), accountsOn: saved.get('accountsOn') === true, giftCard: readGiftCard(saved.get('giftCard')),
     saleEnds: Number.isNaN(Date.parse(text('saleEnds'))) ? '' : text('saleEnds'),
   };
 }
@@ -62,6 +64,8 @@ function toShop(s: ShopSettings): Shop {
     announcement: (s.announcementEnabled && s.announcementEn) || start.announcement, brands: brandsFrom(s.brands), freeDeliveryOver: s.freeDeliveryOver || start.freeDeliveryOver,
     terms: { warrantyNew: orNothing(s.warrantyNew), warrantyUsed: orNothing(s.warrantyUsed), warrantyRepair: orNothing(s.warrantyRepair), returns: orNothing(s.returns) },
     accounts: s.accountsOn,
+    // Without a gift there is nothing to promise.
+    giftCard: s.giftCard.on && s.giftCard.gifts.length ? { smallest: s.giftCard.smallest, gifts: s.giftCard.gifts } : null,
     sale: s.saleEnds ? { title: s.saleTitle, ends: s.saleEnds } : null,
   };
 }
