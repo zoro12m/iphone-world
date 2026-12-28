@@ -552,9 +552,9 @@
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798400315.419544,
-    "seen": 1798400320.1524599,
-    "ast_hash": "5fdb094f318cec672af3db8af463a842",
+    "mtime": 1798453657.6579425,
+    "seen": 1798453664.7678213,
+    "ast_hash": "0f0aa104ec57d075af5cbf0249bf7eb7",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -1290,9 +1290,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798400315.4201136,
-    "seen": 1798400320.1524615,
-    "ast_hash": "9e78a011c049c7efc2eea1d20800bc2e",
+    "mtime": 1798454124.5026057,
+    "seen": 1798454126.0554347,
+    "ast_hash": "3b2195bf4de4904a72b42e0d1f00dc3a",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {

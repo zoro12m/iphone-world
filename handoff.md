@@ -1,156 +1,105 @@
 # Handoff
 
-Written on 24 December 2026 for whoever continues, with no memory of the work before. Everything here was checked that day.
-Rules are in [CLAUDE.md](CLAUDE.md), the full list of work in [docs/roadmap.md](docs/roadmap.md), the way online in
-[docs/launch.md](docs/launch.md). When this file and the live site disagree, believe the live site and correct this file.
+Written anew on 28 December 2026 for whoever continues, with no memory of the work before. The state below was looked up that day, on the live systems, without
+changing anything there. The file before this one is in Git: `git show 5b76604:handoff.md`.
+
+**Read this first.** Until the owner says yes to the waiting work, the newest version of this file is on the branch `claude/next-version`. The branch that is
+live holds an older one. Rules are in [CLAUDE.md](CLAUDE.md), everything that is done in [docs/roadmap.md](docs/roadmap.md), how it works in
+[docs/how-it-works.md](docs/how-it-works.md). When this file and the live site disagree, believe the live site and correct this file.
 
 ## 1. The goal
 
-A professional website for **iPhone World**, a shop in Lebanon, that sells all its products and takes repairs, trade-ins and
-support questions. It should lead in its city, ahead of Mobile Zone (`mobilezone-leb.com`), with smooth, professional motion.
+A professional website for **iPhone World**, a shop in Tripoli, Lebanon. It sells iPhones, other products and accessories, and takes repairs, trade-ins and questions.
+It should lead in its city, ahead of Mobile Zone (`mobilezone-leb.com`), and stay calm and clear to somebody who sees it for the first time. The desk at `/admin`
+runs the shop: orders, stock, buying, prices. It is linked with the money ledger the owner has already, so that stock and money are written down once and confirmed on both sides.
 
 What the owner decided, and what stays true:
 
-- Free plans only, for Cloudflare and Supabase
-- English only. No Arabic version: the owner said so on 24 December 2026
+- Free plans only, for Cloudflare and Supabase. Say so before adding anything that could cost money
+- English only. No Arabic version
 - Real photos only. No 3D renders and no drawn phones
-- The site stays calm: somebody who comes in has to understand it at once. The owner said so on 25 December 2026. Something new on a page takes
-  the place of something else
-- The home page follows the owner's first shop: "Everything your iPhone needs." and "Which iPhone do you have?"
-- From Mobile Zone we take ideas, never the logo, photos, text or exact colours
+- Calm pages. Something new takes the place of something else, or gets a page of its own
+- New work is tried in the trial copy first. **Nothing goes live without a yes for that release**
 - The old shop stays open and untouched until the owner says **"switch"**
-- Keep the graphify graph and the roadmap up to date with every change
-- Write to the owner in short, plain sentences
+- From Mobile Zone we take ideas, never the logo, photos, text or exact colours
 
 ## 2. Where things stand
 
-| What | State on 26 December 2026 |
+| What | State on 28 December 2026 |
 | --- | --- |
-| Test site, https://new.iphoneworld.workers.dev | **Online, on the live database.** The shop is almost empty, because the database is |
-| Updates | Automatic. Every push to `claude/charming-noether-s1we56` goes online, so push there only after the owner's yes |
-| Work that is not online | The new top of the shop page, its row of parts, pictures in "Help me choose", the day of the shop in the desk, and the strip with the names of the brands on the home page. New work goes on the branch `claude/next-version`, which publishes nothing, until the owner says yes |
-| New database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | All 14 migrations. After the last one its fingerprint was the same as that of the tested copy, and stock, orders and the stock book were as before. 1 product, 1 order. 1 staff login, the owner's, which works. The owner chose their own password on 25 December |
-| Worker `new`, Cloudflare account `80d5b9bb2f468eb2e6e68b4c68d9895e` | Has `STAFF_SESSION_SECRET`, `SUPABASE_SECRET_KEY` since 24 December, `PUSH_KEY` since 25 December, and `LEDGER_URL` since 26 December |
-| Old shop, https://shop.iphoneworld.workers.dev | Still open, on Worker `shop` and Supabase `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
-| Weekly copy of the data | Online, in the Cloudflare store `iphone-world-backups` |
-| Buying stock, and the link with the owner's ledger | **Online since 26 December**, both systems. The owner linked the two the same day. The way back is in [docs/ledger-link.md](docs/ledger-link.md), Going online |
-| Scanning, short codes and labels in the desk | **Online since 26 December.** A real phone camera has not been tried yet: that is for the owner |
-| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". New work can be tried there first. How it is made: [trial/README.md](trial/README.md) |
-| Tests | 179 database and unit tests and 206 browser tests pass, 1 is skipped on purpose, no type errors |
+| Live site, https://new.iphoneworld.workers.dev | Online since 26 December, commit `1a78d33`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
+| Work that waits for a yes | Branch `claude/next-version`: the five things under section 4, "Waiting". All tests passed on it on 28 December. No database change is needed |
+| Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 14 migrations. Almost empty: 1 product, and 1 order of 25 December, which is marked as delivered. No repairs, trade-ins or purchases yet |
+| Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. **Its phones are in the desk, and none has a price yet, so none is in the shop** |
+| Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
+| Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
+| Weekly copy of the data | The newest is of 25 December. The next one is due on 1 January: see that it comes by itself |
+| Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
+| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the waiting work |
+| Tests, run on 28 December | 179 for the database and the rules and 206 in the browser pass, 1 is skipped on purpose, no type errors |
 
-`main` on GitHub holds only the first commit. That is known and harmless: Cloudflare builds the work branch.
+The branches of this repository, which everybody can read:
+
+| Branch | What it is |
+| --- | --- |
+| `claude/charming-noether-s1we56` | **Live.** Cloudflare publishes every push to it within about a minute |
+| `claude/next-version` | Where new work goes. Pushing to it publishes nothing |
+| `main` | Only the first commit. That is known and harmless |
 
 ## 3. Files involved
 
+What the waiting work touches:
+
+| File | What it is for |
+| --- | --- |
+| `src/components/ShopTop.astro`, `ShopParts.astro`, `src/lib/star.ts`, `src/pages/shop/index.astro` | Top of the shop page: the large iPhone, which one it is, and the parts of the shop as a row of words |
+| `src/components/Brands.astro`, `src/lib/brands.ts`, `src/pages/index.astro` | The strip with the names of the brands on the home page |
+| `src/islands/Guide.tsx`, `guide.css`, `src/lib/guide.ts` | "Help me choose", now with pictures |
+| `src/lib/day.ts` | Today in Beirut, for the whole desk |
+| `src/islands/desk-parts.tsx` | `Asker`: every question of the desk has a window of its own |
+| `src/islands/DeskSettings.tsx`, `src/lib/shop.ts`, `src/pages/api/staff/desk.ts` | The names of the brands under Settings |
+
+The rest of the site:
+
 | File or folder | What it is for |
 | --- | --- |
-| `cloudflare.config.ts` | Name of the Worker (`new`), limits, public database address. The switch changes the name to `shop` |
-| `.node-version` | The Node version Cloudflare builds with |
+| `cloudflare.config.ts`, `.node-version` | Name of the Worker (`new`), limits, public address of the database, the Node version Cloudflare builds with |
 | `supabase/migrations/` | The database. Never edit a file that is applied, add a new one |
-| `src/worker.ts`, `src/middleware.ts` | Entry of the site, the job every 15 minutes, old links, the end of a sale |
-| `src/pages/`, `src/pages/api/` | Pages and the server side of every form |
-| `src/islands/` | Interactive parts: bag, checkout, repairs, tracking, account. `Desk*.tsx` is the staff desk at `/admin` |
-| `src/islands/DeskLogin.tsx`, `DeskLamp.tsx` | Sign-in of the desk: the form, and the room with the lamp |
-| `src/islands/Desk.tsx`, `desk-parts.tsx`, `DeskSearch.tsx`, `desk.css` | The frame of the desk with its addresses, what its parts share, the search over everything, and its look |
-| `src/components/Hero.astro`, `PhonePicker.astro` | First screen of the home page |
-| `src/components/ShopTop.astro`, `ShopParts.astro`, `src/lib/star.ts` | Top of the shop page: the large iPhone, which one it is, and the row of parts |
-| `src/components/Sale.astro` | Sale with a countdown |
-| `src/lib/supabase.ts`, `src/lib/catalog.ts` | Talking to the database, and the example products when there is no key |
-| `src/lib/staff.ts` | Staff sign-in |
-| `src/lib/push.ts`, `src/lib/devices.ts`, `src/lib/notify.ts` | Alerts on the phones of the staff: locking and signing, who hears them, sending and trying again |
-| `src/client/alerts.ts`, `src/islands/DeskAlerts.tsx`, `public/desk-sw.js`, `public/desk.webmanifest` | Turning them on in the desk, showing them, and the desk as an app |
-| `src/lib/ledger.ts`, `firestore.ts`, `ledger-names.ts`, `locked.ts`, `src/pages/api/staff/ledger.ts`, `src/islands/DeskLedger.tsx` | The owner's money ledger: reading its phones, sending it sales and payments, understanding its names, keeping the login locked, and the desk for it |
-| `src/lib/ledger-check.ts`, `src/islands/DeskCheck.tsx` | Comparing the shop with the ledger, and the page that says what differs |
-| `src/lib/codes.ts`, `src/client/scan.ts`, `src/islands/DeskScan.tsx`, `DeskLabels.tsx` | Barcodes and short codes: how they are written and found, the camera, the window "Scan" with the search for a product, and the labels |
-| `src/lib/buying.ts`, `src/pages/api/staff/buying.ts`, `src/islands/DeskBuying.tsx` | Purchases, suppliers, payments, what to buy and what stands still |
-| `src/lib/backup.ts`, `scripts/restore-backup.mjs` | The weekly copy of the data, and putting one back |
-| `src/lib/pieces.ts`, `src/islands/Pieces.tsx` | Which colours and sizes there are and how many of each, for the shop and for the desk |
-| `src/lib/choice.ts`, `src/lib/colour.ts` | One size in one colour, with its price and stock: what the filters compare and the links open |
-| `src/lib/fit.ts`, `src/client/phone.ts` | What fits which iPhone, and remembering the visitor's answer |
-| `src/lib/proof.ts`, `src/lib/terms.ts` | What is known about one pre-owned phone, and what the shop promises |
-| `src/lib/guide.ts`, `src/islands/Guide.tsx` | The three questions at `/choose` |
-| `src/client/count.ts` | Small counts without anybody in them, for the dashboard |
-| `src/config/shop.ts` | Contact details, `null` until the owner types them in the staff desk |
-| `src/data/photos.json` | Licensed photos with source and licence |
-| `src/styles/global.css` | Colours, type, buttons |
-| `tests/unit/`, `tests/db/`, `tests/e2e/`, `tests/support/` | Tests and the local stand-in for Supabase |
-| `scripts/db-local.sh`, `scripts/build-preview.mjs` | Local database, and the private preview page |
-| `trial/` | The trial copy: both systems in one page, on made-up data, with a check that walks through it |
-| `graphify-out/GRAPH_REPORT.md` | Overview of the code graph |
+| `src/worker.ts`, `src/middleware.ts` | Entry of the site, the job every 15 minutes, old links, the end of a sale, security headers |
+| `src/pages/`, `src/pages/api/` | Pages, and the server side of every form |
+| `src/islands/` | Interactive parts: bag, checkout, repairs, tracking. `Desk*.tsx` is the desk at `/admin`, `Desk.tsx` its frame |
+| `src/lib/supabase.ts`, `catalog.ts`, `staff.ts` | Talking to the database, the products, the sign-in of staff |
+| `src/lib/ledger.ts`, `firestore.ts`, `ledger-names.ts`, `ledger-check.ts`, `locked.ts`, `src/islands/DeskLedger.tsx`, `DeskCheck.tsx` | The link with the ledger: reading its phones, sending sales and payments, comparing both |
+| `src/lib/buying.ts`, `src/islands/DeskBuying.tsx` | Purchases, suppliers, what to buy |
+| `src/lib/codes.ts`, `src/client/scan.ts`, `src/islands/DeskScan.tsx`, `DeskLabels.tsx` | Barcodes, short codes, the camera, labels |
+| `src/lib/pieces.ts`, `choice.ts`, `fit.ts`, `kind.ts` | Stock for each colour and size, what a filter compares, what fits which iPhone, what is no iPhone |
+| `src/lib/push.ts`, `devices.ts`, `notify.ts`, `src/client/alerts.ts`, `public/desk-sw.js` | Alerts on the phones of the staff |
+| `src/pages/img/`, `src/islands/DeskProducts.tsx`, `DeskPaper.tsx` | Photos in two sizes, the form of a product, orders and repairs on paper |
+| `src/lib/backup.ts`, `scripts/restore-backup.mjs` | The weekly copy, and putting one back |
+| `src/data/photos.json`, `src/config/shop.ts`, `src/styles/global.css` | Licensed photos, contact details, colours and type |
+| `tests/`, `scripts/db-local.sh` | Tests, the made-up ledger in `tests/support/gateway.mjs`, the local database |
+| `trial/` | The trial copy: [trial/README.md](trial/README.md) |
+| `graphify-out/` | The graph of code and notes. Ask it before reading files one by one |
 
 ## 4. What changed
 
-23 December:
+Waiting on `claude/next-version`, seen by the owner in the trial copy or in a video, and **not live**:
 
-- Built the shop, checkout, repairs, trade-ins, tracking, accounts and staff desk, then redesigned it with real photos
-- Added the admin dashboard, sign-in page and stock book
-- With the owner's yes, added `checkout_repairs_trade_ins` to the **old** database. The old shop does not use it. Its one product
-  and its login are still there
+1. The shop page opens on one large iPhone in the light, with its name, its price and one button. Below it the parts of the shop in one row of words
+2. "Help me choose" has pictures for its answers
+3. The desk uses the day in Beirut, not that of the device. Before, a purchase after midnight could be written down on the day before
+4. The names of the brands pass by on the home page: Apple, Samsung, Tecno, with a short green dash between them. The owner changes them under Settings, Brands
+5. "Close without saving?" can no longer go away by itself
 
-24 December:
+Before that, all live. The details are in [docs/roadmap.md](docs/roadmap.md), under Done:
 
-- Made a new, separate free database, because the owner asked for one
-- Home page in the style of the first shop. The swinging iPhones moved to the shop page, and left it on 26 December
-- Added a sale that really ends, orders by WhatsApp, "Fits your iPhone", a shorter phone home page
-- Put the test site online: made the Worker `new`, connected it to GitHub, turned off extra public addresses
-- Made `STAFF_SESSION_SECRET` at random, seen by nobody
-- Fixed the spacing in the button "Browse the whole shop"
-- Fixed the search box: on a slow connection, words typed before it had loaded got no answers
-- Stock for each colour and storage size, in the database, the shop and the staff desk, because the owner chose it.
-  With the owner's yes, the live database has it too, and it is identical to the tested copy
-- Worked through the review the owner sent (31 pages). What was done is in [docs/roadmap.md](docs/roadmap.md), what was left out and
-  why is under Next there. It asks for Arabic, which stays out. Its migration is `money_fit_and_visits`, live with
-  the owner's yes and identical to the tested copy
-- Redesigned the staff desk at `/admin`, because the owner asked for it to be "super professional". They mean the desk of this site. The
-  dashboard at `shop.iphoneworld.workers.dev/admin` belongs to the old shop and stays as it is. It needed no database change
-- Checked the whole site again, as the owner asked in a long written plan: every journey in the engines of Chrome, Safari and Firefox, slow
-  and broken connections, the database going away, wrong input, long words, keyboard only. What was fixed is in
-  [docs/roadmap.md](docs/roadmap.md), under Done. It needed no database change. Online since 25 December with the owner's yes, and
-  looked at there without writing anything
-
-25 December:
-
-- Built the weekly copy of the shop's data, because the owner asked for it. How it works is in [docs/how-it-works.md](docs/how-it-works.md), Backups.
-  Its migration is `weekly_copy`, live with the owner's yes and identical to the tested copy
-- Made the home page calmer, because the owner asked for it. What it may hold is in [docs/how-it-works.md](docs/how-it-works.md), The home page.
-  It needed no database change. Online with the owner's yes
-- Built a new sign-in page for the desk after a video of the owner, with a lamp and a cord to pull: `src/islands/DeskLamp.tsx`. And took away
-  what an empty shop promised but did not have. No database change. Both online with the owner's yes
-- Looked for what is still wrong: every page and the desk at six sizes in the engines of Safari and Firefox (360 views, nothing found), and
-  the logs of the live site and its database since 24 December (clean). `npm audit` names 10 packages below `svgo` and
-  `vite-prerender-plugin`. They only run while the site is built and are in nothing that goes online. `npm audit fix --force` would
-  put Astro back to version 5, so leave it and look again when Astro has a new version
-- Added a ready list of iPhones to the form for a new product, because the owner said yes to it: `src/lib/ready.ts`. The sizes and colours were
-  checked against Apple's own pages, through web search, because this session cannot open `support.apple.com` itself. The shades of the
-  dots are chosen by us. No database change. Online with the owner's yes
-- Built alerts on the phones of the staff, because the owner said yes to it: [docs/how-it-works.md](docs/how-it-works.md), Alerts. Online with the
-  owner's yes. Its migration is `staff_devices`, identical to the tested copy, and the secret `PUSH_KEY` on the Worker `new` was made at random
-  and seen by nobody. Google's real push service accepted our signature for a phone that does not exist (410) and refused
-  a broken one (403). **A real phone has not been tried yet:** that is for the owner, see the next step
-- Built part 1 of the link with the owner's money ledger, because they said yes to it: phones that are added there show up in the desk. How it works is in
-  [docs/how-it-works.md](docs/how-it-works.md), Phones of the ledger. It was tried only with a made-up ledger, in `tests/support/gateway.mjs`. The
-  real one was looked at once and never changed
-- Built parts 2, 3 and 4 of the same plan, because the owner said "do the rest now": buying stock, sales and payments that the ledger confirms, and the page that
-  compares both. The owner did not want part 1 online by itself. What the site sends was tried in Google's Firestore emulator with a copy of the ledger's own
-  rules, and all of it was accepted. That copy holds a number of the owner's account, so it is not in this repository
-- Made a trial copy of both systems in one private page, because the owner does not want to begin with the live ones. The real server of the shop and the
-  real page of the ledger run in it, on made-up data, all inside the browser. Tried in the engines of Chrome, Safari and Firefox
-- Fixed the desk opening again after signing out, when an answer came late: `leave` in `src/islands/Desk.tsx`. Online since 26 December
-- Reviewed the code of the ledger, because the owner asked for it. That repository is private and this one is not, so what was found was told to the owner and is
-  not written here
-- Then the owner asked to look for everything that can be better in both systems, to work on it until it is sure, and only then to go live. What changed on this side is in
-  [docs/roadmap.md](docs/roadmap.md), under Done, "A second look". The ledger has its changes on a branch of its own, `quality-2`, with notes in its own
-  repository. A push to its `main` puts the ledger online, and needs a yes of its own
-- Then the owner asked for three things: both systems on GitHub without going live, goods that are bought as "Buy stock" in the ledger and not as "Money out", and
-  adding goods by scanning, with a short code for each so they are quick to find. All of it is built: [docs/ledger-link.md](docs/ledger-link.md), Buy stock, and
-  [docs/how-it-works.md](docs/how-it-works.md), Short codes and scanning
-
-26 December:
-
-- Read every line again before going live, and found two mistakes: [docs/roadmap.md](docs/roadmap.md), under Done, "Two mistakes found"
-- With the owner's yes, put all of it online: first the ledger, then the five migrations, then the secret `LEDGER_URL`, then the site. Each step was checked
-  before the next. Afterwards every page was opened on a phone and a computer without an error, and the desk asks for a login everywhere.
-  No order, purchase or request was tried on the live systems: that is for the owner, or together with the owner
+| Day | What |
+| --- | --- |
+| 23 December | The shop, checkout, repairs, trade-ins, tracking and the first desk, then all of it again with real photos |
+| 24 December | A database of its own, stock for each colour and size, the review of the owner worked through, a new desk, the site online |
+| 25 December | Weekly copies, a calmer home page, the sign-in page with the lamp, the ready list of iPhones, alerts. Built: the link with the ledger, buying stock, scanning, the trial copy |
+| 26 December | The link, buying and scanning online, and linked by the owner. Phones of the ledger show in the desk by themselves. Products that are no iPhone. Photos from an iPhone, small copies, orders and repairs on paper |
+| 27 December | The strip with the brands. Looked through the coming iPhone app of the ledger. Looked up what an own domain costs. Wrote down the gift card |
 
 ## 5. What failed, and why
 
@@ -163,7 +112,11 @@ Do not try these again in the same way.
 | **FAILED** | 3D models of iPhones | The owner said no | Real, licensed photos |
 | **FAILED** | The first design, with drawn phones | The owner called it unprofessional | The redesign with real photos |
 | **FAILED** | Using the old database for the new site | It holds the old shop's data, and the owner wanted a separate one | The project `iphone-world` |
-| **FAILED** | Finding photos through Unsplash's search pages | They block automated visitors. Wikimedia works but limits how often we ask | Single images, slowly. Photos of iPhone 17 and 18 are still to download |
+| **FAILED** | Swinging iPhones at the top of the shop page | The owner found them unprofessional | One iPhone, large and still, in the light |
+| **FAILED** | Pictures of cases and headphones at the top of the shop page | The owner does not find it professional | One iPhone, large, with its price. The parts of the shop in words |
+| **FAILED** | The leaf of the logo between the names of the brands | The owner did not find it professional | A short green dash, which the owner chose from five |
+| **FAILED** | A strip of 86 px for those names, 61 px on a phone | Too thick for the owner | 54 px, and 44 px on a phone |
+| **FAILED** | Finding photos on Unsplash with a script | It refuses automated visitors (403). Do not go around that. Wikimedia works but limits how often we ask | Photos that are in `src/data/photos.json` already, or the shop's own. iPhone 17 and 18 are still to download |
 
 ### Going online
 
@@ -178,14 +131,13 @@ Do not try these again in the same way.
 | **FAILED** | Applying a migration while the owner is away | Supabase asks the owner to confirm, and gives up after about four minutes. Nothing is changed then | Tell the owner before sending it |
 | **FAILED** | Trying a sign-in on the test site to see its answer | It is on the live database now, and wrote a line in `staff_login_attempts` for `nobody@example.test`. It is harmless | Try things on the local copy |
 | **FAILED** | Cloudflare's default for version addresses | Every version got its own public address, without the "keep out of Google" mark | `previewUrls: false` |
+| **FAILED** | Seeing the phones of the ledger right after linking | The mail with the link was not confirmed, and only the first step of the page said so | The desk now says in every place which step is missing |
 
 ### Code
 
 | Status | What was tried | Why it failed | What works |
 | --- | --- | --- | --- |
 | **FAILED** | Judging the animation with `npm run dev` only | In the production build the phone had no size and nothing moved | Always check the production build |
-| **FAILED** | Pictures of cases and headphones at the top of the shop page | The owner does not find it professional | One iPhone, large, with its price. The parts of the shop in words |
-| **FAILED** | Searching Unsplash with a script | Unsplash refuses it (403). Do not go around that | Photos that are in `src/data/photos.json` already, in full size, or ask the owner for photos |
 | **FAILED** | `new Date().toLocaleDateString('en-CA')` for today's date | It is the day of the device. After midnight in Beirut a test on another time zone wrote yesterday | `shopDay()` in `src/lib/day.ts` |
 | **FAILED** | `click()` in a browser test on something that swings | Playwright waits until it stands still, and gives up | `click({ force: true })`, or the mouse at its place |
 | **FAILED** | Checking the live site in the first seconds after publishing | Cloudflare still mixes the old and the new version, so scripts look missing (404) | Wait half a minute, then check |
@@ -202,6 +154,7 @@ Do not try these again in the same way.
 | **FAILED** | `float: left` on a `<legend>` to get the space above it right | Safari leaves out the padding of the fieldset and the gap of its grid | A plain `<legend>` with its own padding. Where there is a background, a `<section>` with a heading |
 | **FAILED** | `@zxing/library`, written in JavaScript, to read codes with the camera | It read clear codes, but no QR code that was far away, turned or a little blurred, and took up to 150 ms for each picture | `zxing-wasm`. It read all of the same pictures except the worst, and reads the same in every browser. The desk needs `'wasm-unsafe-eval'` for it |
 | **FAILED** | A narrow `<select>` with a long first choice, in Safari | The hidden words made the page 47 px wider than the phone | `overflow: hidden` on `.field select` |
+| **FAILED** | One window for all questions of the desk ("Close without saving?") | A browser says a frame later that a window closed. That late word answered the next question with no | Every question has a window of its own: `Asker` in `src/islands/desk-parts.tsx` |
 
 ### Database
 
@@ -228,59 +181,99 @@ Do not try these again in the same way.
 | **FAILED** | Playwright's own WebKit and Firefox in a cloud session | They cannot be downloaded there | `apt install webkit2gtk-driver xvfb`, Firefox and geckodriver from conda-forge, and a small WebDriver script |
 | **FAILED** | A finished database as one packed file in the trial page | The place it is published on takes no packed files | The browser makes the database at the first opening, from plain files |
 | **FAILED** | Saying the trial is ready while its database was still being written to the device | A quick reload found half of it | Wait for the writing, and write one after the other: `trial/server/device.js`. Nothing is shown as done before it is on the device |
-
-- The owner found the swinging phones on the shop page not professional and asked for something world-class. A shelf with cut-out phones, cases and headphones
-  was turned down at once. What came instead: one large iPhone in the light, on black, like the stores of the large brands. It waits on `claude/next-version`
-  and in the trial copy for the owner's yes
-
-27 December:
-
-- The owner asked for a banner that keeps moving, with the companies the shop deals with: Apple, Samsung, Tecno "and so on". It is on the home page, right below the
-  first screen. The other names are for the owner to add, under Settings, Brands. The leaf of the logo stood between the names first. The owner did not
-  find it professional and chose a short green dash, and a thinner strip. It waits with the rest
-- The money ledger gets an iPhone app and a new look, in a session of its own, on a branch of its own repository. Looked through on 27 December: no money rule, no
-  permission and nothing of the link with this site changes, its 38 tests pass, and all 12 walks of `trial/check.mjs` pass with that version. Neither is live. Build a
-  throwaway trial with that branch again before it goes live: `node build.mjs <its folder> <another folder>`
-- One browser test failed once. It was no chance: a question in the desk could go away by itself when it came right after another. Fixed in `Asker`, with a test
+| **FAILED** | Running a test again because it failed only once | Three times there was a real mistake behind it | Find the reason, make it happen every time in a test, then fix it |
+| **FAILED** | `npm run db start` after the machine of the session had slept | The database had stopped, but its folder was still there, so it does not start and 94 tests are skipped | `npm run db reset`. It is a throwaway database |
+| **FAILED** | Opening `docs.github.com`, `www.apple.com`, `www.wipo.int` or the old shop from a cloud session | The network rules refuse them | Web search for the first three, and Cloudflare's API for the old shop |
 
 ## 6. Next step
 
-**The owner turns alerts on, on their own phone.** At `/admin`, on the dashboard: "Turn on alerts". On an iPhone the desk shows the steps for the Home
-Screen first. A first alert has to ring at once. If it does not, look for `push_refused` or `push_failed` in the logs of the Worker `new`.
+**First: ask the owner whether the waiting work goes live.** They were asked on 27 December and have not said yes. With a yes:
 
-The owner has their own password since 25 December. The desk has no "forgot my password": if it is lost, make a new temporary one with the owner's yes
-and send the database only the hash. Never ask for the password or the key in the chat.
+1. Run the three checks at the end of this file. Look through what is pushed for anything private: the address and the logins of the ledger, email addresses, keys
+2. Publish it:
 
-**The big work: stock, buying stock, and the link with the owner's money ledger.** The owner asked for it on 25 December. The plan with its four parts is
-in [docs/ledger-link.md](docs/ledger-link.md). All four are online since 26 December, with scanning and the short codes. The owner linked the two on
-26 December, and all three permissions are ticked. The phones of the ledger are in the desk, under Products, and the names were understood.
-**Next, the owner types their prices, which puts them in the shop, and adds photos.** `select problem, looked_at from ledger_link` says how the link is. Look at the
-logs of the Worker `new` for `ledger_` when something does not work.
+   ```bash
+   git push origin claude/next-version:claude/charming-noether-s1we56
+   ```
 
-The owner once typed the login of the ledger into the chat. It is stored nowhere and not used for the link. They were asked to change that password.
+3. Wait a minute. Then look at the home page, `/shop`, `/choose` and the sign-in of `/admin` on the live site, on a phone and on a computer
+4. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to version `95cce9bc`, which is what is live today
+5. Change "Not online yet" in [docs/roadmap.md](docs/roadmap.md) and this file
 
-**To see that a sign-in arrived,** ask the database. Wait a minute first, because the owner may still be typing:
+**Then the owner fills the shop.** Only they can do it, and without it the shop cannot open:
 
-```sql
-select last_login_at from public.admins;
+1. A price for each phone of the ledger, at `/admin` under Products. The price puts it in the shop. Then photos
+2. Delivery areas and opening hours
+3. Warranty and returns, repair prices, trade-in values. Until then the site promises nothing and says "After a check"
+4. Alerts on their own phone: `/admin`, dashboard, "Turn on alerts". On an iPhone the desk has to be on the Home Screen first. The first alert has to ring at once.
+   If it does not, look for `push_refused` or `push_failed` in the logs of the Worker `new`
+5. One order from start to end with a phone of the ledger. It writes to both live systems, so do it together with the owner
+
+**Then the shop opens**, in one of two ways. The owner has not decided:
+
+- **An own domain.** They asked on 27 December. A `.com` cost $11.17 a year at Cloudflare that day, also from the second year on, and everything else stays free. `.store` looks
+  cheap in the first year and costs $42.20 after it. The owner buys it in the Cloudflare account of the site, under Domain Registration and not under the Worker, because there it
+  would open the site at once. Then: add it to the Worker, set `SITE_URL`, send the old address there, and try everything. Any address that does not begin
+  with `new.` is open to Google by itself. **Do not write names that are still free into this file: everybody can read it.** They are in the chat
+- **The address of the old shop**, when the owner says "switch": the four steps in [docs/launch.md](docs/launch.md), step 2
+
+After a change of address everybody signs in to the desk again and turns alerts on again, and labels that were printed before hold the old address. So print few until then.
+
+**After the opening:** remind the owner of the **gift card**, which they asked for on 27 December: six orders, then a gift that depends on what they cost. Nothing is built.
+What is a proposal and what they have to decide is in [docs/roadmap.md](docs/roadmap.md), The gift card. A reminder is also set in the chat of 27 December for 4 January, 11:00 in Beirut.
+What else can come is under Next there. Ask the owner which one first.
+
+## 7. Important
+
+Never:
+
+- Push to the live branch, run a migration, or change live data without a yes for exactly that
+- Ask for a password or a key in the chat. The owner once typed the login of the ledger there. It is stored nowhere, must not be used, and they were asked to change it
+- Write to the real ledger in a test, or put its address, logins or figures into this repository. **This repository is public**
+- Touch the old shop: its Worker, its database, its repository
+- Put a new version of the code online before the database it needs
+
+Good to know:
+
+- **The ledger is being made into an iPhone app** in another chat, on a branch of its own private repository. Do not work on that branch from here. Looked through on 27 and 28 December: no money rule,
+  no permission and nothing of the link changes. But its newest file was built without the tests in the simulator. The last full round of them failed, and the corrections made after it have not been tried there.
+  So the owner should not rely on that file before a full round passes
+- That branch also holds a new look for the ledger. The app works without it. Publishing the branch would put the new look live for everybody, so the owner should see it first. Before that, build a
+  throwaway trial with it: `node build.mjs <its folder> <another folder>` in `trial/`
+- Building that app uses up the free Mac minutes of GitHub quickly. When they are gone, publishing the ledger may stop too until the new month. This was read on other sites,
+  not confirmed by GitHub. The owner sees the number under Settings, Billing
+- Apple does not allow its product names in the name of a site or a shop, and can object to both. An adviser should look at the name and the logo before money goes into signs and a domain
+- Customer accounts are off, and stay off until emails arrive: [docs/launch.md](docs/launch.md), step 3
+- The desk has no "forgot my password". When it is lost, make a temporary one with the owner's yes and send the database only its hash
+- The secrets on the Worker `new`: `SUPABASE_SECRET_KEY`, `STAFF_SESSION_SECRET`, `PUSH_KEY`, `LEDGER_URL`. With another `PUSH_KEY`, every phone has to turn its alerts on again. With another
+  `STAFF_SESSION_SECRET`, everybody signs in again and the owner links the ledger again
+- The owner writes in Lebanese Arabic, often in Latin letters, or in English. Answer in the same language, in short, plain sentences, and end with the one thing they have to decide
+
+Not tried yet, so look at it when it happens for the first time: the camera of the scanner on a real phone, printing from a real phone, and whether a saved product shows in the live shop at once. When the logs
+of the Worker `new` have `cache_clear_failed`, changes show after about a minute instead.
+
+To see how the link and the copies are doing: `select problem, looked_at from ledger_link` in the database, and the key `last` in the store `iphone-world-backups` under Workers KV.
+
+## 8. Working on it
+
+Before each commit, one after the other, because the tests share one database:
+
+```bash
+npm run check
 ```
 
-**To see that the weekly copy works,** look in the store `iphone-world-backups` in Cloudflare, under Workers KV: `last` says when the newest one was
-made. The logs of the Worker `new` have a line `backup_made` or `backup_failed`.
+```bash
+npm test
+```
 
-**After that, in this order:**
+```bash
+CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:e2e -- --trace off
+```
 
-1. The owner adds products, prices, delivery areas, opening hours, and the warranty and returns at `/admin`. Phone, WhatsApp and address are there
-2. Try one full order together. It writes to the live database, so ask the owner first
-3. Customer accounts stay off until emails arrive: [docs/launch.md](docs/launch.md), step 3
-4. When the owner says "switch", follow the four steps in [docs/launch.md](docs/launch.md), step 2
-5. What comes after that is in [docs/roadmap.md](docs/roadmap.md), under Next. Ask the owner which one first
-6. **Remind the owner of the gift card once the site is open to customers.** They asked for the reminder on 27 December 2026: six orders, then a gift that depends on
-   what those six cost. The idea and what they have to decide are in [docs/roadmap.md](docs/roadmap.md), The gift card
+Update the notes and the graph (`graphify update .`) in the same commit. After a change the owner should see, update the trial copy: [trial/README.md](trial/README.md).
 
-**To test on a fresh machine**, two things are missing from Git: the program PostgREST and the file `.dev.vars`. Postgres 16 has to
-be installed. In a cloud session it is. This brings both back, with values that only work locally. These commands were tried on
-24 December 2026 in an empty folder, and all tests passed. The lines `PUSH_KEY` and `LEDGER_URL` came a day later:
+**On a fresh machine** two things are missing from Git: the program PostgREST and the file `.dev.vars`. Postgres 16 has to be installed. In a cloud session it is. This brings
+both back, with values that only work locally:
 
 ```bash
 mkdir -p ~/.local/bin
@@ -306,8 +299,4 @@ npm test
 CHROMIUM_PATH=/opt/pw-browsers/chromium npm run test:e2e -- --trace off
 ```
 
-The local staff login is `owner@example.test` with `local-password`.
-
-The browser tests print `cache_clear_failed`. That is normal on a local machine, which has no Cloudflare page cache to clear. On the
-live site it has **not been tried yet**: after the owner saves the first product, check that it shows in the shop at once, and that
-the logs of the Worker `new` do not have this message. If they do, changes show after about a minute instead.
+The local login of the desk is `owner@example.test` with `local-password`. The browser tests print `cache_clear_failed`. That is normal on a local machine.

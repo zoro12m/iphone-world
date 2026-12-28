@@ -157,7 +157,7 @@ Updated 26 December 2026. Change this file in the same commit as the work it des
 
 Needs the owner:
 
-1. Turn on alerts at `/admin`, on the phone that should ring, and see that the first one arrives. The temporary password is gone since
+1. Turn on alerts at `/admin`, on the phone that should ring, and see that the first one arrives. So far they are on for one Windows computer only. The temporary password is gone since
    25 December 2026: the owner chose their own
 2. Say "switch" when the shop is filled and tried. Then this site takes over `shop.iphoneworld.workers.dev`
 3. Delivery areas and their prices. Until then the checkout says "We tell you by phone"
