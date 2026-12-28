@@ -7,7 +7,7 @@ import type { LedgerState } from '~/lib/ledger';
 import type { LedgerRequest, Unsent } from '~/lib/ledger-check';
 import { proofLabels, proofValue } from '~/lib/proof';
 import type { ShopSettings } from '~/lib/shop';
-import type { Color, Piece, RepairPrice, TradeInValue } from '~/lib/types';
+import type { Color, Piece, ProductImage, RepairPrice, TradeInValue } from '~/lib/types';
 
 /** What happened, oldest first. `by` is the member of staff, and is empty when the customer did it on the site. */
 export interface Step { status: string; at: string; by?: string }
@@ -25,7 +25,7 @@ export interface DeskProduct {
   cost_price?: number | null;
   /** All pieces together, also those the shop does not offer because their colour or size is not on the list. */
   stock: number; pieces: (Piece & { cost?: number | null })[]; low_stock_threshold: number; active: boolean; featured: boolean; best_seller: boolean; preorder: boolean; arrives: string; price_on_request: boolean; condition: 'new' | 'used' | 'refurbished';
-  storage_options: string[]; storage_prices: Record<string, number>; colors: Color[]; images: { url: string; color: string | null; model?: string | null }[];
+  storage_options: string[]; storage_prices: Record<string, number>; colors: Color[]; images: Pick<ProductImage, 'url' | 'color' | 'model' | 'cut'>[];
   specs: { label: string; value: string }[]; compatible_models: string[]; fits_all: boolean;
   /** What customers see first: the shop's own photo, or a licensed one of the same model. */
   photo: string | null;

@@ -6,6 +6,7 @@ import './globals.js';
 import worker from 'shop-worker';
 import { accounts, answer } from './accounts.js';
 import { ledger } from './ledger.js';
+import { onlyPractice, pictures } from './pictures.js';
 import { dataApi } from './rest.js';
 import { OWNER, PASSWORD, seed, STAFF } from './seed.js';
 
@@ -30,7 +31,7 @@ export async function start({ db, origin, base = '/', tell = () => {}, addressOf
 
   globalThis.trialEnv = {
     SUPABASE_URL: DB, SUPABASE_SECRET_KEY: 'made-up', SUPABASE_PUBLISHABLE_KEY: 'made-up', STAFF_SESSION_SECRET: 'only-for-the-trial-only-for-the-trial', LEDGER_URL: LEDGER,
-    ASSETS: { fetch: async () => new Response(null, { status: 404 }) },
+    ASSETS: { fetch: async () => new Response(null, { status: 404 }) }, IMAGES: pictures,
   };
 
   /** Every address outside the shop. */
@@ -73,6 +74,7 @@ export async function start({ db, origin, base = '/', tell = () => {}, addressOf
     const cookies = Object.entries(keep.cookies).filter(([, c]) => !c.until || c.until > Date.now());
     if (cookies.length) h.set('Cookie', cookies.map(([k, c]) => `${k}=${c.value}`).join('; '));
     const res = await worker.fetch(new Request(url, { method, headers: h, ...(body != null && method !== 'GET' && { body: typeof body === 'string' ? back(body) : body }) }), globalThis.trialEnv, ctx);
+    if (url.pathname === '/api/staff/cutout' && res.status === 502) return { status: 502, type: 'application/json', body: JSON.stringify({ error: 'cutout_failed', message: onlyPractice }) };
     const set = res.headers.getSetCookie?.() ?? [];
     for (const line of set) {
       const [, k, value] = /^([^=]+)=([^;]*)/.exec(line), age = /max-age=(-?\d+)/i.exec(line)?.[1], date = /expires=([^;]+)/i.exec(line)?.[1];
@@ -114,7 +116,7 @@ export async function start({ db, origin, base = '/', tell = () => {}, addressOf
     /** What the two told each other, and which steps of the trial are done. The first ones came with it: see seed.js. */
     async news() {
       const [{ told }] = (await db.query(`select json_build_object('steps', json_build_object('buy', (select count(*) > 9 from public.orders), 'deliver', exists (select 1 from public.ledger_requests where kind = 'phoneSale' and order_id is not null), 'approve', exists (select 1 from public.ledger_requests where kind = 'phoneSale' and status = 'approved'),
-          'stock', (select count(*) > 1 from public.purchases), 'scan', exists (select 1 from public.product_codes), 'gift', exists (select 1 from public.gifts), 'sell', exists (select 1 from public.ledger_phones p where gone_at is not null and not exists (select 1 from public.ledger_requests r where r.phone_id = p.id and r.status = 'approved')), 'add', (select count(*) > 11 from public.ledger_phones)),
+          'stock', (select count(*) > 1 from public.purchases), 'scan', exists (select 1 from public.product_codes), 'gift', exists (select 1 from public.gifts), 'cut', exists (select 1 from public.products p, jsonb_array_elements(to_jsonb(p.images)) i where i ->> 'cut' = 'true'), 'sell', exists (select 1 from public.ledger_phones p where gone_at is not null and not exists (select 1 from public.ledger_requests r where r.phone_id = p.id and r.status = 'approved')), 'add', (select count(*) > 11 from public.ledger_phones)),
         'talk', (select coalesce(json_agg(x order by x.at desc), '[]') from (
           select r.id::text, r.kind, r.status, r.amount, r.ref, r.receipt_no as receipt, p.name as phone, coalesce(r.answered_at, r.sent_at, r.created_at) as at from public.ledger_requests r left join public.ledger_phones p on p.id = r.phone_id
           union all select 'gone-' || p.id, 'gone', '', null, '', null, p.name, p.gone_at from public.ledger_phones p where gone_at is not null and not exists (select 1 from public.ledger_requests r where r.phone_id = p.id and r.status = 'approved')

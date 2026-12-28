@@ -103,7 +103,7 @@ export const product = z.object({
   storage_options: z.array(z.string().trim().min(1).max(20)).max(12),
   storage_prices: z.record(z.string(), amount),
   colors: z.array(z.object({ name: z.string().trim().min(1).max(40), hex: z.string().regex(/^#[0-9a-f]{6}$/i, 'Choose a colour.') })).max(16),
-  images: z.array(z.object({ url: z.string().max(500).regex(/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/]|\/(?!\/))/, 'Photo addresses must start with https.'), color: z.string().nullable(), model: z.string().nullable().optional() })).max(20),
+  images: z.array(z.object({ url: z.string().max(500).regex(/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/]|\/(?!\/))/, 'Photo addresses must start with https.'), color: z.string().nullable(), model: z.string().nullable().optional(), cut: z.boolean().optional() })).max(20),
   specs: z.array(z.object({ label: z.string().trim().min(1).max(40), value: z.string().trim().min(1).max(120) })).max(20),
   compatible_models: z.array(z.string().trim().min(1).max(60)).max(60),
   fits_all: z.boolean().default(false),

@@ -14,6 +14,13 @@ interface Store {
   list<T>(options: { prefix: string }): Promise<{ keys: { name: string; metadata?: T }[] }>;
 }
 
+/** The part of Cloudflare Images that takes a background away. */
+interface Pictures {
+  input(photo: ReadableStream<Uint8Array>): {
+    transform(how: { segment: 'foreground' }): { output(as: { format: 'image/webp'; quality: number }): Promise<{ image(): ReadableStream<Uint8Array> }> };
+  };
+}
+
 /** Settings from .dev.vars locally and from the Cloudflare dashboard in production. All optional: see README. */
 export const env = bindings as unknown as {
   SUPABASE_URL?: string;
@@ -30,6 +37,8 @@ export const env = bindings as unknown as {
   TELEGRAM_CHAT_ID?: string;
   /** Private, and only for the copies of src/lib/backup.ts. */
   BACKUPS?: Store;
+  /** Only for src/pages/api/staff/cutout.ts. */
+  IMAGES?: Pictures;
   LIMIT_WRITES?: RateLimiter;
   LIMIT_LOOKUPS?: RateLimiter;
   LIMIT_STAFF?: RateLimiter;

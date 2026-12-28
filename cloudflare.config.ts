@@ -40,6 +40,9 @@ export default defineConfig(({ mode }) => ({
       // The weekly copies of the shop: private, and not with Supabase, so one accident cannot take both. See src/lib/backup.ts.
       // The number only says which store it is. Nobody can open it with that.
       BACKUPS: bindings.kv({ id: 'af01c1ba1836438f93686da4ea803c9b' }),
+      // Takes the background off a product photo: src/pages/api/staff/cutout.ts. 5,000 photos a month are free, and then it stops until the next
+      // month. It cannot cost anything without a paid plan of Cloudflare Images.
+      IMAGES: bindings.images(),
       // Per visitor, per minute, in each Cloudflare location.
       LIMIT_WRITES: bindings.rateLimit({ namespace: '4101', simple: { limit: 10, period: 60 } }),
       LIMIT_LOOKUPS: bindings.rateLimit({ namespace: '4102', simple: { limit: 40, period: 60 } }),

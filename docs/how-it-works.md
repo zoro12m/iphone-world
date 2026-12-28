@@ -379,9 +379,15 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
   category together with the product. On the home page a category has a row once three things are in it. Smaller ones share "Also in the shop"
 - `src/lib/photos.ts` gives a product the licensed photo of the same model and colour when it has no photo of its own.
   `/credits` names the sources
-- A photo added in the desk is made smaller in the browser (`DeskProducts.tsx`) and sent twice under one number: `<id>-1200w` for the page of the product and
+- A photo added in the desk is made smaller in the browser (`src/client/photos.ts`) and sent twice under one number: `<id>-1200w` for the page of the product and
   `<id>-640w` for lists. The number is its short side. Safari cannot write WebP, so an iPhone sends JPEG. The database keeps the address at Supabase, and
   `photos.ts` turns it into `/img/<name>`, which `src/pages/img/[name].ts` reads from Supabase once and Cloudflare then keeps. `src/lib/photo-size.ts` knows the copies.
   Photos from before have one size, and still show
+- The background of every new photo goes away by itself, so the shop shows only the item. The browser sends the photo to `/api/staff/cutout`, where Cloudflare Images takes everything
+  away that is not the product. Nothing is kept there. Then the browser finds the product, leaves out crumbs, cleans the edges of the old colour and puts it in the middle of a square in
+  `--mist`, so all products of a list look equally large (`src/lib/cutout.ts`)
+- "Frame the item" (`DeskFrame.tsx`) is for a photo with other things in it: only what lies in the frame is sent. The original stays when the answer is a haze, when nothing stands out, or
+  when the service does not answer twice, and the desk says why. "Use original" and "Clear background" change between both until the product is saved. After that only the photo that was
+  chosen exists. Photos from before have "Clear background" and "Frame the item" too
 - Cloudflare keeps an answer only when the page or endpoint calls `cache.set`. A plain `Cache-Control` header is not enough: the Astro adapter tells
   Cloudflare not to keep anything else

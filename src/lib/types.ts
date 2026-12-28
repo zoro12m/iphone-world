@@ -18,6 +18,8 @@ export interface ProductImage {
   credit?: string | null;
   /** True for a licensed photo of the model, shown until the shop adds its own. */
   library?: boolean;
+  /** Its background was taken away in the desk. */
+  cut?: boolean;
 }
 
 /** What the public site may see. Cost price and supplier fields are never selected. */

@@ -28,7 +28,7 @@ What the owner decided, and what stays true:
 | What | State on 28 December 2026 |
 | --- | --- |
 | Live site, https://new.iphoneworld.workers.dev | Commit `8989c81`, published on 28 December with the owner's yes, version `b9fd7036`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | Nothing. The **gift card is online but switched off**: the owner types the gifts first |
+| Work that waits for a yes | Backgrounds of product photos go away by themselves: section 6. The **gift card is online but switched off**: the owner types the gifts first |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. Almost empty: 1 product, and 1 order of 25 December, which is marked as delivered. No repairs, trade-ins or purchases yet |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. **Its phones are in the desk, and none has a price yet, so none is in the shop** |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
@@ -36,7 +36,7 @@ What the owner decided, and what stays true:
 | Weekly copy of the data | The newest is of 25 December. The next one is due on 1 January: see that it comes by itself |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the waiting work |
-| Tests, run on 28 December | 196 for the database and the rules and 207 in the browser pass, 1 is skipped on purpose, no type errors |
+| Tests, run on 28 December | 208 for the database and the rules and 211 in the browser pass, 1 is skipped on purpose, no type errors |
 
 The branches of this repository, which everybody can read:
 
@@ -52,11 +52,11 @@ What the waiting work touches:
 
 | File | What it is for |
 | --- | --- |
-| `supabase/migrations/20261228120000_gift_card.sql` | The table `gifts`, `orders.gift_id`, and the functions that count a card and give a gift |
-| `src/lib/gift.ts`, `src/client/card.ts`, `src/pages/api/card.ts` | The rules and words, what the browser remembers, and the one address that answers |
-| `src/islands/GiftCard.tsx`, `gift-card.css` | The small card, the whole one, and the line after an order. On `/shop`, on products, in checkout and tracking |
-| `src/islands/DeskGifts.tsx`, `src/pages/api/staff/desk.ts` | Prices, Gift card: the gifts, full cards, gifts that were given |
-| `src/islands/Logo.tsx` | The logo for the interactive parts. It was in `Desk.tsx` before |
+| `src/pages/api/staff/cutout.ts`, `cloudflare.config.ts` | Asks Cloudflare Images for the product without its background. The binding `IMAGES` |
+| `src/lib/cutout.ts` | Only arithmetic: where the product is, clean edges, its place in the square |
+| `src/client/photos.ts`, `src/islands/DeskFrame.tsx` | Everything the desk does with a photo before it is sent, which was in `DeskProducts.tsx` before. The frame around an item |
+| `src/lib/photo-file.ts` | Looks whether a file is a photo, for both addresses that take one |
+| `trial/server/pictures.js`, `practice.js` | The stand-in of the trial, which knows four practice photos |
 
 The rest of the site:
 
@@ -74,6 +74,7 @@ The rest of the site:
 | `src/lib/pieces.ts`, `choice.ts`, `fit.ts`, `kind.ts` | Stock for each colour and size, what a filter compares, what fits which iPhone, what is no iPhone |
 | `src/lib/push.ts`, `devices.ts`, `notify.ts`, `src/client/alerts.ts`, `public/desk-sw.js` | Alerts on the phones of the staff |
 | `src/pages/img/`, `src/islands/DeskProducts.tsx`, `DeskPaper.tsx` | Photos in two sizes, the form of a product, orders and repairs on paper |
+| `src/lib/gift.ts`, `src/client/card.ts`, `src/pages/api/card.ts`, `src/islands/GiftCard.tsx`, `DeskGifts.tsx` | The gift card: its rules, what the browser remembers, the small and the whole card, and the gifts in the desk |
 | `src/lib/backup.ts`, `scripts/restore-backup.mjs` | The weekly copy, and putting one back |
 | `src/components/ShopTop.astro`, `ShopParts.astro`, `src/lib/star.ts`, `src/components/Brands.astro`, `src/lib/brands.ts` | The top of the shop page, and the strip with the names of the brands |
 | `src/data/photos.json`, `src/config/shop.ts`, `src/styles/global.css` | Licensed photos, contact details, colours and type |
@@ -198,12 +199,14 @@ to customers nobody can collect, so there is no hurry.
    ```
 
 4. Wait two minutes. Then look at the home page, `/shop`, a product and the sign-in of `/admin` on the live site, on a phone and on a computer
-5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the gift card it was `039bb5d6`, which works with the database of today
+5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. The one of today is `b9fd7036`. Before the gift card it was `039bb5d6`, which works with the database of today as well
 6. Correct [docs/roadmap.md](docs/roadmap.md) and this file
 
-**The owner also asked on 28 December** whether the background of every product photo can go away by itself. Not built. Cloudflare Images can do it when a photo is uploaded
-(`segment: 'foreground'`), 5,000 new pictures a month are free, and beyond that it stops instead of charging. It has not been tried on a real photo. Clear cases, white things on white and thin cables are
-the ones to look at first, so staff should see both pictures and be able to keep the original.
+**Waiting for a yes: the background of every product photo goes away by itself.** Built on 28 December, after "بلّش بعزل الصور". The owner wants **always only the item** in the shop, because there is no clear
+background there to take a picture on. So a photo goes in without its background even when it is not a good one, and "Frame the item" is for photos with other things in them. It needs no change of the
+database. Pushing it adds the binding `IMAGES` to the Worker, which is free: 5,000 photos a month, then it stops instead of charging. **What Cloudflare itself makes of a photo has not been seen yet**: its local
+stand-in cannot do it, and the photos that were tried went through BiRefNet Lite, an open model of the same family. So right after it goes live, add one real photo in the desk, look at it closely, and close the
+form without saving. If the answer is an error, look for `cutout_failed` in the logs of the Worker `new`: the photo stays as it is, and nothing else breaks.
 
 **Then the owner fills the shop.** Only they can do it, and without it the shop cannot open:
 

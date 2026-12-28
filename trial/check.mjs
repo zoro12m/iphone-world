@@ -30,7 +30,8 @@ async function visit(browser, viewport, walk, name, engine) {
   const context = await browser.newContext({ viewport, reducedMotion: 'reduce', ...(viewport.width < 600 && engine === 'chromium' && { hasTouch: true, isMobile: true }) }), page = await context.newPage(), wrong = [];
   page.setDefaultTimeout(10_000);
   page.on('pageerror', (e) => wrong.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
+  // A photo that is none of the practice ones is refused, and the shop writes that down.
+  page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('This is no practice photo')) wrong.push(m.text()); });
   const pane = (title) => page.frameLocator(`iframe[title="${title}"]:not(.waiting):not(.off)`);
   const at = {
     page, context, shop: pane('الموقع'), desk: pane('المكتب'), ledger: pane('سيستمك'),
@@ -220,6 +221,7 @@ const walks = {
     const drawn = (img) => img.evaluate(async (el) => { await el.decode(); return el.naturalWidth; });
     // Here a photo has the address of a file in the browser, which does not say that there is a smaller one.
     is([640, 1200].includes(await drawn(desk.locator('.dk-photos img').first())), 'The desk does not show a new photo');
+    await desk.getByText('This trial copy only knows its practice photos').waitFor();
     await tap(desk, /^Save/);
     await desk.locator('.dk-photos').waitFor({ state: 'detached' });
     await page.locator(`${small ? '#tabs' : '.pick'} [data-view-to=shop]`).click();
@@ -229,6 +231,44 @@ const walks = {
     await card.scrollIntoViewIfNeeded();
     is(await drawn(card.locator('img').first()) > 0 && (await card.locator('img').first().evaluate((el) => el.currentSrc)).startsWith('blob:'), 'The shop does not show a new photo');
     await at.shoot('photo');
+  },
+  async cut(at) {
+    const { shop, desk, page, step, done, tap } = at;
+    // The background of a practice photo goes, in the desk and in the shop. One that is cut off says so.
+    await step('cut');
+    const guide = async (label) => { if (page.viewportSize().width < 1021) await page.locator('#tabs [data-view-to=guide]').click(); const b = page.locator('#step-cut .act', { hasText: label }); if (!(await b.isVisible())) await page.locator('#step-cut .name').click(); await b.click(); };
+    await guide('افتح المنتجات');
+    const corner = (img) => img.evaluate(async (el) => {
+      await el.decode();
+      const c = new OffscreenCanvas(100, 100), pen = c.getContext('2d');
+      pen.drawImage(el, 0, 0, 100, 100);
+      return [...pen.getImageData(3, 3, 1, 1).data.slice(0, 3)].join();
+    });
+    const near = (rgb) => rgb.split(',').every((v, i) => Math.abs(v - [242, 244, 240][i]) < 6);
+    for (const name of [/JBL/, /Over-ear headphones/, /iPhone 12 Pro/]) {
+      await desk.getByRole('button', { name }).filter({ visible: true }).first().click();
+      const photo = desk.locator('.dk-photos img').first();
+      is(!near(await corner(photo)), `${name} has no background to begin with`);
+      await tap(desk, /^Clear background/);
+      await desk.getByRole('button', { name: /^Use original/ }).waitFor();
+      is(near(await corner(photo)), `${name} still has a background`);
+      await at.shoot(`cut-${String(name).replace(/\W+/g, '')}`);
+      await tap(desk, /^Save/);
+      await desk.locator('.dk-photos').waitFor({ state: 'detached' });
+    }
+    await done('cut');
+    await desk.getByRole('button', { name: /^iPhone 15 Pro/ }).filter({ visible: true }).first().click();
+    await tap(desk, /^Clear background/);
+    await desk.getByText('This ends in a straight line').waitFor();
+    await tap(desk, 'Close');
+    await tap(desk, 'Close without saving');
+    await desk.locator('.dk-photos').waitFor({ state: 'detached' });
+    await guide('شوفها بالموقع');
+    // The page is opened anew, so the picture of a moment ago may leave while it is looked at.
+    let clear = false;
+    for (let i = 0; i < 40 && !clear; i++) { clear = await corner(shop.locator('img.photo').first()).then(near, () => false); if (!clear) await page.waitForTimeout(200); }
+    is(clear, 'The shop shows the background');
+    await at.shoot('cut-shop');
   },
   async around(at) {
     const { shop, desk, ledger, page, tap } = at, small = page.viewportSize().width < 1021;

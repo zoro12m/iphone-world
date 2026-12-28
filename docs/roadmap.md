@@ -151,7 +151,7 @@ Updated 28 December 2026. Change this file in the same commit as the work it des
 - A mistake found by a test that failed once, 27 December 2026: "Close without saving?" could go away by itself when it came up right after the one before. A browser
   tells a moment later that a window closed, and that late word answered the next question with no. Nothing was lost. Now every question has a window of its own. Online since 28 December
 - The gift card, 28 December 2026: six delivered orders fill a card, by phone number. Online since the same day, with the owner's yes, and switched off until they type the gifts. See below
-- Tests: 196 for the database and the rules behind the shop, 207 in the browser on desktop and phone, including an accessibility
+- Tests: 208 for the database and the rules behind the shop, 211 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening
@@ -184,7 +184,10 @@ All four are online since 26 December 2026, with the owner's yes. The owner link
 
 1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
 2. In the ledger: what sold goods cost comes back as cash, and only the net profit is added. The owner's plan of 26 December 2026, for a later version
-3. The background of a product photo goes away by itself when it is uploaded. The owner asked on 28 December 2026. What is known is in [handoff.md](../handoff.md), Next step
+3. The background of every product photo goes away by itself when it is added. **Built on 28 December 2026, waits for the owner's yes** on `claude/next-version`, and is in the trial copy with practice photos. The
+   owner wants it always, because the shop has no clear place to take pictures. How it works is in [how-it-works.md](how-it-works.md). Tried with an open model of the same family as the one of Cloudflare: clean on the 26 photos in
+   `public/photos`, except for holes where fingers cover a phone. On eight photos made to be hard, with other things under and around the item, three were right at once and four more after a frame was
+   drawn close around the item. A loose frame lets other things in again. White AirPods on a white phone did not work
 4. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
 5. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
 6. Reviews from real customers, only after there are some
@@ -261,6 +264,8 @@ the iPhone 17 and 18 are chosen but not downloaded yet: the library limits how o
 - Cloudflare KV, for the weekly copies: 1 GB, and 1,000 writes, deletions and lists a day. It stops at the limit and does not charge. An order takes
   about 1.6 KB in a copy, so 12 copies of 25,000 orders are half of it. Tried with that many: a copy takes 2.5 seconds. Look at the processing time
   of the scheduled job from about 5,000 orders on
+- Cloudflare Images, for backgrounds of product photos: 5,000 photos a month. Then it answers with an error until the next month and does not charge, as long as nobody buys its paid plan.
+  Photos then stay as they are, and the desk says why
 - Supabase also counts what it sends out: 5 GB a month, and 5 GB more for what its own cache answers. Above that it stops the project until the next month, or until somebody pays. Photos were
   the one thing that could reach it, so the shop shows them from its own address and Cloudflare asks Supabase for each one only now and then
 - Supabase: 500 MB database, 1 GB of photos. The project pauses after a week without use; the scheduled job prevents that

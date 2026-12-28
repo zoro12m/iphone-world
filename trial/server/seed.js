@@ -58,6 +58,9 @@ export async function seed(trial, db) {
     return JSON.parse(r.body || 'null');
   };
   const key = () => crypto.randomUUID();
+  // Photos of these are the shop's own here, so their backgrounds can go: see practice.js.
+  for (const [slug, file, color] of [['jbl-speaker', 'jbl-speaker', null], ['over-ear-headphones', 'headphones', null], ['iphone-12-pro-pre-owned', 'iphone-12-pro-blue', null], ['iphone-15-pro', 'iphone-15-pro-natural', 'Natural titanium']])
+    await db.query('update public.products set images = $1 where slug = $2', [JSON.stringify([{ url: `/photos/${file}.webp`, color }]), slug]);
   await db.query("update public.admins set email = $1, name = 'Trial owner', password_hash = extensions.crypt($2, extensions.gen_salt('bf', 8))", [OWNER, PASSWORD]);
   await db.query("insert into public.admins (email, name, role, password_hash) values ($1, 'Sara', 'staff', extensions.crypt($2, extensions.gen_salt('bf', 8)))", [STAFF, PASSWORD]);
 

@@ -11,6 +11,7 @@ there stays on their own device until they press "start over".
 - `server/page.js` runs in a worker of the browser. It starts Postgres ([PGlite](https://pglite.dev)), puts the shop's real migrations in it, and answers with the
   real built server of the shop. So the trial shows what will go online, not an imitation of it
 - `server/rest.js` stands in for the Data API of Supabase, `server/accounts.js` for its accounts, and `server/ledger.js` for Firebase
+- `server/pictures.js` stands in for Cloudflare Images, which takes backgrounds away. It only knows the four photos in `server/practice.js`, and the desk says so about any other
 - `server/seed.js` holds the made-up shop, the made-up ledger and their logins
 - `frames/` connects both sites to that server. The page of the ledger is its real one, with a stand-in for Firebase
 - `index.html` is the frame around both, with steps to try, in the owner's language. The shop itself stays in English
