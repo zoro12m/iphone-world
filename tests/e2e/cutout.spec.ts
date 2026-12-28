@@ -27,10 +27,14 @@ const colours = (page: Page, img: string) => page.locator(img).first().evaluate(
   await image.decode();
   pen.drawImage(image, 0, 0);
   const at = (x: number, y: number) => [...pen.getImageData(c.width * x, c.height * y, 1, 1).data.slice(0, 3)];
-  return { size: [c.width, c.height], corner: at(0.02, 0.02), middle: at(0.5, 0.5) };
+  return { size: [c.width, c.height], corner: at(0.02, 0.02), middle: at(0.5, 0.5), beside: [at(0.26, 0.6), at(0.74, 0.6)] };
 });
+/** The wall of the studio behind something dark: a pale grey, and far from the table on the photo. */
+const wall = [236, 237, 239];
 const near = (a: number[], b: number[]) => expect(Math.max(...a.map((x, i) => Math.abs(x - b[i]))), `${a} is not ${b}`).toBeLessThan(8);
-const mist = [242, 244, 240], blue = [43, 111, 208], dark = [48, 52, 58];
+const blue = [43, 111, 208];
+/** The dark of these boxes in the light of the studio: brighter, and no other colour. */
+const lit = [57, 63, 70];
 
 async function add(page: Page, file: Awaited<ReturnType<typeof photo>>['file']) {
   const name = `Cut-out ${crypto.randomUUID().slice(0, 8)}`;
@@ -50,11 +54,13 @@ test('a new photo loses its background by itself, and one tap brings it back', a
   const p = await photo(page, [600, 200, 500, 1000], [40, 1500, 6, 6]);
   await answer(page, { status: 200, contentType: 'image/png', body: p.after });
   const { editor, saved } = await add(page, p.file), img = '.dk-photos img';
-  // A square around the product, 84% high, and no smaller than it was.
+  // A square around the product, 86% high, and no smaller than it was. It stands on the wall of the studio, with its shadow to the lower right.
   const clear = await colours(page, img);
   expect(clear.size).toEqual([640, 640]);
-  near(clear.corner, mist);
-  near(clear.middle, dark);
+  near(clear.corner, wall);
+  near(clear.middle, lit);
+  const [left, right] = [clear.beside[0][1], clear.beside[1][1]];
+  expect(left - right).toBeGreaterThan(20);
   expect((await new AxeBuilder({ page }).include('.dk-edit').analyze()).violations).toEqual([]);
 
   // The original has the table and its own shape. And back again.
@@ -69,8 +75,8 @@ test('a new photo loses its background by itself, and one tap brings it back', a
   const address = await saved();
   await page.goto(address);
   const src = await page.locator('img.photo').first().getAttribute('src');
-  expect(src).toMatch(/^\/img\/[0-9a-f-]{36}-1190w\.webp$/);
-  near((await colours(page, 'img.photo')).corner, mist);
+  expect(src).toMatch(/^\/img\/[0-9a-f-]{36}-1163w\.webp$/);
+  near((await colours(page, 'img.photo')).corner, wall);
 });
 
 test('only the product shows, also when the photo is not a good one, and the desk says how to take a better one', async ({ page }) => {
@@ -80,7 +86,7 @@ test('only the product shows, also when the photo is not a good one, and the des
   await answer(page, { status: 200, contentType: 'image/png', body: p.after });
   const { editor, name, saved } = await add(page, p.file), img = '.dk-photos img', note = editor.getByText('This ends in a straight line');
   await expect(note).toBeVisible();
-  near((await colours(page, img)).corner, mist);
+  near((await colours(page, img)).corner, wall);
   // The original is one tap away, and there the note is of no use.
   await editor.getByRole('button', { name: 'Use original: photo 1' }).click();
   await expect(editor.getByRole('button', { name: 'Clear background: photo 1' })).toBeEnabled();
@@ -92,7 +98,7 @@ test('only the product shows, also when the photo is not a good one, and the des
   await page.getByRole('button', { name: new RegExp(name) }).first().click();
   await editor.getByRole('button', { name: 'Clear background: photo 1' }).click();
   await expect(editor.getByRole('button', { name: 'Use original: photo 1' })).toBeEnabled();
-  near((await colours(page, img)).corner, mist);
+  near((await colours(page, img)).corner, wall);
   await editor.getByRole('button', { name: /^Save/ }).click();
   await expect(editor).toHaveCount(0);
   // The original is not kept, so there is nothing to go back to later.
@@ -144,7 +150,7 @@ test('a frame shows which thing in a full photo is the item', async ({ page }) =
   // From 54% to 90% of 1200, and from 58% to 90% of 1600.
   expect(Math.abs(sent[0] - 432)).toBeLessThan(12);
   expect(Math.abs(sent[1] - 512)).toBeLessThan(12);
-  near((await colours(page, '.dk-photos img')).corner, mist);
+  near((await colours(page, '.dk-photos img')).corner, wall);
   // The original is still the whole photo.
   await editor.getByRole('button', { name: 'Use original: photo 1' }).click();
   await expect(editor.getByRole('button', { name: 'Clear background: photo 1' })).toBeEnabled();
@@ -175,7 +181,7 @@ test('when a background cannot be taken away, the desk says so and one tap tries
   await editor.getByRole('button', { name: 'Clear background: photo 1' }).click();
   expect((await sent).headers()['content-type']).toBe('image/jpeg');
   await expect(editor.getByRole('button', { name: 'Use original: photo 1' })).toBeEnabled();
-  near((await colours(page, '.dk-photos img')).corner, mist);
+  near((await colours(page, '.dk-photos img')).corner, wall);
   expect(await editor.locator('.dk-photos img').first().getAttribute('src')).toMatch(/\.jpg$/);
   await saved();
   problems.length = 0;
@@ -209,7 +215,8 @@ test('a photo of a phone camera opens, also in the format of a phone, and a file
     await route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(body, 'base64') });
   });
   const { editor, saved } = await add(page, { name: '20261228_172100.heic', mimeType: 'image/heic', buffer: heic }), img = '.dk-photos img';
-  near((await colours(page, img)).corner, mist);
+  // Of four colours at once the wall gets a breath of the strongest.
+  expect(Math.min(...(await colours(page, img)).corner)).toBeGreaterThan(215);
   // Upright, and every colour where it belongs.
   await editor.getByRole('button', { name: 'Use original: photo 1' }).click();
   await expect(editor.getByRole('button', { name: 'Clear background: photo 1' })).toBeEnabled();

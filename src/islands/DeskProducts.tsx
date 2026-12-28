@@ -360,7 +360,7 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
         {lost > 0 && <p class="notice">{lost === 1 ? '1 piece in stock is' : `${lost} pieces in stock are`} not of a size and colour on this list. After you save, the shop does not sell {lost === 1 ? 'it' : 'them'} until you say under Stock which {lost === 1 ? 'one it is' : 'ones they are'}.</p>}
         <fieldset><legend class="label">Photos</legend>
           {!d.images.length && d.photo && <p class="soft">The shop shows a picture of this model from a free photo library until you add your own.</p>}
-          <p class="soft">The background goes away by itself, so the shop shows only the product. Keep all of it in the picture, without a hand around it. If something else stays, tap Frame the item. Once you save, only the photo you see here is kept.</p>
+          <p class="soft">The background goes away by itself, and every photo gets the look of your shop. Show one item alone, without its box or a hand around it. For a phone, step back and use 2x. If something else stays, tap Frame the item. Once you save, only the photo you see here is kept.</p>
           <ul class="dk-photos">
             {d.images.map((img, i) => {
               const shot = shots.current.get(img.url);

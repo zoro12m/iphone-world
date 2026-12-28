@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanEdges, findSubject, moveFrame, place } from '../../src/lib/cutout';
+import { cleanEdges, findSubject, moveFrame, place, share } from '../../src/lib/cutout';
 
 /** A picture of 100 by 80 with solid boxes in it: left, top, width, height. */
 const picture = (...boxes: [number, number, number, number][]) => {
@@ -15,18 +15,23 @@ describe('the product in a photo without a background', () => {
     expect(s).toMatchObject({ left: 0.6, top: 0.125, width: 0.2, height: 0.5, cutOff: false });
     expect(s.loose.includes(1)).toBe(false);
     const { side, scale, x, y } = place(s, 2000, 1600);
-    // 800 pixels high, and that is 84% of the square.
-    expect([side, scale]).toEqual([952, expect.closeTo(1, 2)]);
+    // 800 pixels high, and that is 86% of the square.
+    expect([side, scale]).toEqual([930, expect.closeTo(1, 2)]);
     expect(x + 0.7 * 2000 * scale).toBeCloseTo(side / 2, 0);
     expect(y + 0.375 * 1600 * scale).toBeCloseTo(side / 2, 0);
   });
 
   it('is only made larger when it is very small, and a very large one gets smaller', () => {
-    expect(place(find([40, 30, 10, 10])!, 1000, 800)).toMatchObject({ side: 500, scale: expect.closeTo(4.2, 1) });
+    expect(place(find([40, 30, 10, 10])!, 1000, 800)).toMatchObject({ side: 500, scale: expect.closeTo(3.5, 1) });
     expect(place(find([20, 10, 60, 60])!, 1000, 800).scale).toBeCloseTo(1, 2);
     const large = place(find([5, 5, 90, 70])!, 4000, 3200);
     expect(large.side).toBe(1600);
-    expect(large.scale).toBeCloseTo(1600 * 0.84 / 3600, 3);
+    expect(large.scale).toBeCloseTo((1600 * share(3600 / 2800)) / 3600, 3);
+  });
+
+  it('takes as much of the square as makes all of them look equally large', () => {
+    // A phone upright or lying down, a speaker, a case for earbuds.
+    expect([share(0.48), share(1 / 0.48), share(2), share(1.1), share(1)].map((n) => Math.round(n * 100))).toEqual([86, 86, 86, 73, 70]);
   });
 
   it('can be of several parts, but a crumb and the corner of something else are none of it', () => {

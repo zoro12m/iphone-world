@@ -1,4 +1,4 @@
-import { cleanEdges, findSubject, place, type Frame } from '~/lib/cutout';
+import { findSubject, place, type Frame } from '~/lib/cutout';
 import { SMALL } from '~/lib/photo-size';
 import { openPhoto } from './open-photo';
 import { SendError } from './send';
@@ -11,7 +11,7 @@ const TO_CUT = 2400;
 type Picture = ImageBitmap | HTMLCanvasElement;
 /** One way a photo can look, ready to upload. `url` is there once it was. */
 export interface Version { side: number; photo: Blob; copy: Blob | null; url?: Promise<string> }
-/** A photo as somebody took it, and without its background. `note` says why that did not work, or what a better photo needs. */
+/** A photo as somebody took it, and in the studio of the shop. `note` says why that did not work, or what a better photo needs. */
 export interface Shot { source: Blob; original: Version; clear: Version | null; note: string | null }
 
 function draw(width: number, height: number, how: (pen: CanvasRenderingContext2D) => void) {
@@ -40,13 +40,25 @@ async function pack(image: Picture, side: number, quality = 0.84): Promise<{ can
 }
 
 /** Shrinks a photo to web size before it is sent, so uploads are quick and storage stays free. A larger one gets a small copy for lists. */
-async function shrink(image: Picture): Promise<Version> {
+async function shrink(image: Picture, quality?: number): Promise<Version> {
   const side = Math.min(image.width, image.height), to = Math.round(side * Math.min(1, 1600 / Math.max(image.width, image.height)));
-  const { canvas, blob } = await pack(image, to);
-  return { side: to, photo: blob, copy: to > SMALL ? (await pack(canvas, SMALL)).blob : null };
+  const { canvas, blob } = await pack(image, to, quality);
+  return { side: to, photo: blob, copy: to > SMALL ? (await pack(canvas, SMALL, quality)).blob : null };
 }
 
-/** The product alone, in the middle of a square in the colour that lies behind every photo of the shop. Without a picture, the note says why. */
+/** The product in the studio of the shop: straight, in good light, on a wall in its own colour. All of it is worked out in src/lib/studio.ts. */
+function develop(pixels: ImageData, whole: boolean): Promise<ImageData | null> {
+  return new Promise((done) => {
+    const room = new Worker(new URL('./studio.worker.ts', import.meta.url), { type: 'module' });
+    const end = (p: ArrayBuffer | null) => { clearTimeout(late); room.terminate(); done(p && new ImageData(new Uint8ClampedArray(p), pixels.width)); };
+    const late = setTimeout(() => end(null), 60_000);
+    room.onmessage = (e: MessageEvent<ArrayBuffer>) => end(e.data);
+    room.onerror = () => end(null);
+    room.postMessage({ pixels: pixels.data.buffer, side: pixels.width, whole }, [pixels.data.buffer]);
+  });
+}
+
+/** The product alone, as a photo that looks like all the others of the shop. Without a picture, the note says why. */
 async function clear(image: Picture, framed: boolean): Promise<{ picture: HTMLCanvasElement | null; note: string | null }> {
   const short = Math.min(image.width, image.height), sent = await pack(image, short * Math.min(1, TO_CUT / Math.max(image.width, image.height)), 0.92);
   const failed = 'The background could not be taken away just now. Tap Clear background to try again.';
@@ -69,12 +81,9 @@ async function clear(image: Picture, framed: boolean): Promise<{ picture: HTMLCa
       pen.globalCompositeOperation = 'destination-out';
       pen.drawImage(loose.canvas, x, y, w * scale, h * scale);
     }
-    const pixels = pen.getImageData(0, 0, side, side);
-    cleanEdges(pixels.data, side, side);
-    pen.putImageData(pixels, 0, 0);
-    pen.globalCompositeOperation = 'destination-over';
-    pen.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--mist').trim() || '#f2f4f0';
-    pen.fillRect(0, 0, side, side);
+    const photo = await develop(pen.getImageData(0, 0, side, side), !subject.cutOff);
+    if (!photo) return { picture: null, note: failed };
+    pen.putImageData(photo, 0, 0);
     return {
       picture: canvas,
       note: subject.cutOff ? framed ? 'This ends in a straight line, where your frame ends. Make the frame a little larger.' : 'This ends in a straight line, where the photo ends. Take it again with some space around the product, or tap Frame the item if something else is in it.'
@@ -94,7 +103,7 @@ export async function prepare(taken: Blob, frame?: Frame): Promise<Shot> {
     const { width: w, height: h } = image;
     const part = frame ? await createImageBitmap(image, Math.round(frame.left * w), Math.round(frame.top * h), Math.round(frame.width * w), Math.round(frame.height * h)) : image;
     const [original, cut] = await Promise.all([shrink(image), clear(part, !!frame).finally(() => { if (part !== image) part.close(); })]);
-    return { source: file, original, clear: cut.picture && await shrink(cut.picture), note: cut.note };
+    return { source: file, original, clear: cut.picture && await shrink(cut.picture, 0.9), note: cut.note };
   } finally {
     image.close();
   }

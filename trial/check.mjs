@@ -247,14 +247,16 @@ const walks = {
       pen.drawImage(el, 0, 0, 100, 100);
       return [...pen.getImageData(3, 3, 1, 1).data.slice(0, 3)].join();
     });
-    const near = (rgb) => rgb.split(',').every((v, i) => Math.abs(v - [242, 244, 240][i]) < 6);
-    for (const name of [/JBL/, /Over-ear headphones/, /iPhone 12 Pro/]) {
+    // The corner at the top left of the studio is nearly white, whatever stands in it.
+    const near = (rgb) => { const c = rgb.split(',').map(Number); return Math.min(...c) > 205 && (c[0] + c[1] + c[2]) / 3 > 225; };
+    for (const name of [/JBL/, /Over-ear headphones/, /iPhone 12 Pro/, /Snake-texture/, /iPhone 13 Pro.*359/]) {
       await desk.getByRole('button', { name }).filter({ visible: true }).first().click();
       const photo = desk.locator('.dk-photos img').first();
-      is(!near(await corner(photo)), `${name} has no background to begin with`);
+      const before = await corner(photo);
       await tap(desk, /^Clear background/);
       await desk.getByRole('button', { name: /^Use original/ }).waitFor();
-      is(near(await corner(photo)), `${name} still has a background`);
+      const after = await corner(photo);
+      is(near(after) && after !== before, `${name} does not stand in the studio: ${before} and ${after}`);
       await at.shoot(`cut-${String(name).replace(/\W+/g, '')}`);
       await tap(desk, /^Save/);
       await desk.locator('.dk-photos').waitFor({ state: 'detached' });

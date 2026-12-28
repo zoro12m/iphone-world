@@ -388,8 +388,17 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
   `photos.ts` turns it into `/img/<name>`, which `src/pages/img/[name].ts` reads from Supabase once and Cloudflare then keeps. `src/lib/photo-size.ts` knows the copies.
   Photos from before have one size, and still show
 - The background of every new photo goes away by itself, so the shop shows only the item. The browser sends the photo to `/api/staff/cutout`, where Cloudflare Images takes everything
-  away that is not the product. Nothing is kept there. Then the browser finds the product, leaves out crumbs, cleans the edges of the old colour and puts it in the middle of a square in
-  `--mist`, so all products of a list look equally large (`src/lib/cutout.ts`)
+  away that is not the product. Nothing is kept there. Then the browser finds the product, leaves out crumbs, cleans the edges of the old colour and puts it in the middle of a square, so all
+  products of a list look equally large (`src/lib/cutout.ts`)
+- After that the photo goes through the studio (`src/lib/studio.ts`), in a worker beside the page (`src/client/studio.worker.ts`), so the desk never stands still. It costs nothing. In this order:
+  1. A thing with four straight sides, such as a phone, a case or a box, is pulled straight, as if the camera had been right above it. A line goes through most of the points of each side, so a button or a
+     finger does not count. Headphones, cables, speakers and anything seen at a slant stay as they lie. So does a phone with a piece missing where a hand was, and one that runs out of its
+     photo: it would look like a short phone otherwise
+  2. Its edge becomes steady, at most a few pixels from where it was, and its buttons stay. An edge that is further off stays as it is
+  3. The bright part gets the same brightness each time, at most 1.3 times. Red, green and blue change alike, so the colour stays
+  4. The wall gets the colour of the item, pale. Black, white and grey things get a quiet grey. One lamp, high on the left, and three soft shadows of the item's own shape
+  5. The file is written at quality 0.9 with a little grain, or the soft light would show in steps. A photo of 1600 by 1600 has 40 to 90 KB
+- A dent of less than half a millimetre in the outline of a used phone can be lost in step 2. Marks on its surface stay. For those the desk keeps "Use original", and a second photo from close up
 - "Frame the item" (`DeskFrame.tsx`) is for a photo with other things in it: only what lies in the frame is sent. The original stays when the answer is a haze, when nothing stands out, or
   when the service does not answer twice, and the desk says why. "Use original" and "Clear background" change between both until the product is saved. After that only the photo that was
   chosen exists. Photos from before have "Clear background" and "Frame the item" too

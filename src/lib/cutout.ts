@@ -3,7 +3,7 @@
  * background away (src/pages/api/staff/cutout.ts), and the browser of the desk does the rest (src/client/cutout.ts). Here is only the arithmetic.
  * A picture is four numbers for each pixel: red, green, blue, and how solid it is.
  */
-type Pixels = Uint8ClampedArray | Uint8Array;
+export type Pixels = Uint8ClampedArray | Uint8Array;
 
 /** The product in a picture, in parts of its width and height. */
 export interface Subject {
@@ -66,7 +66,7 @@ export function findSubject(pixels: Pixels, w: number, h: number): Subject | nul
 }
 
 /** The sum of every pixel and its neighbours up to `r` away, first along the rows and then along the columns. */
-function around(from: Float32Array, w: number, h: number, r: number): Float32Array {
+export function around(from: Float32Array, w: number, h: number, r: number): Float32Array {
   const rows = new Float32Array(from.length), out = new Float32Array(from.length);
   const slide = (a: Float32Array, b: Float32Array, at: number, step: number, length: number) => {
     let sum = 0;
@@ -108,12 +108,16 @@ export function cleanEdges(pixels: Pixels, w: number, h: number): void {
   for (let i = 0; i < size; i++) pixels[i * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0, (near[i] / all - 0.55) / 0.4)) * Math.min(1, solid[i] * 1.2));
 }
 
-/** How much of the square the longer side of a product takes, so all products of a list look equally large. */
-const FILL = 0.84, LARGEST = 1600, SMALLEST = 500;
+/**
+ * How much of the square the longer side of a product takes, so all products of a list look equally large. A phone nearly fills the height.
+ * Something as wide as it is high would look larger than a phone then, so it takes less.
+ */
+export const share = (ratio: number) => Math.min(0.86, 0.7 / Math.sqrt(Math.min(ratio, 1 / ratio)));
+const LARGEST = 1600, SMALLEST = 500;
 
 /** Where the picture goes on a new square, so that the product is in the middle of it. Only one that is very small in its photo is made larger. */
 export function place(s: Subject, w: number, h: number): { side: number; x: number; y: number; scale: number } {
-  const long = Math.max(s.width * w, s.height * h), side = Math.min(LARGEST, Math.max(SMALLEST, Math.round(long / FILL))), scale = (side * FILL) / long;
+  const long = Math.max(s.width * w, s.height * h), fill = share((s.width * w) / (s.height * h)), side = Math.min(LARGEST, Math.max(SMALLEST, Math.round(long / fill))), scale = (side * fill) / long;
   return { side, scale, x: side / 2 - (s.left + s.width / 2) * w * scale, y: side / 2 - (s.top + s.height / 2) * h * scale };
 }
 
