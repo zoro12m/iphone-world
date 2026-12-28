@@ -27,8 +27,8 @@ What the owner decided, and what stays true:
 
 | What | State on 28 December 2026 |
 | --- | --- |
-| Live site, https://new.iphoneworld.workers.dev | Commit `39d154c`, published on 28 December with the owner's yes, version `49fa8735`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | **Photos from the owner's Samsung open** (HEIC): section 6. On the live site they are still refused. What Cloudflare makes of a **real photo is still to be seen**. The **gift card is online but switched off**: the owner types the gifts first |
+| Live site, https://new.iphoneworld.workers.dev | Commit `b5ec7ea`, published on 28 December with the owner's yes, version `78836b7c`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
+| Work that waits for a yes | Nothing. What Cloudflare makes of a **real photo is still to be seen**: section 6. The **gift card is online but switched off**: the owner types the gifts first |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. Almost empty: 1 product, and 1 order of 25 December, which is marked as delivered. No repairs, trade-ins or purchases yet |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. **Its phones are in the desk, and none has a price yet, so none is in the shop** |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
@@ -204,7 +204,7 @@ to customers nobody can collect, so there is no hurry.
    ```
 
 4. Wait two minutes. Then look at the home page, `/shop`, a product and the sign-in of `/admin` on the live site, on a phone and on a computer
-5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the backgrounds it was `b9fd7036`, and before the gift card `039bb5d6`. Both work with the database of today
+5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before HEIC photos it was `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. Both work with the database of today
 6. Correct [docs/roadmap.md](docs/roadmap.md) and this file
 
 **Live since 28 December, still to be looked at: the background of every product photo goes away by itself.** The owner wants **always only the item** in the shop, because there is no clear background there
@@ -213,7 +213,7 @@ to take a picture on. So a photo goes in without its background even when it is 
 Lite, an open model of the same family. The owner was asked to add one photo and send a picture of the result. Then look for `cutout_failed` in the logs of the Worker `new`. When it fails, the photo stays as it is, and
 nothing else breaks. It is free: 5,000 photos a month, then it stops instead of charging. The plan of the account could not be read from here, so that rests on the documentation and on the owner never having bought Cloudflare Images.
 
-**Waits for a yes: photos of a phone in the format HEIC.** The first photo the owner took (Samsung, 12 megapixels) was refused with "That file is not a photo we can read". Chrome cannot open HEIC. The logs show that
+**Live since the evening of 28 December: photos of a phone in the format HEIC.** The reader on the live site opened four photos of phones, up to 200 megapixels. The owner was asked to try the same photo again. The first photo the owner took (Samsung, 12 megapixels) was refused with "That file is not a photo we can read". Chrome cannot open HEIC. The logs show that
 nothing was sent to `/api/staff/cutout`, so it stopped in the phone. The file itself was not seen: that it was HEIC follows from the size, which opens well as a JPEG, and from the same error with real HEIC photos. Now
 `src/client/open-photo.ts` opens it. Tried through the real desk with 21 photos: 12, 24, 50 and 200 megapixels, HEIC, JPEG, PNG, WebP, all four directions, and real ones of a Galaxy S24 Ultra, two iPhones and a Xiaomi. The new
 message names the kind and the size of a file that still does not open.

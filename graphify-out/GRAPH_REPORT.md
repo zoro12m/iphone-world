@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-28)
 
 ## Corpus Check
-- 271 files · ~263,238 words
+- 271 files · ~263,258 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: (none) 5, .webmanifest 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `20c3b8e7`
+- Built from commit: `b5ec7eae`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -131,16 +131,16 @@
 10. `send()` - 38 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `The gift card` --references--> `CardLine()`  [INFERRED]
-  docs/how-it-works.md → src/islands/GiftCard.tsx
-- `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
-  docs/how-it-works.md → src/islands/ui.tsx
 - `Catalogue` --references--> `getCatalog()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
 - `Phones of the ledger` --references--> `isGone()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
 - `The visitor's iPhone` --references--> `isAccessory()`  [INFERRED]
   docs/how-it-works.md → src/lib/kind.ts
+- `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
+  docs/how-it-works.md → src/islands/ui.tsx
+- `The gift card` --references--> `CardLine()`  [INFERRED]
+  docs/how-it-works.md → src/islands/GiftCard.tsx
 
 ## Import Cycles
 - None detected.
@@ -536,24 +536,24 @@ Cohesion: 0.67
 Nodes (3): Change the usual things, iPhone World, Run it
 
 ## Knowledge Gaps
-- **6 isolated node(s):** `JWT_SECRET`, `RFC-8291`, `RFC-8292`, `RFC-8188`, `RFC-8291` (+1 more)
+- **6 isolated node(s):** `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8292`, `RFC-8291`, `RFC-8291` (+1 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 734 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `How it works` connect `How it works` to `DeskBuying.tsx`, `lib/ledger.ts`, `launch.md`, `openPhoto`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
-- **What connects `JWT_SECRET`, `RFC-8291`, `RFC-8292` to the rest of the system?**
+- **Why does `money()` connect `DeskBuying.tsx` to `money`, `catalog.ts`, `DeskProducts.tsx`, `DeskLedger.tsx`, `DeskProducts.tsx`, `Checkout.tsx`, `shop/index.astro`, `pages/index.astro`, `DeskWork.tsx`, `Repair.tsx`, `[slug].astro`, `TradeIn.tsx`, `Buy.tsx`, `Note`, `GiftCard.tsx`, `Guide.tsx`, `Checkout`, `codes.test.ts`?**
+  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **What connects `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8292` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `money` be split into smaller, more focused modules?**
   _Cohesion score 0.09898989898989899 - nodes in this community are weakly interconnected._
-- **Why does `money()` connect `DeskBuying.tsx` to `money`, `catalog.ts`, `DeskProducts.tsx`, `DeskLedger.tsx`, `DeskProducts.tsx`, `Checkout.tsx`, `shop/index.astro`, `pages/index.astro`, `DeskWork.tsx`, `Repair.tsx`, `[slug].astro`, `TradeIn.tsx`, `Buy.tsx`, `Note`, `GiftCard.tsx`, `Guide.tsx`, `Checkout`, `codes.test.ts`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Why does `shopDay()` connect `Note` to `money`, `DeskProducts.tsx`, `DeskBuying.tsx`, `select`, `ledger.spec.ts`, `desk.ts`, `DeskProducts.tsx`, `Handoff`, `buying.spec.ts`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
 - **Why does `preact` connect `DeskWork.tsx` to `money`, `DeskProducts.tsx`, `Desk.tsx`, `DeskBuying.tsx`, `desk-types.ts`, `DeskLedger.tsx`, `DeskProducts.tsx`, `Checkout.tsx`, `Finder.tsx`, `Repair.tsx`, `TradeIn.tsx`, `lib/cutout.ts`, `Buy.tsx`, `Note`, `GiftCard.tsx`, `Guide.tsx`, `pendulums`, `dependencies`, `DeskPaper.tsx`, `codes.test.ts`, `package.json`, `Truck.tsx`?**
-  _High betweenness centrality (0.042) - this node is a cross-community bridge._
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
 - **Should `catalog.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.12169312169312169 - nodes in this community are weakly interconnected._
