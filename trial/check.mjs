@@ -30,8 +30,7 @@ async function visit(browser, viewport, walk, name, engine) {
   const context = await browser.newContext({ viewport, reducedMotion: 'reduce', ...(viewport.width < 600 && engine === 'chromium' && { hasTouch: true, isMobile: true }) }), page = await context.newPage(), wrong = [];
   page.setDefaultTimeout(10_000);
   page.on('pageerror', (e) => wrong.push(e.message));
-  // A photo that is none of the practice ones is refused, and the shop writes that down.
-  page.on('console', (m) => { if (m.type() === 'error' && !m.text().includes('This is no practice photo')) wrong.push(m.text()); });
+  page.on('console', (m) => { if (m.type() === 'error') wrong.push(m.text()); });
   const pane = (title) => page.frameLocator(`iframe[title="${title}"]:not(.waiting):not(.off)`);
   const at = {
     page, context, shop: pane('الموقع'), desk: pane('المكتب'), ledger: pane('سيستمك'),
@@ -207,24 +206,17 @@ const walks = {
   },
   async photo(at) {
     const { shop, desk, page, tap } = at, small = page.viewportSize().width < 1021;
-    // A photo of the shop's own, in both sizes, in the desk and in the shop.
+    // Two photos of somebody's own, one of them in the format of a phone. Each gets the look of the shop by itself, in the desk and in the shop.
     await page.locator(`${small ? '#tabs' : '.pick'} [data-view-to=desk]`).click();
     await desk.getByRole('heading', { name: 'Dashboard' }).first().waitFor();
     await desk.locator('body').evaluate(() => { location.hash = '#Products'; });
     await desk.getByRole('button', { name: /AirPods Pro/ }).filter({ visible: true }).first().click();
-    const picture = await page.evaluate(async () => {
-      const canvas = Object.assign(document.createElement('canvas'), { width: 1200, height: 1500 }), pen = canvas.getContext('2d');
-      pen.fillStyle = '#a7ca28'; pen.fillRect(0, 0, 1200, 1500); pen.fillStyle = '#1c1c1c'; pen.fillRect(300, 400, 600, 700);
-      return canvas.toDataURL('image/png').split(',')[1];
-    });
-    await desk.locator('form input[type=file]').first().setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: Buffer.from(picture, 'base64') });
     const drawn = (img) => img.evaluate(async (el) => { await el.decode(); return el.naturalWidth; });
-    // Here a photo has the address of a file in the browser, which does not say that there is a smaller one.
-    is([640, 1200].includes(await drawn(desk.locator('.dk-photos img').first())), 'The desk does not show a new photo');
-    await desk.getByText('This trial copy only knows its practice photos').waitFor();
-    // One in the format of a phone opens here too.
-    await desk.locator('form input[type=file]').first().setInputFiles(join(import.meta.dirname, '../tests/support/phone.heic'));
-    await desk.locator('.dk-photos img').nth(1).waitFor();
+    for (const [n, file] of ['../public/photos/iphone-11-yellow.webp', '../tests/support/phone.heic'].entries()) {
+      await desk.locator('form input[type=file]').first().setInputFiles(join(import.meta.dirname, file));
+      await desk.getByRole('button', { name: `Use original: photo ${n + 1}` }).waitFor({ timeout: 40_000 });
+    }
+    is(await drawn(desk.locator('.dk-photos img').first()) > 600, 'The desk does not show a new photo');
     await tap(desk, /^Save/);
     await desk.locator('.dk-photos').waitFor({ state: 'detached' });
     await page.locator(`${small ? '#tabs' : '.pick'} [data-view-to=shop]`).click();
@@ -237,7 +229,7 @@ const walks = {
   },
   async cut(at) {
     const { shop, desk, page, step, done, tap } = at;
-    // The background of a practice photo goes, in the desk and in the shop. One that is cut off says so.
+    // A photo the shop has already gets the look of the shop too, in the desk and in the shop.
     await step('cut');
     const guide = async (label) => { if (page.viewportSize().width < 1021) await page.locator('#tabs [data-view-to=guide]').click(); const b = page.locator('#step-cut .act', { hasText: label }); if (!(await b.isVisible())) await page.locator('#step-cut .name').click(); await b.click(); };
     await guide('افتح المنتجات');
@@ -254,7 +246,7 @@ const walks = {
       const photo = desk.locator('.dk-photos img').first();
       const before = await corner(photo);
       await tap(desk, /^Clear background/);
-      await desk.getByRole('button', { name: /^Use original/ }).waitFor();
+      await desk.getByRole('button', { name: /^Use original/ }).waitFor({ timeout: 40_000 });
       const after = await corner(photo);
       is(near(after) && after !== before, `${name} does not stand in the studio: ${before} and ${after}`);
       await at.shoot(`cut-${String(name).replace(/\W+/g, '')}`);
@@ -262,12 +254,6 @@ const walks = {
       await desk.locator('.dk-photos').waitFor({ state: 'detached' });
     }
     await done('cut');
-    await desk.getByRole('button', { name: /^iPhone 15 Pro/ }).filter({ visible: true }).first().click();
-    await tap(desk, /^Clear background/);
-    await desk.getByText('This ends in a straight line').waitFor();
-    await tap(desk, 'Close');
-    await tap(desk, 'Close without saving');
-    await desk.locator('.dk-photos').waitFor({ state: 'detached' });
     await guide('شوفها بالموقع');
     // The page is opened anew, so the picture of a moment ago may leave while it is looked at.
     let clear = false;

@@ -6,6 +6,7 @@
   "scripts": { "build": "node build.mjs" },
   "dependencies": {
     "@electric-sql/pglite": "0.6.4",
-    "esbuild": "^0.28.0"
+    "esbuild": "^0.28.0",
+    "onnxruntime-web": "1.31.1"
   }
 }

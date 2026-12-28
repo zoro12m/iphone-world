@@ -1,30 +1,20 @@
-import { practice } from './practice.js';
+/** As it is before the trial puts its own in place: these files do come from beside the page. */
+const web = globalThis.fetch.bind(globalThis);
 
-/** Every photo from far away: eight by eight colours. The one that arrives was packed again on its way, so it is never the same file. */
-function look(image) {
-  const pen = new OffscreenCanvas(64, 64).getContext('2d', { willReadFrequently: true }), sums = new Array(192).fill(0);
-  pen.imageSmoothingQuality = 'high';
-  pen.drawImage(image, 0, 0, 64, 64);
-  const { data } = pen.getImageData(0, 0, 64, 64);
-  for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c++) sums[(((i / 4) >> 9) * 8 + (((i / 4) % 64) >> 3)) * 3 + c] += data[i + c] / 64;
-  return sums;
+/** Stands in for Cloudflare Images, which takes backgrounds away. It works with any photo: see cutter.js. */
+export function pictures(base) {
+  let ready;
+  const file = async (name) => { const r = await web(new URL(`${base}cutter/${name}`, location.origin)); if (!r.ok) throw new Error(`${name}: ${r.status}`); return new Uint8Array(await r.arrayBuffer()); };
+  /** 19 MB, so they come once the desk opens, not with the page. When that fails, the next photo tries again. */
+  const load = () => (ready ??= Promise.all([import(new URL(`${base}cutter/cutter.js`, location.origin).href), file('ort-wasm-simd-threaded.wasm'), file('u2netp.onnx')])
+    .then(([{ cutter }, engine, model]) => cutter({ engine, model })).catch((error) => { ready = null; throw error; }));
+  const it = {
+    load,
+    /** What stopped the last photo, for the desk to say: nobody can look into the device of somebody else. */
+    trouble: '',
+    input: (photo) => ({ transform: () => ({ output: async () => {
+      try { const cut = await (await load())(await new Response(photo).blob()); return { image: () => cut.stream() }; } catch (error) { it.trouble = error.message; throw error; }
+    } }) }),
+  };
+  return it;
 }
-
-/** Stands in for Cloudflare Images, which takes backgrounds away. Nothing in the trial reaches the internet, so it only knows the practice photos. */
-export const pictures = {
-  input: (photo) => ({ transform: () => ({ output: async () => {
-    const image = await createImageBitmap(await new Response(photo).blob()), seen = look(image);
-    const known = practice.find((p) => p.look.reduce((sum, v, i) => sum + Math.abs(v - seen[i]), 0) / 192 < 12);
-    if (!known) throw new Error('This is no practice photo');
-    const mask = await createImageBitmap(new Blob([Uint8Array.from(atob(known.mask), (c) => c.charCodeAt(0))], { type: 'image/webp' }));
-    const canvas = new OffscreenCanvas(image.width, image.height), pen = canvas.getContext('2d');
-    pen.drawImage(image, 0, 0);
-    pen.globalCompositeOperation = 'destination-in';
-    pen.imageSmoothingQuality = 'high';
-    pen.drawImage(mask, 0, 0, image.width, image.height);
-    const cut = await canvas.convertToBlob({ type: 'image/webp', quality: 0.92 });
-    return { image: () => cut.stream() };
-  } }) }),
-};
-/** What the desk hears about any other photo, so nobody thinks that it does not work. */
-export const onlyPractice = 'This trial copy only knows its practice photos, and only whole ones. In the real shop it works with any photo, and with a frame.';

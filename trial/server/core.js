@@ -6,7 +6,7 @@ import './globals.js';
 import worker from 'shop-worker';
 import { accounts, answer } from './accounts.js';
 import { ledger } from './ledger.js';
-import { onlyPractice, pictures } from './pictures.js';
+import { pictures } from './pictures.js';
 import { dataApi } from './rest.js';
 import { OWNER, PASSWORD, seed, STAFF } from './seed.js';
 
@@ -29,9 +29,10 @@ export async function start({ db, origin, base = '/', tell = () => {}, addressOf
   };
   for (const f of (await db.query('select path, type, bytes from trial.files')).rows) show(f.path, f.type, f.bytes);
 
+  const images = pictures(base);
   globalThis.trialEnv = {
     SUPABASE_URL: DB, SUPABASE_SECRET_KEY: 'made-up', SUPABASE_PUBLISHABLE_KEY: 'made-up', STAFF_SESSION_SECRET: 'only-for-the-trial-only-for-the-trial', LEDGER_URL: LEDGER,
-    ASSETS: { fetch: async () => new Response(null, { status: 404 }) }, IMAGES: pictures,
+    ASSETS: { fetch: async () => new Response(null, { status: 404 }) }, IMAGES: images,
   };
 
   /** Every address outside the shop. */
@@ -68,13 +69,14 @@ export async function start({ db, origin, base = '/', tell = () => {}, addressOf
   async function http({ path, method = 'GET', headers = {}, body }) {
     const url = new URL(path, origin);
     if (url.origin !== origin) { const r = await outside(url, method, new Headers(headers), body); return { status: r.status, type: r.type, body: r.body }; }
+    if (url.pathname === '/admin') images.load().catch((e) => console.warn('The photos wait:', e.message));
     const h = new Headers(headers);
     h.set('CF-Connecting-IP', '127.0.0.1');
     if (method !== 'GET') h.set('Origin', origin);
     const cookies = Object.entries(keep.cookies).filter(([, c]) => !c.until || c.until > Date.now());
     if (cookies.length) h.set('Cookie', cookies.map(([k, c]) => `${k}=${c.value}`).join('; '));
     const res = await worker.fetch(new Request(url, { method, headers: h, ...(body != null && method !== 'GET' && { body: typeof body === 'string' ? back(body) : body }) }), globalThis.trialEnv, ctx);
-    if (url.pathname === '/api/staff/cutout' && res.status === 502) return { status: 502, type: 'application/json', body: JSON.stringify({ error: 'cutout_failed', message: onlyPractice }) };
+    if (url.pathname === '/api/staff/cutout' && res.status === 502) return { status: 502, type: 'application/json', body: JSON.stringify({ error: 'cutout_failed', message: `The background could not be taken away on this device. Tap Clear background to try again. If it stays, send a picture of this: ${images.trouble}` }) };
     const set = res.headers.getSetCookie?.() ?? [];
     for (const line of set) {
       const [, k, value] = /^([^=]+)=([^;]*)/.exec(line), age = /max-age=(-?\d+)/i.exec(line)?.[1], date = /expires=([^;]+)/i.exec(line)?.[1];

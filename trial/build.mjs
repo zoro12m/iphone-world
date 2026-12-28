@@ -5,7 +5,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
@@ -17,7 +17,7 @@ const built = join(shop, '.cloudflare/output/v1/workers/default'), pg = join(her
 if (!process.argv.includes('--keep')) execFileSync('npx', ['astro', 'build'], { cwd: shop, stdio: 'inherit' });
 mkdirSync(out, { recursive: true });
 for (const f of readdirSync(out)) rmSync(join(out, f), { recursive: true });
-for (const d of ['data', 'site', 'ledger', 'frames']) mkdirSync(join(out, d));
+for (const d of ['data', 'site', 'ledger', 'frames', 'cutter']) mkdirSync(join(out, d));
 /** A place in the code that has to be there, or the trial would quietly stop being like the real thing. */
 const swap = (code, from, to, times = 1) => { const found = code.split(from).length - 1; if (found !== times) throw new Error(`Expected ${times} of "${from}", found ${found}`); return code.replaceAll(from, () => to); };
 
@@ -26,6 +26,13 @@ const server = { bundle: true, format: 'esm', target: 'es2022', logLevel: 'warni
 await build({ ...server, entryPoints: [join(here, 'server/page.js')], outfile: join(out, 'server.js'), minify: true,
   // The database asks for parts of Node that a browser does not have, and then does without them.
   plugins: [{ name: 'no-node', setup(b) { b.onResolve({ filter: /^(node:.*|fs|fs\/promises|path|util|module|crypto|url)$/ }, () => ({ path: 'nothing', namespace: 'none' })); b.onLoad({ filter: /.*/, namespace: 'none' }, () => ({ contents: 'module.exports = {};' })); } }] });
+// What takes a background away: the engine, and a small open model that is fetched once and has to be exactly this one.
+const ort = join(here, 'node_modules/onnxruntime-web/dist'), model = join(here, 'node_modules/.u2netp.onnx'), print = '309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8';
+if (!existsSync(model)) execFileSync('curl', ['-sSfL', '-o', model, 'https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx']);
+if (createHash('sha256').update(readFileSync(model)).digest('hex') !== print) throw new Error('The model for the backgrounds is not the one it was');
+await build({ bundle: true, format: 'esm', target: 'es2022', logLevel: 'warning', minify: true, entryPoints: [join(here, 'server/cutter.js')], outfile: join(out, 'cutter/cutter.js') });
+cpSync(model, join(out, 'cutter/u2netp.onnx'));
+cpSync(join(ort, 'ort-wasm-simd-threaded.wasm'), join(out, 'cutter/ort-wasm-simd-threaded.wasm'));
 // The page may load no packed files, so Postgres goes along the way it is: its programs, and its small files in a list that can be read.
 const text = (f) => readFileSync(f, 'utf8'), json = (rows) => `[\n${rows.map((r) => JSON.stringify(r)).join(',\n')}\n]`;
 const code = readdirSync(pg).filter((f) => f.endsWith('.js')).map((f) => text(join(pg, f))).find((c) => c.includes('{files:[{filename')), whole = readFileSync(join(pg, 'pglite.data'));

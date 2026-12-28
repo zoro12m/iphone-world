@@ -186,7 +186,7 @@ All four are online since 26 December 2026, with the owner's yes. The owner link
 
 1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
 2. In the ledger: what sold goods cost comes back as cash, and only the net profit is added. The owner's plan of 26 December 2026, for a later version
-3. The background of every product photo goes away by itself when it is added. **Live since 28 December 2026, with the owner's yes**, and in the trial copy with practice photos. The first real photo through Cloudflare is still to be looked at. The
+3. The background of every product photo goes away by itself when it is added. **Live since 28 December 2026, with the owner's yes**, and in the trial copy with any photo. The first real photo through Cloudflare is still to be looked at. The
    owner wants it always, because the shop has no clear place to take pictures. How it works is in [how-it-works.md](how-it-works.md). Tried with an open model of the same family as the one of Cloudflare: clean on the 26 photos in
    `public/photos`, except for holes where fingers cover a phone. On eight photos made to be hard, with other things under and around the item, three were right at once and four more after a frame was
    drawn close around the item. A loose frame lets other things in again. White AirPods on a white phone did not work

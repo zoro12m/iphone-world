@@ -390,7 +390,7 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
 - The background of every new photo goes away by itself, so the shop shows only the item. The browser sends the photo to `/api/staff/cutout`, where Cloudflare Images takes everything
   away that is not the product. Nothing is kept there. Then the browser finds the product, leaves out crumbs, cleans the edges of the old colour and puts it in the middle of a square, so all
   products of a list look equally large (`src/lib/cutout.ts`)
-- After that the photo goes through the studio (`src/lib/studio.ts`), in a worker beside the page (`src/client/studio.worker.ts`), so the desk never stands still. It costs nothing. In this order:
+- After that the photo goes through the studio (`src/lib/studio.ts`), in a worker beside the page (`src/client/studio.worker.ts`), so the desk never stands still. A browser that does not allow that does it in the page. It costs nothing. In this order:
   1. A thing with four straight sides, such as a phone, a case or a box, is pulled straight, as if the camera had been right above it. A line goes through most of the points of each side, so a button or a
      finger does not count. Headphones, cables, speakers and anything seen at a slant stay as they lie. So does a phone with a piece missing where a hand was, and one that runs out of its
      photo: it would look like a short phone otherwise

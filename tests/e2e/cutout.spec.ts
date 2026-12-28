@@ -79,6 +79,18 @@ test('a new photo loses its background by itself, and one tap brings it back', a
   near((await colours(page, 'img.photo')).corner, wall);
 });
 
+test('a phone that lets nothing work beside the page still gets the photo of the studio', async ({ page }) => {
+  await page.route('**/studio.worker*', (route) => route.abort());
+  await signIn(page);
+  const p = await photo(page, [300, 200, 500, 1000]);
+  await answer(page, { status: 200, contentType: 'image/png', body: p.after });
+  const { editor } = await add(page, p.file);
+  await expect(editor.getByRole('button', { name: 'Use original: photo 1' })).toBeEnabled();
+  const clear = await colours(page, '.dk-photos img');
+  near(clear.corner, wall);
+  near(clear.middle, lit);
+});
+
 test('only the product shows, also when the photo is not a good one, and the desk says how to take a better one', async ({ page }) => {
   await signIn(page);
   // The product runs out of the picture at the bottom.

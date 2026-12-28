@@ -47,7 +47,7 @@ export default function GiftCard(props: Props) {
   useEffect(() => void renewCard(), []);
   useEffect(() => {
     if (as !== 'float') return;
-    let last = scrollY;
+    let last = 0;
     const look = () => {
       const moved = scrollY - last;
       // A finger that rests on the screen moves it a little.
@@ -55,6 +55,8 @@ export default function GiftCard(props: Props) {
       last = scrollY;
       setSmall(moved > 0 && scrollY > 80);
     };
+    // Somebody may be far down already before this is ready.
+    look();
     addEventListener('scroll', look, { passive: true });
     return () => removeEventListener('scroll', look);
   }, [as]);

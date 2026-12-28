@@ -56,7 +56,7 @@ What the newest work touches:
 | `src/lib/cutout.ts` | Only arithmetic: where the product is, clean edges, its place in the square |
 | `src/client/photos.ts`, `src/islands/DeskFrame.tsx` | Everything the desk does with a photo before it is sent, which was in `DeskProducts.tsx` before. The frame around an item |
 | `src/lib/photo-file.ts` | Looks whether a file is a photo, for both addresses that take one |
-| `trial/server/pictures.js`, `practice.js` | The stand-in of the trial, which knows four practice photos |
+| `trial/server/pictures.js`, `cutter.js` | The stand-in of the trial. A small open model in the browser, so any photo works there |
 
 The rest of the site:
 
@@ -221,7 +221,8 @@ message names the kind and the size of a file that still does not open.
 **Waits for a yes: the studio, one look for every product photo.** On the evening of 28 December the owner added the first photos. Cloudflare's result is clean, even with a hand around the phone, but the owner found the
 pictures not professional, and wants one fixed style for all. The reasons: the phone leaned and was wider on top, its lower edge was wavy, the light was dull, and without a shadow it looked glued on. After three first looks
 they said it should come close to the style **companies use to market their products**. So each photo is pulled straight and stands on a pale wall in its own colour, with one lamp and a soft shadow (`src/lib/studio.ts`, how it works is in
-[docs/how-it-works.md](docs/how-it-works.md)). Built, tested and in the trial copy. Things to know: a box behind a phone does not go away by itself, so one item in each photo, or a frame. Photos added before have to be added again,
+[docs/how-it-works.md](docs/how-it-works.md)). Built, tested and in the trial copy. At first the trial only knew a few practice photos and refused every other one, so the owner
+tried their own and saw no change at all. Since that evening it takes any photo: a small model runs in the browser there, and when it cannot, the desk says why. Things to know: a box behind a phone does not go away by itself, so one item in each photo, or a frame. Photos added before have to be added again,
 because only the finished photo is kept: three of them on 28 December.
 
 **Then the owner fills the shop.** Only they can do it, and without it the shop cannot open:

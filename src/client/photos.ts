@@ -47,15 +47,24 @@ async function shrink(image: Picture, quality?: number): Promise<Version> {
 }
 
 /** The product in the studio of the shop: straight, in good light, on a wall in its own colour. All of it is worked out in src/lib/studio.ts. */
-function develop(pixels: ImageData, whole: boolean): Promise<ImageData | null> {
-  return new Promise((done) => {
-    const room = new Worker(new URL('./studio.worker.ts', import.meta.url), { type: 'module' });
-    const end = (p: ArrayBuffer | null) => { clearTimeout(late); room.terminate(); done(p && new ImageData(new Uint8ClampedArray(p), pixels.width)); };
-    const late = setTimeout(() => end(null), 60_000);
-    room.onmessage = (e: MessageEvent<ArrayBuffer>) => end(e.data);
-    room.onerror = () => end(null);
-    room.postMessage({ pixels: pixels.data.buffer, side: pixels.width, whole }, [pixels.data.buffer]);
+async function develop(pixels: ImageData, whole: boolean): Promise<ImageData | null> {
+  const side = pixels.width;
+  const beside = await new Promise<ArrayBuffer | 'late' | null>((done) => {
+    try {
+      const room = new Worker(new URL('./studio.worker.ts', import.meta.url), { type: 'module' });
+      const end = (p: ArrayBuffer | 'late' | null) => { clearTimeout(late); room.terminate(); done(p); };
+      const late = setTimeout(() => end('late'), 60_000);
+      room.onmessage = (e: MessageEvent<ArrayBuffer>) => end(e.data);
+      room.onerror = () => end(null);
+      room.postMessage({ pixels: pixels.data.buffer, side, whole });
+    } catch { done(null); }
   });
+  if (beside === 'late') return null;
+  if (beside) return new ImageData(new Uint8ClampedArray(beside), side);
+  // A browser that does not let it work beside the page still gets its photo. The page only stands still for a moment.
+  const [{ cleanEdges }, { studio }] = await Promise.all([import('~/lib/cutout'), import('~/lib/studio')]);
+  cleanEdges(pixels.data, side, side);
+  return new ImageData(new Uint8ClampedArray(studio(pixels.data, side, whole)), side);
 }
 
 /** The product alone, as a photo that looks like all the others of the shop. Without a picture, the note says why. */
