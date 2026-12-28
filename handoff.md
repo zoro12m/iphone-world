@@ -28,7 +28,7 @@ What the owner decided, and what stays true:
 | What | State on 28 December 2026 |
 | --- | --- |
 | Live site, https://new.iphoneworld.workers.dev | Commit `b5ec7ea`, published on 28 December with the owner's yes, version `78836b7c`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | Nothing. What Cloudflare makes of a **real photo is still to be seen**: section 6. The **gift card is online but switched off**: the owner types the gifts first |
+| Work that waits for a yes | One **look for all product photos**: the owner saw three and chooses one. Nothing of it is built yet: section 6. The **gift card is online but switched off**: the owner types the gifts first |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. Almost empty: 1 product, and 1 order of 25 December, which is marked as delivered. No repairs, trade-ins or purchases yet |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. **Its phones are in the desk, and none has a price yet, so none is in the shop** |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
@@ -217,6 +217,14 @@ nothing else breaks. It is free: 5,000 photos a month, then it stops instead of 
 nothing was sent to `/api/staff/cutout`, so it stopped in the phone. The file itself was not seen: that it was HEIC follows from the size, which opens well as a JPEG, and from the same error with real HEIC photos. Now
 `src/client/open-photo.ts` opens it. Tried through the real desk with 21 photos: 12, 24, 50 and 200 megapixels, HEIC, JPEG, PNG, WebP, all four directions, and real ones of a Galaxy S24 Ultra, two iPhones and a Xiaomi. The new
 message names the kind and the size of a file that still does not open.
+
+**Waits for a choice: one look for every product photo.** On the evening of 28 December the owner added the first photos. Cloudflare's result is clean, even with a hand around the phone, but the owner finds the pictures
+not professional, and wants one fixed style for all. The reasons: the phone leans and is wider on top, its lower edge is wavy, the light is dull, and without a shadow it looks glued on. Three looks were tried on the owner's own photos and shown
+to them: a light studio (recommended), a circle in pale lime behind the item, and a dark studio. How they were made, all of it possible in the browser and free: a line is fitted to the middle part of each of the four sides,
+the four corners are pulled to a rectangle, the edge becomes a rounded one a little further in, the colour next to the edge goes on outwards, the bright part of every item gets the same height with one factor for red,
+green and blue so the hue stays, and three soft shadows of the item's own shape lie below it. Only a phone, a tablet or a box gets the straight lines. A cable or headphones get the light and the shadow. Still open: the
+buttons on the side were cut away in the trial and have to stay, scratches of a used phone must stay visible, and a box behind a phone does not go away by itself. A shadow is something drawn, so the rule about photos in
+`CLAUDE.md` changes with the owner's choice.
 
 **Then the owner fills the shop.** Only they can do it, and without it the shop cannot open:
 
