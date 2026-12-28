@@ -1,5 +1,6 @@
 import { cleanEdges, findSubject, place, type Frame } from '~/lib/cutout';
 import { SMALL } from '~/lib/photo-size';
+import { openPhoto } from './open-photo';
 import { SendError } from './send';
 
 /** The picture is shown up to 600 pixels wide, twice as many on a sharp screen. Below this it looks blurry everywhere. */
@@ -85,8 +86,8 @@ async function clear(image: Picture, framed: boolean): Promise<{ picture: HTMLCa
 }
 
 /** Gets a photo ready in both ways. With a frame, only what lies in it can be the product: for a photo with other things in it. */
-export async function prepare(file: Blob, frame?: Frame): Promise<Shot> {
-  const image = await createImageBitmap(file).catch(() => { throw new SendError('That file is not a photo we can read. Use a JPG or PNG.', 'photo'); });
+export async function prepare(taken: Blob, frame?: Frame): Promise<Shot> {
+  const { image, file } = await openPhoto(taken);
   try {
     const side = Math.min(image.width, image.height);
     if (side < SMALLEST) throw new SendError(`That photo is only ${side} pixels on its short side, so it looks blurry in the shop. Choose one of ${SMALLEST} or more.`, 'photo');

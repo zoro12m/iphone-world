@@ -4,7 +4,7 @@ import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Runs against scripts/db-local.sh, never against the live project. */
 const API = 'http://127.0.0.1:54421';
@@ -1677,6 +1677,8 @@ describe('the weekly copy', () => {
       expect(refused(write)).toContain('cannot be read as a copy');
     } finally {
       await db.end();
+      // The server says goodbye a moment later. Cut off in that moment, the connection would call it an error.
+      await vi.waitFor(async () => expect((await pool.query('select 1 from pg_stat_activity where datname = $1', [name])).rowCount).toBe(0), 10_000);
       await pool.query(`drop database ${name} with (force)`);
       await pool.query(`drop database if exists ${older} with (force)`);
       rmSync(folder, { recursive: true });

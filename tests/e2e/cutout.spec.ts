@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, signIn, test } from './helpers';
@@ -191,4 +192,42 @@ test('when a background cannot be taken away, the desk says so and one tap tries
   expect((await request.post('/api/staff/cutout', { data: 'x', headers: { 'Content-Type': 'image/png' } })).status()).toBe(401);
   const fake = await page.request.post('/api/staff/cutout', { data: Buffer.from('this is a text'), headers: { 'Content-Type': 'image/png' } });
   expect([fake.status(), (await fake.json()).error]).toEqual([415, 'photo_type']);
+});
+
+test('a photo of a phone camera opens, also in the format of a phone, and a file that is no photo says so', async ({ page }) => {
+  await signIn(page);
+  // HEIC, as phones write it: in tiles, the last ones not full, and turned because the phone was held upright. A box with a barcode, on four colours.
+  const heic = await readFile('tests/support/phone.heic');
+  await page.route('**/api/staff/cutout', async (route) => {
+    const body = await page.evaluate(async (b64) => {
+      const image = Object.assign(new Image(), { src: `data:image/webp;base64,${b64}` });
+      await image.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }), pen = c.getContext('2d')!, box = [image.width * 0.3, image.height * 0.2, image.width * 0.4, image.height * 0.6] as const;
+      pen.drawImage(image, ...box, ...box);
+      return c.toDataURL('image/png').split(',')[1];
+    }, route.request().postDataBuffer()!.toString('base64'));
+    await route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(body, 'base64') });
+  });
+  const { editor, saved } = await add(page, { name: '20261228_172100.heic', mimeType: 'image/heic', buffer: heic }), img = '.dk-photos img';
+  near((await colours(page, img)).corner, mist);
+  // Upright, and every colour where it belongs.
+  await editor.getByRole('button', { name: 'Use original: photo 1' }).click();
+  await expect(editor.getByRole('button', { name: 'Clear background: photo 1' })).toBeEnabled();
+  const original = await colours(page, img);
+  expect(original.size[1] / original.size[0]).toBeCloseTo(1700 / 1300, 1);
+  near(original.corner, [43, 176, 74]);
+
+  // What is no photo is refused in words, and the photo that was there stays.
+  const files = editor.locator('input[type=file]');
+  await files.setInputFiles({ name: 'film.heic', mimeType: 'image/heic', buffer: Buffer.from('\0\0\0\x18ftypmp42 and nothing we know') });
+  await expect(editor.getByText('This file could not be opened as a photo (image/heic, 0.0 MB).')).toBeVisible();
+  await files.setInputFiles({ name: 'cloud.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(0) });
+  await expect(editor.getByText('The phone did not hand over this photo.')).toBeVisible();
+  await expect(editor.locator('.dk-photos img')).toHaveCount(1);
+  await saved();
+
+  // The scanner reads a code in the same kind of photo.
+  await page.getByRole('button', { name: 'Scan', exact: true }).click();
+  await page.getByText('Use a photo').locator('input').setInputFiles({ name: 'box.heic', mimeType: 'image/heic', buffer: heic });
+  await expect(page.getByText('2012345678903')).toBeVisible();
 });

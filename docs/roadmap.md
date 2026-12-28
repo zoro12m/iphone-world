@@ -151,7 +151,9 @@ Updated 28 December 2026. Change this file in the same commit as the work it des
 - A mistake found by a test that failed once, 27 December 2026: "Close without saving?" could go away by itself when it came up right after the one before. A browser
   tells a moment later that a window closed, and that late word answered the next question with no. Nothing was lost. Now every question has a window of its own. Online since 28 December
 - The gift card, 28 December 2026: six delivered orders fill a card, by phone number. Online since the same day, with the owner's yes, and switched off until they type the gifts. See below
-- Tests: 208 for the database and the rules behind the shop, 211 in the browser on desktop and phone, including an accessibility
+- A mistake the owner found with the first photo of their Samsung, 28 December 2026: "That file is not a photo we can read". The phone saves HEIC, which Chrome does not know, and the tests only had
+  JPEG and PNG. Now every kind of photo opens: 12, 24, 50 and 200 megapixels, HEIC, JPEG, PNG and WebP, held in every direction. **Waits for the owner's yes** on `claude/next-version`
+- Tests: 208 for the database and the rules behind the shop, 212 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening

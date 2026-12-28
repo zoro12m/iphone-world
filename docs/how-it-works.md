@@ -379,6 +379,10 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
   category together with the product. On the home page a category has a row once three things are in it. Smaller ones share "Also in the shop"
 - `src/lib/photos.ts` gives a product the licensed photo of the same model and colour when it has no photo of its own.
   `/credits` names the sources
+- Every photo is opened by `openPhoto` (`src/client/open-photo.ts`), also for the scanner. Samsung phones and iPhones can save HEIC, which Chrome cannot open. Then a reader beside the page
+  (`photo-reader.worker.ts`, with libheif, 0.5 MB, loaded the first time it is needed) makes a JPEG of it. It reads tile by tile, so a photo of 200 megapixels takes 17 MB of memory and not 1.4 GB.
+  A photo over 10 MB is opened smaller at once. When a file cannot be opened, the message names its kind and size, so a screenshot is enough to find out why.
+  The licence of the reader is in `public/licences/libheif.txt`
 - A photo added in the desk is made smaller in the browser (`src/client/photos.ts`) and sent twice under one number: `<id>-1200w` for the page of the product and
   `<id>-640w` for lists. The number is its short side. Safari cannot write WebP, so an iPhone sends JPEG. The database keeps the address at Supabase, and
   `photos.ts` turns it into `/img/<name>`, which `src/pages/img/[name].ts` reads from Supabase once and Cloudflare then keeps. `src/lib/photo-size.ts` knows the copies.

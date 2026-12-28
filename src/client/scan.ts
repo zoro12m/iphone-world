@@ -2,6 +2,7 @@ import { encode } from 'uqr';
 import type { ReadResult } from 'zxing-wasm/reader';
 import wasm from 'zxing-wasm/reader/zxing_reader.wasm?url';
 import { cleanCode, isImei } from '~/lib/codes';
+import { openPhoto } from './open-photo';
 
 /**
  * Reads barcodes and QR codes with the camera, or from a photo. The reader is ZXing, the same on every phone: Safari has none of its own. It
@@ -88,8 +89,7 @@ export async function watch(video: HTMLVideoElement, off: AbortSignal, wanted: W
 
 /** The code in a photo. For where the camera cannot be used live. */
 export async function readPhoto(file: Blob, wanted: Wanted): Promise<string | null> {
-  const picture = await createImageBitmap(file).catch(() => null);
-  if (!picture) return null;
+  const { image: picture } = await openPhoto(file);
   const c = canvas();
   // Large first, for a small code far away. Then smaller, which takes the grain out of a dark photo.
   for (const longest of [2400, 1200, 600]) {

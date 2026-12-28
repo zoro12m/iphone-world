@@ -28,7 +28,7 @@ What the owner decided, and what stays true:
 | What | State on 28 December 2026 |
 | --- | --- |
 | Live site, https://new.iphoneworld.workers.dev | Commit `39d154c`, published on 28 December with the owner's yes, version `49fa8735`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | Nothing. What Cloudflare makes of a **real photo is still to be seen**: section 6. The **gift card is online but switched off**: the owner types the gifts first |
+| Work that waits for a yes | **Photos from the owner's Samsung open** (HEIC): section 6. On the live site they are still refused. What Cloudflare makes of a **real photo is still to be seen**. The **gift card is online but switched off**: the owner types the gifts first |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. Almost empty: 1 product, and 1 order of 25 December, which is marked as delivered. No repairs, trade-ins or purchases yet |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. **Its phones are in the desk, and none has a price yet, so none is in the shop** |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
@@ -36,7 +36,7 @@ What the owner decided, and what stays true:
 | Weekly copy of the data | The newest is of 25 December. The next one is due on 1 January: see that it comes by itself |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the waiting work |
-| Tests, run on 28 December | 208 for the database and the rules and 211 in the browser pass, 1 is skipped on purpose, no type errors |
+| Tests, run on 28 December | 208 for the database and the rules and 212 in the browser pass, 1 is skipped on purpose, no type errors |
 
 The branches of this repository, which everybody can read:
 
@@ -70,6 +70,7 @@ The rest of the site:
 | `src/lib/supabase.ts`, `catalog.ts`, `staff.ts` | Talking to the database, the products, the sign-in of staff |
 | `src/lib/ledger.ts`, `firestore.ts`, `ledger-names.ts`, `ledger-check.ts`, `locked.ts`, `src/islands/DeskLedger.tsx`, `DeskCheck.tsx` | The link with the ledger: reading its phones, sending sales and payments, comparing both |
 | `src/lib/buying.ts`, `src/islands/DeskBuying.tsx` | Purchases, suppliers, what to buy |
+| `src/client/open-photo.ts`, `src/client/photo-reader.worker.ts` | Opens the photos a browser cannot: HEIC, and very large ones |
 | `src/lib/codes.ts`, `src/client/scan.ts`, `src/islands/DeskScan.tsx`, `DeskLabels.tsx` | Barcodes, short codes, the camera, labels |
 | `src/lib/pieces.ts`, `choice.ts`, `fit.ts`, `kind.ts` | Stock for each colour and size, what a filter compares, what fits which iPhone, what is no iPhone |
 | `src/lib/push.ts`, `devices.ts`, `notify.ts`, `src/client/alerts.ts`, `public/desk-sw.js` | Alerts on the phones of the staff |
@@ -115,6 +116,8 @@ Do not try these again in the same way.
 | **FAILED** | Pictures of cases and headphones at the top of the shop page | The owner does not find it professional | One iPhone, large, with its price. The parts of the shop in words |
 | **FAILED** | The leaf of the logo between the names of the brands | The owner did not find it professional | A short green dash, which the owner chose from five |
 | **FAILED** | A strip of 86 px for those names, 61 px on a phone | Too thick for the owner | 54 px, and 44 px on a phone |
+| **FAILED** | Testing photos only as JPEG and PNG | The first photo of the owner's Samsung was HEIC, and was refused on the live site | `tests/support/phone.heic`, written in tiles and turned, like a phone does |
+| **FAILED** | The position of tiles as libheif 1.23 gives it for a turned photo | It gives the rest of the last tile, so the picture came out in stripes | `out()` in `photo-reader.worker.ts` |
 | **FAILED** | Finding photos on Unsplash with a script | It refuses automated visitors (403). Do not go around that. Wikimedia works but limits how often we ask | Photos that are in `src/data/photos.json` already, or the shop's own. iPhone 17 and 18 are still to download |
 
 ### Going online
@@ -209,6 +212,11 @@ to take a picture on. So a photo goes in without its background even when it is 
 401 without a sign-in, as it should. **What Cloudflare itself makes of a photo has not been seen yet**: that needs the sign-in of the owner, and its local stand-in cannot do it. The photos that were tried went through BiRefNet
 Lite, an open model of the same family. The owner was asked to add one photo and send a picture of the result. Then look for `cutout_failed` in the logs of the Worker `new`. When it fails, the photo stays as it is, and
 nothing else breaks. It is free: 5,000 photos a month, then it stops instead of charging. The plan of the account could not be read from here, so that rests on the documentation and on the owner never having bought Cloudflare Images.
+
+**Waits for a yes: photos of a phone in the format HEIC.** The first photo the owner took (Samsung, 12 megapixels) was refused with "That file is not a photo we can read". Chrome cannot open HEIC. The logs show that
+nothing was sent to `/api/staff/cutout`, so it stopped in the phone. The file itself was not seen: that it was HEIC follows from the size, which opens well as a JPEG, and from the same error with real HEIC photos. Now
+`src/client/open-photo.ts` opens it. Tried through the real desk with 21 photos: 12, 24, 50 and 200 megapixels, HEIC, JPEG, PNG, WebP, all four directions, and real ones of a Galaxy S24 Ultra, two iPhones and a Xiaomi. The new
+message names the kind and the size of a file that still does not open.
 
 **Then the owner fills the shop.** Only they can do it, and without it the shop cannot open:
 

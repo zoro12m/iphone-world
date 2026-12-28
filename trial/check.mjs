@@ -222,6 +222,9 @@ const walks = {
     // Here a photo has the address of a file in the browser, which does not say that there is a smaller one.
     is([640, 1200].includes(await drawn(desk.locator('.dk-photos img').first())), 'The desk does not show a new photo');
     await desk.getByText('This trial copy only knows its practice photos').waitFor();
+    // One in the format of a phone opens here too.
+    await desk.locator('form input[type=file]').first().setInputFiles(join(import.meta.dirname, '../tests/support/phone.heic'));
+    await desk.locator('.dk-photos img').nth(1).waitFor();
     await tap(desk, /^Save/);
     await desk.locator('.dk-photos').waitFor({ state: 'detached' });
     await page.locator(`${small ? '#tabs' : '.pick'} [data-view-to=shop]`).click();
