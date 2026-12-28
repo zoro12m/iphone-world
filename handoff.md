@@ -27,8 +27,8 @@ What the owner decided, and what stays true:
 
 | What | State on 28 December 2026 |
 | --- | --- |
-| Live site, https://new.iphoneworld.workers.dev | Commit `8989c81`, published on 28 December with the owner's yes, version `b9fd7036`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | Backgrounds of product photos go away by themselves: section 6. The **gift card is online but switched off**: the owner types the gifts first |
+| Live site, https://new.iphoneworld.workers.dev | Commit `39d154c`, published on 28 December with the owner's yes, version `49fa8735`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
+| Work that waits for a yes | Nothing. What Cloudflare makes of a **real photo is still to be seen**: section 6. The **gift card is online but switched off**: the owner types the gifts first |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. Almost empty: 1 product, and 1 order of 25 December, which is marked as delivered. No repairs, trade-ins or purchases yet |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. **Its phones are in the desk, and none has a price yet, so none is in the shop** |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
@@ -48,7 +48,7 @@ The branches of this repository, which everybody can read:
 
 ## 3. Files involved
 
-What the waiting work touches:
+What the newest work touches:
 
 | File | What it is for |
 | --- | --- |
@@ -84,7 +84,9 @@ The rest of the site:
 
 ## 4. What changed
 
-The newest thing, live since 28 December but **switched off**: the **gift card**. Six delivered orders fill a card, by phone number, and what they cost decides the gift. It shows small on
+The newest thing, live since the afternoon of 28 December: **backgrounds of product photos go away by themselves** when they are added in the desk, with a frame for photos with other things in them.
+
+Also live since that day, but **switched off**: the **gift card**. Six delivered orders fill a card, by phone number, and what they cost decides the gift. It shows small on
 the shop list and on products, with "Your gift starts here" for somebody who has not bought yet. The site says nothing about it until the owner types the gifts and turns it on in the desk.
 
 Before that, all live. The details are in [docs/roadmap.md](docs/roadmap.md), under Done:
@@ -199,14 +201,14 @@ to customers nobody can collect, so there is no hurry.
    ```
 
 4. Wait two minutes. Then look at the home page, `/shop`, a product and the sign-in of `/admin` on the live site, on a phone and on a computer
-5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. The one of today is `b9fd7036`. Before the gift card it was `039bb5d6`, which works with the database of today as well
+5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the backgrounds it was `b9fd7036`, and before the gift card `039bb5d6`. Both work with the database of today
 6. Correct [docs/roadmap.md](docs/roadmap.md) and this file
 
-**Waiting for a yes: the background of every product photo goes away by itself.** Built on 28 December, after "بلّش بعزل الصور". The owner wants **always only the item** in the shop, because there is no clear
-background there to take a picture on. So a photo goes in without its background even when it is not a good one, and "Frame the item" is for photos with other things in them. It needs no change of the
-database. Pushing it adds the binding `IMAGES` to the Worker, which is free: 5,000 photos a month, then it stops instead of charging. **What Cloudflare itself makes of a photo has not been seen yet**: its local
-stand-in cannot do it, and the photos that were tried went through BiRefNet Lite, an open model of the same family. So right after it goes live, add one real photo in the desk, look at it closely, and close the
-form without saving. If the answer is an error, look for `cutout_failed` in the logs of the Worker `new`: the photo stays as it is, and nothing else breaks.
+**Live since 28 December, still to be looked at: the background of every product photo goes away by itself.** The owner wants **always only the item** in the shop, because there is no clear background there
+to take a picture on. So a photo goes in without its background even when it is not a good one, and "Frame the item" is for photos with other things in them. The binding `IMAGES` is on the Worker, and the address answers
+401 without a sign-in, as it should. **What Cloudflare itself makes of a photo has not been seen yet**: that needs the sign-in of the owner, and its local stand-in cannot do it. The photos that were tried went through BiRefNet
+Lite, an open model of the same family. The owner was asked to add one photo and send a picture of the result. Then look for `cutout_failed` in the logs of the Worker `new`. When it fails, the photo stays as it is, and
+nothing else breaks. It is free: 5,000 photos a month, then it stops instead of charging. The plan of the account could not be read from here, so that rests on the documentation and on the owner never having bought Cloudflare Images.
 
 **Then the owner fills the shop.** Only they can do it, and without it the shop cannot open:
 

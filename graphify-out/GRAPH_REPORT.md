@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-28)
 
 ## Corpus Check
-- 269 files · ~254,031 words
+- 269 files · ~254,096 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 9 file(s) not represented in the graph (top: (none) 5, .webmanifest 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `ad03c0a7`
+- Built from commit: `39d154c8`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -501,16 +501,16 @@ Nodes (8): 1. The goal, 2. Where things stand, 3. Files involved, 4. What change
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `body()` connect `api.ts` to `requireStaff`, `staff.ts`, `desk.ts`, `supabase.ts`, `staff/ledger.ts`, `trade-ins.ts`, `core.js`?**
-  _High betweenness centrality (0.076) - this node is a cross-community bridge._
+  _High betweenness centrality (0.054) - this node is a cross-community bridge._
 - **What connects `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8292` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `money` be split into smaller, more focused modules?**
   _Cohesion score 0.08672699849170437 - nodes in this community are weakly interconnected._
-- **Why does `constructor()` connect `core.js` to `api.ts`?**
-  _High betweenness centrality (0.071) - this node is a cross-community bridge._
+- **Why does `money()` connect `money` to `DeskBuying.tsx`, `DeskLedger.tsx`, `DeskProducts.tsx`, `DeskPrices.tsx`, `shop/index.astro`, `pages/index.astro`, `Checkout`, `DeskWork.tsx`, `api/find.ts`, `[slug].astro`, `Note`, `GiftCard.tsx`, `Guide.tsx`, `Track.tsx`?**
+  _High betweenness centrality (0.051) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.11067193675889328 - nodes in this community are weakly interconnected._
-- **Why does `money()` connect `money` to `DeskBuying.tsx`, `DeskLedger.tsx`, `DeskProducts.tsx`, `DeskPrices.tsx`, `shop/index.astro`, `pages/index.astro`, `Checkout`, `DeskWork.tsx`, `api/find.ts`, `[slug].astro`, `Note`, `GiftCard.tsx`, `Guide.tsx`, `Track.tsx`?**
-  _High betweenness centrality (0.043) - this node is a cross-community bridge._
+- **Why does `constructor()` connect `core.js` to `api.ts`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
 - **Should `catalog.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.0962566844919786 - nodes in this community are weakly interconnected._
