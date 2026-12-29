@@ -105,8 +105,8 @@ export function findCorners(p: Pixels, w: number, h: number): Corners | null {
   return solid > area * 0.93 && solid < area * 1.03 ? corners : null;
 }
 
-/** Lets the colours of a product run on outwards from its edge, so an edge that is drawn smoothly shows nothing else. */
-function runOn(p: Pixels, side: number): Uint8ClampedArray {
+/** Lets the colours of a product run on outwards from its edge, so an edge that is drawn smoothly shows nothing else. `bare` says where they did not get to. */
+function runOn(p: Pixels, side: number): { src: Uint8ClampedArray; bare(x: number, y: number): boolean } {
   // They run on softly, so a copy of half the size is enough to work them out.
   const s = Math.ceil(side / 2), out = Uint8ClampedArray.from(p), known = new Float32Array(s * s), colour = [0, 1, 2].map(() => new Float32Array(s * s));
   for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
@@ -122,7 +122,7 @@ function runOn(p: Pixels, side: number): Uint8ClampedArray {
     const i = (y * side + x) * 4, j = (y >> 1) * s + (x >> 1);
     if (p[i + 3] <= 250 && reached[j]) for (let c = 0; c < 3; c++) out[i + c] = run[c][j];
   }
-  return out;
+  return { src: out, bare: (x, y) => { const u = clamp(Math.floor(x), 0, side - 1), v = clamp(Math.floor(y), 0, side - 1); return p[(v * side + u) * 4 + 3] <= 250 && !reached[(v >> 1) * s + (u >> 1)]; } };
 }
 
 /** From a place on the straight rectangle to the place in the photo where it comes from. */
@@ -164,7 +164,7 @@ function buttons(solid: Float32Array, side: number, box: Box, right: boolean): F
 export function straighten(p: Pixels, side: number, corners: Corners, long: (ratio: number) => number): Uint8ClampedArray {
   const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y), [a, b, c, d] = corners;
   const w0 = (far(a, b) + far(d, c)) / 2, h0 = (far(a, d) + far(b, c)) / 2, scale = long(w0 / h0) / Math.max(w0, h0), w = Math.round(w0 * scale), h = Math.round(h0 * scale);
-  const box = { x: Math.round((side - w) / 2), y: Math.round((side - h) / 2), w, h }, from = origin(box, corners), src = runOn(p, side), out = new Uint8ClampedArray(p.length), solid = new Float32Array(side * side);
+  const box = { x: Math.round((side - w) / 2), y: Math.round((side - h) / 2), w, h }, from = origin(box, corners), { src, bare } = runOn(p, side), out = new Uint8ClampedArray(p.length), solid = new Float32Array(side * side), empty = new Float32Array(side * side);
   const rim = Math.round(w * 0.03), x0 = Math.max(0, box.x - rim), x1 = Math.min(side, box.x + w + rim), y0 = Math.max(0, box.y - rim), y1 = Math.min(side, box.y + h + rim);
   // Between four pixels on each side, so writing on a box stays sharp.
   const weights = (t: number) => [((-t + 2) * t - 1) * t * 0.5, ((3 * t - 5) * t * t + 2) * 0.5, ((-3 * t + 4) * t + 1) * t * 0.5, (t - 1) * t * t * 0.5];
@@ -180,6 +180,7 @@ export function straighten(p: Pixels, side: number, corners: Corners, long: (rat
     }
     out[i] = red; out[i + 1] = green; out[i + 2] = blue; out[i + 3] = full;
     solid[y * side + x] = out[i + 3] / 255;
+    if (bare(q.x, q.y)) empty[y * side + x] = 1;
   }
   // Which round corners fit best, and how far the edge is from that shape on average.
   const part = Math.min(w, h) * 0.34, off = (r: number, step: number) => {
@@ -202,9 +203,14 @@ export function straighten(p: Pixels, side: number, corners: Corners, long: (rat
   // A steady edge instead of the wavy one a hand or the camera left. It lies a hair further in, so nothing from outside is on it.
   const inset = Math.max(1, w * 0.0022), clean = rounded({ x: box.x + inset, y: box.y + inset, w: w - 2 * inset, h: h - 2 * inset }, Math.max(0.5, r - inset));
   const l = buttons(solid, side, box, false), k = buttons(solid, side, box, true);
+  // An opening stays open: the slot a package hangs on, or where a finger took a piece of the edge. Nothing is known about what was there.
+  const band = Math.round(side / 60), within = rounded({ x: box.x + band, y: box.y + band, w: w - 2 * band, h: h - 2 * band }, Math.max(0.5, r - band));
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) if (empty[y * side + x] && clean(x + 0.5, y + 0.5) < 1) empty[y * side + x] = 0;
+  const open = around(empty, side, side, Math.round(side / 80));
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
     const beside = l[y] && x < box.x + w / 2 ? clamp(x + 0.5 - (box.x - l[y]) + 0.5) * (x < box.x + 2 * inset ? 1 : 0) : k[y] && x > box.x + w / 2 ? clamp(box.x + w + k[y] - x) * (x > box.x + w - 2 * inset ? 1 : 0) : 0;
-    out[(y * side + x) * 4 + 3] = 255 * Math.max(clean(x + 0.5, y + 0.5), beside);
+    const j = y * side + x, there = open[j] > 0.5 || within(x + 0.5, y + 0.5) > 0 ? clamp(solid[j] * 4 - 0.6) : 1;
+    out[j * 4 + 3] = 255 * Math.max(clean(x + 0.5, y + 0.5) * there, beside);
   }
   return out;
 }

@@ -384,7 +384,8 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
   A photo over 10 MB is opened smaller at once. When a file cannot be opened, the message names its kind and size, so a screenshot is enough to find out why.
   The licence of the reader is in `public/licences/libheif.txt`
 - A photo added in the desk is made smaller in the browser (`src/client/photos.ts`) and sent twice under one number: `<id>-1200w` for the page of the product and
-  `<id>-640w` for lists. The number is its short side. Safari cannot write WebP, so an iPhone sends JPEG. The database keeps the address at Supabase, and
+  `<id>-640w` for lists. The number is its short side. Safari cannot write WebP, so an iPhone sends JPEG, and packs a finished photo
+  again until it has at most 0.1 byte for each pixel: its JPEGs were four times too large. The database keeps the address at Supabase, and
   `photos.ts` turns it into `/img/<name>`, which `src/pages/img/[name].ts` reads from Supabase once and Cloudflare then keeps. `src/lib/photo-size.ts` knows the copies.
   Photos from before have one size, and still show
 - The background of every new photo goes away by itself, so the shop shows only the item. The browser sends the photo to `/api/staff/cutout`, where Cloudflare Images takes everything
@@ -394,7 +395,8 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
   1. A thing with four straight sides, such as a phone, a case or a box, is pulled straight, as if the camera had been right above it. A line goes through most of the points of each side, so a button or a
      finger does not count. Headphones, cables, speakers and anything seen at a slant stay as they lie. So does a phone with a piece missing where a hand was, and one that runs out of its
      photo: it would look like a short phone otherwise
-  2. Its edge becomes steady, at most a few pixels from where it was, and its buttons stay. An edge that is further off stays as it is
+  2. Its edge becomes steady, at most a few pixels from where it was, and its buttons stay. An edge that is further off stays as it is. So does an opening, like the slot a package
+     hangs on: the wall shows through it
   3. The bright part gets the same brightness each time, at most 1.3 times. Red, green and blue change alike, so the colour stays
   4. The wall gets the colour of the item, pale. Black, white and grey things get a quiet grey. One lamp, high on the left, and three soft shadows of the item's own shape
   5. The file is written at quality 0.9 with a little grain, or the soft light would show in steps. A photo of 1600 by 1600 has 40 to 90 KB

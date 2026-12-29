@@ -1,7 +1,8 @@
 import type { AlertBox } from './DeskAlerts';
 import { statusText } from '~/config/services';
 import { findProducts, type Barcode } from '~/lib/codes';
-import { fitUnknown, isAccessory, kindOf } from '~/lib/kind';
+import { fitUnknown, isAccessory, isPhone, kindOf } from '~/lib/kind';
+import { money } from '~/lib/money';
 import { listed, pieceName } from '~/lib/pieces';
 import type { LedgerState } from '~/lib/ledger';
 import type { LedgerRequest, Unsent } from '~/lib/ledger-check';
@@ -125,10 +126,20 @@ export const isBack = (products: DeskProduct[], a: Alert) => {
   return Boolean(p && listed(p).some((x) => x.stock > 0 && (!a.storage || x.storage === a.storage) && (!a.color || x.color === a.color)));
 };
 
+/** No iPhone costs this little: somebody typed a number to try the form, or forgot a few of its digits. */
+const TRY = 30;
+export const tryPrice = (p: DeskProduct) => {
+  if (p.price_on_request || !isPhone(p)) return null;
+  const least = Math.min(Number(p.price), ...p.storage_options.map((s) => Number(p.storage_prices[s] ?? p.price)));
+  return least < TRY ? least : null;
+};
+
 /** What a customer would still ask about this product. The shop leaves out whatever is not filled in. */
 export function toFinish(p: DeskProduct, owner: boolean): string[] {
   const proof = proofLabels.filter((l) => l !== 'In the box' && l !== 'Checked on' && !proofValue(p, l)).map((l) => l.toLowerCase());
+  const tried = tryPrice(p);
   return [
+    tried !== null && `a real price, it says ${money(tried)}`,
     !p.images.length && 'your own photo',
     !p.description_en.trim() && 'a description',
     ...(p.condition === 'new' ? [] : proof),

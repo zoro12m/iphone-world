@@ -29,10 +29,14 @@ export const lineKey = (l: Pick<BagLine, 'slug' | 'storage' | 'color'>) => [l.sl
 export const bagLines = () => lines;
 export const bagCount = () => lines.reduce((n, l) => n + l.qty, 0);
 
-export function addToBag(line: BagLine) {
+/**
+ * Puts something in the bag, and never more than the `most` there are. `once` is for "Buy now": somebody who goes back for another look and
+ * taps it again wants this one, not a second one.
+ */
+export function addToBag(line: BagLine, { most = 10, once = false } = {}) {
   const key = lineKey(line);
   const existing = lines.find((l) => lineKey(l) === key);
-  save(existing ? lines.map((l) => (lineKey(l) === key ? { ...l, price: line.price, qty: Math.min(10, l.qty + line.qty) } : l)) : [...lines, line]);
+  save(existing ? lines.map((l) => (lineKey(l) === key ? { ...l, price: line.price, qty: Math.min(most, once ? Math.max(l.qty, line.qty) : l.qty + line.qty) } : l)) : [...lines, line]);
 }
 
 export const setQty = (key: string, qty: number) =>

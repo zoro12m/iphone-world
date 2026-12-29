@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cleanEdges } from '../../src/lib/cutout';
+import { cleanEdges, share } from '../../src/lib/cutout';
 import { findCorners, light, stage, straighten, studio, tone } from '../../src/lib/studio';
 
 const SIDE = 600;
@@ -71,6 +71,38 @@ describe('a thing with four straight sides', () => {
     const side = (y: number) => ends(out, y, true)[1];
     expect(side(210) - side(270)).toBeGreaterThanOrEqual(1);
     expect(side(170)).toBe(side(270));
+  });
+});
+
+describe('an opening in a thing', () => {
+  /** A red box with a slot to hang it up, on a wall that is gone. What is see-through has no colour, so it is black underneath. */
+  const box = (slot: (u: number, v: number) => boolean) => picture((x, y) => { const u = x - 300, v = y - 300; return Math.abs(u) <= 110 && Math.abs(v) <= 190 && !slot(u, v) ? [210, 30, 30] : null; });
+  const made = (p: Uint8ClampedArray) => { cleanEdges(p, SIDE, SIDE); expect(findCorners(p, SIDE, SIDE)).not.toBeNull(); return studio(p, SIDE); };
+  /** How the product is drawn: its longer side takes the same part of the square each time. */
+  const scale = (share(220 / 380) * SIDE) / 380;
+
+  it('shows the wall behind it, and never a black spot', () => {
+    // A slot in the middle of the top, as on the packaging of a memory stick. Narrow or wide, and also where a finger took a piece of the edge.
+    for (const [name, slot, u, v] of [
+      ['a wide slot', (a: number, b: number) => Math.abs(a) < 50 && Math.abs(b + 150) < 13, 0, -150],
+      ['a narrow slot', (a: number, b: number) => Math.abs(a) < 50 && Math.abs(b + 150) < 5, 0, -150],
+      ['a round hole', (a: number, b: number) => Math.hypot(a, b + 145) < 20, 0, -145],
+      ['a finger on the edge', (a: number, b: number) => a > 78 && Math.abs(b - 60) < 18, 96, 60],
+    ] as [string, (a: number, b: number) => boolean, number, number][]) {
+      const out = made(box(slot)), seen = at(out, 300 + u * scale, 300 + v * scale);
+      expect(bright(seen), name).toBeGreaterThan(120);
+      let black = 0;
+      for (let i = 0; i < out.length; i += 4) if (out[i] < 60 && out[i + 1] < 60 && out[i + 2] < 60) black++;
+      expect(black, name).toBe(0);
+      expect(at(out, 300, 300)[0] - at(out, 300, 300)[1], name).toBeGreaterThan(120);
+    }
+  });
+
+  it('is only one where nothing is: a part that is a little see-through stays solid', () => {
+    const p = box(() => false);
+    for (let y = 280; y < 320; y++) for (let x = 280; x < 320; x++) p[(y * SIDE + x) * 4 + 3] = 190;
+    const [r, g] = at(made(p), 300, 300);
+    expect(r - g).toBeGreaterThan(150);
   });
 });
 

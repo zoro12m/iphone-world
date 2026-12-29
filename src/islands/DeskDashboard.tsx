@@ -10,7 +10,7 @@ import { AlertCard } from './DeskAlerts';
 import { differencesOf } from './DeskCheck';
 import { LedgerTrouble, ledgerWork } from './DeskLedger';
 import { dayName, Status, when } from './desk-parts';
-import { fresh, isBack, justMade, linkTo, nameOf, runsLow, toFinish, waited, type Area, type DeskData, type Part, type Sales, type Screen } from './desk-types';
+import { fresh, isBack, justMade, linkTo, nameOf, runsLow, toFinish, tryPrice, waited, type Area, type DeskData, type Part, type Sales, type Screen } from './desk-types';
 import { Ico, niceDate, niceTime, Note, useSubmit } from './ui';
 
 const spans = [[1, 'Today', 'yesterday'], [7, '7 days', 'the 7 days before'], [30, '30 days', 'the 30 days before']] as const;
@@ -142,7 +142,9 @@ function Missing({ data, owner }: { data: DeskData; owner: boolean }) {
   const lacks = (test: (what: string) => boolean) => shown.filter((p) => toFinish(p, false).some(test)).length;
   const photos = shown.filter((p) => !p.images.length).length, costs = data.products.filter((p) => p.cost_price == null && !p.ledger).length;
   const proof = lacks((w) => proofLabels.some((l) => l.toLowerCase() === w)), fits = lacks((w) => w === 'which iPhones it fits');
+  const tries = shown.filter((p) => tryPrice(p) !== null);
   const missing = ([
+    [tries.length > 0, tries.length === 1 ? `A real price for ${tries[0]?.name_en}. Customers can order it for ${money(tryPrice(tries[0])!)}` : `A real price for ${tries.length} iPhones. Customers can order them for almost nothing`, 'Products', 'finish'],
     [photos > 0, `Your own photos for ${count(photos, 'product', 'products')}`, 'Products', 'finish'],
     [proof > 0, `Battery health, marks or repairs of ${count(proof, 'pre-owned phone', 'pre-owned phones')}`, 'Products', 'finish'],
     [fits > 0, `Which iPhones ${fits === 1 ? '1 accessory fits' : `${fits} accessories fit`}`, 'Products', 'finish'],

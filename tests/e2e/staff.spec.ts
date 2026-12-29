@@ -72,15 +72,19 @@ test('a photo from an iPhone arrives small, and lists show a smaller copy of it'
   expect(large).toMatchObject({ type: 'image/webp', kept: 'public, max-age=31536000, immutable' });
   expect(copy.bytes).toBeLessThan(large.bytes);
 
-  // Safari cannot write WebP, and hands over a PNG without a word.
+  // Safari cannot write WebP, and hands over a PNG without a word. Its JPEGs are much finer than those of others, so much larger too.
   await page.goto('/admin#Products');
   await page.evaluate(() => {
     const real = HTMLCanvasElement.prototype.toBlob;
-    HTMLCanvasElement.prototype.toBlob = function (done, type, quality) { real.call(this, done, type === 'image/webp' ? 'image/png' : type, quality); };
+    HTMLCanvasElement.prototype.toBlob = function (done, type, quality) { real.call(this, done, type === 'image/webp' ? 'image/png' : type, 1 - (1 - quality!) ** 1.6); };
   });
-  const two = await shown(await pictures([photo, 'public/icon-512.png']));
+  const two = await shown(await pictures(['public/photos/iphone-16-pro-natural-2.webp', 'public/icon-512.png']));
   expect(two.large).toMatch(/^\/img\/[0-9a-f-]{36}-1000w\.jpg$/);
-  expect(await size(two.large)).toMatchObject({ type: 'image/jpeg' });
+  const [largeJpeg, copyJpeg] = await Promise.all([size(two.large), size(two.large.replace('1000w', '640w'))]);
+  expect(largeJpeg).toMatchObject({ type: 'image/jpeg' });
+  // Nobody waits for a photo longer because it was added with an iPhone.
+  expect(largeJpeg.bytes).toBeLessThan(150_000);
+  expect(copyJpeg.bytes).toBeLessThan(80_000);
   // One that is small already has one size.
   expect(await page.locator('img[src^="/img/"]:not([src*="w."])').count()).toBeGreaterThan(0);
 
@@ -271,6 +275,13 @@ test('colours are counted when a product is added, and keep their pieces under a
     await edit.getByRole('button', { name: 'Add a colour' }).click();
     await edit.getByLabel('Colour name').nth(i).fill(colour);
   }
+  // The shade follows the name until somebody chooses one, and then it stays.
+  const shade = edit.locator('input[type=color]').nth(1);
+  await expect(shade).toHaveValue('#447792');
+  await shade.fill('#123456');
+  await edit.getByLabel('Colour name').nth(1).fill('Red');
+  await expect(shade).toHaveValue('#123456');
+  await edit.getByLabel('Colour name').nth(1).fill('Blue');
   await edit.getByLabel('Black', { exact: true }).fill('2');
   await edit.getByLabel('Blue', { exact: true }).fill('3');
   await expect(edit.locator('.dk-fixed')).toContainText('5');
@@ -436,6 +447,7 @@ test('links of the old shop still lead somewhere', async ({ request }) => {
   expect(await to('/en')).toEqual([308, '/']);
   expect(await to('/cart')).toEqual([308, '/checkout']);
   expect(await to('/deals')).toEqual([308, '/shop?show=deals']);
+  expect(await to('/repairs')).toEqual([308, '/repair']);
   expect(await to('/shop?model=iPhone+15+Pro&category=accessories')).toEqual([308, '/shop?show=accessories&fits=iPhone+15+Pro']);
   expect(await to('/admin/login')).toEqual([308, '/admin']);
   expect(await to('/admin/orders/5')).toEqual([308, '/admin']);

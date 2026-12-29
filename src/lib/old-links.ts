@@ -2,7 +2,7 @@ import { iphones } from './fit';
 import { groupOf, isAccessory } from './kind';
 import type { Product } from './types';
 
-const moved: Record<string, string> = { '/cart': '/checkout', '/deals': '/shop?show=deals', '/saved': '/shop', '/preview': '/' };
+const moved: Record<string, string> = { '/cart': '/checkout', '/deals': '/shop?show=deals', '/saved': '/shop', '/repairs': '/repair', '/preview': '/' };
 
 /** Pages of the shop that was at this address before. Links in chats and search results keep working. */
 export function oldAddress({ pathname, search }: URL): string | null {

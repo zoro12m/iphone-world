@@ -32,7 +32,7 @@ const columns = [
         {shop.address && <a href={shop.mapUrl ?? '/contact'}><Icon name="pin" size={19} /><span>{shop.address.join(', ')}</span></a>}
         {shop.phone && <a href={phoneLink(shop.phone)}><Icon name="call" size={19} />{shop.phone}</a>}
         {whatsapp && <a href={whatsapp}><Icon name="chat" size={19} />WhatsApp</a>}
-        {shop.email && <a href={`mailto:${shop.email}`}><Icon name="mail" size={19} />{shop.email}</a>}
+        {shop.email && <a href={`mailto:${shop.email}`}><Icon name="mail" size={19} /><span>{shop.email.split('@')[0]}<wbr />@{shop.email.split('@')[1]}</span></a>}
         {shop.hours && <span><Icon name="clock" size={19} /><span class="hours">{shop.hours.join('\n')}</span></span>}
       </address>}
     </div>
@@ -50,6 +50,8 @@ const columns = [
   h2 { margin-bottom: 6px; font-size: 1rem; font-weight: 640; font-stretch: 100%; letter-spacing: 0; line-height: 1.4; }
   nav, address { display: grid; align-content: start; font-style: normal; }
   nav a, address a, address > span, .socials a { display: flex; align-items: center; gap: 10px; min-height: 40px; color: #c4c9c6; text-decoration: none; }
+  /* A long email address goes on two lines before it squeezes its picture away. */
+  address :global(svg) { flex: none; }
   @media (hover: hover) { .top a:not(.mark):hover { color: var(--lime); } }
   .hours { white-space: pre-line; padding-block: 8px; }
   .legal { max-width: none; margin-top: clamp(28px, 3vw, 44px); padding-top: 20px; border-top: 1px solid var(--graphite-line); color: #a9afac; font-size: 0.875rem; }

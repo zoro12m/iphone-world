@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { colourName, nameLedgerPhone, sizeName } from '../../src/lib/ledger-names';
+import { colourName, nameLedgerPhone, shadeOf, sizeName } from '../../src/lib/ledger-names';
 import { readyFor, readyIphones } from '../../src/lib/ready';
 
 const named = (name: string, over: Partial<Parameters<typeof nameLedgerPhone>[0]> = {}) => nameLedgerPhone({ name, storage: '', color: '', battery: '', ...over });
+
+it('a typed colour gets a shade of its own, and one that says nothing gets none', () => {
+  // Two greys and never a black: a customer saw "Titanium gray" with a black dot.
+  for (const name of ['Titanium gray', 'grey', 'Space Grey']) expect(shadeOf(name), name).toBe('#6e6e70');
+  expect(shadeOf('Titanium blue')).toMatch(/^#/);
+  expect(shadeOf('Blue titanium')).toMatch(/^#/);
+  expect(shadeOf('Midnight')).toMatch(/^#/);
+  for (const name of ['', 'Signed', 'Titanium']) expect(shadeOf(name), name).toBeNull();
+});
 
 describe('names typed in the ledger', () => {
   it('become the model the shop knows', () => {

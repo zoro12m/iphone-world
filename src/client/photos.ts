@@ -8,6 +8,12 @@ const SMALLEST = 500;
 /** How large a photo goes to have its background taken away. The product is only a part of it, so more than the shop shows. */
 const TO_CUT = 2400;
 
+/**
+ * How large a finished photo may be as a JPEG, in bytes for each pixel: 250 KB for the largest one. Apple's devices write "0.9" far finer than others do,
+ * about four times as large as the same photo in WebP, and every customer would wait for that.
+ */
+const PER_PIXEL = 0.1;
+
 type Picture = ImageBitmap | HTMLCanvasElement;
 /** One way a photo can look, ready to upload. `url` is there once it was. */
 export interface Version { side: number; photo: Blob; copy: Blob | null; url?: Promise<string> }
@@ -22,11 +28,11 @@ function draw(width: number, height: number, how: (pen: CanvasRenderingContext2D
   return { canvas, pen };
 }
 
-/** Draws a picture so that its short side has `side` pixels, and packs it as small as this browser can. */
-async function pack(image: Picture, side: number, quality = 0.84): Promise<{ canvas: HTMLCanvasElement; blob: Blob }> {
+/** Draws a picture so that its short side has `side` pixels, and packs it as small as this browser can. A `finished` one is for the shop, the others are still worked on. */
+async function pack(image: Picture, side: number, quality = 0.84, finished = false): Promise<{ canvas: HTMLCanvasElement; blob: Blob }> {
   const scale = side / Math.min(image.width, image.height);
   const { canvas, pen } = draw(image.width * scale, image.height * scale, (p) => p.drawImage(image, 0, 0, p.canvas.width, p.canvas.height));
-  const as = (type: string) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, quality));
+  const as = (type: string, q = quality) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, q));
   let blob = await as('image/webp');
   if (blob?.type !== 'image/webp') {
     // Safari cannot write WebP. It says nothing and gives a PNG, more than ten times as large. A JPEG has no see-through parts, so white goes behind it.
@@ -34,6 +40,7 @@ async function pack(image: Picture, side: number, quality = 0.84): Promise<{ can
     pen.fillStyle = '#fff';
     pen.fillRect(0, 0, canvas.width, canvas.height);
     blob = await as('image/jpeg');
+    for (let q = quality - 0.08; finished && blob && q > 0.6 && blob.size > canvas.width * canvas.height * PER_PIXEL; q -= 0.08) blob = await as('image/jpeg', q);
   }
   if (!blob) throw new SendError('That photo could not be prepared. Try another one.', 'photo');
   return { canvas, blob };
@@ -42,8 +49,8 @@ async function pack(image: Picture, side: number, quality = 0.84): Promise<{ can
 /** Shrinks a photo to web size before it is sent, so uploads are quick and storage stays free. A larger one gets a small copy for lists. */
 async function shrink(image: Picture, quality?: number): Promise<Version> {
   const side = Math.min(image.width, image.height), to = Math.round(side * Math.min(1, 1600 / Math.max(image.width, image.height)));
-  const { canvas, blob } = await pack(image, to, quality);
-  return { side: to, photo: blob, copy: to > SMALL ? (await pack(canvas, SMALL, quality)).blob : null };
+  const { canvas, blob } = await pack(image, to, quality, true);
+  return { side: to, photo: blob, copy: to > SMALL ? (await pack(canvas, SMALL, quality, true)).blob : null };
 }
 
 /** The product in the studio of the shop: straight, in good light, on a wall in its own colour. All of it is worked out in src/lib/studio.ts. */

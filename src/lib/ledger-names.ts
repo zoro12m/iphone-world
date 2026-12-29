@@ -1,3 +1,4 @@
+import { colourFamilies } from './colour';
 import { plain, readyIphones, type ReadyIphone } from './ready';
 
 /** A phone the way somebody typed it in the ledger. */
@@ -21,6 +22,12 @@ export function sizeName(typed: string): string {
 /** What a customer calls a colour that Apple gave a finer name. Only a suggestion: staff look at the phone. */
 const alike: Record<string, RegExp> = { black: /midnight|graphite|space/, white: /starlight|silver/, grey: /graphite|space|natural/, gray: /graphite|space|natural/, gold: /gold|starlight/, silver: /silver|white/, orange: /orange/, natural: /natural/ };
 const shades: Record<string, string> = { black: '#232426', white: '#f5f5f3', silver: '#e6e7e8', grey: '#6e6e70', gray: '#6e6e70', gold: '#f0e4cf', blue: '#447792', green: '#576856', red: '#bf0013', pink: '#f1d7d6', purple: '#b8afe6', yellow: '#f9e479', orange: '#ee7a38' };
+
+/** The shade a typed colour gets by itself: "Titanium gray" is no black dot. Null when its name says nothing. */
+export function shadeOf(name: string): string | null {
+  const words = name.trim().toLowerCase();
+  return shades[words.split(' ').at(-1)!] ?? colourFamilies.find((f) => f.words.test(words))?.hex ?? null;
+}
 
 /** The colour of this model that was meant, when only one can be. */
 export function colourName(typed: string, model: ReadyIphone | null): Named['color'] {

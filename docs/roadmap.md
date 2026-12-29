@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 28 December 2026. Change this file in the same commit as the work it describes.
+Updated 29 December 2026. Change this file in the same commit as the work it describes.
 
 ## Done
 
@@ -153,7 +153,15 @@ Updated 28 December 2026. Change this file in the same commit as the work it des
 - The gift card, 28 December 2026: six delivered orders fill a card, by phone number. Online since the same day, with the owner's yes, and switched off until they type the gifts. See below
 - A mistake the owner found with the first photo of their Samsung, 28 December 2026: "That file is not a photo we can read". The phone saves HEIC, which Chrome does not know, and the tests only had
   JPEG and PNG. Now every kind of photo opens: 12, 24, 50 and 200 megapixels, HEIC, JPEG, PNG and WebP, held in every direction. Online since the same day, with the owner's yes
-- Tests: 208 for the database and the rules behind the shop, 212 in the browser on desktop and phone, including an accessibility
+- Everything read and tried once more on 29 December 2026, because the owner asked: the code, the live database, the logs, and the live site as a customer on a phone and a computer. The database,
+  the link with the ledger and the alerts are in order. Corrected, each with a test, **not online yet**:
+  - An opening in a package, like the slot it hangs on, came out black in the studio. Now the wall shows through it. The photo of the memory stick has to be added again after that
+  - Photos added with an iPhone were about four times as large as they have to be, because Safari writes JPEG much finer than others. Now they are packed until they are small
+  - "Buy now" a second time, after going back for another look, put a second phone in the bag. And nothing goes in the bag more often than there are pieces
+  - An iPhone for less than $30 stands on the dashboard and under "To finish" as a price that was typed to try the form
+  - A colour typed by hand gets its shade from its name, until somebody chooses one. "Titanium gray" had a black dot
+  - The envelope next to a long email address in the footer, the space below the pictures on the home page on phones, and `/repairs`, which leads to the page for repairs
+- Tests: 225 for the database and the rules behind the shop, 214 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening
@@ -186,7 +194,7 @@ All four are online since 26 December 2026, with the owner's yes. The owner link
 
 1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
 2. In the ledger: what sold goods cost comes back as cash, and only the net profit is added. The owner's plan of 26 December 2026, for a later version
-3. The background of every product photo goes away by itself when it is added. **Live since 28 December 2026, with the owner's yes**, and in the trial copy with any photo. The first real photo through Cloudflare is still to be looked at. The
+3. The background of every product photo goes away by itself when it is added. **Live since 28 December 2026, with the owner's yes**, and in the trial copy with any photo. The owner's first eleven went through Cloudflare without a mistake, in 4 to 5 seconds each. The
    owner wants it always, because the shop has no clear place to take pictures. How it works is in [how-it-works.md](how-it-works.md). Tried with an open model of the same family as the one of Cloudflare: clean on the 26 photos in
    `public/photos`, except for holes where fingers cover a phone. On eight photos made to be hard, with other things under and around the item, three were right at once and four more after a frame was
    drawn close around the item. A loose frame lets other things in again. White AirPods on a white phone did not work

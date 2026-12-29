@@ -5,11 +5,11 @@ Do these in order. Nothing here costs money.
 ## 1. Database
 
 The site has its own free Supabase project, `iphone-world` in Frankfurt, made on 24 December 2026 because the owner asked for a new
-one. All 14 files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The fifth
+one. All 15 files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The fifth
 added the sale with a last day, the sixth the stock for each colour and size, the seventh what came out of the owner's review, the
-eighth the weekly copy, the ninth the alerts on phones, and the last five the phones of the ledger, codes, purchases and requests, all
-with the owner's yes. After the seventh, all 21 tables, 33 functions, indexes and rules were compared with the tested copy and were
-identical, and nothing was open to the public. All later ones were compared the same way, the last on 26 December.
+eighth the weekly copy, the ninth the alerts on phones, the next five the phones of the ledger, codes, purchases and requests, and the last
+the gift card, all with the owner's yes. After the seventh, all 21 tables, 33 functions, indexes and rules were compared with the tested copy and were
+identical, and nothing was open to the public. All later ones were compared the same way. On 29 December everything was looked through once more, and nothing had changed.
 After the first four, a trial order, a sale over the counter and a staff sign-in worked. The trial was undone. Since then, no order was
 tried there by us: that is the full trial order together with the owner.
 
@@ -97,7 +97,7 @@ Without the secret key the site shows example products and says so.
 To go back to an earlier version, open the Worker, then Deployments. To go all the way back to the old shop at the old address, also
 put the secret key of `iPhone-world-store` back.
 
-Old links keep working: `/ar` and `/en` pages, `/product/…`, `/cart`, `/deals`, `/saved`, `/admin/…` and the old shop filters lead to
+Old links keep working: `/ar` and `/en` pages, `/product/…`, `/cart`, `/deals`, `/saved`, `/repairs`, `/admin/…` and the old shop filters lead to
 the same thing on the new site.
 
 ## 3. Customer sign-in

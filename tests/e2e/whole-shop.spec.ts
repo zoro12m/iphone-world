@@ -126,6 +126,26 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
   }
 });
 
+test('a long email address in the footer keeps its picture on the smallest phone', async ({ page, request }) => {
+  const mail = page.locator('footer a[href^="mailto:"]');
+  try {
+    await signIn(page);
+    await page.goto('/admin#Settings');
+    await page.getByLabel('Email', { exact: true }).fill('a.very.long.name@example-shop.test');
+    await page.getByRole('button', { name: 'Save shop details' }).click();
+    await expect(page.getByText('Saved. The site shows it now.')).toBeVisible();
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto('/contact');
+      await expect(mail).toHaveText('a.very.long.name@example-shop.test');
+      expect(await mail.locator('svg').evaluate((x) => x.getBoundingClientRect().width), `${width}`).toBe(19);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}`).toBe(width);
+    }
+  } finally {
+    expect((await request.delete(`${rest}/settings?key=eq.email`, { headers })).ok()).toBe(true);
+  }
+});
+
 test('the owner says which brands pass by on the home page, and an empty box takes the strip away', async ({ page, request }) => {
   const box = page.getByLabel('Brands you deal with'), saved = page.getByText('Saved. The site shows it now.'), save = page.getByRole('button', { name: 'Save shop details' });
   const names = page.getByRole('region', { name: 'Brands at iPhone World' }).getByRole('listitem');

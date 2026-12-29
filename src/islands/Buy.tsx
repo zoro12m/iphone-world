@@ -86,8 +86,8 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
     return () => seen.disconnect();
   }, [available]);
 
-  const add = () => {
-    addToBag({ slug: p.slug, name: p.name, price, priceOnRequest: p.priceOnRequest, image: p.images.find((i) => i.color === color?.name)?.url ?? p.images[0]?.url ?? null, storage, color: color?.name ?? null, hex: color?.hex ?? null, qty });
+  const add = (once = false) => {
+    addToBag({ slug: p.slug, name: p.name, price, priceOnRequest: p.priceOnRequest, image: p.images.find((i) => i.color === color?.name)?.url ?? p.images[0]?.url ?? null, storage, color: color?.name ?? null, hex: color?.hex ?? null, qty }, { most, once });
     setAdded(true);
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setAdded(false), 2600);
@@ -142,11 +142,11 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
               <button type="button" aria-label="One more" disabled={qty >= most} onClick={() => setQty(qty + 1)}><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
             </div>
           )}
-          <button class="btn lime add" type="button" onClick={add} data-added={added}>
+          <button class="btn lime add" type="button" onClick={() => add()} data-added={added}>
             <span class="a">{p.preorder ? 'Pre-order' : 'Add to bag'}</span>
             <span class="b" aria-hidden={!added}><svg viewBox="0 0 24 24" width="22" height="22"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>In your bag</span>
           </button>
-          <a class="btn now" href="/checkout" onClick={() => !added && add()}>Buy now</a>
+          <a class="btn now" href="/checkout" onClick={() => add(true)}>Buy now</a>
           {p.preorder && <p class="soft">{p.arrives ? `Expected ${p.arrives}. ` : 'It is not here yet. We call you with the day it arrives. '}You pay nothing now, only when you get it.</p>}
           {p.priceOnRequest && <p class="soft">We call you with the price first. Nothing is final until you say yes.</p>}
         </div>
@@ -167,7 +167,7 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
       {available && (
         <div class="buy-bar" data-on={away} inert={!away}>
           <span><b>{p.name}</b><small class="num">{[label, storage].filter(Boolean).join(', ')}</small></span>
-          <button class="btn lime small" type="button" onClick={add}>{added ? 'In your bag' : 'Add to bag'}</button>
+          <button class="btn lime small" type="button" onClick={() => add()}>{added ? 'In your bag' : 'Add to bag'}</button>
         </div>
       )}
       <p class="sr" role="status">{added ? `${p.name} is in your bag` : ''}</p>

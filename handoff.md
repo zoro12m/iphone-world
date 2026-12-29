@@ -1,6 +1,6 @@
 # Handoff
 
-Written anew on 28 December 2026 for whoever continues, with no memory of the work before. The state below was looked up that day, on the live systems, without
+Written anew on 28 December 2026 for whoever continues, with no memory of the work before. The state below was looked up on 29 December, on the live systems, without
 changing anything there. The file before this one is in Git: `git show 5b76604:handoff.md`.
 
 **Read this first.** While work waits for a yes, the newest version of this file is on the branch `claude/next-version`. The branch that is
@@ -25,18 +25,18 @@ What the owner decided, and what stays true:
 
 ## 2. Where things stand
 
-| What | State on 28 December 2026 |
+| What | State on 29 December 2026 |
 | --- | --- |
 | Live site, https://new.iphoneworld.workers.dev | Commit `495d578`, published on 29 December with the owner's yes, version `5629a5ca`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | Nothing. The **gift card is online but switched off**: the owner types the gifts first |
-| Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. Almost empty: 1 product, and 1 order of 25 December, which is marked as delivered. No repairs, trade-ins or purchases yet |
-| Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. **Its phones are in the desk, and none has a price yet, so none is in the shop** |
+| Work that waits for a yes | The corrections from the full check of 29 December, on `claude/next-version`: see 4. No change of the database. The **gift card is online but switched off**: the owner types the gifts first |
+| Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. 7 products and 2 orders, the older one delivered. No repairs, trade-ins or purchases yet. Nothing in it is open to the public, and stock, pieces and stock book agree for every product |
+| Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
-| Weekly copy of the data | The newest is of 25 December. The next one is due on 1 January: see that it comes by itself |
+| Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the waiting work |
-| Tests, run on 28 December | 208 for the database and the rules and 212 in the browser pass, 1 is skipped on purpose, no type errors |
+| Tests, run on 29 December | 225 for the database and the rules and 214 in the browser pass, 1 is skipped on purpose, no type errors |
 
 The branches of this repository, which everybody can read:
 
@@ -85,7 +85,16 @@ The rest of the site:
 
 ## 4. What changed
 
-The newest thing, live since the afternoon of 28 December: **backgrounds of product photos go away by themselves** when they are added in the desk, with a frame for photos with other things in them.
+**Waiting for a yes since 29 December:** the corrections from a full check, which the owner asked for. An opening in a package came out black in the studio (`runOn` and `straighten` in `src/lib/studio.ts`),
+photos from an iPhone were four times too large (`pack` in `src/client/photos.ts`), "Buy now" twice made two phones (`src/client/bag.ts`), an iPhone for less than $30 now stands under "To finish"
+(`tryPrice` in `src/islands/desk-types.ts`), a typed colour gets its shade from its name (`shadeOf` in `src/lib/ledger-names.ts`), and three small things of the look. The list is in [docs/roadmap.md](docs/roadmap.md).
+After they are online the owner adds the photo of the memory stick again.
+
+What only the owner can correct, said to them that day: one pre-owned iPhone 17 Pro has a price that was typed to try the form, and the photo of another model, a pre-owned 17 Pro Max has a picture that is not of the
+phone itself, a stylus is called "Pad" and has something black next to it on both photos, nobody has ticked which iPhones the power bank and the lens protector fit, and the line at the top promises free delivery in Tripoli
+while there is no delivery area. See whether that is done.
+
+Live since the afternoon of 28 December: **backgrounds of product photos go away by themselves** when they are added in the desk, with a frame for photos with other things in them.
 
 Also live since that day, but **switched off**: the **gift card**. Six delivered orders fill a card, by phone number, and what they cost decides the gift. It shows small on
 the shop list and on products, with "Your gift starts here" for somebody who has not bought yet. The site says nothing about it until the owner types the gifts and turns it on in the desk.
@@ -173,6 +182,7 @@ Do not try these again in the same way.
 | **FAILED** | Stopping the browser tests with `timeout`, then starting them again | Only the outer command stopped. The tests went on behind it, used the same database, and took the stand-in server along when they ended, so 20 tests of the next run failed | Let them run in the background to the end. After stopping them, look with `pgrep -af playwright` that nothing is left |
 | **FAILED** | Leaving a page in a test right after a tap | On a cold start the page had not taken the tap yet | `addToBag` in `tests/e2e/helpers.ts`, which waits for it |
 | **FAILED** | Database tests and browser tests at the same time | They share one database, and one deletes the other's orders | One after the other |
+| **FAILED** | The tests of the whole shop and of the alerts with two workers and `--no-deps` | One adds a product while the other counts them | One worker, or a database for each |
 | **FAILED** | `playwright test` directly, a second time | The first run bought the stock | `npm run test:e2e`, which resets the database first |
 | **FAILED** | Building the preview while the local site runs | Astro allows one local site at a time | Stop the local site first |
 | **FAILED** | A preview folder whose name starts with `_` | It cannot be published | The build script renames it |
@@ -207,19 +217,18 @@ to customers nobody can collect, so there is no hurry.
 5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the studio for photos it was `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. Both work with the database of today
 6. Correct [docs/roadmap.md](docs/roadmap.md) and this file
 
-**Live since 28 December, still to be looked at: the background of every product photo goes away by itself.** The owner wants **always only the item** in the shop, because there is no clear background there
+**Live since 28 December: the background of every product photo goes away by itself.** The owner wants **always only the item** in the shop, because there is no clear background there
 to take a picture on. So a photo goes in without its background even when it is not a good one, and "Frame the item" is for photos with other things in them. The binding `IMAGES` is on the Worker, and the address answers
-401 without a sign-in, as it should. **What Cloudflare itself makes of a photo has not been seen yet**: that needs the sign-in of the owner, and its local stand-in cannot do it. The photos that were tried went through BiRefNet
-Lite, an open model of the same family. The owner was asked to add one photo and send a picture of the result. Then look for `cutout_failed` in the logs of the Worker `new`. When it fails, the photo stays as it is, and
-nothing else breaks. It is free: 5,000 photos a month, then it stops instead of charging. The plan of the account could not be read from here, so that rests on the documentation and on the owner never having bought Cloudflare Images.
+401 without a sign-in, as it should. The owner's first eleven photos went through on 28 and 29 December, all without a mistake, in 4 to 5 seconds each. Its local stand-in cannot do it, so photos tried here go through BiRefNet
+Lite, an open model of the same family. When it fails, `cutout_failed` stands in the logs of the Worker `new`, the photo stays as it is, and nothing else breaks. It is free: 5,000 photos a month, then it stops instead of charging. The plan of the account could not be read from here, so that rests on the documentation and on the owner never having bought Cloudflare Images.
 
-**Live since the evening of 28 December: photos of a phone in the format HEIC.** The reader on the live site opened four photos of phones, up to 200 megapixels. The owner was asked to try the same photo again. The first photo the owner took (Samsung, 12 megapixels) was refused with "That file is not a photo we can read". Chrome cannot open HEIC. The logs show that
+**Live since the evening of 28 December: photos of a phone in the format HEIC.** The reader on the live site opened four photos of phones, up to 200 megapixels. The first photo the owner took (Samsung, 12 megapixels) was refused with "That file is not a photo we can read". Chrome cannot open HEIC. The logs show that
 nothing was sent to `/api/staff/cutout`, so it stopped in the phone. The file itself was not seen: that it was HEIC follows from the size, which opens well as a JPEG, and from the same error with real HEIC photos. Now
 `src/client/open-photo.ts` opens it. Tried through the real desk with 21 photos: 12, 24, 50 and 200 megapixels, HEIC, JPEG, PNG, WebP, all four directions, and real ones of a Galaxy S24 Ultra, two iPhones and a Xiaomi. The new
 message names the kind and the size of a file that still does not open.
 
-**Live since 29 December: the studio, one look for every product photo.** The owner tried it in the trial copy first and said yes. The live site made one of their photos exactly as here. No photo has gone the whole way
-through the live desk yet, because that needs their sign-in. On the evening of 28 December the owner added the first photos. Cloudflare's result is clean, even with a hand around the phone, but the owner found the
+**Live since 29 December: the studio, one look for every product photo.** The owner tried it in the trial copy first and said yes. The live site made one of their photos exactly as here, and since then their
+own photos went through the live desk. They said on 29 December that the photos are good for now. On the evening of 28 December the owner added the first photos. Cloudflare's result is clean, even with a hand around the phone, but the owner found the
 pictures not professional, and wants one fixed style for all. The reasons: the phone leaned and was wider on top, its lower edge was wavy, the light was dull, and without a shadow it looked glued on. After three first looks
 they said it should come close to the style **companies use to market their products**. So each photo is pulled straight and stands on a pale wall in its own colour, with one lamp and a soft shadow (`src/lib/studio.ts`, how it works is in
 [docs/how-it-works.md](docs/how-it-works.md)). Built, tested and in the trial copy. At first the trial only knew a few practice photos and refused every other one, so the owner
@@ -228,7 +237,7 @@ because only the finished photo is kept: three of them on 28 December.
 
 **Then the owner fills the shop.** Only they can do it, and without it the shop cannot open:
 
-1. A price for each phone of the ledger, at `/admin` under Products. The price puts it in the shop. Then photos
+1. A price for each phone of the ledger that has none, at `/admin` under Products. The price puts it in the shop. Then photos
 2. Delivery areas and opening hours
 3. Warranty and returns, repair prices, trade-in values. Until then the site promises nothing and says "After a check"
 4. Alerts on their own phone: `/admin`, dashboard, "Turn on alerts". On an iPhone the desk has to be on the Home Screen first. The first alert has to ring at once.

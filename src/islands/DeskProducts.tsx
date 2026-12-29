@@ -4,7 +4,7 @@ import { fetchPhoto, ownAddress, prepare, upload, type Shot } from '~/client/pho
 import { send, SendError } from '~/client/send';
 import { money } from '~/lib/money';
 import { groupName, isPhone, kindOf } from '~/lib/kind';
-import { nameLedgerPhone } from '~/lib/ledger-names';
+import { nameLedgerPhone, shadeOf } from '~/lib/ledger-names';
 import { cleanCode, isImei, productWith, type Barcode } from '~/lib/codes';
 import type { Frame } from '~/lib/cutout';
 import { small } from '~/lib/photo-size';
@@ -63,6 +63,9 @@ const fromLedger = (phones: Alike, { products, categories }: Pick<Part['data'], 
     specs: used && battery ? [{ label: 'Battery health' satisfies ProofLabel, value: battery }] : [],
   };
 };
+
+/** The shade of a colour follows its name, until somebody chooses one. */
+const shade = (name: string) => shadeOf(name) ?? '#1c1c1c';
 
 /** A size or colour the desk knows for this iPhone: it shows as a button, not as a field to write in. */
 const known = (names: string[] | undefined, x: Line, name: string) => !x.typed && !!names?.some((n) => plain(n) === plain(name));
@@ -353,8 +356,8 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
         </fieldset>
         <fieldset><legend class="label">Colours</legend>
           {ready && <Taps one={one} what={one ? 'colour' : 'colours'} all={ready.colours} has={d.colors.map((c) => c.name)} onFlip={(name) => set({ colors: one ? [{ line: ++lines, name, hex: ready.colours.find((c) => c.name === name)!.hex }] : flip(d.colors, (c) => c.name, tones!, name, draft.colors, { line: ++lines, name, hex: ready.colours.find((c) => c.name === name)!.hex }) })} />}
-          {d.colors.map((c, i) => !known(tones, c, c.name) && <div class="dk-line" key={c.line}><input aria-label="Colour name" placeholder="Black" value={c.name} onInput={(e) => set({ colors: at(d.colors, i, { name: (e.target as HTMLInputElement).value, typed: true }) })} /><input aria-label={`Shade of ${c.name || 'this colour'}`} type="color" value={c.hex} onInput={(e) => set({ colors: at(d.colors, i, { hex: (e.target as HTMLInputElement).value }) })} /><button class="link" type="button" onClick={() => set({ colors: without(d.colors, i) })}>Remove</button></div>)}
-          {!(one && d.colors.length) && <button class="btn small quiet" type="button" onClick={() => set({ colors: [...d.colors, { line: ++lines, name: '', hex: '#1c1c1c', typed: true }] })}>Add a colour</button>}
+          {d.colors.map((c, i) => !known(tones, c, c.name) && <div class="dk-line" key={c.line}><input aria-label="Colour name" placeholder="Black" value={c.name} onInput={(e) => { const name = (e.target as HTMLInputElement).value; set({ colors: at(d.colors, i, { name, typed: true, ...(c.hex === shade(c.name) ? { hex: shade(name) } : {}) }) }); }} /><input aria-label={`Shade of ${c.name || 'this colour'}`} type="color" value={c.hex} onInput={(e) => set({ colors: at(d.colors, i, { hex: (e.target as HTMLInputElement).value }) })} /><button class="link" type="button" onClick={() => set({ colors: without(d.colors, i) })}>Remove</button></div>)}
+          {!(one && d.colors.length) && <button class="btn small quiet" type="button" onClick={() => set({ colors: [...d.colors, { line: ++lines, name: '', hex: shade(''), typed: true }] })}>Add a colour</button>}
         </fieldset>
         {d.id === null && several && <fieldset><legend class="label">How many of each do you have?</legend><PieceGrid rows={rows} values={d.counts} onValue={(k, v) => set({ counts: { ...d.counts, [k]: v } })} /></fieldset>}
         {lost > 0 && <p class="notice">{lost === 1 ? '1 piece in stock is' : `${lost} pieces in stock are`} not of a size and colour on this list. After you save, the shop does not sell {lost === 1 ? 'it' : 'them'} until you say under Stock which {lost === 1 ? 'one it is' : 'ones they are'}.</p>}
