@@ -161,18 +161,18 @@ Updated 29 December 2026. Change this file in the same commit as the work it des
   - An iPhone for less than $30 stands on the dashboard and under "To finish" as a price that was typed to try the form
   - A colour typed by hand gets its shade from its name, until somebody chooses one. "Titanium gray" had a black dot
   - The envelope next to a long email address in the footer, the space below the pictures on the home page on phones, and `/repairs`, which leads to the page for repairs
-- Every button of the desk tried, 29 December 2026, because the owner asked whether each one works. Those that no test pressed have one now, in `tests/e2e/daily.spec.ts`. **Not online yet: it waits for the
-  owner's yes.** Corrected on the way:
+- Every button of the desk tried, 29 December 2026, because the owner asked whether each one works. Those that no test pressed have one now, in `tests/e2e/daily.spec.ts`. Online since the
+  same day, with the owner's yes. Corrected on the way:
   - A sign that is no number, like `50-`, in the box of a repair price, a trade-in value or a fee read as an empty box, and that took the price away. Now it says "Enter a number." and the old price stays.
     The same goes for every form of the desk and of the shop
   - "We made an offer" and "Wait for their approval" went to the customer without any amount. Now the desk and the server ask for it first. A trade-in or a repair that ends without an amount asks once
   - Two quick changes in one row could undo each other. Each box now sends only itself
   - A supplier whose only purchase was undone could never leave the list. Now they leave it by themselves
   - New: the time of a delivery area can be changed. Before, it had to be deleted and written again. On a phone each area has two lines, so nothing hides to the right
-- Calmer lettering, 29 December 2026, because the owner always found the black letters too wide. **Not online yet: it waits for the owner's yes.** Headings, prices and large numbers of the whole site and the desk are
+- Calmer lettering, 29 December 2026, because the owner always found the black letters too wide. Online since the same day, with the owner's yes. Headings, prices and large numbers of the whole site and the desk are
   in the normal width of Mona Sans, less heavy and a little smaller. The names in the strip have the letters of the menu, which the owner chose from four
 - The gift card says one thing, 29 December 2026: "The more you buy, the bigger your gift". The owner did not want a list of what to buy for which gift, so gifts and amounts show in the desk only,
-  and a customer reads their own once the card is full. The places on the card grow up to the gift. **Waits for the owner's yes**
+  and a customer reads their own once the card is full. The places on the card grow up to the gift. Online since the same day, with the owner's yes
 - Mobile Zone looked through again on 29 December 2026: see The competition
 - Tests: 226 for the database and the rules behind the shop, 224 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk

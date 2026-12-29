@@ -27,8 +27,8 @@ What the owner decided, and what stays true:
 
 | What | State on 29 December 2026 |
 | --- | --- |
-| Live site, https://new.iphoneworld.workers.dev | Commit `2758b51`, published on 29 December with the owner's yes, version `0a23a750`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | Every button of the desk tried and four mistakes corrected, calmer headings everywhere, the letters of the menu in the strip with the brands, and a gift card that no longer lists gifts and amounts. All on `claude/next-version`, no change of the database. The **gift card is online but switched off**: the owner types the gifts first |
+| Live site, https://new.iphoneworld.workers.dev | Commit `661b250`, published on 29 December at 14:30 UTC with the owner's yes, version `3819ee58`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
+| Work that waits for a yes | None. The **gift card is online but switched off**: the owner types the gifts first, more than one, or the card does not say that the gift grows |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. 7 products and 2 orders, the older one delivered. No repairs, trade-ins or purchases yet. Nothing in it is open to the public, and stock, pieces and stock book agree for every product |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
@@ -85,7 +85,7 @@ The rest of the site:
 
 ## 4. What changed
 
-**Waits for the owner's yes, since the afternoon of 29 December.** The owner asked for three things: nicer lettering in the strip with the brands, another look at Mobile Zone, and whether every button of the desk works.
+**Live since 29 December, 14:30 UTC, with the owner's yes.** Every page was opened on a phone and a computer afterwards, and nothing was wrong. The owner had asked for three things: nicer lettering in the strip with the brands, another look at Mobile Zone, and whether every button of the desk works.
 They chose the letters of the menu for the strip. Then they asked for two more things: headings that are not so wide and heavy (`--bold` in `src/styles/global.css` and the sizes next to it), and a gift card that says
 "the more you buy, the bigger your gift" in place of a list of gifts and amounts (`offerOf` in `src/lib/gift.ts`).
 The mistakes of the desk are listed in [docs/roadmap.md](docs/roadmap.md), under Done, and what Mobile Zone has that we do not under The competition. The new tests are in `tests/e2e/daily.spec.ts`.
