@@ -340,7 +340,7 @@ test('shop details typed in Settings show on the site', async ({ page, request }
   expect(html).toContain('https://instagram.com/test-shop');
   await page.goto('/');
   // In the first screen, and in the corner once that one has scrolled away.
-  const chat = page.getByRole('link', { name: 'Message us on WhatsApp' });
+  const chat = page.getByRole('link', { name: 'Message us on WhatsApp' }).filter({ visible: true });
   await expect(chat).toHaveCount(1);
   await expect(chat).toHaveAttribute('href', /^https:\/\/wa\.me\/96170555123\?/);
   await page.locator('footer').scrollIntoViewIfNeeded();

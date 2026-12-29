@@ -33,6 +33,9 @@ const areas = menuParts.flat();
 const dock: Area[] = ['Dashboard', 'Orders', 'Repairs', 'Stock'];
 
 let moves = 0;
+/** The menu as icons only, for somebody who wants more room. Remembered on this device. */
+const FOLD = 'iw-desk-fold';
+const folded = () => { try { return localStorage.getItem(FOLD) === '1'; } catch { return false; } };
 /** What somebody typed and did not save yet. */
 const typed = () => document.querySelectorAll<HTMLElement>('.dk [data-dirty]');
 /** "#Stock/low" opens Stock and shows what runs low, "#Orders/IW-ABC234" opens that order. The address keeps it, so the back button works. */
@@ -60,6 +63,8 @@ export default function Desk() {
   const [place, setPlace] = useState<Place>({ area: 'Dashboard', show: '', pick: '', n: 0 });
   const area = data && !canOpen(place.area, data) ? 'Dashboard' : place.area;
   const [searching, setSearching] = useState(false);
+  const [fold, setFold] = useState(folded);
+  const turnFold = () => { setFold(!fold); try { localStorage.setItem(FOLD, fold ? '0' : '1'); } catch { /* Remembered until the page closes. */ } };
   const [scanning, setScanning] = useState(false);
   const fresher = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
@@ -224,7 +229,7 @@ export default function Desk() {
   const links = (
     <>
       <nav aria-label="Desk">{menuParts.map((part) => (
-        <ul key={part[0][0]}>{part.filter(([a]) => canOpen(a, data)).map(([a, icon]) => <li key={a}><a href={`#${a}`} aria-current={a === area ? 'page' : undefined}><Ico name={icon} size={20} /><span>{a}</span>{badge(a)}</a></li>)}</ul>
+        <ul key={part[0][0]}>{part.filter(([a]) => canOpen(a, data)).map(([a, icon]) => <li key={a}><a href={`#${a}`} aria-current={a === area ? 'page' : undefined} title={fold ? a : undefined}><Ico name={icon} size={20} /><span>{a}</span>{badge(a)}</a></li>)}</ul>
       ))}</nav>
       <div class="dk-me"><i aria-hidden="true">{name.trim().slice(0, 1).toUpperCase()}</i><span><b>{name}</b><small>{owner ? 'Owner' : 'Staff'}</small></span>
         <a href="/" target="_blank" rel="noopener">See the shop</a><button type="button" onClick={leave}>Sign out</button></div>
@@ -234,7 +239,7 @@ export default function Desk() {
   const part = { data, save, go, place, alerts: { now: alerts, set: setAlerts, check: checkAlerts } };
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   return (
-    <div class="dk">
+    <div class="dk" data-fold={fold || undefined}>
       {state === 'again' && <Again onIn={() => { setState('in'); void load(); }} />}
       <header class="dk-top">
         <a class="dk-home" href="#Dashboard" aria-label="iPhone World desk, dashboard"><Mark /></a>
@@ -248,7 +253,9 @@ export default function Desk() {
           <button type="button" onClick={start('Products', 'add')}><Ico name="shop" /><span><b>Product</b><small>Something new for the shop</small></span></button>
         </div>
       </header>
-      <aside class="dk-side">{links}</aside>
+      <aside class="dk-side">{links}
+        <button class="dk-narrow" type="button" aria-pressed={fold ? 'true' : 'false'} title={fold ? 'Show the words' : undefined} onClick={turnFold}><Ico name={fold ? 'right' : 'left'} size={20} /><span>Only icons</span></button>
+      </aside>
       <nav class="dk-dock" aria-label="Quick menu">
         {dock.map((a) => <a key={a} href={`#${a}`} aria-current={a === area ? 'page' : undefined}><Ico name={areas.find(([x]) => x === a)![1]} size={24} /><span>{a}</span>{badge(a)}</a>)}
         <button type="button" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}><Ico name="menu" size={24} /><span>Menu</span></button>

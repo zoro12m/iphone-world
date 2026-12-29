@@ -36,10 +36,15 @@ the site uses `src/data/sample.json` and says so on the page.
 
 Somebody who comes in for the first time has to understand it at once. The owner asked for that on 25 December 2026, so:
 
-- The first screen has two buttons and one question, and nothing else to choose. A test counts them
-- The question leads to what fits that iPhone. In a shop without accessories it leads to a repair, and only speaks of prices when the
-  owner has typed some
-- Right below are the parts of the shop, as pictures, all of them at once
+- The first screen (`Stage.astro`) is one real photo with one button. "Buy an iPhone", "Accessories", "Repairs" and "Trade in" at its foot change the photo, the sentence and the button.
+  They are radio buttons and CSS, so they work before any script has loaded. On a phone they are lines, like above a story, because the bar at the foot of the screen has the words already.
+  A tap or a click on the photo goes on, and a finger to the side goes on or back. A test measures on nine sizes of screen that nothing lies on top of something else
+- The price on the phone in the first photo comes from the shop (`pointOf` in `src/lib/star.ts`). It shows only when exactly that phone, new and in that colour, can be bought today
+- The photos lie in `public/photos/stage-*.webp`, a wide and a tall one of each. Only their edges were made dark. The first one loads at once, the other three when the page is there
+- "Which iPhone do you have?" (`YourPhone.astro`) opens everything for that iPhone right there: what fits it, what a repair costs and what it is worth. When no accessory is known to fit any iPhone it leads
+  to a repair. It speaks of a price only for an iPhone that has one, and says so when nobody has checked an accessory yet
+- One row of products (`Slider.astro`): phones and one thing of each kind in turns (`src/lib/today.ts`). Arrows on a computer, a finger on a phone
+- The menu lies on the photo like glass until that has scrolled away (`data-past` on the header)
 - No product is there twice. What costs less is in the sale, and the other rows leave it out. Only when nothing else fits the visitor's
   iPhone does a sale product come back in "For your iPhone"
 - No forms. Trade-in, the guide and questions have pages of their own, and the end of the page leads there
@@ -55,7 +60,9 @@ changes. Pages are the same for everyone, so Cloudflare can keep them, and the b
 - That is only asked of accessories (`isAccessory` in `src/lib/kind.ts`). A Samsung, an iPad, a watch or a console is a thing of its
   own: its name says nothing about iPhones, so nobody asks which ones it fits, until staff say that it is made for one
 - Choosing another iPhone in the shop is only for this search, like for a present. "This is my iPhone now" changes the answer
-- `src/components/FitsRow.astro` on the home page holds the best four accessories for each model in a `<template>`
+- `src/components/YourPhone.astro` on the home page holds the best four accessories for each model in a `<template>`
+- On the page of an iPhone, `src/components/Upgrade.astro` puts the visitor's own one next to it: hours of video, screen, weight and cable (`src/lib/changes.ts`), and what the old one takes off the
+  price when the owner has typed what it is worth. The figures are Apple's (`src/data/iphone-facts.ts`). Where Apple gives two, for a version with and one without a SIM tray, the lower one counts
 - `src/client/fits.ts` puts "Fits iPhone 15 Pro" on cards made for that phone. Things that fit every iPhone do not say it
 - The shop page filters with `?fits=iPhone+15+Pro`. The product page says when something is not made for the visitor's iPhone
 - Next to a phone and in the bag, only accessories that fit that phone are suggested
@@ -130,7 +137,7 @@ Only an owner can add or change staff accounts, and only an owner gets costs and
 
 | Part | What it does |
 | --- | --- |
-| Dashboard | What needs doing now, the steps to get a new shop ready, alerts that did not arrive, a ledger that cannot be seen, money collected and still to collect, 30 days as bars and where it came from, next visits, latest orders, what sold most, what runs low, what visitors did not find, what is still missing |
+| Dashboard | Money collected as the largest number, with the four things staff start all day under it, and next to it what waits. Then alerts that did not arrive, a ledger that cannot be seen and the steps to get a new shop ready, each in one line. Then profit, sales and what is still to collect, 30 days as bars and where it came from, next visits, the latest orders, repairs and trade-ins day by day with their pictures, what sold most, what runs low, what visitors did not find, what is still missing |
 | Orders, Repairs, Trade-ins | A list with a tab for each stage. The one that is open stands next to it: the next step first, then the customer, what it is, a note for the team, and what happened, when and by whom. Search also finds finished work of any age. Orders and repairs can be printed for the customer (`DeskPaper.tsx`), with the warranty from Settings, and chat or phone orders written down |
 | Messages | What people wrote, to answer or answered |
 | Customers | One line per phone number, from orders, repairs and trade-ins |
@@ -376,9 +383,9 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
 
 - The search box (`src/islands/Finder.tsx`) loads one small list from `/api/find` when it is first used, and searches it in the
   browser with `src/client/find.ts`. "Broken screen 14" leads to the repair page with the phone and the problem already chosen
-- `src/lib/kind.ts` sorts products into groups by name, for the tiles, the shop filters and the search box. What the name does not
+- `src/lib/kind.ts` sorts products into groups by name, for the shop filters and the search box. What the name does not
   say goes by its category, which gets its own place in the shop. The product form says where customers will find it, and makes a new
-  category together with the product. On the home page a category has a row once three things are in it. Smaller ones share "Also in the shop"
+  category together with the product.
 - `src/lib/photos.ts` gives a product the licensed photo of the same model and colour when it has no photo of its own.
   `/credits` names the sources
 - Every photo is opened by `openPhoto` (`src/client/open-photo.ts`), also for the scanner. Samsung phones and iPhones can save HEIC, which Chrome cannot open. Then a reader beside the page

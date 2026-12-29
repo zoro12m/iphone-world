@@ -28,7 +28,7 @@ What the owner decided, and what stays true:
 | What | State on 29 December 2026 |
 | --- | --- |
 | Live site, https://new.iphoneworld.workers.dev | Commit `661b250`, published on 29 December at 14:30 UTC with the owner's yes, version `3819ee58`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | The owner finds the home page too full (29 December). Three calmer ones wait for their choice on a private page, with today's next to them: the same page tidied, four doors (recommended), and one question. Nothing of it is in the code yet. The **gift card is online but switched off**: the owner types the gifts first, more than one, or the card does not say that the gift grows |
+| Work that waits for a yes | The new home page, "What changes from your iPhone?" on the page of a phone, the new cards and the new dashboard, all after six videos the owner sent on 29 December. It is on `claude/next-version` and in the trial copy. No change of the database. The three calmer home pages shown on a private page before that are overtaken by it. The **gift card is online but switched off**: the owner types the gifts first, more than one, or the card does not say that the gift grows |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. 7 products and 2 orders, the older one delivered. No repairs, trade-ins or purchases yet. Nothing in it is open to the public, and stock, pieces and stock book agree for every product |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
@@ -36,7 +36,7 @@ What the owner decided, and what stays true:
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the waiting work |
-| Tests, run on 29 December | 226 for the database and the rules and 224 in the browser pass, 1 is skipped on purpose, no type errors |
+| Tests, run on 29 December | 235 for the database and the rules and 232 in the browser pass, 2 are skipped on purpose, no type errors |
 
 The branches of this repository, which everybody can read:
 
@@ -52,6 +52,10 @@ What the newest work touches:
 
 | File | What it is for |
 | --- | --- |
+| `src/pages/index.astro`, `src/components/Stage.astro`, `YourPhone.astro`, `Slider.astro`, `src/lib/today.ts` | The home page: the photo that fills the first screen, the one question, the one row of products |
+| `src/components/Upgrade.astro`, `src/lib/changes.ts`, `src/data/iphone-facts.ts` | The visitor's own iPhone next to the one on the page |
+| `src/islands/DeskDashboard.tsx`, `Desk.tsx`, `desk.css` | The dashboard, and the menu that folds |
+| `public/photos/stage-*.webp` | The four photos of the first screen, wide and tall. The photo itself is as it was taken, only the edges run into the dark ground |
 | `src/pages/api/staff/cutout.ts`, `cloudflare.config.ts` | Asks Cloudflare Images for the product without its background. The binding `IMAGES` |
 | `src/lib/cutout.ts` | Only arithmetic: where the product is, clean edges, its place in the square |
 | `src/client/photos.ts`, `src/islands/DeskFrame.tsx` | Everything the desk does with a photo before it is sent, which was in `DeskProducts.tsx` before. The frame around an item |
@@ -84,6 +88,10 @@ The rest of the site:
 | `graphify-out/` | The graph of code and notes. Ask it before reading files one by one |
 
 ## 4. What changed
+
+**Waits for a yes since 29 December.** The owner found the home page too full and then sent six videos of a web designer: learn from everything said in them. What they say, and what was done with it, is in
+[docs/roadmap.md](docs/roadmap.md), under Done. Nothing of the videos themselves is used: no picture, no text, no person.
+Apple's own pages cannot be opened from the cloud session. Their figures were looked up one model at a time through the search, limited to `apple.com`. Whoever adds a new iPhone does the same.
 
 **Live since 29 December, 14:30 UTC, with the owner's yes.** Every page was opened on a phone and a computer afterwards, and nothing was wrong. The owner had asked for three things: nicer lettering in the strip with the brands, another look at Mobile Zone, and whether every button of the desk works.
 They chose the letters of the menu for the strip. Then they asked for two more things: headings that are not so wide and heavy (`--bold` in `src/styles/global.css` and the sizes next to it), and a gift card that says
@@ -129,6 +137,7 @@ Do not try these again in the same way.
 | **FAILED** | Using the old database for the new site | It holds the old shop's data, and the owner wanted a separate one | The project `iphone-world` |
 | **FAILED** | Swinging iPhones at the top of the shop page | The owner found them unprofessional | One iPhone, large and still, in the light |
 | **FAILED** | Pictures of cases and headphones at the top of the shop page | The owner does not find it professional | One iPhone, large, with its price. The parts of the shop in words |
+| **FAILED** | A home page with a row of parts, a sale, two rows of products, repairs and trade-in below each other | Too full for the owner | One thing on each screen: `Stage.astro`, one question, one row |
 | **FAILED** | Wide and heavy headings, like the letters of the logo | Too wide and too black for the owner, on every page | The normal width of the same type, weight 620 |
 | **FAILED** | Telling customers which gift comes from which amount on | The owner does not want "buy this, get that" | One sentence: the more you buy, the bigger your gift |
 | **FAILED** | The leaf of the logo between the names of the brands | The owner did not find it professional | A short green dash, which the owner chose from five |
@@ -169,6 +178,7 @@ Do not try these again in the same way.
 | **FAILED** | `useEffect` to read the link, open a window or move the cursor | It runs after the next picture. A letter or a choice made in between was lost, or landed in another field | `useLayoutEffect` |
 | **FAILED** | `canvas.toBlob` with `image/webp` for every photo | No Safari can write it, and it gives back a huge PNG without a word. The owner works on an iPhone | Look at the type of what came back, and make a JPEG instead: `pack` in `src/islands/DeskProducts.tsx` |
 | **FAILED** | `Cache-Control: public` on an endpoint, so that Cloudflare keeps it | The Astro adapter adds a header for Cloudflare that says not to | `cache.set` |
+| **FAILED** | A new class in the desk with a name that was there already (`dk-fold`) | The style of the button in the menu also changed the folding lines in Buying. Only the test for contrast noticed | Search `desk.css` for the name first |
 | **FAILED** | `overflow-wrap: anywhere` for the whole page | It broke normal words such as "Orders" in 30 of 96 views | `break-word`, and `minmax(0, 1fr)` instead of `1fr` for columns with text |
 | **FAILED** | `float: left` on a `<legend>` to get the space above it right | Safari leaves out the padding of the fieldset and the gap of its grid | A plain `<legend>` with its own padding. Where there is a background, a `<section>` with a heading |
 | **FAILED** | `@zxing/library`, written in JavaScript, to read codes with the camera | It read clear codes, but no QR code that was far away, turned or a little blurred, and took up to 150 ms for each picture | `zxing-wasm`. It read all of the same pictures except the worst, and reads the same in every browser. The desk needs `'wasm-unsafe-eval'` for it |
@@ -209,7 +219,10 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**First, by the owner: the gifts.** In the desk under Prices, Gift card: what a full card brings, the smallest order that counts, and then "Customers can collect". Before the site is open
+**First, by the owner: a yes for the new home page and what came with it.** The first step in the trial copy opens the three places. With the yes it goes live as described below, without a change of the database.
+Two things of it show their best side once the owner has typed something: trade-in values under Prices (then the page of a phone says from which price on it is theirs) and which iPhones each accessory fits.
+
+**Then, by the owner: the gifts.** In the desk under Prices, Gift card: what a full card brings, the smallest order that counts, and then "Customers can collect". Before the site is open
 to customers nobody can collect, so there is no hurry.
 
 **To publish later work**, always with a yes for that release:
@@ -223,7 +236,7 @@ to customers nobody can collect, so there is no hurry.
    ```
 
 4. Wait two minutes. Then look at the home page, `/shop`, a product and the sign-in of `/admin` on the live site, on a phone and on a computer
-5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the corrections of 29 December it was `5629a5ca`, before the studio for photos `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. All of them work with the database of today
+5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Today's is `3819ee58`. Before the corrections of 29 December it was `5629a5ca`, before the studio for photos `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. All of them work with the database of today
 6. Correct [docs/roadmap.md](docs/roadmap.md) and this file
 
 **Live since 28 December: the background of every product photo goes away by itself.** The owner wants **always only the item** in the shop, because there is no clear background there

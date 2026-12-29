@@ -72,6 +72,7 @@ test('the owner links the ledger, and hears at every step what is still missing'
   await post(request, { type: 'stop' });
   await made(request, { forget: true, staff: {}, phones: [phone(), phone({ n: '15 pro' })], mails: [] });
   await signIn(page);
+  await page.locator('.dk-ready summary').click();
   await page.getByRole('link', { name: 'Your ledger So your phones come here by themselves' }).click();
   const email = page.getByLabel('An email address for the website');
   await email.fill('nobody');

@@ -17,12 +17,12 @@ export const isPhone = (p: Pick<Product, 'name_en'>) => kindOf(p.name_en) === 'p
 
 /** The groups a customer can browse. Empty ones are never shown. */
 export const groups = [
-  { slug: 'new', name: 'New iPhones', tile: 'tile-new' },
-  { slug: 'pre-owned', name: 'Pre-owned iPhones', tile: 'tile-owned' },
-  { slug: 'audio', name: 'AirPods and audio', tile: 'tile-audio' },
-  { slug: 'power', name: 'Chargers and cables', tile: 'tile-power' },
-  { slug: 'case', name: 'Cases and protection', tile: 'tile-cases' },
-  { slug: 'other', name: 'More', tile: null },
+  { slug: 'new', name: 'New iPhones' },
+  { slug: 'pre-owned', name: 'Pre-owned iPhones' },
+  { slug: 'audio', name: 'AirPods and audio' },
+  { slug: 'power', name: 'Chargers and cables' },
+  { slug: 'case', name: 'Cases and protection' },
+  { slug: 'other', name: 'More' },
 ] as const;
 /** Addresses of the shop page that already mean something else. */
 const taken = new Set<string>([...groups.map((g) => g.slug), 'all', 'accessories', 'deals']);

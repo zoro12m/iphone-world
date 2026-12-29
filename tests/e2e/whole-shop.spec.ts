@@ -77,11 +77,26 @@ test('the home page never promises something for an iPhone when nothing fits it'
     await signIn(page);
     expect((await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } })).ok()).toBe(true);
     await page.goto('/');
-    const row = page.locator('[data-fits-row]');
+    const yours = page.locator('[data-yours]');
     await page.getByLabel('Which iPhone do you have?').selectOption('iPhone 18 Pro');
-    await expect(row.getByRole('heading', { name: 'Accessories', exact: true })).toBeVisible();
-    await expect(row.locator('.p-card')).toHaveCount(1);
-    await expect(row.getByText(/^Fits iPhone/)).toBeHidden();
+    await expect(yours.getByRole('heading', { name: 'For your iPhone 18 Pro' })).toBeVisible();
+    await expect(yours.locator('.p-card')).toHaveCount(0);
+    await expect(yours).toContainText('We have nothing made for it in the shop today.');
+
+    // Accessories that nobody has checked: the page says so, and offers what it can answer.
+    const mine = all.find((p) => p.slug === 'snake-texture-case')!;
+    const [was] = await (await request.get(`${table}?select=compatible_models&id=eq.${mine.id}`, { headers })).json();
+    try {
+      expect((await request.patch(`${table}?id=eq.${mine.id}`, { headers, data: { compatible_models: [] } })).ok()).toBe(true);
+      expect((await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } })).ok()).toBe(true);
+      await page.goto('/');
+      await expect(page.getByLabel('Which iPhone do you have?')).toHaveValue('iPhone 18 Pro');
+      await expect(yours).toContainText('We have not checked all our accessories with it yet.');
+      await expect(yours).not.toContainText('We show you only what fits it.');
+      await expect(yours.getByRole('button', { name: 'Continue' })).toBeVisible();
+    } finally {
+      expect((await request.patch(`${table}?id=eq.${mine.id}`, { headers, data: was })).ok()).toBe(true);
+    }
   } finally {
     await show(request, others, true);
   }
@@ -106,13 +121,23 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
     await page.goto('/');
-    await expect(page.locator('.tiles')).toHaveCount(0);
-    // Without accessories, the picker leads to repair prices instead of an empty list.
-    await page.getByLabel('Which iPhone do you have?').selectOption('iPhone 18 Pro');
-    await page.getByRole('button', { name: 'See repair prices' }).click();
-    await expect(page.getByLabel('Which phone is it?')).toHaveValue('iPhone 18 Pro');
+    // No row without products, and the first screen speaks only of what is there.
+    await expect(page.locator('[data-slider]')).toHaveCount(0);
+    await expect(page.locator('[data-stage]').getByRole('radio')).toHaveCount(3);
+    await expect(page.locator('[data-stage] .point')).toHaveCount(0);
+    // Without accessories, the picker leads to a repair instead of an empty list, and promises a price only for an iPhone that has one.
+    const yours = page.locator('[data-yours]'), which = page.getByLabel('Which iPhone do you have?');
+    await which.selectOption('iPhone 18 Pro');
+    await expect(yours.getByRole('button', { name: 'Continue' })).toBeVisible();
+    await expect(yours.getByRole('link', { name: 'Book a repair' })).toBeVisible();
+    await expect(yours.getByRole('link', { name: 'Trade it in' })).toBeVisible();
+    await which.selectOption('iPhone 17');
+    await expect(yours.getByRole('link', { name: 'What it is worth' })).toBeVisible();
+    await yours.getByRole('button', { name: 'See repair prices' }).click();
+    await expect(page.getByLabel('Which phone is it?')).toHaveValue('iPhone 17');
     await page.goto('/');
-    await expect(page.locator('.repair').getByRole('link', { name: 'Book a repair' })).toBeVisible();
+    await page.locator('[data-stage]').getByText('Repairs', { exact: true }).dispatchEvent('click');
+    await expect(page.locator('[data-stage]').getByRole('link', { name: 'Book a repair' })).toBeVisible();
 
     // And without prices for repairs and old phones, nothing promises them.
     await clear();
@@ -184,7 +209,7 @@ test('the owner says which brands pass by on the home page, and an empty box tak
     await write('');
     await expect(saved).toBeVisible();
     await page.goto('/');
-    await expect(page.locator('[data-hero]')).toBeVisible();
+    await expect(page.locator('[data-stage]')).toBeVisible();
     await expect(page.locator('[data-brands]')).toHaveCount(0);
   } finally {
     expect((await request.delete(`${rest}/settings?key=eq.brands`, { headers })).ok()).toBe(true);
@@ -437,8 +462,6 @@ test('something that is no iPhone gets its own place in the shop, made in the sa
   await expect(page.locator('[data-mine]')).toBeVisible();
   await page.getByRole('radio', { name: place }).check();
   await expect(page.locator('[data-mine]')).toBeHidden();
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: place })).toBeVisible();
   await page.goto(`/shop/${phone.slug}`);
   await expect(page.locator('.crumbs')).toContainText(place);
   await expect(page.locator('.proof')).toContainText('This exact itemBattery health92%');
@@ -448,16 +471,6 @@ test('something that is no iPhone gets its own place in the shop, made in the sa
   await page.goto(`/shop/${clock.slug}`);
   await expect(page.getByRole('group', { name: 'Size' })).toContainText('44mm');
   await expect(page.getByRole('group', { name: 'Storage' })).toHaveCount(0);
-
-  // Two small categories share one row of the home page, so it never gets long and empty.
-  const other = await (await page.request.post('/api/staff/desk', { data: { type: 'category', id: null, name_en: `Gaming ${own}`, sort_order: 900, active: true } })).json();
-  const playstation = await newProduct(page.request, { name_en: `PlayStation 5 ${own}`, category_id: other.id, price: 480 });
-  await page.goto('/');
-  const row = page.locator('section', { has: page.getByRole('heading', { name: 'Also in the shop' }) });
-  await expect(row.locator('.p-card .name')).toHaveText([phone.name_en, playstation.name_en, watch].map((n) => new RegExp(n)));
-  await expect(page.getByRole('heading', { name: place })).toHaveCount(0);
-  expect((await page.request.post('/api/staff/desk', { data: { type: 'product_delete', id: playstation.id } })).ok()).toBe(true);
-  expect((await page.request.post('/api/staff/desk', { data: { type: 'category_delete', id: other.id } })).ok()).toBe(true);
 
   // The pre-owned one is one of a kind: once it is sold, it leaves the shop and its page leads to the others.
   expect((await page.request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Buys A Samsung', phone: phoneNumber(), payment_method: 'pickup', expected_total: 640, items: [{ slug: phone.slug, qty: 1, storage: '256GB' }] } })).ok()).toBe(true);

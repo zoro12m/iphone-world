@@ -81,7 +81,7 @@ export const Empty = ({ title, children, action }: { title: string; children?: C
   <div class="dk-empty"><h2>{title}</h2>{children && <p>{children}</p>}{action}</div>
 );
 
-const clock = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+export const clock = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const dayOf = (d: Date) => d.toLocaleDateString('en-CA');
 /** The day as people say it: today, yesterday, tomorrow, or the date. */
 export function dayName(iso: string): string {

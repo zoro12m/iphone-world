@@ -152,7 +152,8 @@ test('staff never receive what goods cost or what the shop earns, and cannot wip
   const helper = await browser.newContext({ baseURL, extraHTTPHeaders: { 'CF-Connecting-IP': `2001:db8::${crypto.randomUUID().slice(0, 4)}` } });
   const there = await helper.newPage();
   await signIn(there, who);
-  await expect(there.locator('.dk-figures')).toContainText('Collected');
+  await expect(there.locator('.dk-cash')).toContainText('Collected');
+  await expect(there.locator('.dk-figures')).toContainText('Still to collect');
   await expect(there.locator('.dk-figures')).not.toContainText('Profit');
   const seen = await (await helper.request.get('/api/staff/desk')).text();
   expect(seen).toContain(p.name_en);
@@ -316,6 +317,9 @@ test('a new shop hears what to do first, and every step leads there', async ({ p
   await page.reload();
   await expect(ready).toContainText('7 things to fill in');
   await expect(ready).not.toContainText('ledger');
+  // One line, until somebody opens it.
+  await expect(ready.getByRole('link', { name: /^Delivery areas/ })).toBeHidden();
+  await ready.locator('summary').click();
   await ready.getByRole('link', { name: /^Delivery areas/ }).click();
   await expect(page.getByRole('heading', { name: 'Delivery areas' })).toBeVisible();
   for (const [area, words] of [['Orders', 'No orders yet'], ['Repairs', 'No repairs booked yet'], ['Trade-ins', 'No trade-in requests yet'], ['Messages', 'No messages yet'], ['Stock', 'Nothing in stock yet'], ['Products', 'No products yet']]) {
@@ -324,6 +328,31 @@ test('a new shop hears what to do first, and every step leads there', async ({ p
   }
   // The desk asks again now and then, also while this test is closing.
   await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+test('the dashboard opens with the money and with what is done all day, and the menu folds to icons', async ({ page, isMobile }) => {
+  await signIn(page);
+  const cash = page.locator('.dk-cash');
+  await expect(cash.locator('.dk-sum .sr')).toHaveText(/^\$[\d,.]+$/);
+  await expect(cash).toBeInViewport({ ratio: 1 });
+  await cash.getByRole('button', { name: 'Today' }).click();
+  await expect(page.locator('.dk-sales').getByRole('heading', { name: 'Today' })).toBeVisible();
+  await cash.getByRole('link', { name: 'New order' }).click();
+  await expect(page).toHaveURL(/#Orders\/\/?add|#Orders.*add/);
+  await expect(page.locator('dialog[open]')).toBeVisible();
+  if (isMobile) return;
+  await page.goto('/admin');
+  await page.reload();
+  const side = page.locator('.dk-side'), wide = (await side.boundingBox())!.width;
+  await side.getByRole('button', { name: 'Only icons' }).click();
+  expect((await side.boundingBox())!.width).toBeLessThan(wide / 2);
+  // Every part keeps its name for somebody who listens, and the choice stays on this device.
+  await page.reload();
+  await expect(side.getByRole('button', { name: 'Only icons' })).toHaveAttribute('aria-pressed', 'true');
+  await side.getByRole('link', { name: 'Repairs' }).click();
+  await expect(page.getByRole('heading', { name: 'Repairs', level: 1 })).toBeVisible();
+  await side.getByRole('button', { name: 'Only icons' }).click();
+  expect((await side.boundingBox())!.width).toBe(wide);
 });
 
 test('products sort by their column, and turn around', async ({ page }) => {

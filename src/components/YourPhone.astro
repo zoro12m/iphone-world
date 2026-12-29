@@ -1,0 +1,144 @@
+---
+import Curves from './Curves.astro';
+import ProductCard from './ProductCard.astro';
+import { isAvailable } from '~/lib/catalog';
+import { bestFor, families, iphones } from '~/lib/fit';
+import { fitUnknown, isAccessory } from '~/lib/kind';
+import type { Product } from '~/lib/types';
+
+/**
+ * "Which iPhone do you have?" One question, and everything for that iPhone opens right below it: what fits it, what a repair costs, what it is worth.
+ * The answer is remembered in this browser. The page is the same for everyone, so the cards for all the other models wait in a <template>, which
+ * costs nothing until it is opened. Without scripts it is a form that opens the shop.
+ */
+interface Props {
+  products: Product[];
+  /** Shown somewhere else on the page already. They only come here when nothing else fits an iPhone. */
+  shown: Set<Product>;
+  /** The iPhones the shop has typed repair prices for, and what they are worth. For all the others nothing promises a price. */
+  repairs: string[];
+  estimates: string[];
+}
+const { products, shown, repairs, estimates } = Astro.props;
+const rank = (p: Product) => Number(p.best_seller) * 2 + Number(p.featured);
+const all = products.filter(isAccessory);
+const ranked = all.filter(isAvailable).sort((a, b) => rank(b) - rank(a));
+const rest = ranked.filter((p) => !shown.has(p));
+const perModel = iphones.map((m) => { const own = bestFor(rest, m); return own.length ? own : bestFor(ranked, m); });
+const cards = [...new Set(perModel.flat())];
+/** For each iPhone, the places of its cards in the list above. */
+const places = Object.fromEntries(iphones.map((m, i) => [m, perModel[i].map((p) => cards.indexOf(p))]));
+// When nothing in the shop is known to fit an iPhone it leads to a repair.
+const next = cards.length ? 'fits' : 'repair';
+const [promise, button] = {
+  fits: ['We show you only what fits it.', 'Show what fits'],
+  repair: ['Next, tell us what broke.', 'Continue'],
+}[next];
+const only = (models: string[]) => JSON.stringify([...new Set(models)]);
+---
+<section class="yours" data-yours data-places={JSON.stringify(places)} data-repairs={only(repairs)} data-estimates={only(estimates)}>
+  <Curves />
+  <div class="wrap">
+    <form class="ask" action={next === 'fits' ? '/shop' : '/repair'} data-picker>
+      <div><h2 id="which-iphone">Which iPhone do you have?</h2><p>{promise}</p></div>
+      <div class="answer field">
+        <select name={next === 'fits' ? 'fits' : 'model'} aria-labelledby="which-iphone" autocomplete="off" required>
+          <option value="">Choose your iPhone</option>
+          {families.map((f) => f.models.length > 1 ? <optgroup label={`iPhone ${f.name}`}>{f.models.map((m) => <option>{m}</option>)}</optgroup> : <option>{f.models[0]}</option>)}
+        </select>
+        <button class="btn">{button}</button>
+      </div>
+    </form>
+    <div class="found" data-found hidden>
+      <div class="head">
+        <h3 data-title></h3>
+        <p class="ways">
+          <a class="link" href="/repair" data-with="model" data-repair>Book a repair</a>
+          <a class="link" href="/trade-in" data-with="model" data-worth>Trade it in</a>
+        </p>
+      </div>
+      <ul class="cards swipe" data-cards></ul>
+      {all.length > 0 && <p class="none" data-none hidden>{all.some(fitUnknown) ? 'We have not checked all our accessories with it yet.' : 'We have nothing made for it in the shop today.'} <a class="link" href="/contact">Ask us</a>, and we tell you what fits.</p>}
+    </div>
+    <template data-rest>{cards.map((p) => <li><ProductCard product={p} /></li>)}</template>
+  </div>
+</section>
+
+<style>
+  .yours { position: relative; overflow: clip; background: var(--mist); }
+  .yours :global(.curves) { opacity: 0.7; }
+  .wrap { position: relative; padding-block: clamp(34px, 4vw, 60px); }
+  .ask { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 20px clamp(28px, 5vw, 80px); align-items: center; }
+  .ask h2 { font-size: clamp(1.5rem, 2.4vw, 2rem); }
+  .ask p { margin-top: 6px; color: var(--text-soft); }
+  .answer { display: flex; flex-wrap: wrap; gap: 10px; }
+  .answer select { flex: 1 1 240px; width: auto; min-height: 56px; border-radius: 28px; padding-inline: 22px 46px; font-weight: 560; }
+  .answer .btn { flex: 0 0 auto; min-height: 56px; border-radius: 28px; }
+  .found { margin-top: clamp(28px, 3vw, 44px); padding-top: clamp(24px, 2.6vw, 36px); border-top: 1px solid var(--line); }
+  .found h3 { font-size: clamp(1.25rem, 1.9vw, 1.5rem); }
+  .ways { display: flex; flex-wrap: wrap; gap: 4px 24px; }
+  .head .ways { grid-column: auto; }
+  .none { color: var(--text-soft); }
+  .found :global(.pic) { background: #fff; }
+  .found :global(.go) { --bg: #fff; }
+  @media (prefers-reduced-motion: no-preference) { .found[data-new] { animation: open 280ms var(--out); } @keyframes open { from { opacity: 0; transform: translateY(12px); } } }
+  @media (max-width: 760px) {
+    .ask { grid-template-columns: minmax(0, 1fr); }
+    .answer .btn { flex: 1 0 auto; }
+    .found .head { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+
+<script>
+  import { myPhone, onPhone, setPhone } from '~/client/phone';
+
+  const box = document.querySelector<HTMLElement>('[data-yours]')!;
+  const list = box.querySelector('select')!, nothing = list.options[0], ask = nothing.text;
+  const found = box.querySelector<HTMLElement>('[data-found]')!, row = box.querySelector<HTMLElement>('[data-cards]')!;
+  const cards = [...box.querySelector('template')!.content.children] as HTMLElement[];
+  const places = JSON.parse(box.dataset.places!) as Record<string, number[]>;
+  const priced = JSON.parse(box.dataset.repairs!) as string[], valued = JSON.parse(box.dataset.estimates!) as string[];
+  const go = box.querySelector<HTMLButtonElement>('form button')!, before = go.textContent;
+  const curves = box.querySelector<SVGElement>('[data-curves]')!;
+
+  // The heading says that they fit. On every card it would only cover the photo.
+  for (const card of cards) card.querySelector('[data-made-for]')?.remove();
+
+  function show() {
+    const model = myPhone();
+    list.value = model;
+    // Remembered from an older list, and not in this one any more.
+    if (list.selectedIndex < 0) list.value = '';
+    // The same line takes the answer back, so that needs no button of its own.
+    nothing.text = list.value ? 'Clear my choice' : ask;
+    found.hidden = !list.value;
+    // A price is promised only for an iPhone that has one.
+    go.textContent = !list.value ? before : list.name === 'fits' ? 'See all that fits' : priced.includes(model) ? 'See repair prices' : before;
+    if (!list.value) return;
+    const mine = places[model] ?? [];
+    row.replaceChildren(...mine.map((i) => cards[i]));
+    row.hidden = !mine.length;
+    row.scrollLeft = 0;
+    // Not in the page when the shop has no accessories at all: then there is nothing to say about them.
+    const none = box.querySelector<HTMLElement>('[data-none]');
+    if (none) none.hidden = mine.length > 0;
+    box.querySelector('[data-repair]')!.textContent = priced.includes(model) ? 'What a repair costs' : 'Book a repair';
+    box.querySelector('[data-worth]')!.textContent = valued.includes(model) ? 'What it is worth' : 'Trade it in';
+    box.querySelector('[data-title]')!.textContent = `For your ${model}`;
+    for (const a of box.querySelectorAll<HTMLAnchorElement>('[data-with]')) a.href = `${a.pathname}?${new URLSearchParams({ [a.dataset.with!]: model })}`;
+  }
+  list.addEventListener('change', () => {
+    found.setAttribute('data-new', '');
+    setPhone(list.value);
+    // The answer sends a light along the curves behind it.
+    if (!list.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    curves.removeAttribute('data-light');
+    curves.getBoundingClientRect();
+    curves.style.setProperty('--wait', '0ms');
+    curves.setAttribute('data-light', '');
+  });
+  onPhone(show);
+  show();
+  // Coming back with the browser's Back button: the browser fills in old answers by itself, so set ours again.
+  addEventListener('pageshow', (e) => { if (e.persisted) show(); });
+</script>

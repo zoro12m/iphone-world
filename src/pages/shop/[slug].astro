@@ -2,8 +2,10 @@
 import Icon from '~/components/Icon.astro';
 import Photo from '~/components/Photo.astro';
 import ProductCard from '~/components/ProductCard.astro';
+import Upgrade from '~/components/Upgrade.astro';
 import Buy from '~/islands/Buy';
 import GiftCard from '~/islands/GiftCard';
+import { iphoneFacts } from '~/data/iphone-facts';
 import Page from '~/layouts/Page.astro';
 import { conditionLabel, getCatalog, isAvailable, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { choiceQuery } from '~/lib/choice';
@@ -35,10 +37,12 @@ const fits = fitsList(product);
 const alike = (p: Product) => product.fits_all || fitUnknown(product) || p.fits_all || p.compatible_models.some((m) => product.compatible_models.includes(m));
 const related = (phone ? others.filter(isPhone) : accessory ? accessories.filter(alike) : others.filter((p) => groupOf(p) === group.slug)).sort((a, b) => Number(groupOf(b) === group.slug) - Number(groupOf(a) === group.slug)).slice(0, 4);
 const rows = [
-  { title: `Goes with your ${model}`, href: `/shop?${new URLSearchParams({ fits: model ?? '' })}`, all: 'See all that fits', items: goesWith },
+  { title: `Goes with the ${model}`, href: `/shop?${new URLSearchParams({ fits: model ?? '' })}`, all: 'See all that fits', items: goesWith },
   { title: phone ? 'Other iPhones' : 'You may also like', ...(phone || accessory ? { href: '/shop', all: 'See the whole shop' } : { href: `/shop?show=${group.slug}`, all: 'See them all' }), items: related },
 ].filter((r) => r.items.length);
 const used = isPreOwned(product), gone = isGone(product);
+/** Can be put next to the visitor's own iPhone. That also says what the old one is worth. */
+const compared = phone && !gone && model !== null && model in iphoneFacts;
 const proof = used ? proofOf(product) : [];
 const terms = productTerms(shop, product.condition);
 // Two used phones can have the same name, so the title says which one this is.
@@ -126,11 +130,12 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
           <li><Icon name="pin" /><span>Pick up at the shop, free{shop.address && `: ${shop.address.join(', ')}`}</span></li>
           {terms.length > 0 && <li><Icon name="check" /><span><a class="link" href="#terms">{terms.map((t) => t.name === 'Warranty' ? 'Warranty' : 'giving it back').join(' and ')}</a></span></li>}
           {zones.length > 0 && <li><Icon name="track" /><span>{zones.map((z) => `${z.name_en}: ${z.eta_en.toLowerCase()}, ${Number(z.fee) ? money(Number(z.fee)) : 'free'}`).join('. ')}{shop.freeDeliveryOver > 0 && `. Free from ${money(shop.freeDeliveryOver)}`}</span></li>}
-          {phone && tradeInValues.length > 0 && <li><Icon name="trade" /><span><a class="link" href="/trade-in">Trade in your old iPhone</a> and pay less</span></li>}
+          {phone && !compared && tradeInValues.length > 0 && <li><Icon name="trade" /><span><a class="link" href="/trade-in">Trade in your old iPhone</a> and pay less</span></li>}
           {!shop.whatsapp && <li><Icon name="chat" /><span><a class="link" href="/contact">Ask us about this</a></span></li>}
         </ul>
       </div>
     </div>
+    {compared && <Upgrade product={product} model={model!} values={tradeInValues} />}
     <section class="details">
       <h2>Details</h2>
       <dl>{facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>

@@ -97,6 +97,8 @@ export async function seed(trial, db) {
 
   // ------------------------------------------------------------ customers
   const who = (name, n) => ({ name, phone: `70 000 0${String(n).padStart(2, '0')}` });
+  // What old iPhones are worth, so that the page of a phone can say what the visitor's own one takes off the price.
+  for (const [model, storage, value] of [['iPhone 13', '128GB', 170], ['iPhone 13', '256GB', 190], ['iPhone 14 Pro', '128GB', 330], ['iPhone 15 Pro', '128GB', 450], ['iPhone 15 Pro', '256GB', 480]]) await send('/api/staff/desk', { type: 'trade_in_value', model, storage, value });
   const slug = async (name, condition) => { d = await desk(); return d.products.find((p) => p.name_en === name && p.condition === condition).slug; };
   const order = async (person, items, more = {}) => {
     const quote = await send('/api/quote', { items, payment_method: more.payment_method ?? 'pickup', zone_id: more.zone_id ?? null, promo_code: '' });
@@ -115,8 +117,9 @@ export async function seed(trial, db) {
   await send('/api/staff/desk', { type: 'gift_card', on: true, smallest: 10, gifts: [{ from: 0, gift: 'A USB-C cable' }, { from: 300, gift: 'A MagSafe charger' }, { from: 1500, gift: '$50 off your next phone' }] });
   // Her orders are from before the two were linked, so the ledger is asked for nothing.
   const { rows: [old] } = await db.query("select id, name_en, price from public.products where slug = 'airpods-pro'");
-  for (let i = 0; i < 6; i++) {
-    const at = (d) => new Date(Date.now() - (60 - i * 8 - d) * 86_400_000).toISOString();
+  // The last three are close to today, so the dashboard has something to count.
+  for (const [i, ago] of [58, 47, 36, 12, 6, 3].entries()) {
+    const at = (d) => new Date(Date.now() - (ago - d) * 86_400_000).toISOString();
     const history = [['pending', 0], ['confirmed', 1], ['delivered', 2]].map(([status, d]) => ({ status, at: at(d), ...(d && { by: 'Trial owner' }) }));
     const { rows: [o] } = await db.query(`insert into public.orders (number, customer_name, phone, city, address, status, subtotal, discount, delivery_fee, total, payment_method, history, created_at, updated_at)
       values ($1, 'Samar (made up)', '70 000 007', 'Trial town', 'Made-up street 7', 'delivered', $2, 0, 0, $2, 'pickup', $3, $4, $5) returning id`, [`IW-TRY${i + 2}22`, old.price, JSON.stringify(history), at(0), at(2)]);

@@ -9,11 +9,11 @@ import { proofLabels } from '~/lib/proof';
 import { AlertCard } from './DeskAlerts';
 import { differencesOf } from './DeskCheck';
 import { LedgerTrouble, ledgerWork } from './DeskLedger';
-import { dayName, Status, when } from './desk-parts';
+import { clock, dayName, Status } from './desk-parts';
 import { fresh, isBack, justMade, linkTo, nameOf, runsLow, toFinish, tryPrice, waited, type Area, type DeskData, type Part, type Sales, type Screen } from './desk-types';
-import { Ico, niceDate, niceTime, Note, useSubmit } from './ui';
+import { Ico, niceDate, niceTime, Note, useCount, useSubmit } from './ui';
 
-const spans = [[1, 'Today', 'yesterday'], [7, '7 days', 'the 7 days before'], [30, '30 days', 'the 30 days before']] as const;
+const spans = [[1, 'Today', 'yesterday', 'Today'], [7, '7 days', 'the 7 days before', 'The last 7 days'], [30, '30 days', 'the 30 days before', 'The last 30 days']] as const;
 const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : more}`;
 
 export default function Dashboard({ data, save, alerts }: Screen) {
@@ -55,25 +55,40 @@ export default function Dashboard({ data, save, alerts }: Screen) {
   const visits = data.repairs.filter((r) => r.status === 'visit_confirmed' && r.preferred_date && r.preferred_date >= today).sort((a, b) => `${a.preferred_date} ${a.preferred_time}`.localeCompare(`${b.preferred_date} ${b.preferred_time}`));
   return (
     <>
-      {todo.length > 0 && <ul class="dk-todo" aria-label="Waiting for you">{todo.map(([icon, n, one, more, area, show]) => <li key={more}><a href={linkTo(area, show)} data-late={show === 'late' || undefined}><Ico name={icon} /><b class="num">{n}</b><span>{n === 1 ? one : more}</span></a></li>)}</ul>}
-      <AlertCard data={data} save={save} alerts={alerts} />
-      {/* Work comes first. Without any, getting the shop ready is what there is to do. */}
-      <Ready data={data} owner={owner} />
-      {!todo.length && <p class="dk-calm"><Ico name="check" />Nothing is waiting for you. New orders, repairs and messages show up here by themselves.</p>}
+      {/* The number that matters most is the largest one, with what is done all day right under it. Next to it: what waits. */}
+      <div class="dk-now">
+        <section class="dk-cash">
+          <header><h2>Collected</h2>
+            <div class="dk-seg" role="group" aria-label="Period">{spans.map(([d, label]) => <button key={d} type="button" aria-pressed={d === days ? 'true' : 'false'} onClick={() => setDays(d)}>{label}</button>)}</div>
+          </header>
+          <Sum value={now?.sales} />
+          {now && sales ? <Change now={now.sales} before={sales.totals.before.sales} than={span[2]} /> : <small>{problem ? 'Not known right now' : 'Counting'}</small>}
+          <nav class="dk-quick" aria-label="Start something">
+            <a href={linkTo('Stock')}><i><Ico name="cash" /></i>Counter sale</a>
+            <a href={linkTo('Orders', '', 'add')}><i><Ico name="bag" /></i>New order</a>
+            {owner && <a href={linkTo('Buying', '', 'add')}><i><Ico name="box" /></i>Goods came in</a>}
+            <a href={linkTo('Products', '', 'add')}><i><Ico name="plus" /></i>New product</a>
+          </nav>
+        </section>
+        <section class="dk-wants" data-many={todo.length > 5 || undefined}><h2>Waiting for you</h2>
+          {todo.length > 0
+            ? <ul class="dk-todo">{todo.map(([icon, n, one, more, area, show]) => <li key={more}><a href={linkTo(area, show)} data-late={show === 'late' || undefined}><i><Ico name={icon} size={20} /></i><b class="num">{n}</b><span>{n === 1 ? one : more}</span><Ico name="right" size={18} /></a></li>)}</ul>
+            : <p class="dk-calm"><Ico name="check" />Nothing is waiting for you. New orders, repairs and messages show up here by themselves.</p>}
+        </section>
+      </div>
       {data.failed.length > 0 && <Failed data={data} save={save} />}
       <LedgerTrouble data={data} />
       <Unsaved data={data} />
+      <AlertCard data={data} save={save} alerts={alerts} />
+      <Ready data={data} owner={owner} />
 
       <div class="dk-board">
         <section class="dk-sales">
-          <header><h2>Money</h2>
-            <div class="dk-seg" role="group" aria-label="Period">{spans.map(([d, label]) => <button key={d} type="button" aria-pressed={d === days ? 'true' : 'false'} onClick={() => setDays(d)}>{label}</button>)}</div>
-          </header>
+          <header><h2>{span[3]}</h2></header>
           {problem && <Note>{problem}</Note>}
           {now && open && sales && (
             <>
               <dl class="dk-figures">
-                <div class="dk-lead"><dt>Collected</dt><dd class="num">{money(now.sales)}<Change now={now.sales} before={sales.totals.before.sales} than={span[2]} /></dd></div>
                 {now.profit !== undefined && <div><dt>Profit</dt><dd class="num">{now.uncosted && !now.profit ? 'Not known' : money(now.profit)}<small>{now.uncosted && !now.profit ? 'Fill in what your products cost you' : now.uncosted ? `Without ${count(now.uncosted, 'item', 'items')} that ${now.uncosted === 1 ? 'has' : 'have'} no cost, and without repairs` : 'Goods only, without repairs and delivery'}</small></dd></div>}
                 <div><dt>Sales</dt><dd class="num">{now.deals}<small>{now.deals ? `${money(Math.round(now.sales / now.deals))} on average` : 'None yet'}</small></dd></div>
                 <div><dt>Still to collect</dt><dd class="num">{money(Number(open.amount))}<small>{open.orders ? `${count(open.orders, 'open order', 'open orders')}${open.unpriced ? `, ${open.unpriced} without a price yet` : ''}` : 'No open orders'}</small></dd></div>
@@ -89,9 +104,7 @@ export default function Dashboard({ data, save, alerts }: Screen) {
           <section><header><h2>Next visits</h2>{visits.length > 0 && <a class="link" href={linkTo('Repairs', 'visits')}>All visits</a>}</header>
             {visits.length ? <ul class="dk-next">{visits.slice(0, 4).map((r) => <li key={r.number}><a href={linkTo('Repairs', '', r.number)}><span class="dk-day"><b>{dayName(r.preferred_date!)}</b><small>{r.preferred_time || 'No time yet'}</small></span><span><b>{r.model}</b><small>{r.customer_name}, {r.services.map(repairName).join(', ')}</small></span></a></li>)}</ul> : <p class="soft">No repair visit is confirmed yet.</p>}
           </section>
-          <section><header><h2>Latest orders</h2>{data.orders.length > 0 && <a class="link" href="#Orders">All orders</a>}</header>
-            {data.orders.length ? <ul class="dk-next dk-latest">{data.orders.slice(0, 5).map((o) => <li key={o.number}><a href={linkTo('Orders', '', o.number)}><span><b>{o.order_items.map((i) => (i.quantity > 1 ? `${i.quantity} × ${i.name}` : i.name)).join(', ')}</b><small>{o.customer_name}, {when(o.created_at)}</small></span><span class="dk-end"><b class="num">{o.has_price_on_request ? 'To agree' : money(Number(o.total))}</b><Status status={o.status} /></span></a></li>)}</ul> : <p class="soft">No orders yet. They appear here by themselves.</p>}
-          </section>
+          <Latest data={data} />
         </div>
       </div>
 
@@ -127,12 +140,14 @@ function Ready({ data, owner }: { data: DeskData; owner: boolean }) {
   steps.sort(([a], [b]) => Number(a) - Number(b));
   const next = steps[0];
   return (
-    <section class="dk-ready" aria-labelledby="dk-ready-title">
-      <div><h2 id="dk-ready-title">Get the shop ready</h2><p>{done ? `${done} of ${steps.length} done.` : `${steps.length} things to fill in.`} The site leaves out what is missing.</p>
+    <details class="dk-ready">
+      <summary><h2>Get the shop ready</h2>
         <div class="dk-meter" aria-hidden="true">{steps.map(([, name], i) => <i key={name} data-done={i < done || undefined} />)}</div>
-        <a class="btn lime" href={next[4] === 'Products' ? linkTo('Products', '', 'add') : linkTo(next[4], next[5])}>{next[3]}</a></div>
+        <span>{done ? `${done} of ${steps.length} done` : `${steps.length} things to fill in`}</span><Ico name="right" size={20} /></summary>
+      <p>The site leaves out what is missing.</p>
       <ul>{steps.map(([ok, name, why, , area, show]) => <li key={name} data-done={ok || undefined}><a href={linkTo(area, show)}><i aria-hidden="true">{ok && <Ico name="check" size={16} />}</i><span><b>{name}{ok && <span class="sr">, done</span>}</b><small>{why}</small></span></a></li>)}</ul>
-    </section>
+      <a class="btn" href={next[4] === 'Products' ? linkTo('Products', '', 'add') : linkTo(next[4], next[5])}>{next[3]}</a>
+    </details>
   );
 }
 
@@ -181,7 +196,7 @@ function Unsaved({ data }: { data: DeskData }) {
   const days = last ? Math.floor((Date.now() - Date.parse(last)) / 86_400_000) : 0;
   if (last && days < 8) return null;
   return (
-    <section class="dk-failed"><h2>{last ? `Your last backup is ${days} days old` : 'There is no backup of your shop yet'}</h2>
+    <section class="dk-failed" data-slim><h2>{last ? `Your last backup is ${days} days old` : 'There is no backup of your shop yet'}</h2>
       <p>{last ? 'The site makes one every week, and something stopped it.' : 'The site makes the first one by itself within 15 minutes.'} You can make one yourself now.</p>
       <p class="dk-links"><a class="btn small" href={linkTo('Settings', 'backups')}>Open backups</a></p>
     </section>
@@ -209,6 +224,42 @@ function Where({ now }: { now: Sales['totals']['now'] }) {
       <div aria-hidden="true">{ways.map(([, key], i) => now[key] > 0 && <i key={key} data-n={i} style={`flex-grow:${now[key] / all}`} />)}</div>
       <ul>{ways.map(([name, key], i) => (key !== 'fees' || now.fees > 0) && <li key={key}><i data-n={i} aria-hidden="true" /><span>{name}</span><b class="num">{money(now[key])}</b><small class="num">{Math.round((Math.max(0, now[key]) / all) * 100)}%</small></li>)}</ul>
     </figure>
+  );
+}
+
+/** The largest number of the desk. It counts up when it is there, so somebody sees that it is new. Until then its place is kept. */
+function Sum({ value }: { value: number | undefined }) {
+  const shown = useCount(value ?? 0);
+  return <p class="dk-sum num" data-wait={value === undefined || undefined}><span aria-hidden="true">{value === undefined ? '$0' : money(shown === Math.round(value) ? value : shown)}</span>{value !== undefined && <span class="sr">{money(value)}</span>}</p>;
+}
+
+interface Line { at: string; key: string; area: Area; title: string; about: string; end: string; status: string; photo: string | null; icon: IconName }
+/** What came in last, day by day, each with a picture of what it is about. */
+function Latest({ data }: { data: DeskData }) {
+  const photo = new Map(data.products.map((p) => [p.id, p.photo]));
+  const all: Line[] = [
+    ...data.orders.map((o): Line => ({
+      at: o.created_at, key: o.number, area: 'Orders', title: o.order_items.map((i) => (i.quantity > 1 ? `${i.quantity} × ${i.name}` : i.name)).join(', '), about: o.customer_name,
+      end: o.has_price_on_request ? 'To agree' : money(Number(o.total)), status: o.status, photo: o.order_items.map((i) => photo.get(i.product_id ?? 0)).find(Boolean) ?? null, icon: 'bag',
+    })),
+    ...data.repairs.map((r): Line => ({ at: r.created_at, key: r.number, area: 'Repairs', title: r.model, about: `${r.customer_name}, ${r.services.map(repairName).join(', ')}`, end: r.quote ? money(Number(r.quote)) : '', status: r.status, photo: null, icon: 'repair' })),
+    ...data.tradeIns.map((t): Line => ({ at: t.created_at, key: t.number, area: 'Trade-ins', title: `${t.model}, ${t.storage}`, about: `${t.customer_name}, trade-in`, end: t.offer ? money(Number(t.offer)) : '', status: t.status, photo: null, icon: 'trade' })),
+  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 7);
+  const days = [...new Set(all.map((l) => dayName(l.at)))];
+  return (
+    <section><header><h2>Latest</h2>{data.orders.length > 0 && <a class="link" href="#Orders">All orders</a>}</header>
+      {all.length ? days.map((day) => (
+        <div class="dk-dayof" key={day}><h3>{day}</h3>
+          <ul class="dk-next dk-latest">{all.filter((l) => dayName(l.at) === day).map((l) => (
+            <li key={l.key}><a href={linkTo(l.area, '', l.key)}>
+              {l.photo ? <img src={l.photo} alt="" width="44" height="44" loading="lazy" /> : <i><Ico name={l.icon} size={20} /></i>}
+              <span><b>{l.title}</b><small>{l.about}, {clock(new Date(l.at))}</small></span>
+              <span class="dk-end">{l.end && <b class="num">{l.end}</b>}<Status status={l.status} /></span>
+            </a></li>
+          ))}</ul>
+        </div>
+      )) : <p class="soft">Nothing yet. Orders, repairs and trade-ins appear here by themselves.</p>}
+    </section>
   );
 }
 

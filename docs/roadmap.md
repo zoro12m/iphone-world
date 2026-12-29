@@ -174,7 +174,16 @@ Updated 29 December 2026. Change this file in the same commit as the work it des
 - The gift card says one thing, 29 December 2026: "The more you buy, the bigger your gift". The owner did not want a list of what to buy for which gift, so gifts and amounts show in the desk only,
   and a customer reads their own once the card is full. The places on the card grow up to the gift. Online since the same day, with the owner's yes
 - Mobile Zone looked through again on 29 December 2026: see The competition
-- Tests: 226 for the database and the rules behind the shop, 224 in the browser on desktop and phone, including an accessibility
+- **Waits for a yes.** The site worked through with six videos of a web designer, 29 December 2026. The owner found the home page too full, then sent the videos: learn from everything said in them, professional, exact,
+  easy, beautiful, and something the competition does not have. What came of it:
+  - The home page has one thing on each screen. First one real photo that fills it, a thin white headline, one button and the menu like glass on top. Buy, accessories, repairs and trade-in change the photo and the button.
+    The price stands on the phone in the photo. Then the brands, one question, and one row of products with arrows. With the goods of the shop it is 2,470 px long on a phone, before 4,639, and has four parts in place of eight
+  - "Which iPhone do you have?" answers right there: what fits it, what a repair costs, what it is worth. It promises a price only for an iPhone that has one: before, one typed price was enough to promise it for all
+  - On the page of every iPhone: "What changes from your iPhone?" The visitor's own next to this one, with Apple's figures, and what the old one takes off the price. Mobile Zone has nothing like it
+  - Even gaps on every card of a product, and the word "In stock" is gone where it said nothing
+  - The dashboard opens with the money collected as the largest number, the four things staff do all day under it, and what waits next to it. The latest orders, repairs and trade-ins stand day by day with a picture.
+    The menu folds to icons
+- Tests: 235 for the database and the rules behind the shop, 232 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening
