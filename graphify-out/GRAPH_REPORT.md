@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-29)
 
 ## Corpus Check
-- 277 files · ~277,207 words
+- 277 files · ~277,250 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: (none) 5, .webmanifest 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `661b250e`
+- Built from commit: `4b133df4`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -129,16 +129,16 @@
 10. `Editor()` - 39 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
+  docs/how-it-works.md → src/islands/ui.tsx
 - `Catalogue` --references--> `getCatalog()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
 - `Phones of the ledger` --references--> `isGone()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
-- `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
-  docs/how-it-works.md → src/islands/ui.tsx
 - `Finding things` --references--> `openPhoto()`  [INFERRED]
   docs/how-it-works.md → src/client/open-photo.ts
-- `4. What changed` --references--> `offerOf()`  [INFERRED]
-  handoff.md → src/lib/gift.ts
+- `4. What changed` --references--> `tryPrice()`  [INFERRED]
+  handoff.md → src/islands/desk-types.ts
 
 ## Import Cycles
 - None detected.
@@ -537,17 +537,17 @@ Nodes (8): cf@^1.4.0, engines, node, name, private, type, version, cf
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `body()` connect `api.ts` to `staff.ts`, `desk.ts`, `staff.ts`, `core.js`, `ApiError`, `catalog.ts`?**
-  _High betweenness centrality (0.075) - this node is a cross-community bridge._
+- **Why does `preact` connect `Note` to `money`, `DeskWork.tsx`, `DeskBuying.tsx`, `Checkout.tsx`, `types.ts`, `DeskLedger.tsx`, `DeskAlerts.tsx`, `DeskScan.tsx`, `Finder.tsx`, `DeskStock.tsx`, `lib/cutout.ts`, `codes.ts`, `Repair.tsx`, `GiftCard.tsx`, `Guide.tsx`, `Editor`, `send`, `dependencies`, `build-icons.mjs`, `DeskPaper.tsx`, `SendError`, `TradeIn.tsx`, `Desk.tsx`, `package.json`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useSubmit()` (e.g. with `While a page is still loading` and `Code`) actually correct?**
   _`useSubmit()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8292` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `money` be split into smaller, more focused modules?**
   _Cohesion score 0.14039408866995073 - nodes in this community are weakly interconnected._
-- **Why does `constructor()` connect `core.js` to `api.ts`?**
-  _High betweenness centrality (0.073) - this node is a cross-community bridge._
+- **Why does `vitest` connect `types.ts` to `package.json`, `desk-types.ts`, `Checkout.tsx`, `push.ts`, `store.test.ts`, `build.mjs`, `lib/cutout.ts`, `ledger-check.ts`, `studio.test.ts`, `codes.ts`, `GiftCard.tsx`, `Guide.tsx`, `lib/photos.ts`, `Editor`, `firestore.ts`, `SendError`, `backup.test.ts`, `cutout-endpoint.test.ts`, `Brands.astro`, `Page.astro`, `package.json`?**
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `vitest` connect `types.ts` to `package.json`, `desk-types.ts`, `Checkout.tsx`, `push.ts`, `store.test.ts`, `build.mjs`, `lib/cutout.ts`, `ledger-check.ts`, `studio.test.ts`, `codes.ts`, `GiftCard.tsx`, `Guide.tsx`, `lib/photos.ts`, `Editor`, `firestore.ts`, `SendError`, `backup.test.ts`, `cutout-endpoint.test.ts`, `Brands.astro`, `Page.astro`, `package.json`?**
-  _High betweenness centrality (0.056) - this node is a cross-community bridge._
+- **Why does `money()` connect `money` to `desk-types.ts`, `DeskWork.tsx`, `DeskBuying.tsx`, `Checkout.tsx`, `types.ts`, `DeskScan.tsx`, `Note`, `shop/index.astro`, `pages/index.astro`, `DeskStock.tsx`, `[slug].astro`, `money.ts`, `codes.ts`, `Repair.tsx`, `GiftCard.tsx`, `FitsRow.astro`, `Guide.tsx`, `Editor`, `send`, `SendError`, `TradeIn.tsx`, `Desk.tsx`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._

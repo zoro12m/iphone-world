@@ -28,7 +28,7 @@ What the owner decided, and what stays true:
 | What | State on 29 December 2026 |
 | --- | --- |
 | Live site, https://new.iphoneworld.workers.dev | Commit `661b250`, published on 29 December at 14:30 UTC with the owner's yes, version `3819ee58`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | None. The **gift card is online but switched off**: the owner types the gifts first, more than one, or the card does not say that the gift grows |
+| Work that waits for a yes | The owner finds the home page too full (29 December). Three calmer ones wait for their choice on a private page, with today's next to them: the same page tidied, four doors (recommended), and one question. Nothing of it is in the code yet. The **gift card is online but switched off**: the owner types the gifts first, more than one, or the card does not say that the gift grows |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. 7 products and 2 orders, the older one delivered. No repairs, trade-ins or purchases yet. Nothing in it is open to the public, and stock, pieces and stock book agree for every product |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
