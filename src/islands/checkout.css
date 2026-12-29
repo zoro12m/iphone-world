@@ -32,7 +32,7 @@
 .co-sum dl { display: grid; gap: 10px; }
 .co-sum dl > div { display: flex; justify-content: space-between; gap: 20px; }
 .co-sum .sum { align-items: baseline; margin-top: 8px; padding-top: 16px; border-top: 1.5px solid #b9bfbc; font-weight: 660; }
-.co-sum .sum dd { font-variant-numeric: normal; font-size: 2.125rem; font-weight: 760; letter-spacing: -0.035em; line-height: 1; }
+.co-sum .sum dd { font-variant-numeric: normal; font-size: 2.125rem; font-weight: var(--bold); letter-spacing: -0.035em; line-height: 1; }
 .co-sum .sum dd.words { font-size: 1.25rem; font-weight: 660; letter-spacing: -0.01em; line-height: 1.2; text-align: end; }
 .co-sum dl[aria-busy='true'] .sum dd { opacity: 0.55; } .co-sum .sum dd { transition: opacity 140ms; }
 .lines .moved { color: #8a4300; font-size: 0.9375rem; }

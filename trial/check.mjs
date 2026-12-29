@@ -75,10 +75,10 @@ const walks = {
     const { shop, desk, page, tap } = at, small = page.viewportSize().width < 1021;
     await page.locator('#step-gift .name').click();
     await page.locator('#step-gift .act').first().click();
-    await shop.locator('.gc.float').getByText('Your gift starts here').waitFor();
+    await shop.locator('.gc.float').getByText('The more you buy,').waitFor();
     await at.shoot('small');
     await shop.locator('.gc-open').click();
-    await shop.getByText('A MagSafe charger').waitFor();
+    await shop.getByText('what they cost together decides how big it is').waitFor();
     await at.shoot('whole');
     // Her card, with the reference of one of her orders.
     await tap(shop, 'I ordered before');

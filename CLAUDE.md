@@ -43,7 +43,8 @@ same commit as the work.
 - Size, colour, price and stock in a filter always have to be true of the same piece: `src/lib/choice.ts`
 - What somebody typed or chose always wins: a form reads the link and the remembered iPhone in `useLayoutEffect`, and the cursor never
   leaves a field somebody is typing in
-- The gift card belongs to a phone number. Anybody can order with the number of somebody else, so the whole card shows only for an order that was delivered. The gifts are what the owner typed
+- The gift card belongs to a phone number. Anybody can order with the number of somebody else, so the whole card shows only for an order that was delivered. The gifts are what the owner typed.
+  The shop never says which gift belongs to which amount, only that the gift grows with what somebody buys: the owner does not want "buy this, get that"
 - Counts of what visitors do never hold who it was. Anything new the site keeps also goes on the privacy page
 - The site never changes anything in the money ledger of the owner. With a login of its own it reads the phones and asks for a sale or a payment to be written down, and
   the owner approves or declines it there. Each request has one number for ever, so it cannot count twice. Test with the made-up one in `tests/support/gateway.mjs`, never with the real
@@ -72,7 +73,7 @@ same commit as the work.
 - Lime `#a7ca28`, ink `#1c1c1c`, Mona Sans. Tokens are at the top of `src/styles/global.css`
 - White pages and real photos. The home page opens on `--mist` with the thin curves of the logo, in the style of the owner's
   first shop. Lime for the main button, ink for the top of the shop page, the sale, repairs and the footer
-- Headings are wide and heavy (`font-stretch: 125%`, weight 800), like the logo
+- Headings, prices and other large numbers have the letters of the text, a little bolder (`--bold` in `src/styles/global.css`), in normal width. The owner found the wide and heavy ones of before too much
 - "Which iPhone do you have?" comes first, and the shop follows the answer
 - The shop page opens like the stores of the large brands: one iPhone in the light, its name, its price, one lime button. The owner turned down swinging phones
   there, and also a shelf with cases and headphones. The parts of the shop are words, never pictures. The phone at the top is always one that can be bought today
@@ -80,7 +81,7 @@ same commit as the work.
   question. Something new takes the place of something else, or gets a page of its own
 - The names of the brands pass by below the first screen of the home page: the owner asked for it. Names only, never a logo of another company, and nothing that
   sounds like an official partner. A short green dash stands between two names: the owner chose it, and turned down the leaf of the logo there. The strip stays thin, 54 px on a computer and 44 px
-  on a phone: a thicker one was too much for the owner. The owner types the names under Settings
+  on a phone: a thicker one was too much for the owner. Its letters are those of the menu, which the owner chose from four. The owner types the names under Settings
 - The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect
 - Interface motion stays under 300 ms, except the first screen, the light at the top of the shop page, the strip with the names of the brands, the truck, the wave and the lamp of the desk. Always support reduced motion
 - Plain sentences. No labels above headings, no numbering that is not a sequence, no words in capitals

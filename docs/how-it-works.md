@@ -117,6 +117,8 @@ Six delivered orders fill a card, and a full card brings a gift. The phone numbe
   is about that one order (`proven` is false)
 - **Where it shows.** `GiftCard.tsx`: in a corner of the shop list next to WhatsApp, where it shrinks to its six places while somebody scrolls down, and below the buttons on the
   page of a product. Not on the home page. On the thank-you page and in tracking it is one line (`CardLine`). The words are in `src/lib/gift.ts`
+- **What the shop says.** "The more you buy, the bigger your gift", and the places on the card grow up to the gift. `offerOf` leaves the gifts and their amounts out before the page is
+  made, so they are not in it at all. With one gift alone nothing grows, and the shop does not say so. A customer reads their own gift once their card is full
 - **In the desk.** Full cards show on the dashboard, under Prices, Gift card, in the open order and next to the customer. Staff hand over the gift and press "Gift given". A
   discount they give as a promo code, and a thing from the shelf they take out under Stock
 

@@ -3,7 +3,7 @@
 .buy legend { margin-bottom: 6px; }
 .buy b { font-weight: 660; margin-inline-end: 6px; }
 .buy-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
-.buy-price { font-variant-numeric: normal; font-size: 2rem; font-weight: 720; letter-spacing: -0.03em; line-height: 1.1; }
+.buy-price { font-variant-numeric: normal; font-size: 1.875rem; font-weight: var(--bold); letter-spacing: -0.03em; line-height: 1.1; }
 .buy-price s { margin-inline-start: 12px; font-size: 1.1875rem; font-weight: 420; letter-spacing: 0; color: var(--text-soft); }
 .buy-stock { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 17px; background: var(--lime-wash); color: #3c4d0a; font-weight: 580; font-size: 0.9375rem; }
 .buy-stock::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #6f8c14; }

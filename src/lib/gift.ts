@@ -1,5 +1,3 @@
-import { money } from './money';
-
 /** How many orders fill a card. The database counts them, with the same number in `gift_rules`. */
 export const PLACES = 6;
 
@@ -7,6 +5,12 @@ export const PLACES = 6;
 export interface Gift { from: number; gift: string }
 /** What the owner typed under Prices, Gift card. `smallest` is the smallest order that counts, without delivery. */
 export interface GiftRules { smallest: number; gifts: Gift[] }
+/**
+ * What the shop tells about it. Never which gift belongs to which amount: the owner wants it to say that the gift grows with what somebody buys, and
+ * not "buy this, get that". `grows` is only true when a larger amount really brings another gift.
+ */
+export interface GiftOffer { smallest: number; grows: boolean }
+export const offerOf = ({ smallest, gifts }: GiftRules): GiftOffer => ({ smallest, grows: gifts.length > 1 });
 /**
  * One customer's card, as the database answers. `coming` are orders that are placed and not delivered yet. Until `proven`, it knows one order only, and
  * says nothing about others with the same phone number.
@@ -22,9 +26,13 @@ export function readGiftCard(value: unknown): GiftRules & { on: boolean } {
   return { on: v.on === true, smallest: Math.max(0, Number(v.smallest) || 0), gifts };
 }
 
+/** Whether an order fills a place already, or is on its way to do so. */
+export const begun = (c: Card | null): c is Card => c !== null && c.have + c.coming > 0;
+
 /** What the small card says: one line to read in passing, and one below it. Both short, because on a phone WhatsApp stands next to them. */
-export function cardWords(c: Card | null): { title: string; text: string } {
-  if (!c || (!c.have && !c.coming)) return { title: 'Your gift starts here', text: 'Your first order fills a place' };
+export function cardWords(c: Card | null, grows = false): { title: string; text: string } {
+  // One sentence on two lines.
+  if (!begun(c)) return grows ? { title: 'The more you buy,', text: 'the bigger your gift' } : { title: 'Your gift starts here', text: 'Your first order fills a place' };
   const left = c.places - c.have, now = `${c.have} of ${c.places} places full`;
   if (left <= 0) return { title: 'Your gift is ready', text: 'Your card is full, just tell us' };
   if (!c.have) return { title: 'Your place is on its way', text: 'It fills once you have your order' };
@@ -38,6 +46,3 @@ export const placesOf = (c: Card | null): ('full' | 'coming' | 'next' | 'open')[
     const have = c?.have ?? 0, coming = c?.coming ?? 0;
     return i < have ? 'full' : i < have + coming ? 'coming' : i === have + coming ? 'next' : 'open';
   });
-
-/** When each gift is due, in words. */
-export const giftSteps = ({ gifts }: GiftRules) => gifts.map((g) => ({ when: g.from > 0 ? `If they cost ${money(g.from)} or more together` : gifts.length > 1 ? 'Any six orders' : '', gift: g.gift }));

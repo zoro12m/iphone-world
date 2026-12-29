@@ -169,9 +169,12 @@ Updated 29 December 2026. Change this file in the same commit as the work it des
   - Two quick changes in one row could undo each other. Each box now sends only itself
   - A supplier whose only purchase was undone could never leave the list. Now they leave it by themselves
   - New: the time of a delivery area can be changed. Before, it had to be deleted and written again. On a phone each area has two lines, so nothing hides to the right
-- The names of the brands in the strip are light instead of heavy, still as wide as the logo, 29 December 2026, because the owner did not like the lettering. Four to choose from are on a private page of theirs. **Waits for their choice**
+- Calmer lettering, 29 December 2026, because the owner always found the black letters too wide. **Not online yet: it waits for the owner's yes.** Headings, prices and large numbers of the whole site and the desk are
+  in the normal width of Mona Sans, less heavy and a little smaller. The names in the strip have the letters of the menu, which the owner chose from four
+- The gift card says one thing, 29 December 2026: "The more you buy, the bigger your gift". The owner did not want a list of what to buy for which gift, so gifts and amounts show in the desk only,
+  and a customer reads their own once the card is full. The places on the card grow up to the gift. **Waits for the owner's yes**
 - Mobile Zone looked through again on 29 December 2026: see The competition
-- Tests: 225 for the database and the rules behind the shop, 224 in the browser on desktop and phone, including an accessibility
+- Tests: 226 for the database and the rules behind the shop, 224 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening

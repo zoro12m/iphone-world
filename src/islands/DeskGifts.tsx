@@ -61,7 +61,7 @@ export function GiftCards({ data, save }: Part) {
             <Field label="They get this instead" name={`gift${i}`} maxLength={80} defaultValue={s.gifts[i]?.gift ?? ''} error={fields[`gift${i}`]} />
           </div>)}
           <div class="dk-wide"><Field label="Smallest order that counts, in $" name="smallest" type="number" min="0" step="any" inputMode="decimal" placeholder="Every order" hint="Without delivery. It keeps six small cables from filling a card." defaultValue={s.smallest || ''} error={fields.smallest} /></div>
-          <div class="dk-wide"><label class="dk-check"><input type="checkbox" name="on" defaultChecked={s.on} />Customers can collect</label><p class="soft">Customers read these gifts in the shop, and some are halfway. So change them with care, and give the gifts that are due before you switch the card off.</p></div>
+          <div class="dk-wide"><label class="dk-check"><input type="checkbox" name="on" defaultChecked={s.on} />Customers can collect</label><p class="soft">Customers do not see these gifts or amounts. With more than one gift the shop says "The more you buy, the bigger your gift", and they read their own once their card is full. Some are halfway, so change the gifts with care, and give those that are due before you switch the card off.</p></div>
           {message && !Object.keys(fields).length && <Note>{message}</Note>}
           <p class="dk-links dk-wide"><button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Save the gift card'}</button></p>
         </form>

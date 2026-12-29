@@ -553,12 +553,19 @@ test('the gift card: small while people shop, theirs by phone number, and one gi
     const v = await visitor.newPage();
     await v.goto('/shop');
     const card = v.locator('.gc.float'), box = async (l: typeof card) => (await l.boundingBox())!;
-    await expect(card).toContainText('Your gift starts here');
+    await expect(card).toContainText('The more you buy, the bigger your gift');
     const full = await box(card), chat = await box(v.locator('.wa')), dock = await box(v.locator('.dock'));
     expect(full.height).toBeLessThanOrEqual(56);
     expect(full.x + full.width).toBeLessThan(chat.x);
     expect(full.y + full.height).toBeLessThan(dock.y);
     expect(await card.locator('.gc-words > *').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
+    // The sentence stands on two lines, and is whole on the smallest phone too.
+    for (const width of [360, 320]) {
+      await v.setViewportSize({ width, height: 760 });
+      await expect(card.getByText('the bigger your gift')).toBeVisible();
+      expect(await card.locator('.gc-words > *').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
+    }
+    await v.setViewportSize({ width: 390, height: 760 });
     // It gets out of the way while they look through the list, and comes back when they go up again.
     await v.evaluate(() => scrollTo(0, 900));
     await expect(card).toHaveAttribute('data-small', 'true');
@@ -566,8 +573,11 @@ test('the gift card: small while people shop, theirs by phone number, and one gi
     await v.evaluate(() => scrollTo(0, 700));
     await expect(card).not.toHaveAttribute('data-small');
     await card.getByRole('button').click();
-    const whole = v.getByRole('dialog', { name: 'Your gift starts here' });
-    for (const text of ['Any six orders', 'A cable, for this test', 'If they cost $200 or more together', '$25 off, for this test', 'Orders from $20 count']) await expect(whole).toContainText(text);
+    const whole = v.getByRole('dialog', { name: 'The more you buy, the bigger your gift' });
+    await expect(whole).toContainText('Orders from $20 count');
+    // Which gift belongs to which amount is not in the page at all, not even where nobody looks.
+    const sent = await (await v.request.get('/shop')).text();
+    for (const text of ['A cable, for this test', '$25 off, for this test']) { await expect(whole).not.toContainText(text); expect(sent).not.toContain(text); }
     await expect(whole.getByRole('button', { name: 'Choose my first order' })).toBeInViewport({ ratio: 1 });
     await v.waitForTimeout(350);
     expect((await new AxeBuilder({ page: v }).analyze()).violations).toEqual([]);
@@ -582,7 +592,7 @@ test('the gift card: small while people shop, theirs by phone number, and one gi
 
     // Their first order connects this phone with their number.
     await v.goto(`/shop/${charger.slug}`);
-    await expect(v.locator('.gc.row')).toContainText('Your first order fills a place');
+    await expect(v.locator('.gc.row')).toContainText('The more you buy, the bigger your gift');
     await v.locator('.add').click();
     await expect(v.locator('.add')).toHaveAttribute('data-added', 'true');
     await v.goto('/checkout');
@@ -659,7 +669,7 @@ test('the gift card: small while people shop, theirs by phone number, and one gi
     // The card starts again.
     await older();
     await v.goto('/shop');
-    await expect(card).toContainText('Your gift starts here');
+    await expect(card).toContainText('The more you buy, the bigger your gift');
     await v.goto('/privacy');
     await expect(v.locator('main')).toContainText('For the gift card');
     await visitor.close();

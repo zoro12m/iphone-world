@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardWords, giftSteps, placesOf, readGiftCard, type Card } from '../../src/lib/gift';
+import { cardWords, offerOf, placesOf, readGiftCard, type Card } from '../../src/lib/gift';
 
 const card = (over: Partial<Card> = {}): Card => ({ card: 'x', number: 'IW-000000', proven: true, places: 6, have: 0, coming: 0, spent: 0, gift: null, ...over });
 
@@ -8,6 +8,11 @@ describe('what the small gift card says', () => {
     expect(cardWords(null).title).toBe('Your gift starts here');
     // Their only order was cancelled, so they start like everybody else.
     expect(cardWords(card()).title).toBe('Your gift starts here');
+  });
+
+  it('says that the gift grows only when it does, and only until the first order', () => {
+    expect(cardWords(null, true)).toEqual({ title: 'The more you buy,', text: 'the bigger your gift' });
+    expect(cardWords(card({ have: 2 }), true).title).toBe('4 more orders to your gift');
   });
 
   it('says how far it is, and never counts an order that is still on the way', () => {
@@ -37,8 +42,8 @@ describe('the rules the owner typed', () => {
     for (const v of [undefined, null, '', 'on', true, 7, [], { on: 'true' }, { gifts: {} }]) expect(readGiftCard(v)).toEqual({ on: false, smallest: 0, gifts: [] });
   });
 
-  it('says from how much each gift is due', () => {
-    expect(giftSteps({ smallest: 0, gifts: [{ from: 0, gift: 'A cable' }] })).toEqual([{ when: '', gift: 'A cable' }]);
-    expect(giftSteps({ smallest: 0, gifts: [{ from: 0, gift: 'A cable' }, { from: 500, gift: '$25 off' }] }).map((s) => s.when)).toEqual(['Any six orders', 'If they cost $500 or more together']);
+  it('tells the shop that the gift grows, and never which gift belongs to which amount', () => {
+    expect(offerOf({ smallest: 5, gifts: [{ from: 0, gift: 'A cable' }] })).toEqual({ smallest: 5, grows: false });
+    expect(offerOf({ smallest: 5, gifts: [{ from: 0, gift: 'A cable' }, { from: 500, gift: '$25 off' }] })).toEqual({ smallest: 5, grows: true });
   });
 });

@@ -28,7 +28,7 @@ What the owner decided, and what stays true:
 | What | State on 29 December 2026 |
 | --- | --- |
 | Live site, https://new.iphoneworld.workers.dev | Commit `2758b51`, published on 29 December with the owner's yes, version `0a23a750`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | Every button of the desk tried and four mistakes corrected, and lighter lettering for the strip with the brands. All on `claude/next-version`, no change of the database. The **gift card is online but switched off**: the owner types the gifts first |
+| Work that waits for a yes | Every button of the desk tried and four mistakes corrected, calmer headings everywhere, the letters of the menu in the strip with the brands, and a gift card that no longer lists gifts and amounts. All on `claude/next-version`, no change of the database. The **gift card is online but switched off**: the owner types the gifts first |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. 7 products and 2 orders, the older one delivered. No repairs, trade-ins or purchases yet. Nothing in it is open to the public, and stock, pieces and stock book agree for every product |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
@@ -36,7 +36,7 @@ What the owner decided, and what stays true:
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the waiting work |
-| Tests, run on 29 December | 225 for the database and the rules and 214 in the browser pass, 1 is skipped on purpose, no type errors |
+| Tests, run on 29 December | 226 for the database and the rules and 224 in the browser pass, 1 is skipped on purpose, no type errors |
 
 The branches of this repository, which everybody can read:
 
@@ -86,7 +86,8 @@ The rest of the site:
 ## 4. What changed
 
 **Waits for the owner's yes, since the afternoon of 29 December.** The owner asked for three things: nicer lettering in the strip with the brands, another look at Mobile Zone, and whether every button of the desk works.
-The strip (`src/components/Brands.astro`) has the lettering recommended to them, wide like the logo but light. Three others are on a private page, "خط شريط الماركات": when they choose another one, change it there and in `rounds()`.
+They chose the letters of the menu for the strip. Then they asked for two more things: headings that are not so wide and heavy (`--bold` in `src/styles/global.css` and the sizes next to it), and a gift card that says
+"the more you buy, the bigger your gift" in place of a list of gifts and amounts (`offerOf` in `src/lib/gift.ts`).
 The mistakes of the desk are listed in [docs/roadmap.md](docs/roadmap.md), under Done, and what Mobile Zone has that we do not under The competition. The new tests are in `tests/e2e/daily.spec.ts`.
 
 **Live since 29 December, 09:59 UTC, with the owner's yes:** the corrections from a full check, which the owner asked for. An opening in a package came out black in the studio (`runOn` and `straighten` in `src/lib/studio.ts`),
@@ -128,6 +129,8 @@ Do not try these again in the same way.
 | **FAILED** | Using the old database for the new site | It holds the old shop's data, and the owner wanted a separate one | The project `iphone-world` |
 | **FAILED** | Swinging iPhones at the top of the shop page | The owner found them unprofessional | One iPhone, large and still, in the light |
 | **FAILED** | Pictures of cases and headphones at the top of the shop page | The owner does not find it professional | One iPhone, large, with its price. The parts of the shop in words |
+| **FAILED** | Wide and heavy headings, like the letters of the logo | Too wide and too black for the owner, on every page | The normal width of the same type, weight 620 |
+| **FAILED** | Telling customers which gift comes from which amount on | The owner does not want "buy this, get that" | One sentence: the more you buy, the bigger your gift |
 | **FAILED** | The leaf of the logo between the names of the brands | The owner did not find it professional | A short green dash, which the owner chose from five |
 | **FAILED** | A strip of 86 px for those names, 61 px on a phone | Too thick for the owner | 54 px, and 44 px on a phone |
 | **FAILED** | Testing photos only as JPEG and PNG | The first photo of the owner's Samsung was HEIC, and was refused on the live site | `tests/support/phone.heic`, written in tiles and turned, like a phone does |

@@ -24,8 +24,8 @@ body:has(.wa) .gc.float { right: calc(max(16px, env(safe-area-inset-right)) + 68
   .gc.float .gc-open { max-width: 100%; height: 52px; padding: 0 16px 0 10px; } .gc.float[data-small] .gc-open { padding-inline: 10px; }
   .gc.float .gc-words { font-size: 0.9375rem; } .gc.float small { font-size: 0.8125rem; }
 }
-/* No room for two lines next to WhatsApp: the first one alone, on as many lines as it takes. */
-@media (max-width: 370px) { .gc.float small { display: none; } .gc.float .gc-words { max-width: 150px; white-space: normal; } }
+/* No room for two lines next to WhatsApp: the first one alone, on as many lines as it takes. One sentence on two lines stays whole. */
+@media (max-width: 370px) { .gc.float:not([data-pair]) small { display: none; } .gc.float:not([data-pair]) .gc-words { max-width: 150px; white-space: normal; } .gc.float[data-pair] .gc-words { font-size: 0.875rem; letter-spacing: -0.01em; } }
 @media print { .gc { display: none; } }
 
 /* In the page, below the button that buys. */
@@ -48,6 +48,8 @@ body:has(.wa) .gc.float { right: calc(max(16px, env(safe-area-inset-right)) + 68
 .gc-curves { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--lime); }
 .gc-logo { position: relative; width: 104px; }
 .gc-card ol { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+/* Every place is larger than the one before, and the gift is the largest. */
+.gc-card ol[data-grows] { grid-template-columns: 1fr 1.12fr 1.26fr 1.42fr 1.6fr 2fr; align-items: end; gap: 7px; }
 .gc-card li { display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%; background: #333634; color: #b9beba; }
 .gc-card li[data-is='full'] { background: var(--lime); color: var(--moss); }
 .gc-card li[data-is='full'] svg { stroke-width: 2.8; }
@@ -56,20 +58,16 @@ body:has(.wa) .gc.float { right: calc(max(16px, env(safe-area-inset-right)) + 68
 .gc-close:focus-visible { outline-color: #fff; }
 .gc-whole h2 { margin-top: 6px; font-size: 1.375rem; }
 .gc-whole p { line-height: 1.45; } .gc-whole p.soft { font-size: 0.9375rem; }
-.gc-whole dl { border-top: 1px solid var(--line); }
-.gc-whole dl > div { display: grid; gap: 1px; padding-block: 10px; border-bottom: 1px solid var(--line); }
-.gc-whole dt { color: var(--text-soft); font-size: 0.9375rem; } .gc-whole dd { font-weight: 620; }
 .gc-go, .gc-find { display: grid; gap: 10px; justify-items: center; }
 .gc-find { justify-items: stretch; } .gc-find .link { justify-self: center; min-height: 44px; }
 .gc-go .link { min-height: 44px; }
-/* However many gifts there are, the way on stays in sight. */
+/* On a low screen too, the way on stays in sight. */
 .gc-in > .gc-go { position: sticky; bottom: 0; margin: 0 -14px -20px; padding: 10px 22px 12px; gap: 4px; background: #fff; }
 @media (max-width: 760px) {
   .gc-whole { width: 100%; max-width: none; max-height: 90svh; margin: auto 0 0; border-radius: 24px 24px 0 0; }
   .gc-in { gap: 12px; }
   .gc-in > .gc-go { padding-bottom: calc(6px + env(safe-area-inset-bottom)); }
   .gc-card { aspect-ratio: 2.35; padding: 16px 18px; } .gc-logo { width: 88px; } .gc-close { top: 20px; right: 20px; }
-  .gc-whole dl > div { padding-block: 8px; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .gc-whole { animation: gc-in 260ms var(--drawer); }

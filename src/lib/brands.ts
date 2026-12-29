@@ -6,10 +6,10 @@ export const brandsFrom = (text: string): string[] => {
 
 /**
  * How often the names follow each other until one round is as wide as the screen. The strip shows two rounds and moves by one, so
- * nobody sees where it starts again. A letter is about 0.8 of the size of the type wide, and `gap` is what stands between two names.
+ * nobody sees where it starts again. A letter is about 0.58 of the size of the type wide, and `gap` is what stands between two names.
  */
 export const rounds = (names: string[], screen: number, type: number, gap: number) => {
-  const one = names.reduce((sum, n) => sum + n.length * type * 0.8 + gap, 0);
+  const one = names.reduce((sum, n) => sum + n.length * type * 0.58 + gap, 0);
   const times = Math.max(1, Math.ceil(screen / (one * 0.8)));
   return { times, width: Math.round(one * times) };
 };

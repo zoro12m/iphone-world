@@ -1,4 +1,4 @@
-import type { GiftRules } from '~/lib/gift';
+import type { GiftOffer } from '~/lib/gift';
 
 /** What the site knows about the shop. Anything `null` is not known, and the site leaves it out instead of inventing it. */
 export interface Shop {
@@ -29,7 +29,7 @@ export interface Shop {
   /** What the shop promises, one entry per line. */
   terms: { warrantyNew: string[] | null; warrantyUsed: string[] | null; warrantyRepair: string[] | null; returns: string[] | null };
   /** Six orders fill a card, and a full card brings a gift. Null while the owner has not switched it on. */
-  giftCard: GiftRules | null;
+  giftCard: GiftOffer | null;
   /** Customer accounts need emails that arrive, so the owner switches them on. Guests never need one. */
   accounts: boolean;
 }

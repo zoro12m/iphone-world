@@ -1,6 +1,6 @@
 import { shop as start, type Shop } from '~/config/shop';
 import { brandsFrom } from './brands';
-import { readGiftCard, type GiftRules } from './gift';
+import { offerOf, readGiftCard, type GiftRules } from './gift';
 import { isConfigured, select } from './supabase';
 
 /**
@@ -65,7 +65,7 @@ function toShop(s: ShopSettings): Shop {
     terms: { warrantyNew: orNothing(s.warrantyNew), warrantyUsed: orNothing(s.warrantyUsed), warrantyRepair: orNothing(s.warrantyRepair), returns: orNothing(s.returns) },
     accounts: s.accountsOn,
     // Without a gift there is nothing to promise.
-    giftCard: s.giftCard.on && s.giftCard.gifts.length ? { smallest: s.giftCard.smallest, gifts: s.giftCard.gifts } : null,
+    giftCard: s.giftCard.on && s.giftCard.gifts.length ? offerOf(s.giftCard) : null,
     sale: s.saleEnds ? { title: s.saleTitle, ends: s.saleEnds } : null,
   };
 }

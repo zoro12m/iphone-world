@@ -9,7 +9,7 @@
 .ti-offer .field input { color: var(--text); }
 .ti-offer .field .error { color: #ffb4ab; }
 .ti-label { font-weight: 560; }
-.ti-price { font-variant-numeric: normal; font-size: clamp(2.25rem, 3.8vw, 3.25rem); font-weight: 760; font-stretch: 106%; letter-spacing: -0.04em; line-height: 0.95; color: var(--lime-bright); }
+.ti-price { font-variant-numeric: normal; font-size: clamp(2.25rem, 3.8vw, 3.25rem); font-weight: var(--bold); letter-spacing: -0.04em; line-height: 0.95; color: var(--lime-bright); }
 .ti-price.words { font-size: 1.875rem; letter-spacing: -0.03em; }
 .ti-price span { font-size: 0.42em; font-weight: 560; letter-spacing: 0; color: #fff; }
 .ti-next { display: grid; gap: 8px; padding-block: 16px; border-block: 1.5px solid var(--graphite-line); } .ti-next p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; } .ti-next b { font-size: 1.25rem; color: var(--lime-bright); } .ti-next .link { justify-self: start; color: #fff; }

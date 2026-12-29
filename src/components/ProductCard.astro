@@ -51,7 +51,7 @@ const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_
   /* Shown when it is made for the iPhone the visitor told us about. */
   .fits { position: absolute; inset: auto auto 10px 10px; display: flex; align-items: center; gap: 5px; max-width: calc(100% - 20px); padding: 4px 11px 4px 8px; border-radius: 13px; background: var(--lime); color: var(--moss); font-size: 0.8125rem; font-weight: 620; line-height: 1.4; }
   .fits :global(svg) { flex: none; stroke-width: 3; }
-  .name { font-size: 1.0625rem; font-weight: 640; font-stretch: 104%; line-height: 1.25; letter-spacing: -0.012em; }
+  .name { font-size: 1.0625rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.012em; }
   .name a { text-decoration: none; }
   .name a::after { content: ''; position: absolute; inset: 0; border-radius: 18px; }
   .name a:focus-visible { outline: 0; }
@@ -60,7 +60,7 @@ const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_
   .dots { display: flex; gap: 5px; margin-top: 9px; }
   .dots i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.22); }
   .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin-top: auto; padding-top: 10px; }
-  .price strong { font-size: 1.125rem; font-weight: 680; letter-spacing: -0.01em; }
+  .price strong { font-size: 1.125rem; font-weight: var(--bold); letter-spacing: -0.01em; }
   .price s { color: var(--text-soft); }
   .stock { display: flex; align-items: center; gap: 7px; margin-bottom: 12px; color: #45580d; font-size: 0.9063rem; }
   .stock::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #6f8c14; }

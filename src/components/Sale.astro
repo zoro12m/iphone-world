@@ -33,13 +33,13 @@ const units = [['days', 'days'], ['hours', 'hours'], ['minutes', 'min'], ['secon
   .sale { --text-soft: #b9bfbc; position: relative; overflow: clip; background: var(--ink); color: #fff; --focus: var(--lime); padding-block: clamp(44px, 5vw, 76px); }
   .grid { display: grid; grid-template-columns: minmax(280px, 1fr) auto; gap: clamp(28px, 4vw, 64px); align-items: center; }
   .say { display: grid; justify-items: start; gap: 16px; }
-  h2 { font-size: clamp(1.75rem, 3vw, 2.5rem); }
+  h2 { font-size: clamp(1.625rem, 2.7vw, 2.25rem); }
   .say p { color: #c9cecb; font-size: 1.0625rem; }
   time { color: #fff; font-weight: 580; }
   .clock { display: flex; gap: clamp(12px, 1.4vw, 20px); margin-block: 2px 6px; }
   .unit { display: grid; gap: 4px; }
   .unit small { color: #b9bfbc; font-size: 0.875rem; }
-  .digits { display: flex; font-size: clamp(2rem, 2.9vw, 2.7rem); font-weight: 800; font-stretch: 125%; font-variant-numeric: lining-nums; line-height: 1.1; letter-spacing: -0.03em; }
+  .digits { display: flex; font-size: clamp(2rem, 2.9vw, 2.7rem); font-weight: var(--bold); font-variant-numeric: lining-nums; line-height: 1.1; letter-spacing: -0.03em; }
   /* Every digit has the same room, so nothing moves sideways when it changes. */
   .digits i { position: relative; display: block; width: 0.74em; overflow: hidden; font-style: normal; text-align: center; }
   .digits b { display: block; font-weight: inherit; }

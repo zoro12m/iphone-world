@@ -41,7 +41,7 @@ const words = lines.flatMap((line) => line.map((word, i) => ({ word, last: i ===
 <style>
   .hero { position: relative; overflow: clip; background: var(--mist); }
   .grid { position: relative; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: clamp(32px, 4vw, 64px); align-items: center; padding-block: clamp(40px, 4.6vw, 72px); }
-  h1 { white-space: nowrap; font-size: clamp(2.45rem, 5.5vw, 5.1rem); line-height: 1; letter-spacing: -0.025em; }
+  h1 { white-space: nowrap; font-size: clamp(2.45rem, 4.9vw, 4.5rem); line-height: 1.02; letter-spacing: -0.035em; }
   h1 + p { max-width: 42ch; margin-top: clamp(16px, 1.8vw, 24px); color: var(--text-soft); font-size: clamp(1.0625rem, 1.3vw, 1.1875rem); }
   .where { display: flex; align-items: center; gap: 7px; margin-top: 18px; color: var(--text-soft); }
   .go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(22px, 2.4vw, 34px); }
@@ -56,7 +56,7 @@ const words = lines.flatMap((line) => line.map((word, i) => ({ word, last: i ===
 
   @media (max-width: 900px) {
     .grid { grid-template-columns: minmax(0, 1fr); gap: 30px; padding-block: 34px 36px; }
-    h1 { font-size: clamp(2.45rem, 11.4vw, 4.4rem); }
+    h1 { font-size: clamp(2.25rem, 11vw, 4rem); }
     .go .btn { flex: 1 1 auto; }
   }
   @media (max-width: 560px) { .long { display: none; } .go .btn { padding-inline: 16px; } }
