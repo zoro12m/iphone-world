@@ -154,7 +154,7 @@ Updated 29 December 2026. Change this file in the same commit as the work it des
 - A mistake the owner found with the first photo of their Samsung, 28 December 2026: "That file is not a photo we can read". The phone saves HEIC, which Chrome does not know, and the tests only had
   JPEG and PNG. Now every kind of photo opens: 12, 24, 50 and 200 megapixels, HEIC, JPEG, PNG and WebP, held in every direction. Online since the same day, with the owner's yes
 - Everything read and tried once more on 29 December 2026, because the owner asked: the code, the live database, the logs, and the live site as a customer on a phone and a computer. The database,
-  the link with the ledger and the alerts are in order. Corrected, each with a test, **not online yet**:
+  the link with the ledger and the alerts are in order. Corrected, each with a test, and online since the same day, with the owner's yes:
   - An opening in a package, like the slot it hangs on, came out black in the studio. Now the wall shows through it. The photo of the memory stick has to be added again after that
   - Photos added with an iPhone were about four times as large as they have to be, because Safari writes JPEG much finer than others. Now they are packed until they are small
   - "Buy now" a second time, after going back for another look, put a second phone in the bag. And nothing goes in the bag more often than there are pieces

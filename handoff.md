@@ -27,8 +27,8 @@ What the owner decided, and what stays true:
 
 | What | State on 29 December 2026 |
 | --- | --- |
-| Live site, https://new.iphoneworld.workers.dev | Commit `495d578`, published on 29 December with the owner's yes, version `5629a5ca`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | The corrections from the full check of 29 December, on `claude/next-version`: see 4. No change of the database. The **gift card is online but switched off**: the owner types the gifts first |
+| Live site, https://new.iphoneworld.workers.dev | Commit `2758b51`, published on 29 December with the owner's yes, version `0a23a750`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
+| Work that waits for a yes | Nothing. The **gift card is online but switched off**: the owner types the gifts first |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. 7 products and 2 orders, the older one delivered. No repairs, trade-ins or purchases yet. Nothing in it is open to the public, and stock, pieces and stock book agree for every product |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
@@ -85,10 +85,11 @@ The rest of the site:
 
 ## 4. What changed
 
-**Waiting for a yes since 29 December:** the corrections from a full check, which the owner asked for. An opening in a package came out black in the studio (`runOn` and `straighten` in `src/lib/studio.ts`),
+**The newest thing, live since 29 December, 09:59 UTC, with the owner's yes:** the corrections from a full check, which the owner asked for. An opening in a package came out black in the studio (`runOn` and `straighten` in `src/lib/studio.ts`),
 photos from an iPhone were four times too large (`pack` in `src/client/photos.ts`), "Buy now" twice made two phones (`src/client/bag.ts`), an iPhone for less than $30 now stands under "To finish"
 (`tryPrice` in `src/islands/desk-types.ts`), a typed colour gets its shade from its name (`shadeOf` in `src/lib/ledger-names.ts`), and three small things of the look. The list is in [docs/roadmap.md](docs/roadmap.md).
-After they are online the owner adds the photo of the memory stick again.
+Tried on the live site afterwards. The owner still has to add the photo of the memory stick again, and nobody has seen yet how large a photo from a real iPhone becomes: it was tried with a browser that
+writes JPEG as finely.
 
 What only the owner can correct, said to them that day: one pre-owned iPhone 17 Pro has a price that was typed to try the form, and the photo of another model, a pre-owned 17 Pro Max has a picture that is not of the
 phone itself, a stylus is called "Pad" and has something black next to it on both photos, nobody has ticked which iPhones the power bank and the lens protector fit, and the line at the top promises free delivery in Tripoli
@@ -214,7 +215,7 @@ to customers nobody can collect, so there is no hurry.
    ```
 
 4. Wait two minutes. Then look at the home page, `/shop`, a product and the sign-in of `/admin` on the live site, on a phone and on a computer
-5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the studio for photos it was `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. Both work with the database of today
+5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the corrections of 29 December it was `5629a5ca`, before the studio for photos `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. All of them work with the database of today
 6. Correct [docs/roadmap.md](docs/roadmap.md) and this file
 
 **Live since 28 December: the background of every product photo goes away by itself.** The owner wants **always only the item** in the shop, because there is no clear background there
