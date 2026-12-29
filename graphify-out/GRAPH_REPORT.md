@@ -1,7 +1,7 @@
-# Graph Report - iphone-world  (2026-12-28)
+# Graph Report - iphone-world  (2026-12-29)
 
 ## Corpus Check
-- 274 files · ~271,442 words
+- 274 files · ~271,467 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: (none) 5, .webmanifest 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `92dbc15d`
+- Built from commit: `495d578b`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -126,19 +126,19 @@
 7. `ApiError` - 42 edges
 8. `Field()` - 41 edges
 9. `body()` - 40 edges
-10. `send()` - 38 edges
+10. `values()` - 38 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `The gift card` --references--> `CardLine()`  [INFERRED]
-  docs/how-it-works.md → src/islands/GiftCard.tsx
-- `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
-  docs/how-it-works.md → src/islands/ui.tsx
-- `Catalogue` --references--> `getCatalog()`  [INFERRED]
-  docs/how-it-works.md → src/lib/catalog.ts
 - `The visitor's iPhone` --references--> `isAccessory()`  [INFERRED]
   docs/how-it-works.md → src/lib/kind.ts
-- `Finding things` --references--> `openPhoto()`  [INFERRED]
-  docs/how-it-works.md → src/client/open-photo.ts
+- `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
+  docs/how-it-works.md → src/islands/ui.tsx
+- `The gift card` --references--> `CardLine()`  [INFERRED]
+  docs/how-it-works.md → src/islands/GiftCard.tsx
+- `Catalogue` --references--> `getCatalog()`  [INFERRED]
+  docs/how-it-works.md → src/lib/catalog.ts
+- `Code` --references--> `clearPagesNow()`  [INFERRED]
+  handoff.md → src/lib/catalog.ts
 
 ## Import Cycles
 - None detected.
@@ -530,24 +530,24 @@ Cohesion: 0.38
 Nodes (4): Props, Truck(), TruckPhase, Wheel()
 
 ## Knowledge Gaps
-- **6 isolated node(s):** `JWT_SECRET`, `RFC-8291`, `RFC-8292`, `RFC-8188`, `RFC-8291` (+1 more)
+- **6 isolated node(s):** `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8292`, `RFC-8291`, `RFC-8291` (+1 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 749 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **12 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `vitest` connect `vitest` to `package.json`, `codes.ts`, `push.ts`, `DeskStock.tsx`, `store.test.ts`, `isPhone`, `lib/cutout.ts`, `ledger-check.ts`, `studio.test.ts`, `lib/buying.ts`, `GiftCard.tsx`, `Guide.tsx`, `Editor`, `backup.test.ts`, `cutout-endpoint.test.ts`, `Brands.astro`, `package.json`, `Page.astro`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
-- **What connects `JWT_SECRET`, `RFC-8291`, `RFC-8292` to the rest of the system?**
+- **Why does `money()` connect `DeskBuying.tsx` to `money`, `Note`, `codes.ts`, `DeskProducts.tsx`, `scan.ts`, `listed`, `Checkout.tsx`, `shop/index.astro`, `pages/index.astro`, `desk-types.ts`, `DeskStock.tsx`, `[slug].astro`, `isPhone`, `ui.tsx`, `GiftCard.tsx`, `FitsRow.astro`, `catalog.ts`, `Guide.tsx`, `types.ts`, `Buy`, `SendError`, `Form`, `DeskSettings.tsx`, `TradeIn.tsx`, `DeskSearch.tsx`?**
+  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+- **What connects `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8292` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `money` be split into smaller, more focused modules?**
   _Cohesion score 0.06875 - nodes in this community are weakly interconnected._
-- **Why does `money()` connect `DeskBuying.tsx` to `money`, `Note`, `codes.ts`, `DeskProducts.tsx`, `scan.ts`, `listed`, `Checkout.tsx`, `shop/index.astro`, `pages/index.astro`, `desk-types.ts`, `DeskStock.tsx`, `[slug].astro`, `isPhone`, `ui.tsx`, `GiftCard.tsx`, `FitsRow.astro`, `catalog.ts`, `Guide.tsx`, `types.ts`, `Buy`, `SendError`, `Form`, `DeskSettings.tsx`, `TradeIn.tsx`, `DeskSearch.tsx`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+- **Why does `shopDay()` connect `DeskStock.tsx` to `money`, `Note`, `DeskBuying.tsx`, `ledger.spec.ts`, `desk.ts`, `listed`, `desk-types.ts`, `ApiError`, `Handoff`, `buying.spec.ts`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `body()` connect `api.ts` to `staff.ts`, `desk.ts`, `lib/ledger.ts`, `ApiError`, `core.js`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+- **Why does `vitest` connect `vitest` to `package.json`, `codes.ts`, `push.ts`, `DeskStock.tsx`, `store.test.ts`, `isPhone`, `lib/cutout.ts`, `ledger-check.ts`, `studio.test.ts`, `lib/buying.ts`, `GiftCard.tsx`, `Guide.tsx`, `Editor`, `backup.test.ts`, `cutout-endpoint.test.ts`, `Brands.astro`, `package.json`, `Page.astro`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Should `build-sample.mjs` be split into smaller, more focused modules?**
   _Cohesion score 0.11857707509881422 - nodes in this community are weakly interconnected._

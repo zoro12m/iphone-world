@@ -27,8 +27,8 @@ What the owner decided, and what stays true:
 
 | What | State on 28 December 2026 |
 | --- | --- |
-| Live site, https://new.iphoneworld.workers.dev | Commit `b5ec7ea`, published on 28 December with the owner's yes, version `78836b7c`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | The **studio**, one look for all product photos in the style of the large brands: section 6. The **gift card is online but switched off**: the owner types the gifts first |
+| Live site, https://new.iphoneworld.workers.dev | Commit `495d578`, published on 29 December with the owner's yes, version `5629a5ca`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
+| Work that waits for a yes | Nothing. The **gift card is online but switched off**: the owner types the gifts first |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. Almost empty: 1 product, and 1 order of 25 December, which is marked as delivered. No repairs, trade-ins or purchases yet |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. **Its phones are in the desk, and none has a price yet, so none is in the shop** |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
@@ -204,7 +204,7 @@ to customers nobody can collect, so there is no hurry.
    ```
 
 4. Wait two minutes. Then look at the home page, `/shop`, a product and the sign-in of `/admin` on the live site, on a phone and on a computer
-5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before HEIC photos it was `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. Both work with the database of today
+5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the studio for photos it was `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. Both work with the database of today
 6. Correct [docs/roadmap.md](docs/roadmap.md) and this file
 
 **Live since 28 December, still to be looked at: the background of every product photo goes away by itself.** The owner wants **always only the item** in the shop, because there is no clear background there
@@ -218,7 +218,8 @@ nothing was sent to `/api/staff/cutout`, so it stopped in the phone. The file it
 `src/client/open-photo.ts` opens it. Tried through the real desk with 21 photos: 12, 24, 50 and 200 megapixels, HEIC, JPEG, PNG, WebP, all four directions, and real ones of a Galaxy S24 Ultra, two iPhones and a Xiaomi. The new
 message names the kind and the size of a file that still does not open.
 
-**Waits for a yes: the studio, one look for every product photo.** On the evening of 28 December the owner added the first photos. Cloudflare's result is clean, even with a hand around the phone, but the owner found the
+**Live since 29 December: the studio, one look for every product photo.** The owner tried it in the trial copy first and said yes. The live site made one of their photos exactly as here. No photo has gone the whole way
+through the live desk yet, because that needs their sign-in. On the evening of 28 December the owner added the first photos. Cloudflare's result is clean, even with a hand around the phone, but the owner found the
 pictures not professional, and wants one fixed style for all. The reasons: the phone leaned and was wider on top, its lower edge was wavy, the light was dull, and without a shadow it looked glued on. After three first looks
 they said it should come close to the style **companies use to market their products**. So each photo is pulled straight and stands on a pale wall in its own colour, with one lamp and a soft shadow (`src/lib/studio.ts`, how it works is in
 [docs/how-it-works.md](docs/how-it-works.md)). Built, tested and in the trial copy. At first the trial only knew a few practice photos and refused every other one, so the owner

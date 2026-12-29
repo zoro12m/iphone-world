@@ -191,7 +191,7 @@ All four are online since 26 December 2026, with the owner's yes. The owner link
    `public/photos`, except for holes where fingers cover a phone. On eight photos made to be hard, with other things under and around the item, three were right at once and four more after a frame was
    drawn close around the item. A loose frame lets other things in again. White AirPods on a white phone did not work
    Since the evening of 28 December every new photo also goes through a **studio**, in the style large brands show their products: straight, the same light, a pale wall in the colour of the item and a soft shadow. The owner
-   asked for one professional style for all photos of the shop. **It waits for a yes to go live**, and is in the trial copy. Tried on both photos of the owner and the 26 in `public/photos`. The photos added before it have to be added again
+   asked for one professional style for all photos of the shop. **Live since 29 December 2026, with the owner's yes**. Tried on both photos of the owner and the 26 in `public/photos`. The photos added before it have to be added again
 4. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
 5. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
 6. Reviews from real customers, only after there are some
