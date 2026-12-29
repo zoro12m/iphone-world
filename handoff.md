@@ -28,7 +28,7 @@ What the owner decided, and what stays true:
 | What | State on 29 December 2026 |
 | --- | --- |
 | Live site, https://new.iphoneworld.workers.dev | Commit `2758b51`, published on 29 December with the owner's yes, version `0a23a750`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | Nothing. The **gift card is online but switched off**: the owner types the gifts first |
+| Work that waits for a yes | Every button of the desk tried and four mistakes corrected, and lighter lettering for the strip with the brands. All on `claude/next-version`, no change of the database. The **gift card is online but switched off**: the owner types the gifts first |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. 7 products and 2 orders, the older one delivered. No repairs, trade-ins or purchases yet. Nothing in it is open to the public, and stock, pieces and stock book agree for every product |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
@@ -85,7 +85,11 @@ The rest of the site:
 
 ## 4. What changed
 
-**The newest thing, live since 29 December, 09:59 UTC, with the owner's yes:** the corrections from a full check, which the owner asked for. An opening in a package came out black in the studio (`runOn` and `straighten` in `src/lib/studio.ts`),
+**Waits for the owner's yes, since the afternoon of 29 December.** The owner asked for three things: nicer lettering in the strip with the brands, another look at Mobile Zone, and whether every button of the desk works.
+The strip (`src/components/Brands.astro`) has the lettering recommended to them, wide like the logo but light. Three others are on a private page, "خط شريط الماركات": when they choose another one, change it there and in `rounds()`.
+The mistakes of the desk are listed in [docs/roadmap.md](docs/roadmap.md), under Done, and what Mobile Zone has that we do not under The competition. The new tests are in `tests/e2e/daily.spec.ts`.
+
+**Live since 29 December, 09:59 UTC, with the owner's yes:** the corrections from a full check, which the owner asked for. An opening in a package came out black in the studio (`runOn` and `straighten` in `src/lib/studio.ts`),
 photos from an iPhone were four times too large (`pack` in `src/client/photos.ts`), "Buy now" twice made two phones (`src/client/bag.ts`), an iPhone for less than $30 now stands under "To finish"
 (`tryPrice` in `src/islands/desk-types.ts`), a typed colour gets its shade from its name (`shadeOf` in `src/lib/ledger-names.ts`), and three small things of the look. The list is in [docs/roadmap.md](docs/roadmap.md).
 Tried on the live site afterwards. The owner still has to add the photo of the memory stick again, and nobody has seen yet how large a photo from a real iPhone becomes: it was tried with a browser that
@@ -166,6 +170,7 @@ Do not try these again in the same way.
 | **FAILED** | `float: left` on a `<legend>` to get the space above it right | Safari leaves out the padding of the fieldset and the gap of its grid | A plain `<legend>` with its own padding. Where there is a background, a `<section>` with a heading |
 | **FAILED** | `@zxing/library`, written in JavaScript, to read codes with the camera | It read clear codes, but no QR code that was far away, turned or a little blurred, and took up to 150 ms for each picture | `zxing-wasm`. It read all of the same pictures except the worst, and reads the same in every browser. The desk needs `'wasm-unsafe-eval'` for it |
 | **FAILED** | A narrow `<select>` with a long first choice, in Safari | The hidden words made the page 47 px wider than the phone | `overflow: hidden` on `.field select` |
+| **FAILED** | Reading a number box with `value` alone | When somebody types a sign that is no number, a browser gives back an empty text, and an empty box means "no price" | `validity.badInput`: `useSubmit` in `src/islands/ui.tsx`, and `Box` in `src/islands/DeskPrices.tsx` |
 | **FAILED** | One window for all questions of the desk ("Close without saving?") | A browser says a frame later that a window closed. That late word answered the next question with no | Every question has a window of its own: `Asker` in `src/islands/desk-parts.tsx` |
 
 ### Database

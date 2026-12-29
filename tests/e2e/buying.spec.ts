@@ -16,6 +16,8 @@ const clean = async (page: Page, part: string) => {
 };
 
 test('a purchase puts the pieces on the shelf, and the owner sees what is still to pay', async ({ page }) => {
+  // Their own numbers each time, or the search finds the purchase of an earlier run too.
+  const first = 350_000_000_000_000 + (Date.now() % 1_000_000_000_000), imeis = [String(first), String(first + 1)];
   await signIn(page);
   const cable = await newProduct(page.request, { cost_price: 4 }), name = `iPhone 15 ${crypto.randomUUID().slice(0, 6)}`, from = someone();
   const phone = await newProduct(page.request, { name_en: name, active: false, cost_price: null, storage_options: ['128GB', '256GB'], storage_prices: { '256GB': 700 }, price: 600, colors: [{ name: 'Black', hex: '#1c1c1c' }, { name: 'Blue', hex: '#4a5a78' }], pieces: [{ storage: '128GB', color: 'Black', quantity: 0 }] });
@@ -44,7 +46,7 @@ test('a purchase puts the pieces on the shelf, and the owner sees what is still 
   await part.getByLabel('One of 128GB cost, in $').fill('480');
   await part.getByLabel('One of 256GB cost, in $').fill('560.50');
   await part.getByText('IMEI numbers').click();
-  await part.getByLabel('128GB, Blue, one on each line').fill('350000000000101\n350000000000102');
+  await part.getByLabel('128GB, Blue, one on each line').fill(imeis.join('\n'));
   await expect(form.locator('footer')).toContainText('Total $1,640.50');
   await form.getByRole('radio', { name: 'A part of it' }).check();
   await form.getByLabel('You paid, in $').fill('2000');
@@ -63,7 +65,7 @@ test('a purchase puts the pieces on the shelf, and the owner sees what is still 
 
   const pane = page.locator('.dk-pane');
   await expect(pane).toContainText('$1,000 left to pay');
-  await expect(pane).toContainText('IMEI 350000000000101, 350000000000102');
+  await expect(pane).toContainText(`IMEI ${imeis.join(', ')}`);
   await expect(pane.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute('href', /wa\.me\/9613222333/);
   await clean(page, '.dk-main');
   const number = (await pane.locator('h2').textContent())!;
@@ -93,13 +95,16 @@ test('a purchase puts the pieces on the shelf, and the owner sees what is still 
 
   // The stock book leads back here, and an IMEI finds who the phone is from.
   await page.goto('/admin#Stock/book');
-  await page.getByPlaceholder('Product, colour, IMEI, supplier or order').fill('350000000000102');
-  await page.locator('.dk-book').getByRole('link', { name: number }).click();
+  await page.getByPlaceholder('Product, colour, IMEI, supplier or order').fill(imeis[1]);
+  // Until the answer is here, all three lines of the purchase still stand there.
+  const line = page.locator('.dk-book').getByRole('link', { name: number });
+  await expect(line).toHaveCount(1);
+  await line.click();
   await expect(pane.locator('h3').first()).toHaveText(from);
 
   // So does the search of the desk.
   await page.keyboard.press('Control+k');
-  await page.getByRole('combobox', { name: 'Search the desk' }).fill('350000000000101');
+  await page.getByRole('combobox', { name: 'Search the desk' }).fill(imeis[0]);
   await page.getByRole('option', { name: /in all purchases/ }).click();
   await expect(page.locator('.dk-list > li')).toHaveCount(1);
   await page.locator('.dk-list > li').getByRole('link').click();
@@ -158,7 +163,7 @@ test('what sells fast is on the list to buy, and what nobody buys is on another'
   await expect(page.locator('.dk-main')).not.toContainText(p.name_en);
 });
 
-test('suppliers keep their number, and only one without purchases can leave the list', async ({ page }) => {
+test('suppliers keep their number, also under another name', async ({ page }) => {
   await signIn(page);
   const p = await newProduct(page.request), from = someone();
   expect((await purchase(page.request, p.id, { supplier: from, phone: '03 111 222' })).ok()).toBe(true);
@@ -169,7 +174,6 @@ test('suppliers keep their number, and only one without purchases can leave the 
   await clean(page, '.dk-main');
   await row.getByRole('button', { name: `Change ${from}` }).click();
   const box = page.locator('.dk-move');
-  await expect(box.getByRole('button', { name: 'Take off the list' })).toHaveCount(0);
   await box.getByLabel('Name').fill(`${from} Sons`);
   await box.getByRole('button', { name: 'Save' }).click();
   await expect(box).toHaveCount(0);

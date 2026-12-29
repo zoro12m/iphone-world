@@ -49,6 +49,26 @@ test('a sale counts down on the home page, and its old prices come back when it 
   }
 });
 
+test('the owner ends a sale by hand, and every old price is back', async ({ page, request }) => {
+  const reduced: { id: number; slug: string; price: number; compare_at_price: number; storage_prices: object }[] = await (await request.get(`${table}?select=id,slug,price,compare_at_price,storage_prices&compare_at_price=not.is.null&active=is.true`, { headers })).json();
+  expect(reduced.length).toBeGreaterThan(1);
+  try {
+    await signIn(page);
+    await page.goto('/admin#Prices/sale');
+    const end = page.getByRole('button', { name: 'End the sale now, put the old prices back' });
+    await end.click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Keep it running' }).click();
+    expect(await (await request.get(`${table}?select=id&compare_at_price=not.is.null&active=is.true`, { headers })).json()).toHaveLength(reduced.length);
+    await end.click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'End the sale' }).click();
+    await expect(page.locator('.dk-said')).toContainText('The sale is over');
+    await expect(end).toHaveCount(0);
+    for (const p of reduced) expect((await (await request.get(`${table}?select=price,compare_at_price&id=eq.${p.id}`, { headers })).json())[0]).toEqual({ price: p.compare_at_price, compare_at_price: null });
+  } finally {
+    for (const { id, slug: _slug, ...prices } of reduced) await request.patch(`${table}?id=eq.${id}`, { headers, data: prices });
+  }
+});
+
 test('the home page never promises something for an iPhone when nothing fits it', async ({ page, request }) => {
   const all = await (await request.get(`${table}?select=id,slug&active=is.true`, { headers })).json() as { id: number; slug: string }[];
   const others = all.filter((p) => p.slug !== 'snake-texture-case').map((p) => p.id);

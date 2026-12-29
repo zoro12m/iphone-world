@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ApiError, body, endpoint, field } from '~/lib/api';
 import { clearPages } from '~/lib/catalog';
 import { requireOwner, requireStaff } from '~/lib/staff';
-import { DbError, remove, rpc, select, update } from '~/lib/supabase';
+import { DbError, rpc, update } from '~/lib/supabase';
 
 /** What the shop bought, from whom, what it still owes, and how fast everything sells. All of it says what goods cost, so it is for the owner. */
 export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
@@ -29,7 +29,6 @@ const change = z.discriminatedUnion('type', [
   z.object({ type: z.literal('undo_payment'), id: field.id }),
   z.object({ type: z.literal('undo'), number }),
   z.object({ type: z.literal('supplier'), id: field.id, name: z.string().trim().min(1, 'Enter a name.').max(80), phone: field.text(40), note: field.text(500) }),
-  z.object({ type: z.literal('supplier_delete'), id: field.id }),
 ]);
 
 export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
@@ -63,9 +62,5 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       if (!found.length) throw new DbError('not_found', '', 404);
       return { ok: true };
     }
-    case 'supplier_delete':
-      if ((await select(`purchases?select=id&supplier_id=eq.${c.id}&limit=1`)).length) throw new DbError('supplier_used', '', 409);
-      await remove(`suppliers?id=eq.${c.id}`);
-      return { ok: true };
   }
 });

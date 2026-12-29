@@ -102,6 +102,14 @@ export function useSubmit() {
   }, [state]);
   const run = async (work: () => Promise<void>) => {
     if (state.busy) return;
+    // What a browser cannot read as a number or a day arrives as an empty box, and an empty box often means something: no old price, no limit.
+    const odd = [...(form.current?.querySelectorAll('input') ?? [])].find((i) => i.validity.badInput);
+    if (odd) {
+      const text = odd.type === 'number' ? 'Enter a number.' : 'Fill in the whole date.';
+      set({ busy: false, message: text, fields: odd.name ? { [odd.name]: text } : {} });
+      odd.focus();
+      return;
+    }
     from.current = document.activeElement;
     set({ busy: true, message: null, fields: {} });
     try {

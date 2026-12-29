@@ -479,9 +479,9 @@ function Categories({ data, save }: Part) {
       <ul class="dk-cats">{data.categories.map((c) => {
         const used = data.products.filter((p) => p.category_id === c.id).length;
         return (
-          <li key={c.id}><input aria-label={`Name of ${c.name_en}`} defaultValue={c.name_en} maxLength={60} onBlur={(e) => { const v = (e.target as HTMLInputElement).value.trim(); if (v && v !== c.name_en) void change({ type: 'category', ...c, name_en: v }); }} />
+          <li key={c.id}><input aria-label={`Name of ${c.name_en}`} defaultValue={c.name_en} maxLength={60} onBlur={(e) => { const v = (e.target as HTMLInputElement).value.trim(); if (v && v !== c.name_en) void change({ type: 'category', id: c.id, name_en: v }); }} />
             <span class="soft">{used === 1 ? '1 product' : `${used} products`}</span>
-            <label class="dk-check"><input type="checkbox" checked={c.active} onChange={() => void change({ type: 'category', ...c, active: !c.active })} />Show</label>
+            <label class="dk-check"><input type="checkbox" checked={c.active} onChange={() => void change({ type: 'category', id: c.id, active: !c.active })} />Show</label>
             <button class="link" type="button" aria-label={`Delete ${c.name_en}`} onClick={() => sure({ title: `Delete the category ${c.name_en}?`, text: used ? 'Its products stay in the shop, without a category.' : undefined, yes: 'Delete it' }, () => save({ type: 'category_delete', id: c.id }), `${c.name_en} is deleted`)}>Delete</button></li>
         );
       })}</ul>

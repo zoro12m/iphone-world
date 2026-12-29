@@ -1,4 +1,4 @@
-import type { ComponentChildren } from 'preact';
+import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import { lastVisitDay, orderSteps, repairName, repairSteps, tradeInSteps } from '~/config/services';
@@ -19,6 +19,7 @@ const nextStep: Record<string, string> = {
   visit_confirmed: 'Confirm the visit', received: 'We have the phone', diagnosing: 'Start checking', waiting_approval: 'Wait for their approval', repairing: 'Start the repair', ready: 'Ready to collect', collected: 'They collected it',
   offered: 'We made an offer', accepted: 'They accepted', completed: 'Paid and done',
 };
+const noAmount = 'No amount is written down.';
 const in_ = (...status: string[]) => (r: Person) => status.includes(r.status);
 const isOpen = (r: Person) => !closed.has(r.status);
 
@@ -116,7 +117,7 @@ export function Repairs({ data, save, go, place }: Screen) {
       empty={<Empty title="No repairs booked yet">When somebody asks for a visit on the site, it appears here. You confirm the day and the time.</Empty>}
       line={(r) => ({ what: `${r.model}: ${r.services.map(repairName).join(', ')}`, side: side(r), when: r.preferred_date ? <>{dayName(r.preferred_date)}<small>{r.preferred_time || 'No time yet'}</small></> : 'No day chosen' })}
       pane={(r, close) => (
-        <Pane key={r.number} row={r} close={close} all="All repairs" go={go} side={side(r)} steps={repairSteps} last={['cancelled']} paper={repairPaper(r, data.settings)} extra={<InLedger data={data} number={r.number} />} words={words(r)} amount={{ label: 'Price for the customer', value: r.quote }}
+        <Pane key={r.number} row={r} close={close} all="All repairs" go={go} side={side(r)} steps={repairSteps} last={['cancelled']} paper={repairPaper(r, data.settings)} extra={<InLedger data={data} number={r.number} />} words={words(r)} amount={{ label: 'Price for the customer', value: r.quote, needed: { waiting_approval: 'Enter the price first.' }, without: { collected: 'No price is written down, so nothing counts as earned.' } }}
           visit={{ date: r.preferred_date, time: r.preferred_time, others: others(r) }} onSave={(status, amount, visit) => save({ type: 'repair', number: r.number, status, amount, date: visit?.date || null, time: visit?.time ?? '' })}>
           <h3>{r.model}</h3>
           <ul class="dk-sum">{r.services.map((s) => <li key={s}><span>{repairName(s)}</span></li>)}
@@ -136,7 +137,7 @@ export function TradeIns({ data, save, go, place }: Screen) {
       empty={<Empty title="No trade-in requests yet">When somebody wants to trade in their phone, you see here what they have and which phone they would like.</Empty>}
       line={(t) => ({ what: `${t.model}, ${t.storage}`, side: side(t) })}
       pane={(t, close) => (
-        <Pane key={t.number} row={t} close={close} all="All trade-ins" go={go} side={side(t)} steps={tradeInSteps} last={['declined', 'cancelled']} amount={{ label: 'Your offer', value: t.offer }}
+        <Pane key={t.number} row={t} close={close} all="All trade-ins" go={go} side={side(t)} steps={tradeInSteps} last={['declined', 'cancelled']} amount={{ label: 'Your offer', value: t.offer, needed: { offered: 'Enter your offer first.' }, without: { accepted: noAmount, completed: noAmount } }}
           words={t.status === 'offered' && t.offer != null ? `we can give you ${money(Number(t.offer))} for your ${t.model} (${t.number}). Is that good for you?` : undefined} onSave={(status, amount) => save({ type: 'trade_in', number: t.number, status, amount })}>
           <h3>{t.model}, {t.storage}</h3>
           <dl class="dk-facts">
@@ -232,7 +233,9 @@ function Work<T extends Person>({ area, kind, rows, heads, tabs, empty, action, 
 
 interface Visit { date: string | null; time: string | null; others(day: string): string[] }
 interface PaneProps {
-  row: Person; close(): void; all: string; go: Screen['go']; side: string; steps: string[]; last: string[]; amount?: { label: string; value: number | null }; visit?: Visit; paper?: Paper;
+  row: Person; close(): void; all: string; go: Screen['go']; side: string; steps: string[]; last: string[];
+  /** `needed` says what to do before a status that makes no sense without an amount. `without` asks first. */
+  amount?: { label: string; value: number | null; needed: Record<string, string>; without: Record<string, string> }; visit?: Visit; paper?: Paper;
   contact?: ComponentChildren; extra?: ComponentChildren; foot?: ComponentChildren;
   /** What the WhatsApp message says after the greeting, when there is something better than the status. */
   words?: string;
@@ -249,7 +252,7 @@ function Pane({ row, close, all, go, side, steps, last, amount, visit, paper, co
   const [price, setPrice] = useState(amount?.value != null ? String(amount.value) : '');
   const [date, setDate] = useState(visit?.date ?? '');
   const [time, setTime] = useState(visit?.time ?? '');
-  const { busy, message, fields, run } = useSubmit();
+  const { busy, message, fields, form, run } = useSubmit();
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: matchMedia('(min-width: 1181px)').matches }), []);
   useEffect(() => setStatus(row.status), [row.status]);
@@ -264,9 +267,11 @@ function Pane({ row, close, all, go, side, steps, last, amount, visit, paper, co
   const typed = (amount ? value !== (amount.value == null ? null : Number(amount.value)) : false) || (planning && (date !== (visit.date ?? '') || time !== (visit.time ?? '')));
   const move = async (to: string) => {
     if (to === 'cancelled' && to !== row.status && !(await ask({ title: `Cancel ${row.number} for ${row.customer_name}?`, text: 'This cannot be undone.', yes: 'Cancel it', no: 'Go back' }))) return;
-    if (asks?.[to] && !(await ask({ title: 'Is that right?', text: asks[to], yes: 'Yes, it is', no: 'Go back', bad: false }))) return;
+    const question = asks?.[to] ?? (value === null && to !== row.status ? amount?.without[to] : undefined);
+    if (question && !(await ask({ title: 'Is that right?', text: question, yes: 'Yes, it is', no: 'Go back', bad: false }))) return;
     void run(async () => {
       if (to === 'visit_confirmed' && !date) throw new SendError('Choose the day of the visit first.', 'check_fields', { date: 'Choose the day of the visit first.' });
+      if (value === null && amount?.needed[to]) throw new SendError(amount.needed[to], 'check_fields', { amount: amount.needed[to] });
       await onSave(to, value, visit && { date, time });
       say(to === row.status ? `${row.number} is saved` : `${row.number}: ${statusName(to)}`);
     });
@@ -285,10 +290,10 @@ function Pane({ row, close, all, go, side, steps, last, amount, visit, paper, co
       {late > 0 && <p class="dk-late">No news for {late} days. Let {row.customer_name} know how it is going.</p>}
 
       {!gone && (after || amount) && (
-        <section class="dk-act" data-dirty={typed || undefined}>
+        <section class="dk-act" data-dirty={typed || undefined} ref={form as unknown as RefObject<HTMLElement>}>
           {planning && <div class="dk-half"><label class="field"><span>Day of the visit</span><input type="date" name="date" max={lastVisitDay()} value={date} aria-invalid={fields.date ? 'true' : undefined} onInput={(e) => setDate((e.target as HTMLInputElement).value)} /></label><label class="field"><span>Time</span><input maxLength={20} placeholder="10:30" value={time} onInput={(e) => setTime((e.target as HTMLInputElement).value)} /></label></div>}
           {planning && date && <p class="soft">{others.length ? `${others.length === 1 ? '1 other visit is' : `${others.length} other visits are`} confirmed that day: ${others.join(', ')}.` : 'No other visit is confirmed that day.'}</p>}
-          {amount && <label class="field"><span>{amount.label}, in $</span><input inputMode="decimal" type="number" min="0" step="1" value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value)} /></label>}
+          {amount && <label class="field"><span>{amount.label}, in $</span><input name="amount" aria-invalid={fields.amount ? 'true' : undefined} inputMode="decimal" type="number" min="0" step="1" value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value)} /></label>}
           {message && <Note>{message}</Note>}
           <p class="dk-links">
             {after && <button class="btn lime" type="button" disabled={busy} onClick={() => void move(after)}>{after === 'delivered' && steps === pickupSteps ? 'They picked it up' : nextStep[after]}</button>}

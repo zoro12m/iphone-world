@@ -52,7 +52,6 @@ const messages: Record<string, string> = {
   too_many_imeis: 'There are more IMEI numbers than phones. Check the numbers.',
   pieces_sold: 'Some pieces of %s are not on the shelf any more, so this purchase cannot be undone. Correct the number under Stock.',
   card_not_full: 'That gift card is not full any more. Reload the page to see how it is.',
-  supplier_used: 'There are purchases from this supplier, so it stays on the list.',
   own_account: 'You cannot switch off your own account or stop being the owner. Ask another owner.',
   email_taken: 'Someone already uses that email.',
   short_password: 'Use at least 8 characters for the password.',

@@ -161,7 +161,17 @@ Updated 29 December 2026. Change this file in the same commit as the work it des
   - An iPhone for less than $30 stands on the dashboard and under "To finish" as a price that was typed to try the form
   - A colour typed by hand gets its shade from its name, until somebody chooses one. "Titanium gray" had a black dot
   - The envelope next to a long email address in the footer, the space below the pictures on the home page on phones, and `/repairs`, which leads to the page for repairs
-- Tests: 225 for the database and the rules behind the shop, 214 in the browser on desktop and phone, including an accessibility
+- Every button of the desk tried, 29 December 2026, because the owner asked whether each one works. Those that no test pressed have one now, in `tests/e2e/daily.spec.ts`. **Not online yet: it waits for the
+  owner's yes.** Corrected on the way:
+  - A sign that is no number, like `50-`, in the box of a repair price, a trade-in value or a fee read as an empty box, and that took the price away. Now it says "Enter a number." and the old price stays.
+    The same goes for every form of the desk and of the shop
+  - "We made an offer" and "Wait for their approval" went to the customer without any amount. Now the desk and the server ask for it first. A trade-in or a repair that ends without an amount asks once
+  - Two quick changes in one row could undo each other. Each box now sends only itself
+  - A supplier whose only purchase was undone could never leave the list. Now they leave it by themselves
+  - New: the time of a delivery area can be changed. Before, it had to be deleted and written again. On a phone each area has two lines, so nothing hides to the right
+- The names of the brands in the strip are light instead of heavy, still as wide as the logo, 29 December 2026, because the owner did not like the lettering. Four to choose from are on a private page of theirs. **Waits for their choice**
+- Mobile Zone looked through again on 29 December 2026: see The competition
+- Tests: 225 for the database and the rules behind the shop, 224 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening
@@ -239,6 +249,19 @@ that cannot be checked, the pop-up on arrival, and Arabic: the owner wants the s
 The owner's own comparison of 24 December 2026 found more. Weak there and settled here: stars without reviews, a buy button that
 scrolls away on phones, search without suggestions, tracking with only a phone number, pale button text, no product title or photo
 for WhatsApp and Google. Left out on purpose: numbers that count up, fireworks, cards that tilt, a magazine view.
+
+Looked at again on 29 December 2026, its public pages only. The products themselves could not be seen, because the cloud session does not reach their database. New since then: product
+videos, "Best Sellers", saved items, a pop-up with a countdown for New Year, and the pixel of Facebook. The reviews on its home page stand in the code of the page.
+Worth doing here, in this order, when the owner says so:
+
+1. A photo that opens large on the page of a product. It matters most for the marks on a pre-owned phone. No change of the database
+2. Reviews that only somebody whose order was delivered can write, and that the owner approves. Needs a change of the database
+3. Short product videos of the shop itself
+
+Left out: the pop-up and saved items, for a calm site, and the pixel, unless the owner pays for ads on Facebook. Then it also goes on the privacy page.
+
+What the desk still cannot do, found the same day: change the pieces or the area of an order that was placed (today: cancel it and write it again), put a whole category on sale with one
+percentage, and choose the order of the products in the shop. All three need a change of the database.
 
 ## Ready for 1,000 users?
 

@@ -8,7 +8,7 @@ import Icon from './Icon.astro';
  */
 interface Props { names: string[] }
 const { names } = Astro.props;
-const wide = rounds(names, 3840, 24, 88), small = rounds(names, 760, 18, 58);
+const wide = rounds(names, 3840, 21, 88), small = rounds(names, 760, 17, 58);
 /** The seconds one round takes, so that a long list is not faster than a short one. */
 const pace = `--wide:${Math.round(wide.width / 48)}s;--small:${Math.round(small.width / 34)}s`;
 const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => ({ name, first: n === 0, far: n >= small.times }))).flat();
@@ -29,7 +29,8 @@ const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => (
   .brands { position: relative; overflow: clip; background: var(--ink); color: #fff; --focus: var(--lime); }
   .belt { display: flex; width: max-content; animation: pass var(--wide) linear infinite; }
   .belt > div { display: flex; }
-  .belt span { display: flex; align-items: center; font-size: 24px; font-weight: 800; font-stretch: 125%; letter-spacing: -0.02em; line-height: 1; white-space: nowrap; padding-block: 14px 16px; }
+  /* As wide as the logo and the headings, but light: right below the large heading, a second heavy line was too much. */
+  .belt span { display: flex; align-items: center; font-size: 21px; font-weight: 380; font-stretch: 125%; line-height: 1; white-space: nowrap; padding-block: 16px 17px; }
   /* A short green dash between two names. */
   .belt span::after { content: ''; flex: none; width: 28px; height: 2px; margin-inline: 30px; background: var(--lime); }
   @keyframes pass { to { transform: translateX(-50%); } }
@@ -44,7 +45,7 @@ const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => (
 
   @media (max-width: 760px) {
     .belt { animation-duration: var(--small); } .belt .far { display: none; }
-    .belt span { font-size: 18px; padding-block: 12px 14px; } .belt span::after { width: 20px; margin-inline: 19px; }
+    .belt span { font-size: 17px; font-weight: 420; padding-block: 13px 14px; } .belt span::after { width: 20px; margin-inline: 19px; }
     .stop { width: 104px; padding-right: 4px; }
   }
   /* Nothing moves: every name once, side by side. */

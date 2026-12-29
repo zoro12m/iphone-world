@@ -1,4 +1,4 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { SendError } from '~/client/send';
 import { repairModels, repairs } from '~/config/services';
 import { shopDay } from '~/lib/day';
@@ -10,18 +10,35 @@ import { Field, niceDate, Note, useSubmit, values } from './ui';
 
 const num = (v: string) => (v.trim() === '' ? null : Number(v));
 
-/** One editable cell. It saves when you leave it, and says so. */
-function Cell({ label, value, onSave }: { label: string; value: number | null; onSave(v: number | null): Promise<void> }) {
-  const [text, setText] = useState(value == null ? '' : String(Number(value)));
+/** One editable box in a table. It saves when you leave it, and says so. */
+function Box({ label, now, words, onSave }: { label: string; now: string; /** Text, not a number. */ words?: boolean; onSave(text: string): Promise<void> }) {
+  const [text, setText] = useState(now);
   const { busy, message, run } = useSubmit();
   const [saved, setSaved] = useState(false);
-  const blur = () => {
-    const next = num(text);
-    if (next === (value == null ? null : Number(value)) || Number.isNaN(next)) return;
-    void run(async () => { await onSave(next); setSaved(true); setTimeout(() => setSaved(false), 1600); });
+  // A colleague can change it too. What somebody is typing here stays.
+  const was = useRef(now);
+  useEffect(() => { if (text === was.current) setText(now); was.current = now; }, [now]);
+  const box = useRef<HTMLInputElement>(null);
+  // Somebody can change it once more while the first change is on its way. That one goes next.
+  const again = useRef(false);
+  useEffect(() => { if (!busy && again.current) { again.current = false; keep(); } }, [busy]);
+  const keep = () => {
+    if (busy) { again.current = true; return; }
+    // A sign that is no number reads as an empty box, and an empty box takes the price away.
+    const odd = box.current!.validity.badInput;
+    const same = words ? text.trim() === now : num(text) === num(now);
+    if (same && !odd && !message) return;
+    void run(async () => {
+      if (odd) throw new SendError('Enter a number.', 'form');
+      if (same) return;
+      await onSave(text.trim());
+      setSaved(true);
+      setTimeout(() => setSaved(false), 1600);
+    });
   };
-  return <td data-state={message ? 'bad' : busy ? 'busy' : saved ? 'saved' : undefined}><input aria-label={label} type="number" min="0" step="any" inputMode="decimal" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} onBlur={blur} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />{message && <small role="alert">{message}</small>}{saved && <small role="status">Saved</small>}</td>;
+  return <td data-state={message ? 'bad' : busy ? 'busy' : saved ? 'saved' : undefined}><input ref={box} aria-label={label} {...(words ? { type: 'text' as const, maxLength: 60 } : amounts)} value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} onBlur={keep} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />{message && <small role="alert">{message}</small>}{saved && <small role="status">Saved</small>}</td>;
 }
+const Cell = ({ label, value, onSave }: { label: string; value: number | null; onSave(v: number | null): Promise<void> }) => <Box label={label} now={value == null ? '' : String(Number(value))} onSave={(text) => onSave(num(text))} />;
 
 const parts = [['', 'Repairs'], ['trade-in', 'Trade-in values'], ['delivery', 'Delivery'], ['sale', 'Sale'], ['codes', 'Promo codes'], ['gifts', 'Gift card']] as const;
 
@@ -37,23 +54,23 @@ export default function Prices({ data, save, place }: Screen) {
       {at === '' && <section>
         <h2>Repair prices</h2><p>Leave a box empty and customers see "After a check". A price saves when you leave the box.</p>
         {rows.length > 0 && <div class="dk-scroll"><table class="dk-even"><thead><tr><th scope="col">Model</th>{repairs.map((r) => <th scope="col" key={r.slug}>{r.name}</th>)}</tr></thead>
-          <tbody>{rows.map((m) => <tr key={m}><th scope="row">{m}</th>{repairs.map((r) => { const p = price.get(`${m}|${r.slug}`); return <Cell key={`${r.slug}${p?.price}`} label={`${r.name}, ${m}`} value={p ? Number(p.price) : null} onSave={(v) => save({ type: 'repair_price', model: m, service: r.slug, price: v, minutes: p?.minutes ?? null })} />; })}</tr>)}</tbody></table></div>}
+          <tbody>{rows.map((m) => <tr key={m}><th scope="row">{m}</th>{repairs.map((r) => { const p = price.get(`${m}|${r.slug}`); return <Cell key={r.slug} label={`${r.name}, ${m}`} value={p ? Number(p.price) : null} onSave={(v) => save({ type: 'repair_price', model: m, service: r.slug, price: v, minutes: p?.minutes ?? null })} />; })}</tr>)}</tbody></table></div>}
         <label class="field dk-pick"><span>Add a model</span><select value="" onChange={(e) => { const m = (e.target as HTMLSelectElement).value; if (m) setModels([...models, m]); }}><option value="">Choose a model</option>{repairModels.filter((m) => !rows.includes(m) && m !== 'Another device').map((m) => <option key={m}>{m}</option>)}</select></label>
       </section>}
       {at === 'trade-in' && <section>
         <h2>Trade-in values</h2><p>What you pay for a phone in like-new condition. The site lowers it for wear. Empty a box to take that phone off the list.</p>
         {data.tradeInValues.length > 0 && <table><thead><tr><th scope="col">Phone</th><th scope="col">Value in $</th></tr></thead><tbody>{data.tradeInValues.map((t) => <tr key={t.model + t.storage}><th scope="row">{t.model}, {t.storage}</th><Cell label={`${t.model}, ${t.storage}`} value={Number(t.value)} onSave={(v) => save({ type: 'trade_in_value', model: t.model, storage: t.storage, value: v })} /></tr>)}</tbody></table>}
-        <AddLine fields={[['model', 'Model', 'iPhone 17'], ['storage', 'Storage', '256GB'], ['value', 'Value in $', '500']]} label="Add phone" onAdd={(v) => save({ type: 'trade_in_value', model: v.model, storage: v.storage, value: num(v.value) ?? 0 })} />
+        <AddLine fields={[['model', 'Model', 'iPhone 17'], ['storage', 'Storage', '256GB'], ['value', 'Value in $', '500', true]]} label="Add phone" onAdd={(v) => save({ type: 'trade_in_value', model: v.model, storage: v.storage, value: num(v.value) ?? 0 })} />
       </section>}
       {at === 'delivery' && <section>
         <h2>Delivery areas</h2><p>Customers choose their area when they order, and see what it costs and how long it takes.</p>
-        {data.zones.length > 0 && <div class="dk-scroll"><table><thead><tr><th scope="col">Area</th><th scope="col">Fee in $</th><th scope="col">Time</th><th scope="col">Offered</th><th><span class="sr">Delete</span></th></tr></thead><tbody>{data.zones.map((z) => (
-          <tr key={z.id}><th scope="row">{z.name_en}</th><Cell label={`Fee, ${z.name_en}`} value={Number(z.fee)} onSave={(v) => save({ type: 'zone', ...z, fee: v ?? 0 })} /><td>{z.eta_en}</td>
-            <td><label class="dk-check"><input type="checkbox" aria-label={`Offer ${z.name_en}`} checked={z.active} onChange={() => attempt(() => save({ type: 'zone', ...z, fee: Number(z.fee), active: !z.active }), z.active ? `${z.name_en} is not offered any more` : `${z.name_en} is offered`)} /></label></td>
+        {data.zones.length > 0 && <div class="dk-scroll"><table class="dk-zones"><thead><tr><th scope="col">Area</th><th scope="col">Fee in $</th><th scope="col">Time</th><th scope="col">Offered</th><th><span class="sr">Delete</span></th></tr></thead><tbody>{data.zones.map((z) => (
+          <tr key={z.id}><th scope="row">{z.name_en}</th><Cell label={`Fee, ${z.name_en}`} value={Number(z.fee)} onSave={(v) => save({ type: 'zone', id: z.id, fee: v ?? 0 })} /><Box words label={`Time, ${z.name_en}`} now={z.eta_en ?? ''} onSave={(text) => save({ type: 'zone', id: z.id, eta_en: text })} />
+            <td><label class="dk-check"><input type="checkbox" aria-label={`Offer ${z.name_en}`} checked={z.active} onChange={() => attempt(() => save({ type: 'zone', id: z.id, active: !z.active }), z.active ? `${z.name_en} is not offered any more` : `${z.name_en} is offered`)} /></label></td>
             <td><button class="link" type="button" aria-label={`Delete ${z.name_en}`} onClick={() => sure({ title: `Delete the area ${z.name_en}?`, text: 'To stop delivering there for a while, untick "Offered" instead.', yes: 'Delete it' }, () => save({ type: 'zone_delete', id: z.id }), `${z.name_en} is deleted`)}>Delete</button></td></tr>
         ))}</tbody></table></div>}
-        <AddLine fields={[['name', 'Area', 'North'], ['fee', 'Fee in $', '4'], ['eta', 'Time', '2 to 3 days']]} label="Add area" onAdd={(v) => save({ type: 'zone', id: null, name_en: v.name, fee: num(v.fee) ?? 0, eta_en: v.eta, active: true })} />
-        <table class="dk-free"><tbody><tr><th scope="row">Free delivery for orders over, in $</th><Cell key={data.settings.freeDeliveryOver} label="Free delivery for orders over, in $" value={data.settings.freeDeliveryOver || null} onSave={(v) => save({ type: 'free_delivery', over: v ?? 0 })} /></tr></tbody></table>
+        <AddLine fields={[['name', 'Area', 'North'], ['fee', 'Fee in $', '4', true], ['eta', 'Time', '2 to 3 days']]} label="Add area" onAdd={(v) => save({ type: 'zone', id: null, name_en: v.name, fee: num(v.fee) ?? 0, eta_en: v.eta, active: true })} />
+        <table class="dk-free"><tbody><tr><th scope="row">Free delivery for orders over, in $</th><Cell label="Free delivery for orders over, in $" value={data.settings.freeDeliveryOver || null} onSave={(v) => save({ type: 'free_delivery', over: v ?? 0 })} /></tr></tbody></table>
         <p class="soft">Leave it empty and delivery always costs the fee of the area.</p>
       </section>}
       {at === 'sale' && <SaleTime data={data} save={save} />}
@@ -130,11 +147,14 @@ function Promos({ data, save }: Part) {
   );
 }
 
-function AddLine({ fields, label, onAdd }: { fields: [string, string, string][]; label: string; onAdd(v: Record<string, string>): Promise<void> }) {
+/** What makes a box for an amount open the keyboard with numbers. */
+const amounts = { type: 'number', min: '0', step: 'any', inputMode: 'decimal' } as const;
+
+function AddLine({ fields, label, onAdd }: { fields: [name: string, label: string, example: string, number?: boolean][]; label: string; onAdd(v: Record<string, string>): Promise<void> }) {
   const { busy, message, form, run } = useSubmit();
   return (
     <form method="post" class="dk-addline" ref={form} noValidate onSubmit={(e) => { e.preventDefault(); const v = values(form.current!); void run(async () => { if (Object.values(v).some((x) => !x.trim())) throw new SendError('Fill in every box.', 'form'); await onAdd(v); say(`${v.name ?? v.model} is added`); form.current?.reset(); }); }}>
-      {fields.map(([name, text, hint]) => <label class="field" key={name}><span>{text}</span><input name={name} placeholder={hint} /></label>)}
+      {fields.map(([name, text, hint, number]) => <label class="field" key={name}><span>{text}</span><input name={name} placeholder={hint} {...(number ? amounts : { type: 'text' as const })} /></label>)}
       <button class="btn small" disabled={busy}>{label}</button>{message && <Note>{message}</Note>}
     </form>
   );

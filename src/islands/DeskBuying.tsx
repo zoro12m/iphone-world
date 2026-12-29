@@ -36,6 +36,8 @@ const tellsLedger = (data: Part['data']) => Boolean(data.ledger?.link?.allowed.i
 const Paid = ({ of: b }: { of: Purchase }) => (b.undone_at ? <span class="dk-status" data-kind="gone">Undone</span> : b.owed > 0 ? <span class="dk-status" data-kind="new">{b.paid > 0 ? `${money(Number(b.owed))} left to pay` : 'Not paid yet'}</span> : <span class="dk-status" data-kind="done">Paid</span>);
 
 const tabs = ['buy', 'still', 'suppliers'];
+/** One whose only purchase was undone was a mistake, so it leaves the list by itself. */
+const real = (s: Supplier) => s.purchases > 0;
 /** What the shop bought and from whom, what to buy next, and what lies there for too long. All of it is about costs, so it is for the owner. */
 export default function Buying({ data, save, go, place }: Screen) {
   const { show, pick } = place;
@@ -75,7 +77,7 @@ export default function Buying({ data, save, go, place }: Screen) {
   const add = <button class="btn lime" type="button" onClick={() => start()}>Write down a purchase</button>;
   return (
     <>
-      <Tabs area="Buying" label="Show" at={at} items={[{ key: '', label: 'Purchases' }, { key: 'buy', label: 'What to buy', n: buy.length }, { key: 'still', label: 'Standing still', n: still.length }, { key: 'suppliers', label: 'Suppliers', n: found.suppliers.length }]} />
+      <Tabs area="Buying" label="Show" at={at} items={[{ key: '', label: 'Purchases' }, { key: 'buy', label: 'What to buy', n: buy.length }, { key: 'still', label: 'Standing still', n: still.length }, { key: 'suppliers', label: 'Suppliers', n: found.suppliers.filter(real).length }]} />
       {problem && <Note>{problem}</Note>}
       {at === '' && <Purchases data={data} save={save} found={found} text={text} setText={setText} open={found.purchases.find((b) => b.number === picked) ?? older} close={() => { const last = picked; go('Buying'); requestAnimationFrame(() => document.getElementById(`dk-${last}`)?.focus({ preventScroll: true })); }} add={add} />}
       {at === 'buy' && <ToBuyList rows={buy} onBuy={start} />}
@@ -86,7 +88,7 @@ export default function Buying({ data, save, go, place }: Screen) {
             <span class="num">{worth === null ? <small>{p.ledger ? 'Its cost is in your ledger' : 'No cost yet'}</small> : <>{money(worth)}<small>in it</small></>}</span>
             <p class="dk-links"><a class="btn small quiet" href={linkTo('Products', '', String(p.id))} aria-label={`Open ${nameOf(p)}`}>Open</a></p></li>
         ))}</ul></> : <p class="dk-none">Nothing lies there for too long.</p>)}
-      {at === 'suppliers' && <Suppliers save={save} rows={found.suppliers} onShow={(name) => { setText(name); go('Buying'); }} add={add} />}
+      {at === 'suppliers' && <Suppliers save={save} rows={found.suppliers.filter(real)} onShow={(name) => { setText(name); go('Buying'); }} add={add} />}
       {form && <Form data={data} save={save} start={form} suppliers={found.suppliers} onClose={close} onSaved={(number) => { setText(''); setForm(null); go('Buying', '', number); }} />}
     </>
   );
@@ -243,7 +245,7 @@ function About({ save, supplier: s, onClose }: { save: Part['save']; supplier: S
       <Field label="Phone (optional)" name="phone" type="tel" inputMode="tel" maxLength={40} defaultValue={s.phone} error={fields.phone} />
       <Field area label="Note (optional)" name="note" maxLength={500} defaultValue={s.note} error={fields.note} />
       {message && !Object.keys(fields).length && <Note>{message}</Note>}
-      <footer>{s.purchases === 0 ? <button class="link dk-bad" type="button" onClick={() => sure({ title: `Take ${s.name} off the list?`, yes: 'Take it off' }, async () => { await save({ path: 'buying', type: 'supplier_delete', id: s.id }); onClose(); }, `${s.name} is off the list`)}>Take off the list</button> : <span />}<button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Save'}</button></footer>
+      <footer><span /><button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Save'}</button></footer>
     </form></dialog>
   );
 }
@@ -365,7 +367,7 @@ function Form({ data, save, start, suppliers, onClose, onSaved }: Part & { start
             <Field label="Day" name="day" type="date" max={today()} value={d.day} error={fields.day} onInput={(e) => set({ day: (e.target as HTMLInputElement).value })} />
             {d.supplier.trim() && !known && <Field label="Their phone (optional)" name="phone" type="tel" inputMode="tel" maxLength={40} value={d.phone} error={fields.phone} onInput={(e) => set({ phone: (e.target as HTMLInputElement).value })} />}
           </div>
-          <datalist id="dk-suppliers">{suppliers.map((s) => <option key={s.id} value={s.name} />)}</datalist>
+          <datalist id="dk-suppliers">{suppliers.filter(real).map((s) => <option key={s.id} value={s.name} />)}</datalist>
         </section>
         <fieldset><legend class="label">Did you pay?</legend>
           <div class="choices">{([['all', 'All of it'], ['part', 'A part of it'], ['nothing', 'Not yet']] as [HowPaid, string][]).map(([v, label]) => <label class="choice" key={v}><input type="radio" name="paid" checked={d.paid === v} onChange={() => set({ paid: v })} /><span>{label}</span></label>)}</div>

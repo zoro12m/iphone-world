@@ -114,8 +114,11 @@ const change = z.discriminatedUnion('type', [
   z.object({ type: z.literal('order_note'), number: z.string(), note: field.text(2000) }),
   z.object({ type: z.literal('order_delete'), number: z.string() }),
   z.object({ type: z.literal('order_price'), number: z.string(), item: id, price: amount }),
-  z.object({ type: z.literal('repair'), number: z.string(), status: z.enum([...repairSteps, 'cancelled']), amount: amount.nullable(), date: z.iso.date('Choose the day.').refine((d) => d <= lastVisitDay(), 'Choose a day in the next 12 months.').nullable().default(null), time: z.string().trim().max(20).nullable().default(null) }),
-  z.object({ type: z.literal('trade_in'), number: z.string(), status: z.enum([...tradeInSteps, 'declined', 'cancelled']), amount: amount.nullable() }),
+  z.object({ type: z.literal('repair'), number: z.string(), status: z.enum([...repairSteps, 'cancelled']), amount: amount.nullable(), date: z.iso.date('Choose the day.').refine((d) => d <= lastVisitDay(), 'Choose a day in the next 12 months.').nullable().default(null), time: z.string().trim().max(20).nullable().default(null) })
+    .refine((r) => r.status !== 'waiting_approval' || r.amount !== null, { path: ['amount'], message: 'Enter the price first.' }),
+  z.object({ type: z.literal('trade_in'), number: z.string(), status: z.enum([...tradeInSteps, 'declined', 'cancelled']), amount: amount.nullable() })
+    // Nobody can say yes to an offer without knowing it.
+    .refine((t) => t.status !== 'offered' || t.amount !== null, { path: ['amount'], message: 'Enter your offer first.' }),
   z.object({ type: z.literal('message_read'), id, read: z.boolean() }),
   z.object({ type: z.literal('message_delete'), id }),
   z.object({ type: z.literal('alert_done'), id }),
@@ -124,7 +127,9 @@ const change = z.discriminatedUnion('type', [
   // A price of null takes the line off the list.
   z.object({ type: z.literal('repair_price'), model: z.string().trim().min(2, 'Enter the model.').max(60), service: z.enum(repairs.map((r) => r.slug)), price: amount.nullable(), minutes: z.number().int().min(1).max(10_000).nullable() }),
   z.object({ type: z.literal('trade_in_value'), model: z.string().trim().min(2, 'Enter the model.').max(60), storage: z.string().trim().min(2, 'Enter the storage.').max(20), value: amount.nullable() }),
-  z.object({ type: z.literal('zone'), id: id.nullable(), name_en: z.string().trim().min(2, 'Enter the area.').max(60), fee: amount, eta_en: field.text(60), active: z.boolean() }),
+  // One that is there already is changed box by box. Whatever is left out stays, so two quick changes never undo each other.
+  z.object({ type: z.literal('zone'), id: id.nullable(), name_en: z.string().trim().min(2, 'Enter the area.').max(60).optional(), fee: amount.optional(), eta_en: z.string().trim().max(60, 'Keep this under 60 characters.').optional(), active: z.boolean().optional() })
+    .refine((z) => z.id !== null || (z.name_en !== undefined && z.fee !== undefined), 'Enter the area and what it costs.'),
   z.object({ type: z.literal('zone_delete'), id }),
   z.object({ type: z.literal('free_delivery'), over: amount }),
   // Without a last day the timer goes away and the prices stay.
@@ -144,7 +149,8 @@ const change = z.discriminatedUnion('type', [
   }),
   z.object({ type: z.literal('gift_given'), key: field.key, phone: z.string().trim().min(6).max(30) }),
   z.object({ type: z.literal('gift_undo'), id }),
-  z.object({ type: z.literal('category'), id: id.nullable(), name_en: z.string().trim().min(2, 'Enter a name.').max(60), sort_order: z.number().int().min(0).max(1000), active: z.boolean() }),
+  z.object({ type: z.literal('category'), id: id.nullable(), name_en: z.string().trim().min(2, 'Enter a name.').max(60).optional(), sort_order: z.number().int().min(0).max(1000).optional(), active: z.boolean().optional() })
+    .refine((c) => c.id !== null || c.name_en !== undefined, 'Enter a name.'),
   z.object({ type: z.literal('category_delete'), id }),
   z.object({ type: z.literal('product'), id: id.nullable(), product }),
   z.object({ type: z.literal('product_delete'), id }),
@@ -236,7 +242,7 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       else await upsert('trade_in_values', 'model,storage', { model: c.model, storage: c.storage, value: c.value });
       break;
     case 'zone': {
-      const zone = { name_en: c.name_en, fee: c.fee, eta_en: c.eta_en, active: c.active };
+      const { name_en, fee, eta_en, active } = c, zone = { name_en, fee, eta_en, active };
       if (c.id === null) await insert('delivery_zones', zone);
       else await edit(`delivery_zones?id=eq.${c.id}`, zone);
       break;
@@ -266,13 +272,13 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       await remove(`promo_codes?id=eq.${c.id}`);
       break;
     case 'category': {
-      const category = { name_en: c.name_en, sort_order: c.sort_order, active: c.active };
-      if (c.id === null) {
+      const { name_en, sort_order, active } = c, category = { name_en, sort_order, active };
+      if (c.id === null && name_en) {
         // Two with the same name would split what belongs together. This also makes it safe to send it again.
-        const there = (await select<{ id: number; name_en: string; active: boolean }>('categories?select=id,name_en,active')).find((x) => x.name_en.trim().toLowerCase() === c.name_en.toLowerCase());
+        const there = (await select<{ id: number; name_en: string; active: boolean }>('categories?select=id,name_en,active')).find((x) => x.name_en.trim().toLowerCase() === name_en.toLowerCase());
         // One that was hidden shows again, or its products would not be found under it.
-        if (there && c.active && !there.active) await edit(`categories?id=eq.${there.id}`, { active: true });
-        const [made] = there ? [there] : await insert<{ id: number }>('categories', { ...category, slug: await newSlug('categories', c.name_en) });
+        if (there && active && !there.active) await edit(`categories?id=eq.${there.id}`, { active: true });
+        const [made] = there ? [there] : await insert<{ id: number }>('categories', { ...category, slug: await newSlug('categories', name_en) });
         await clearPages(ctx);
         return { ok: true, id: made.id };
       }
