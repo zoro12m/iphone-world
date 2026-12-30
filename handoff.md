@@ -40,7 +40,7 @@ What the owner decided, and what stays true:
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon, since the evening the menu, filters and cards that move like Mobile Zone's, and since the night the new letters and words: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
 | Second test page | **"TEST 2: iPhone World"**, a page of its own in the same account, private to the owner. A second look for the same views, made on 30 December, late: see section 4. The first one was not touched. Its source is `design-test-2/`, also **not in Git**. The owner judged it on 30 December: see the third one |
-| Third test page | **"TEST 3: iPhone World"**, again a page of its own, private to the owner, made on 30 December from the owner's own brief: see section 4. Its source is `design-test-3/`, also **not in Git**. The owner has not judged it yet |
+| Third test page | **"TEST 3: iPhone World"**, again a page of its own, private to the owner, made on 30 December from the owner's own brief: see section 4. Its source is `design-test-3/`, also **not in Git**. The owner wrote the same evening that the site begins to please them, and asked for four changes, which are in it since then: see section 4 |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the new design, which is not live yet |
 | Tests, run on 30 December | 226 for the database and the rules and 226 in the browser pass, 2 are skipped on purpose, no type errors |
 
@@ -108,6 +108,15 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 
 ## 4. What changed
 
+**30 December, after that, the third test page only.** The owner wrote "بلش الموقع يعجبني" and asked for four things, with a drawing on their screenshots and a video of Mobile Zone's first screen:
+
+1. **The colours of the logo** in place of navy and turquoise, "but green need not be on everything, you can use black". So: black for words, main buttons and the end of the page, the green only for the one thing that comes next, for what is chosen and for small signs. Grounds are neutral, not green
+2. **A light that passes over the logo in the header all the time**, like the one on the word "ZONE" in the video (there about 1.5 seconds for one round, here 2.4). It colours the letters green, so they can be read all the time
+3. **Planets on the first screen**, where the owner drew circles: a large Saturn with the apple in it, a moon around it and two small ones. The apple is the one of the shop's own logo, not Apple's, because the site says that it does not belong to Apple. This changes the first screen, by the owner's own wish, in this test only
+4. **Reviews as squares that pass by all the time** in place of three large cards. A finger or the mouse holds them, and they can be pulled. All six are examples
+
+One switch stops everything that moves by itself, and with less motion nothing moves. The first try kept a phone's processor three times as busy as before (26 % in place of 7 %, measured four times slower than this computer). With the light and the moon made another way it is 14 % against 9 %, at 60 pictures a second.
+
 **30 December, last, the third test page only.** The owner looked at the second one and said three things: the four promises ("Pay cash when you get it." and so on) mean nothing to them and can go, the lime end of the page looks wrong and its colour is not nice at all,
 and for a repair somebody should only send one message about the problem, and the shop answers with what it may be and what it costs. With it came a brief in English for the whole design: Poppins for headings, extra bold and tight, Inter for the rest, small labels in capitals above
 the main headings, steps of 8 px, rounded corners with soft shadows, navy and charcoal letters, turquoise as the accent, soft neutral grounds, clean white cards of equal height with prices and buttons on one line, one system on every page.
@@ -119,7 +128,7 @@ This brief goes against rules in [CLAUDE.md](CLAUDE.md) (lime, Mona Sans, no lab
 3. A repair is one text field and eight words to touch, then "Send on WhatsApp". Next to it an example of such a chat, marked as one, with the only repair price the shop has. **A repair that comes this way has no reference and is not in the staff desk by itself**: tell the owner before it goes on the site
 4. The first screen of the home page keeps its places and its words. It has the new letters, colours and corners, because the brief asks for one system everywhere
 5. The products stand on the same pale ground, cut out of their own photos. The black spot beside the stylus is gone, nothing on an item was changed
-6. The logo keeps its green
+6. The logo keeps its green. Navy and turquoise went the same evening: see above
 
 The checks pass on both files: 19 views at 320, 390, 820 and 1440 px, every form, the menu and the filters, the keyboard. Weak points: the three reviews are examples, the photo of the iPhone 17 Pro Max is small, and Poppins with turquoise and small labels is a common look today, also of pages made by AI. The owner had asked before that it should not look that way.
 
@@ -318,6 +327,8 @@ Do not try these again in the same way.
 | **FAILED** | Fixed waits in `design-test/check.mjs`, and checking both files at the same time | The computer was too busy, and three checks failed that were right | Wait until nothing moves any more, and one file after the other: 22 seconds each |
 | **FAILED** | Short class names in the test page (`.word`, `.long`, `.paper`) | The site's own parts use the same names, and the heading of the first screen shrank to small letters | Look for a name in `src/` before using it, and compare the first screen with the version before |
 | **FAILED** | Comparing pictures of the first screen only once | At 390 and 320 px a few rows of the curves differ by chance, also between two pictures of the same version | Compare a version with itself first. What differs there too is noise |
+| **FAILED** | Moving a light inside an SVG with a mask, and changing `z-index` in an animation | The browser has to paint anew for every picture, which costs battery all the time the page is open | Slide one element with `transform` behind a `mask-image`, and hide with `opacity` |
+| **FAILED** | Measuring a round thing that is turned with `getBoundingClientRect` | The box around a turned box is larger, so the check said that a planet lies on the search field | Measure what is around it and not turned |
 | **FAILED** | Changing the look of the site's own parts in a test page with a plain class (`.s-Header`) | Their own styles weigh the same and come later, so they win without a word | One class more: `.own.s-Header`, `.view .btn.btn` |
 | **FAILED** | Changing a folder that is not in Git, without a copy of it | When the owner wanted the version before, nothing held it. It had to be built again from the record of the chat | Copy the folder aside before a new round |
 | **FAILED** | `git push` with "Claude doesn't have GitHub access", error 403 | The link between Claude and GitHub was gone, although reading still worked | The owner installs the Claude app on the repository and links GitHub again in the settings of Claude. It can take a while to work |
