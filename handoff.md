@@ -38,7 +38,7 @@ What the owner decided, and what stays true:
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
-| Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the **first** version. The owner turned down the second round of changes on the style, and they were taken out on 30 December. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
+| Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the new design, which is not live yet |
 | Tests, run on 30 December | 226 for the database and the rules and 226 in the browser pass, 2 are skipped on purpose, no type errors |
 
@@ -101,6 +101,16 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 | `check.mjs`, `README.md` | Checks every view at 320, 390, 820 and 1440 px and fills in every form. How to build it |
 
 ## 4. What changed
+
+**30 December, afternoon, the test page only.** The owner sent pictures of its home page and one of Mobile Zone's banner, and asked for four things. Done and on the private page, not seen by them yet:
+
+1. The two large cards "Trade in your old iPhone" and "Not sure what to choose?" are gone from the home page: too large and not comfortable. Trade-in stays in the menu and under "What do you need?", the three questions at the end of every page
+2. "On sale now" has another style: cards in the colour of the wall on their own photo, a row to swipe on a phone. No dark band any more
+3. "New arrivals", arranged like Mobile Zone's banner because the owner wants it very close to that: a small label, the name, a line, one button, dots, the phone on the right with the same one going into the dark behind it. This is the one place with a label
+   above a heading. The pictures are the shop's own. It says what is true: both iPhones are sold out, so the button is "Tell me when it is back", and "Order now" as soon as there is stock. It moves on every 6 seconds and can be stopped
+4. "What customers say", with a button that opens WhatsApp. **The three cards are examples that only say what goes there.** Real ones have to come from customers, with their yes. The site has no place for them in the desk or the database yet
+
+The check passes: 18 views at four sizes, the forms, the keyboard and the banner. For the live site a photo without its background is needed for the banner, and the desk only keeps the finished studio photo today.
 
 **30 December, the test page only. The site, the database and the branches of the site did not change.**
 
@@ -251,11 +261,12 @@ Do not try these again in the same way.
 
 **Ask the owner what they want next.** These questions are open, asked and not answered:
 
-1. A yes or a no for the new design of the shop on `claude/next-version`. The second, calmer one is in the trial copy since 30 December, all tests pass, and it needs no change of the database. It was not touched when the test page went back.
+1. Whether the new home page of the test page is right: New arrivals, the sale cards and the reviews. If yes, it goes into the shop and the trial copy next, and the owner sends real reviews
+2. A yes or a no for the new design of the shop on `claude/next-version`. The second, calmer one is in the trial copy since 30 December, all tests pass, and it needs no change of the database. It was not touched when the test page went back.
    If "the last changes on the style" meant this one too, ask before removing anything
-2. Which iPhones the lens protector fits, 15 Pro or 16 Pro. A customer could buy the wrong one
-3. Whether `design-test/` is saved on a branch of its own. Without that it is gone with its session, and only the private page stays. The owner had said no push for that work
-4. Whether the two pre-owned phones that showed as "Sold" were really sold
+3. Which iPhones the lens protector fits, 15 Pro or 16 Pro. A customer could buy the wrong one
+4. Whether `design-test/` is saved on a branch of its own. Without that it is gone with its session, and only the private page stays. The owner had said no push for that work
+5. Whether the two pre-owned phones that showed as "Sold" were really sold
 
 **Then, also by the owner: the gifts.** In the desk under Prices, Gift card: what a full card brings, the smallest order that counts, and then "Customers can collect". Before the site is open
 to customers nobody can collect, so there is no hurry.
