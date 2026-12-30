@@ -8,13 +8,13 @@ const list = (values: object[] | null, rev: object = { integerValue: '7' }) => (
 
 describe('the phones in an answer of the ledger', () => {
   it('come out in the words of the database', () => {
-    expect(phonesIn(list([phone(), phone({ id: { stringValue: 'b2' }, isNew: { booleanValue: true }, asking: { integerValue: '0' }, battery: { nullValue: null } })]))).toEqual({
+    expect(phonesIn(list([phone(), phone({ id: { stringValue: 'b2' }, isNew: { booleanValue: true }, asking: { integerValue: '0' }, battery: { nullValue: null }, noCustoms: { booleanValue: true } })]))).toEqual({
       rev: 7,
       phones: [
         // The name keeps its spaces: the ledger refuses the sale of a phone under another name.
-        { id: 'a1', name: ' 13 pro ', imei: '350000000000001', storage: '256', color: 'blue', battery: '88', is_new: false, asking: 450.5 },
+        { id: 'a1', name: ' 13 pro ', imei: '350000000000001', storage: '256', color: 'blue', battery: '88', is_new: false, asking: 450.5, no_customs: false },
         // Nobody typed a price or a battery.
-        { id: 'b2', name: ' 13 pro ', imei: '350000000000001', storage: '256', color: 'blue', battery: '', is_new: true, asking: null },
+        { id: 'b2', name: ' 13 pro ', imei: '350000000000001', storage: '256', color: 'blue', battery: '', is_new: true, asking: null, no_customs: true },
       ],
     });
     // Everything is sold. Firestore leaves the values out then.

@@ -26,7 +26,8 @@ export function books() {
   const log = [], at = (h, m) => `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
   const add = (ago, time, t) => log.push({ c: 0, n: '', ...t, d: day(ago), time });
   const buy = ([n, storage, color, battery, isNew, cost, asking, ago], i, more = {}) => add(ago, at(10, 5 + i), { k: 'phoneBuy', id: `trial-phone-${i + 1}`, n, storage, color, ...(battery === '' ? {} : { battery }), imei: imei(i + 1), isNew, a: cents(cost), opening: false, allocated: 0, fromBassam: 0, ...(asking ? { asking: cents(asking) } : {}), ...more });
-  phones.forEach((p, i) => buy(p, i));
+  // The last one is not mjamrak, so both sides have one to show.
+  phones.forEach((p, i) => buy(p, i, i === phones.length - 1 ? { noCustoms: true } : {}));
   // One that was sold already, so the ledger has a sale and a receipt.
   buy(['iPhone 12 Pro', '128GB', 'Pacific Blue', 84, false, 210, 280, 15], 40);
   add(7, at(16, 20), { k: 'phoneSale', id: 'trial-phone-41', n: 'iPhone 12 Pro', a: cents(275), c: cents(210), released: 0, receiptId: 'trial-receipt-1', receiptNo: 0, buyerName: 'Trial buyer', buyerTitle: '', buyerPhone: '' });
@@ -43,7 +44,7 @@ export function shared(b) {
   const sold = new Set(b.log.filter((t) => t.k === 'phoneSale').map((t) => t.id)), debts = new Map(b.people);
   for (const t of b.log) if (['credit', 'collect'].includes(t.k)) debts.set(t.n, (debts.get(t.n) ?? 0) + (t.k === 'credit' ? t.a : -t.a));
   return {
-    phones: b.log.filter((t) => t.k === 'phoneBuy' && !sold.has(t.id)).map((t) => ({ id: t.id, isNew: !!t.isNew, asking: t.asking || 0, n: t.n, imei: t.imei || '', color: t.color || '', storage: t.storage || '', battery: t.battery ?? '' })),
+    phones: b.log.filter((t) => t.k === 'phoneBuy' && !sold.has(t.id)).map((t) => ({ id: t.id, isNew: !!t.isNew, asking: t.asking || 0, n: t.n, imei: t.imei || '', color: t.color || '', storage: t.storage || '', battery: t.battery ?? '', ...(t.noCustoms && { noCustoms: true }) })),
     customers: [...debts].filter(([, a]) => a > 0).sort((x, y) => y[1] - x[1]).map(([name, amount]) => ({ name, amount })),
   };
 }

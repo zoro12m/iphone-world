@@ -14,7 +14,7 @@ const alike = (phones: LedgerPhone[]): Alike[] => {
   const groups = new Map<string, Alike>();
   for (const f of phones) {
     const { name, storage, color } = nameLedgerPhone(f);
-    const key = f.is_new ? `${plain(name)}|${storage}|${plain(color?.name ?? '')}` : f.id;
+    const key = f.is_new ? `${plain(name)}|${storage}|${plain(color?.name ?? '')}|${f.no_customs}` : f.id;
     const group = groups.get(key);
     if (group) group.push(f); else groups.set(key, [f]);
   }
@@ -33,9 +33,11 @@ export function ledgerWork({ ledger }: DeskData) {
 const ids = (group: LedgerPhone[]) => group.map((f) => f.id);
 const some = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'}`;
 const imeis = (group: LedgerPhone[]) => { const known = group.map((f) => f.imei).filter(Boolean); return known.length ? `IMEI ${known.slice(0, 3).join(', ')}${known.length > 3 ? ` and ${known.length - 3} more` : ''}` : 'No IMEI in your ledger'; };
+/** What the ledger calls a phone nobody paid customs for. Its owner uses this word, and a phone without it is mjamrak. */
+export const NO_CUSTOMS = 'Not mjamrak';
 export const aboutPhone = (f: LedgerPhone) => {
   const { storage, color, battery } = nameLedgerPhone(f);
-  return [storage, color?.name, battery && `battery ${battery}`].filter(Boolean).join(', ');
+  return [f.no_customs && NO_CUSTOMS, storage, color?.name, battery && `battery ${battery}`].filter(Boolean).join(', ');
 };
 const titleOf = (group: Alike) => <div class="dk-title"><b>{group.length > 1 && `${group.length} × `}{nameLedgerPhone(group[0]).name}</b><small>{[group[0].is_new ? 'New' : 'Pre-owned', aboutPhone(group[0])].filter(Boolean).join(', ')}</small><small>{imeis(group)}</small></div>;
 /** The colour of a phone, where a product has its photo. */
@@ -174,7 +176,7 @@ export function FromLedger({ data, save, onEdit, ...doors }: Part & Doors) {
       {waiting.length ? <><p>{needPrice}</p><Waiting data={data} save={save} onEdit={onEdit} {...doors} /></> : <p class="dk-none">Every phone of your ledger is taken care of. New ones show up here by themselves.</p>}
       {here.length > 0 && <details class="dk-fold"><summary>In the shop<span class="num">{here.length}</span></summary>
         <ul class="dk-ledger">{here.map((f) => { const p = product(f); return (
-          <li key={f.id}><div class="dk-title"><b>{p ? nameOf(p) : f.name}</b><small>{[pieceName({ storage: f.piece_storage, color: f.piece_color }), p && !p.active && 'hidden from the shop'].filter(Boolean).join(', ')}</small><small>{imeis([f])}</small></div>
+          <li key={f.id}><div class="dk-title"><b>{p ? nameOf(p) : f.name}</b><small>{[f.no_customs && NO_CUSTOMS, pieceName({ storage: f.piece_storage, color: f.piece_color }), p && !p.active && 'hidden from the shop'].filter(Boolean).join(', ')}</small><small>{imeis([f])}</small></div>
             <span>{f.order && <a class="link num" href={linkTo('Orders', '', f.order.number)}>Ordered, {f.order.number}</a>}</span>
             <p class="dk-links">{p && <button class="btn small quiet" type="button" onClick={() => onEdit(p)}>Open</button>}{!f.order && <button class="link" type="button" aria-label={`Take it out of the shop: ${p ? nameOf(p) : f.name}`} onClick={() => sure({ title: `Take ${p ? nameOf(p) : f.name} out of the shop?`, text: 'It stays in your ledger, and waits in this list again.', yes: 'Take it out' }, () => save({ path: 'ledger', type: 'take_out', phone: f.id }), 'It is out of the shop')}>Take it out</button>}</p></li>
         ); })}</ul></details>}
@@ -185,8 +187,13 @@ export function FromLedger({ data, save, onEdit, ...doors }: Part & Doors) {
 }
 
 const pieceKey = (x: { storage: string; color: string }) => `${x.storage}|${x.color}`;
-/** The product of the shop this new phone is one more of. */
-const sameProduct = (data: DeskData, f: LedgerPhone) => { const name = plain(nameLedgerPhone(f).name); return data.products.find((p) => p.condition === 'new' && plain(p.name_en) === name); };
+/** Whether the phones of a product are not mjamrak: those that are there, or the last ones when all are gone. */
+const greyProduct = (data: DeskData, p: DeskProduct) => {
+  const all = (data.ledger?.phones ?? []).filter((f) => f.product_id === p.id), here = all.filter((f) => !f.gone_at);
+  return (here.length ? here : all).some((f) => f.no_customs);
+};
+/** The product of the shop this new phone is one more of. One that is not mjamrak is never one more of those that are. */
+const sameProduct = (data: DeskData, f: LedgerPhone) => { const name = plain(nameLedgerPhone(f).name); return data.products.find((p) => p.condition === 'new' && plain(p.name_en) === name && greyProduct(data, p) === f.no_customs); };
 /** Its size and colour there, when the product has them. */
 function pieceOf(p: DeskProduct, f: LedgerPhone) {
   const { storage, color } = nameLedgerPhone(f), all = listed(p);
@@ -208,6 +215,7 @@ function Join({ group, to, data, save, onClose, onEdit }: Part & { group: Alike;
   const p = data.products.find((x) => x.id === id), all = p ? listed(p) : [];
   const [which, setWhich] = useState('');
   const right = p && pieceOf(p, f), piece = all.length === 1 ? all[0] : all.find((x) => pieceKey(x) === which) ?? right;
+  const mixed = p && f.is_new && greyProduct(data, p) !== f.no_customs;
   const there = p && piece ? uncounted(data, p, piece) : 0, known = Math.min(there, n);
   const [counted, setCounted] = useState(true);
   const more = counted ? n - known : n;
@@ -245,6 +253,7 @@ function Join({ group, to, data, save, onClose, onEdit }: Part & { group: Alike;
               <label class="choice"><input type="radio" name="counted" checked={!counted} onChange={() => setCounted(false)} /><span>{n === 1 ? 'No, it is one more' : 'No, they come on top'}</span></label></div>
           </fieldset>
         )}
+        {mixed && <p class="notice">{f.no_customs ? `This phone is not mjamrak, and the others of ${p.name_en} are not marked so. Better make a new product for it.` : `The phones of ${p.name_en} are not mjamrak, and this one is mjamrak. Better make a new product for it.`}</p>}
         {message && <Note>{message}</Note>}
         <footer><p class="dk-after num" aria-live="polite">{piece && <>In stock: <b>{piece.stock}</b>{more > 0 && <> becomes <b>{piece.stock + more}</b></>}</>}</p><button class="btn lime" disabled={busy || !piece}>{busy ? 'Saving' : 'Save'}</button></footer>
       </form>

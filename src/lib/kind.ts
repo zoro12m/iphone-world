@@ -3,7 +3,17 @@ import type { Product } from './types';
 /** What a product is, read from its name, so it works with any category names in the database. */
 export type Kind = 'phone' | 'audio' | 'power' | 'case' | 'other';
 
+/** A page asks this many times for the same names, so the answers are remembered. */
+const known = new Map<string, Kind>();
 export function kindOf(name: string): Kind {
+  const before = known.get(name);
+  if (before) return before;
+  if (known.size > 5000) known.clear();
+  const kind = read(name);
+  known.set(name, kind);
+  return kind;
+}
+function read(name: string): Kind {
   // What comes along says nothing: "AirPods Pro with charging case" are AirPods.
   const n = name.toLowerCase().replace(/\s(with|\+|incl\w*)\s.*$/, '');
   if (/case|\bcover|protector|tempered|glass(?!es)|strap|holder/.test(n)) return 'case';

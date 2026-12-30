@@ -96,6 +96,26 @@ export function dayName(iso: string): string {
 export const onDay = (iso: string) => dayName(iso).replace(/^(Yesterday|Today|Tomorrow)$/, (s) => s.toLowerCase());
 export const when = (iso: string) => `${dayName(iso)}, ${clock(new Date(iso))}`;
 
+const STEP = 60;
+/**
+ * A long list shows its first part, and the rest while somebody scrolls down: with some hundred products a phone needed seconds to draw all of
+ * them. `about` is what the list was asked for, a word or an order. When that changes it starts at the top again.
+ */
+export function useMore<T>(rows: T[], about: string) {
+  const [state, setState] = useState({ about, n: STEP });
+  const n = state.about === about ? state.n : STEP;
+  return { rows: rows.slice(0, n), done: n >= rows.length, more: n < rows.length && <More key={n} left={rows.length - n} onMore={() => setState({ about, n: n + STEP })} /> };
+}
+function More({ left, onMore }: { left: number; onMore(): void }) {
+  const button = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const near = new IntersectionObserver((seen) => { if (seen.some((e) => e.isIntersecting)) onMore(); }, { rootMargin: '1200px 0px' });
+    near.observe(button.current!);
+    return () => near.disconnect();
+  }, []);
+  return <button class="btn quiet dk-rest" type="button" ref={button} onClick={onMore}>Show more, {left} left</button>;
+}
+
 export interface Sort { by: string; down: boolean }
 /** Column headings that sort. Choosing the same one again turns the order around. */
 export const Heads = ({ cols, sort, onSort, class: name = '' }: { cols: [key: string, label: string][]; sort: Sort; onSort(sort: Sort): void; class?: string }) => (

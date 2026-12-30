@@ -1,10 +1,11 @@
 ---
 import Icon from '~/components/Icon.astro';
-import ProductCard from '~/components/ProductCard.astro';
+import CardLook from '~/components/CardLook.astro';
 import ShopParts from '~/components/ShopParts.astro';
 import ShopTop from '~/components/ShopTop.astro';
 import GiftCard from '~/islands/GiftCard';
 import Page from '~/layouts/Page.astro';
+import { cardHtml, safe } from '~/lib/card';
 import { getCatalog, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { type Choice, choicesOf, pack, suits } from '~/lib/choice';
 import { colourFamilies, colourFamily } from '~/lib/colour';
@@ -53,6 +54,14 @@ const kinds = tabs.filter((t) => ['audio', 'power', 'case'].includes(t.slug)), p
 const has = (test: (c: Choice) => boolean) => products.some((p) => tab.test(p) && choices.get(p)!.some(test));
 /** With a handful of products, filters and a search line are only in the way. Unless a link came with one of them. */
 const bare = products.length < 5 && ![...asked.keys()].some((k) => k !== 'show');
+/** One product of the list. The script of this page reads what stands in `data-`. */
+const row = (p: Product, i: number) => {
+  const marks: Record<string, string | number | null | undefined | false> = {
+    in: tabs.filter((t) => t.test(p)).map((t) => t.slug).join(' '), order: i, text: searchText(p), choices: pack(choices.get(p)!), was: onSale(p) && Number(p.compare_at_price), preorder: p.preorder && 'true', fit: fitsList(p),
+    photos: p.images.length > 1 && JSON.stringify(Object.fromEntries(p.images.filter((x) => x.color).map((x) => [x.color, x.url]))),
+  };
+  return `<li${Object.entries(marks).map(([k, v]) => (v || v === 0 ? ` data-${k}="${safe(String(v))}"` : '')).join('')}${shown.has(p) ? '' : ' hidden'}>${cardHtml(p, { eager: first.has(p), level: 'h2' })}</li>`;
+};
 const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned(p) ? 'used' : '', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' ').toLowerCase();
 ---
 <Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases.">
@@ -100,11 +109,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
           </label>
         </div>
         <ul class="cards" data-grid>
-          {products.map((p, i) => (
-            <li data-in={tabs.filter((t) => t.test(p)).map((t) => t.slug).join(' ')} data-order={i} data-text={searchText(p)} data-choices={pack(choices.get(p)!)} data-photos={p.images.length > 1 ? JSON.stringify(Object.fromEntries(p.images.filter((x) => x.color).map((x) => [x.color, x.url]))) : undefined} data-was={onSale(p) ? Number(p.compare_at_price) : undefined} data-preorder={p.preorder || undefined} data-fit={fitsList(p)} hidden={!shown.has(p)}>
-              <ProductCard product={p} eager={first.has(p)} level="h2" />
-            </li>
-          ))}
+          <Fragment set:html={products.map(row).join('')} />
           <li class="gone" data-gone hidden><h2>Sold out for now</h2><p>Open one and leave your number, and we tell you when it is back.</p></li>
         </ul>
         <p class="unsure" data-unsure hidden><span></span> <a class="link" href="/contact">Ask us</a></p>
@@ -124,6 +129,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     </div>
   </div>
   </div>
+  <CardLook />
   {giftCard && products.length > 0 && <GiftCard client:idle as="float" rules={giftCard} shop={{ whatsapp }} />}
 </Page>
 

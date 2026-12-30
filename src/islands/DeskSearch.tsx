@@ -3,6 +3,7 @@ import { send } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { repairName } from '~/config/services';
 import { nameLedgerPhone } from '~/lib/ledger-names';
+import { own } from '~/lib/bidi';
 import { money } from '~/lib/money';
 import { aboutPhone, hasWords, phoneLink, waitingGroups } from './DeskLedger';
 import { canOpen, find, nameOf, statusName, type Area, type Customer, type DeskData, type Go } from './desk-types';
@@ -49,12 +50,12 @@ export default function Search({ data, go, onClose }: { data: DeskData; go: Go; 
   ];
   const part = ([title, icon, area, show]: (typeof places)[number]): Hit => ({ icon, title, run: open(area, show) });
   const groups: Group[] = (words ? [
-    { name: 'Orders', hits: top(data.orders, (o) => has(o.number, o.customer_name, o.phone, ...o.order_items.map((i) => i.name)), (o) => ({ icon: 'bag', title: o.order_items.map((i) => i.name).join(', '), note: `${o.customer_name}, ${o.number}`, side: statusName(o.status), run: open('Orders', '', o.number) })) },
-    { name: 'Repairs', hits: top(data.repairs, (r) => has(r.number, r.customer_name, r.phone, r.model), (r) => ({ icon: 'repair', title: `${r.model}: ${r.services.map(repairName).join(', ')}`, note: `${r.customer_name}, ${r.number}`, side: statusName(r.status), run: open('Repairs', '', r.number) })) },
-    { name: 'Trade-ins', hits: top(data.tradeIns, (t) => has(t.number, t.customer_name, t.phone, t.model), (t) => ({ icon: 'trade', title: `${t.model}, ${t.storage}`, note: `${t.customer_name}, ${t.number}`, side: statusName(t.status), run: open('Trade-ins', '', t.number) })) },
+    { name: 'Orders', hits: top(data.orders, (o) => has(o.number, o.customer_name, o.phone, ...o.order_items.map((i) => i.name)), (o) => ({ icon: 'bag', title: o.order_items.map((i) => own(i.name)).join(', '), note: `${own(o.customer_name)}, ${o.number}`, side: statusName(o.status), run: open('Orders', '', o.number) })) },
+    { name: 'Repairs', hits: top(data.repairs, (r) => has(r.number, r.customer_name, r.phone, r.model), (r) => ({ icon: 'repair', title: `${r.model}: ${r.services.map(repairName).join(', ')}`, note: `${own(r.customer_name)}, ${r.number}`, side: statusName(r.status), run: open('Repairs', '', r.number) })) },
+    { name: 'Trade-ins', hits: top(data.tradeIns, (t) => has(t.number, t.customer_name, t.phone, t.model), (t) => ({ icon: 'trade', title: `${t.model}, ${t.storage}`, note: `${own(t.customer_name)}, ${t.number}`, side: statusName(t.status), run: open('Trade-ins', '', t.number) })) },
     { name: 'Products', hits: top(find(data.products, words), () => true, (p) => ({ icon: 'shop', title: nameOf(p), note: [p.code, p.price_on_request ? 'Price on request' : money(Number(p.price))].filter(Boolean).join(', '), side: p.stock ? `${p.stock} in stock` : 'Sold out', run: open('Products', '', String(p.id)) })) },
     { name: 'From your ledger', hits: top(waitingGroups(data), ({ group }) => group.some((f) => hasWords(f, words)), ({ group: [f, ...more], to }) => ({ icon: 'shop', title: nameLedgerPhone(f).name, note: [aboutPhone(f), !more.length && f.imei && `IMEI ${f.imei}`].filter(Boolean).join(', '), side: 'No price yet', run: to ? open('Products', 'ledger') : open(...phoneLink(f)) })) },
-    { name: 'Customers', hits: people.words === words ? people.found.slice(0, 5).map((c) => ({ icon: 'people', title: c.name, note: [c.phone, c.city].filter(Boolean).join(', '), side: Number(c.spent) ? money(Number(c.spent)) : undefined, run: open('Customers', c.phone) })) : [] },
+    { name: 'Customers', hits: people.words === words ? people.found.slice(0, 5).map((c) => ({ icon: 'people', title: c.name, note: [c.phone, own(c.city)].filter(Boolean).join(', '), side: Number(c.spent) ? money(Number(c.spent)) : undefined, run: open('Customers', c.phone) })) : [] },
     { name: 'Do something', hits: starts.filter((s) => has(s.title, s.note)) },
     { name: 'Go to', hits: places.filter(([title, , area]) => canOpen(area, data) && has(title, area)).slice(0, 5).map(part) },
     // The desk holds the latest finished work. The lists themselves find everything older.

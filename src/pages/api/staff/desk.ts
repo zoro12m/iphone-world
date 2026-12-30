@@ -17,6 +17,7 @@ import { readSettings, type SettingRow } from '~/lib/shop';
 import { backupsOn, lastCopy } from '~/lib/backup';
 import { requireOwner, requireStaff } from '~/lib/staff';
 import { DbError, insert, remove, rpc, select, selectAll, update, upsert } from '~/lib/supabase';
+import { filmAddress } from '~/lib/video';
 import { newPassword } from './password';
 
 /** Everything the staff screen shows, in one round trip. Order items are embedded, not fetched per order. */
@@ -34,7 +35,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     selectAll(`${message}&read=is.false`),
     select(`${message}&read=is.true&limit=60`),
     // What the goods cost is the owner's business only, so for others it never leaves the database.
-    selectAll<Product>(`products?select=id,slug,code,name_en,description_en,brand,category_id,price,compare_at_price,${owner ? 'cost_price,' : ''}stock,low_stock_threshold,active,featured,best_seller,preorder,arrives,price_on_request,condition,storage_options,storage_prices,colors,images,specs,compatible_models,fits_all,pieces:product_stock(storage,color,stock${owner ? ',cost' : ''}),codes:product_codes(code,storage,color)&order=sort_order,id`),
+    selectAll<Product>(`products?select=id,slug,code,name_en,description_en,brand,category_id,price,compare_at_price,${owner ? 'cost_price,' : ''}stock,low_stock_threshold,active,featured,best_seller,preorder,arrives,price_on_request,condition,storage_options,storage_prices,colors,images,video_url,specs,compatible_models,fits_all,pieces:product_stock(storage,color,stock${owner ? ',cost' : ''}),codes:product_codes(code,storage,color)&order=sort_order,id`),
     select('categories?select=id,slug,name_en,sort_order,active&order=sort_order,id'),
     selectAll('stock_alerts?select=id,product_id,phone,storage,color,created_at&notified=is.false&order=created_at,id'),
     // Alerts for the shop's own phone that did not arrive. The order itself is safe: it is in the lists above.
@@ -52,7 +53,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     pushKey(),
     ledgerOn() ? ledgerState(owner) : null,
     // Phones that are in the ledger now, and those that an order took lately, so staff know which one to hand over.
-    ledgerOn() ? selectAll<{ product_id: number | null; gone_at: string | null }>(`ledger_phones?select=id,name,imei,storage,color,battery,is_new,asking,first_seen,gone_at,skipped,product_id,piece_storage,piece_color,order:orders(number,status)&or=(gone_at.is.null,and(order_id.not.is.null,gone_at.gt.${new Date(Date.now() - 60 * 86_400_000).toISOString()}))&order=first_seen.desc,id`) : [],
+    ledgerOn() ? selectAll<{ product_id: number | null; gone_at: string | null }>(`ledger_phones?select=id,name,imei,storage,color,battery,is_new,asking,no_customs,first_seen,gone_at,skipped,product_id,piece_storage,piece_color,order:orders(number,status)&or=(gone_at.is.null,and(order_id.not.is.null,gone_at.gt.${new Date(Date.now() - 60 * 86_400_000).toISOString()}))&order=first_seen.desc,id`) : [],
     // What the ledger was asked to write down: everything that is not settled, and the last 60 days. What suppliers got is for the owner.
     ledgerOn() ? selectAll(`ledger_requests?select=id,kind,amount,booked,note,ref,status,receipt_no,problem,tries,fine,phone_id,created_at,answered_at&over=is.false${owner ? '' : '&payment_id=is.null'}&or=(status.in.(new,sent,declined,voided),created_at.gt.${new Date(Date.now() - 60 * 86_400_000).toISOString()})&order=created_at.desc,id`) : [],
     ledgerOn() ? rpc('ledger_missing', {}) : [],
@@ -104,6 +105,8 @@ export const product = z.object({
   storage_prices: z.record(z.string(), amount),
   colors: z.array(z.object({ name: z.string().trim().min(1).max(40), hex: z.string().regex(/^#[0-9a-f]{6}$/i, 'Choose a colour.') })).max(16),
   images: z.array(z.object({ url: z.string().max(500).regex(/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/]|\/(?!\/))/, 'Photo addresses must start with https.'), color: z.string().nullable(), model: z.string().nullable().optional(), cut: z.boolean().optional() })).max(20),
+  // Left out when nobody changed it.
+  video_url: z.string().regex(filmAddress, 'Choose the video again.').nullable().optional(),
   specs: z.array(z.object({ label: z.string().trim().min(1).max(40), value: z.string().trim().min(1).max(120) })).max(20),
   compatible_models: z.array(z.string().trim().min(1).max(60)).max(60),
   fits_all: z.boolean().default(false),
@@ -176,11 +179,26 @@ const quiet = new Set(['order_note', 'order_delete', 'order_price', 'repair', 't
 
 const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
+/** The film of a product, when somebody changed it. */
+export const saveFilm = async (id: number, video_url?: string | null) => { if (video_url !== undefined) await update(`products?id=eq.${id}`, { video_url }); };
+
 /** An address nobody else in this table has. It stays the same when the name changes, so shared links keep working. */
 export async function newSlug(table: 'products' | 'categories', name: string) {
   const base = slugify(name) || table.slice(0, 4);
   const taken = await select<{ slug: string }>(`${table}?select=slug&slug=like.${base}*`);
   return taken.some((t) => t.slug === base) ? `${base}-${crypto.randomUUID().slice(0, 4)}` : base;
+}
+
+/** Saves something new under such an address. When somebody else takes it in the same moment, this one gets another. */
+export async function withSlug<T>(table: 'products' | 'categories', name: string, save: (slug: string) => Promise<T>): Promise<T> {
+  const slug = await newSlug(table, name);
+  try {
+    return await save(slug);
+  } catch (error) {
+    // 23505 is the database's word for "there is one like this already".
+    if (!(error instanceof DbError) || !error.detail.includes('23505') || !error.detail.includes('(slug)')) throw error;
+    return save(`${slug.slice(0, 75)}-${crypto.randomUUID().slice(0, 8)}`);
+  }
 }
 
 const saveSettings = (settings: Record<string, unknown>) =>
@@ -278,7 +296,7 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
         const there = (await select<{ id: number; name_en: string; active: boolean }>('categories?select=id,name_en,active')).find((x) => x.name_en.trim().toLowerCase() === name_en.toLowerCase());
         // One that was hidden shows again, or its products would not be found under it.
         if (there && active && !there.active) await edit(`categories?id=eq.${there.id}`, { active: true });
-        const [made] = there ? [there] : await insert<{ id: number }>('categories', { ...category, slug: await newSlug('categories', name_en) });
+        const [made] = there ? [there] : await withSlug('categories', name_en, (slug) => insert<{ id: number }>('categories', { ...category, slug }));
         await clearPages(ctx);
         return { ok: true, id: made.id };
       }
@@ -289,9 +307,11 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       await remove(`categories?id=eq.${c.id}`);
       break;
     case 'product': {
-      const { cost_price, ...rest } = c.product;
+      const { cost_price, video_url, ...rest } = c.product;
       const p = staff.role === 'owner' && cost_price !== undefined ? { ...rest, cost_price } : rest;
-      const saved = await rpc<number>('staff_save_product', { p_id: c.id, p: c.id === null ? { ...p, slug: await newSlug('products', p.name_en) } : p, p_by: by });
+      const put = (more: object) => rpc<number>('staff_save_product', { p_id: c.id, p: { ...p, ...more }, p_by: by });
+      const saved = await (c.id === null ? withSlug('products', p.name_en, (slug) => put({ slug })) : put({}));
+      await saveFilm(saved, video_url);
       await clearPages(ctx);
       return { ok: true, id: saved };
     }

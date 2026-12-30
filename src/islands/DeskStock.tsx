@@ -6,7 +6,7 @@ import { listed, pieceName, unlisted } from '~/lib/pieces';
 import { nameLedgerPhone } from '~/lib/ledger-names';
 import type { Piece } from '~/lib/types';
 import { aboutPhone, hasWords, phoneLink, Tone, waitingGroups } from './DeskLedger';
-import { attempt, Empty, FindBox, Heads, say, sorted, Tabs, type Sort } from './desk-parts';
+import { attempt, Empty, FindBox, Heads, say, sorted, Tabs, useMore, type Sort } from './desk-parts';
 import { canOpen, find, isBack, isRef, linkTo, looseName, nameOf, readPick, runsLow, type Area, type DeskProduct, type Movement, type Part, type Screen } from './desk-types';
 import { gridRows, PieceGrid, Shelf } from './Pieces';
 import { chat, niceDate, niceTime, Note, useSubmit } from './ui';
@@ -45,6 +45,7 @@ export default function Stock({ data, save, go, place }: Screen) {
     part: (p) => p.active && !p.preorder && p.stock > 0 && listed(p).some((x) => !x.stock), loose: (p) => unlisted(p).length > 0 };
   const book = show === 'book', view = show in test ? show : '';
   const found = sorted(find(products, text).filter(test[view]), sort, (p, by) => (by === 'name' ? nameOf(p) : by === 'price' ? Number(p.price) : p.stock));
+  const part = useMore(found, [view, text, sort.by, sort.down].join('|'));
   // Phones that lie in the shop and have no price yet. They are in the ledger, and get into the book of the shop once customers can see them.
   const all = waitingGroups(data), waiting = view ? [] : all.filter(({ group }) => !text.trim() || group.some((f) => hasWords(f, text))), n = all.reduce((m, { group }) => m + group.length, 0);
   const sum = (worth: (p: DeskProduct, storage: string) => number) => products.reduce((n, p) => n + p.pieces.reduce((m, x) => m + worth(p, x.storage) * x.stock, 0), 0);
@@ -69,7 +70,7 @@ export default function Stock({ data, save, go, place }: Screen) {
       {view === 'waiting' && data.alerts.length > 0 && <Waiting data={data} save={save} />}
 
       {found.length || waiting.length ? <><Heads class="dk-stock-cols" cols={cols} sort={sort} onSort={setSort} />
-        <ul class="dk-stock">{found.map((p) => (
+        <ul class="dk-stock">{part.rows.map((p) => (
           <li key={p.id}>
             {p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <span class="dk-nopic">No photo</span>}
             <span class="dk-title"><b>{nameOf(p)}</b><small>{[p.code, !p.active && 'Not in the shop', waits.get(p.id) && `${waits.get(p.id)} waiting for it`].filter(Boolean).join(', ')}</small></span>
@@ -78,14 +79,14 @@ export default function Stock({ data, save, go, place }: Screen) {
             <span class="dk-links"><button class="btn small" type="button" disabled={p.stock === 0} aria-label={`Sell ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'sold' })}>Sell</button>{owner ? <a class="btn small quiet" href={linkTo('Buying', '', `add-${p.id}`)} aria-label={`Receive ${p.name_en}`}>Receive</a> : <button class="btn small quiet" type="button" aria-label={`Receive ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'received' })}>Receive</button>}<button class="link" type="button" aria-label={`Other change for ${p.name_en}`} onClick={() => setOpen({ product: p, reason: 'counted' })}>Other</button></span>
             <Shelf product={p} />
           </li>
-        ))}{waiting.map(({ group, to }) => { const [f] = group, { name, color } = nameLedgerPhone(f); return (
+        ))}{part.done && waiting.map(({ group, to }) => { const [f] = group, { name, color } = nameLedgerPhone(f); return (
           <li key={f.id}><Tone hex={color?.hex} />
             <span class="dk-title"><b>{name}{!f.is_new && ', pre-owned'}</b><small>{[aboutPhone(f), 'Not in the shop'].filter(Boolean).join('. ')}</small></span>
             <span class="dk-price num">No price yet</span>
             <span class="dk-count num"><b>{group.length}</b><small>in your ledger</small></span>
             <span class="dk-links"><a class="btn small quiet" href={to ? linkTo('Products', 'ledger') : linkTo(...phoneLink(f))} aria-label={to ? `Add ${name} to the shop` : `Add a price for ${name}`}>{to ? 'Add to the shop' : 'Add a price'}</a></span>
           </li>
-        ); })}</ul></> : <p class="dk-none">{text ? 'Nothing matches that.' : 'Nothing here right now.'}</p>}
+        ); })}</ul>{part.more}</> : <p class="dk-none">{text ? 'Nothing matches that.' : 'Nothing here right now.'}</p>}
       </>}
       {open && <Move key={open.product.id} {...open} data={data} save={save} onClose={close} />}
     </>

@@ -5,7 +5,8 @@ Do these in order. Nothing here costs money.
 ## 1. Database
 
 The site has its own free Supabase project, `iphone-world` in Frankfurt, made on 24 December 2026 because the owner asked for a new
-one. All 15 files in `supabase/migrations` are applied to it, and the file names carry the versions Supabase recorded. The fifth
+one. The first 15 files in `supabase/migrations` are applied to it, and `20261230200000_not_mjamrak.sql` is not yet. It has to be there **before** the code of
+30 December goes online. The file names carry the versions Supabase recorded, so give that one its version afterwards. The fifth
 added the sale with a last day, the sixth the stock for each colour and size, the seventh what came out of the owner's review, the
 eighth the weekly copy, the ninth the alerts on phones, the next five the phones of the ledger, codes, purchases and requests, and the last
 the gift card, all with the owner's yes. After the seventh, all 21 tables, 33 functions, indexes and rules were compared with the tested copy and were
@@ -78,7 +79,8 @@ How it is set up, for the switch or a new account:
    command `npx cf deploy --prebuilt`, builds for other branches off. **Every push to that branch puts it online**, so test
    first. The file `.node-version` makes Cloudflare build with the version of Node that was tested
 3. The weekly copies go to the store `iphone-world-backups` under Workers KV, made on 25 December 2026. Its number is in `cloudflare.config.ts`.
-   In another account, make a new one and change the number
+   In another account, make a new one and change the number. The videos of products go to a second store, `FILMS`. It has no number in the file, so
+   the first deploy with it makes the store by itself. Look afterwards that it is there and that a video plays
 4. The Worker's name has to be the `name` in `cloudflare.config.ts`. Extra addresses for each version are off
 5. Under Settings, Variables and Secrets, the Worker needs these. A deploy keeps them. `STAFF_SESSION_SECRET` and `PUSH_KEY`
    are set on `new`, made at random and seen by nobody. `SUPABASE_SECRET_KEY` is for the owner to add:

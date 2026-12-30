@@ -202,6 +202,7 @@ test('staff see no purchase, no supplier and no cost', async ({ page, browser, b
   await expect(there.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
   // Goods still come in through them, without a word about the cost.
   await there.goto('/admin#Stock');
+  await there.getByLabel('Find a product').fill(p.name_en);
   await there.locator('.dk-stock > li', { hasText: p.name_en }).getByRole('button', { name: /^Receive/ }).click();
   const move = there.locator('.dk-move');
   await expect(move.getByLabel(/cost/i)).toHaveCount(0);

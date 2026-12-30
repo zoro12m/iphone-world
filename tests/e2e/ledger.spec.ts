@@ -317,6 +317,7 @@ test('a phone or tablet of another maker goes in too, and nobody is asked which 
   expect(p).toMatchObject({ price: 820, stock: 1, condition: 'used', active: true, category_id: null });
   // What is still missing is where customers look for it.
   await page.goto('/admin#Products/finish');
+  await page.getByLabel('Find a product').fill(name);
   await expect(page.locator('.dk-products > li', { hasText: name })).toContainText('a category');
   await expect(page.locator('.dk-products > li', { hasText: name })).not.toContainText('which iPhones');
   await page.goto(`/shop/${p.slug}`);
@@ -404,6 +405,48 @@ test('new phones that are the same go in together, and more of them with one tap
   await expect(page.locator('.dk-said')).toContainText('out of the shop');
   expect((await find()).stock).toBe(3);
   await request.post('/api/staff/desk', { data: { type: 'product_delete', id: first.id } });
+});
+
+test('a phone that is not mjamrak is never one more of those that are, and nobody hands it over without knowing', async ({ page, request }) => {
+  const same = { isNew: true, n: 'iPhone 16e', color: 'Black', storage: '128', battery: '', asking: 55000 };
+  const one = phone(same), grey = phone({ ...same, noCustoms: true }), more = phone(same);
+  await linked(request, one, grey);
+  await signIn(page);
+  await page.goto('/admin#Products/ledger');
+  // The same phone in every other way, and still two lines.
+  await expect(page.locator('.dk-phones > li')).toHaveCount(2);
+  await expect(row(page, grey.imei)).toContainText('New, Not mjamrak, 128GB, Black');
+  await expect(row(page, one.imei)).not.toContainText('mjamrak');
+  await openForm(page, one.imei);
+  const form = page.getByRole('dialog', { name: 'Put in the shop' });
+  await expect(form).not.toContainText('mjamrak');
+  await form.getByRole('button', { name: 'Put in the shop' }).click();
+  await expect(form).toBeHidden();
+  // One more of the same goes in with a tap. The other kind does not.
+  await has(request, one, grey, more);
+  await page.reload();
+  await expect(row(page, more.imei).getByRole('button', { name: 'Add to iPhone 16e' })).toBeVisible();
+  await expect(row(page, grey.imei).getByRole('button', { name: 'Add to iPhone 16e' })).toHaveCount(0);
+  await row(page, grey.imei).getByRole('button', { name: 'It is there already' }).click();
+  await expect(page.locator('.dk-move')).toContainText('This phone is not mjamrak, and the others of iPhone 16e are not marked so.');
+  await page.locator('.dk-move').getByRole('button', { name: 'Close' }).click();
+  await openForm(page, grey.imei);
+  await expect(form.locator('.notice')).toContainText('Your ledger says that this phone is not mjamrak.');
+  await clean(page, '.dk-edit');
+  await form.getByLabel('Name', { exact: true }).fill('iPhone 16e import');
+  await form.getByRole('button', { name: 'Put in the shop' }).click();
+  await expect(form).toBeHidden();
+  const { products } = await desk(request), mine = products.filter((x: { name_en: string }) => x.name_en.startsWith('iPhone 16e'));
+  expect(mine.map((x: { name_en: string; stock: number }) => `${x.name_en} ${x.stock}`).sort()).toEqual(['iPhone 16e 1', 'iPhone 16e import 1']);
+  // What the ledger says about customs is for the desk. The shop shows what staff wrote.
+  const p = mine.find((x: { name_en: string }) => x.name_en === 'iPhone 16e import');
+  expect((await (await request.get(`/shop/${p.slug}`)).text()).toLowerCase()).not.toContain('mjamrak');
+  const { number } = await (await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Buys Online', phone: phoneNumber(), payment_method: 'pickup', expected_total: 550, items: [{ slug: p.slug, qty: 1, storage: '128GB', color: 'Black' }] } })).json();
+  await page.goto(`/admin#Orders//${number}`);
+  await page.reload();
+  await expect(page.locator('.dk-hand')).toContainText('This phone is not mjamrak in your ledger. Tell the customer before they take it.');
+  await request.post('/api/staff/desk', { data: { type: 'order', number, status: 'cancelled' } });
+  for (const x of mine) await request.post('/api/staff/desk', { data: { type: 'product_delete', id: x.id } });
 });
 
 test('a phone that was counted by hand before is not counted twice', async ({ page, request }) => {
@@ -683,6 +726,7 @@ test('what is paid to a supplier, sold at the counter and undone again reaches t
   await page.goto('/admin#Stock');
   await page.reload();
   const row = page.locator('.dk-stock > li', { hasText: p.name_en }), move = page.locator('.dk-move');
+  await page.getByLabel('Find a product').fill(p.name_en);
   await row.getByRole('button', { name: /^Sell/ }).click();
   await expect(move.getByLabel('Write it in my ledger too')).not.toBeChecked();
   await move.getByLabel('Write it in my ledger too').check();

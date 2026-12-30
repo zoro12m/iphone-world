@@ -24,15 +24,27 @@ export async function start({ db, origin, base = '/', tell = () => {}, addressOf
   const show = (path, type, bytes) => {
     if (!addressOf) return;
     const at = addressOf(new Blob([bytes], { type }));
+    if (path.startsWith('film/')) return void photos.set(`/video/${path.slice(5)}`, at);
     // As the desk saves it, and as the shop shows it. A form that comes back gets the first one.
     photos.set(`${DB}/storage/v1/object/public/${path}`, at).set(path.replace(/^products\/products\//, '/img/'), at);
   };
-  for (const f of (await db.query('select path, type, bytes from trial.files')).rows) show(f.path, f.type, f.bytes);
+  /** Films of products, which lie in Cloudflare KV in the real shop. Here they lie next to the photos, and show from an address of their own too. */
+  const films = {
+    async put(name, bytes, { metadata }) {
+      const type = name.endsWith('.jpg') ? 'image/jpeg' : 'video/mp4';
+      await db.query('insert into trial.files (path, type, bytes) values ($1, $2, $3) on conflict (path) do update set bytes = excluded.bytes', [`${name}?${metadata.at}`, type, bytes]);
+      show(name, type, bytes);
+    },
+    async list() { return { keys: (await db.query("select path, length(bytes) as bytes from trial.files where path like 'film/%'")).rows.map((f) => { const [name, at] = f.path.split('?'); return { name, metadata: { bytes: Number(f.bytes), at: Number(at) } }; }), list_complete: true }; },
+    async delete(name) { await db.query("delete from trial.files where split_part(path, '?', 1) = $1", [name]); },
+    async get(name) { const [f] = (await db.query("select bytes from trial.files where split_part(path, '?', 1) = $1", [name])).rows; return f ? new Response(f.bytes).body : null; },
+  };
+  for (const f of (await db.query('select path, type, bytes from trial.files')).rows) show(f.path.split('?')[0], f.type, f.bytes);
 
   const images = pictures(base);
   globalThis.trialEnv = {
     SUPABASE_URL: DB, SUPABASE_SECRET_KEY: 'made-up', SUPABASE_PUBLISHABLE_KEY: 'made-up', STAFF_SESSION_SECRET: 'only-for-the-trial-only-for-the-trial', LEDGER_URL: LEDGER,
-    ASSETS: { fetch: async () => new Response(null, { status: 404 }) }, IMAGES: images,
+    ASSETS: { fetch: async () => new Response(null, { status: 404 }) }, IMAGES: images, FILMS: films,
   };
 
   /** Every address outside the shop. */
@@ -118,7 +130,7 @@ export async function start({ db, origin, base = '/', tell = () => {}, addressOf
     /** What the two told each other, and which steps of the trial are done. The first ones came with it: see seed.js. */
     async news() {
       const [{ told }] = (await db.query(`select json_build_object('steps', json_build_object('buy', (select count(*) > 9 from public.orders), 'deliver', exists (select 1 from public.ledger_requests where kind = 'phoneSale' and order_id is not null), 'approve', exists (select 1 from public.ledger_requests where kind = 'phoneSale' and status = 'approved'),
-          'stock', (select count(*) > 1 from public.purchases), 'scan', exists (select 1 from public.product_codes), 'gift', exists (select 1 from public.gifts), 'cut', exists (select 1 from public.products p, jsonb_array_elements(to_jsonb(p.images)) i where i ->> 'cut' = 'true'), 'sell', exists (select 1 from public.ledger_phones p where gone_at is not null and not exists (select 1 from public.ledger_requests r where r.phone_id = p.id and r.status = 'approved')), 'add', (select count(*) > 11 from public.ledger_phones)),
+          'stock', (select count(*) > 1 from public.purchases), 'scan', exists (select 1 from public.product_codes), 'gift', exists (select 1 from public.gifts), 'cut', exists (select 1 from public.products p, jsonb_array_elements(to_jsonb(p.images)) i where i ->> 'cut' = 'true'), 'film', exists (select 1 from public.products where video_url is not null), 'sell', exists (select 1 from public.ledger_phones p where gone_at is not null and not exists (select 1 from public.ledger_requests r where r.phone_id = p.id and r.status = 'approved')), 'add', (select count(*) > 11 from public.ledger_phones)),
         'talk', (select coalesce(json_agg(x order by x.at desc), '[]') from (
           select r.id::text, r.kind, r.status, r.amount, r.ref, r.receipt_no as receipt, p.name as phone, coalesce(r.answered_at, r.sent_at, r.created_at) as at from public.ledger_requests r left join public.ledger_phones p on p.id = r.phone_id
           union all select 'gone-' || p.id, 'gone', '', null, '', null, p.name, p.gone_at from public.ledger_phones p where gone_at is not null and not exists (select 1 from public.ledger_requests r where r.phone_id = p.id and r.status = 'approved')

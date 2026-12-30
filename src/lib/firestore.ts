@@ -11,7 +11,7 @@ export function plainValue(v: unknown): unknown {
 export const plainFields = (fields: object | undefined): Record<string, unknown> => Object.fromEntries(Object.entries(fields ?? {}).map(([key, v]) => [key, plainValue(v)]));
 
 /** A phone the ledger has in stock, in the words of our database. */
-export interface LedgerRow { id: string; name: string; imei: string; storage: string; color: string; battery: string; is_new: boolean; asking: number | null }
+export interface LedgerRow { id: string; name: string; imei: string; storage: string; color: string; battery: string; is_new: boolean; asking: number | null; /** "Not mjamrak" there: no customs were paid for it. */ no_customs: boolean }
 
 const text = (v: unknown, most: number) => (typeof v === 'string' || typeof v === 'number' ? String(v).trim().slice(0, most) : '');
 
@@ -29,7 +29,7 @@ export function phonesIn(document: unknown): { rev: number; phones: LedgerRow[] 
     // Money in the ledger is in whole cents, and 0 means that nobody typed a price.
     const asking = typeof it.asking === 'number' && it.asking > 0 ? Math.round(it.asking) / 100 : null;
     // The name exactly as it is there, spaces and all: the ledger compares it when one is sold.
-    phones.push({ id, name: typeof it.n === 'string' ? it.n.slice(0, 120) : '', imei: text(it.imei, 40), storage: text(it.storage, 40), color: text(it.color, 60), battery: text(it.battery, 20), is_new: it.isNew === true, asking });
+    phones.push({ id, name: typeof it.n === 'string' ? it.n.slice(0, 120) : '', imei: text(it.imei, 40), storage: text(it.storage, 40), color: text(it.color, 60), battery: text(it.battery, 20), is_new: it.isNew === true, asking, no_customs: it.noCustoms === true });
   }
   return { rev: rev as number, phones };
 }

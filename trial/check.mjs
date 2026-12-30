@@ -15,7 +15,7 @@ if (pictures) mkdirSync(pictures, { recursive: true });
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wasm': 'application/wasm' };
 const missing = [];
 // A folder of its own and strict rules about where things may come from, like the place it is published on.
-const policy = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'";
+const policy = "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self'";
 const server = createServer((q, r) => {
   const path = decodeURIComponent(new URL(q.url, 'http://x').pathname), file = path.startsWith('/_f/trial/') && !path.includes('..') ? join(dir, path.slice(10) || 'index.html') : '';
   if (!file || !existsSync(file)) { if (path !== '/favicon.ico') missing.push(path); r.writeHead(404); return void r.end(); }
@@ -189,7 +189,7 @@ const walks = {
     await desk.getByRole('heading', { name: 'Stock' }).first().waitFor();
     // A photo, for where the camera stays closed.
     await desk.getByRole('button', { name: 'Scan', exact: true }).click();
-    await desk.locator('.dk-ways input[type=file]').setInputFiles(await photoOf(page, code));
+    await desk.locator('.dk-ways input[type=file][accept^=image]').setInputFiles(await photoOf(page, code));
     await desk.getByRole('dialog', { name: 'A new code' }).waitFor();
     await desk.getByLabel('Which product is it?').fill('ap');
     await desk.getByLabel('Which product is it?').press('Enter');
@@ -213,7 +213,7 @@ const walks = {
     await desk.getByRole('button', { name: /AirPods Pro/ }).filter({ visible: true }).first().click();
     const drawn = (img) => img.evaluate(async (el) => { await el.decode(); return el.naturalWidth; });
     for (const [n, file] of ['../public/photos/iphone-11-yellow.webp', '../tests/support/phone.heic'].entries()) {
-      await desk.locator('form input[type=file]').first().setInputFiles(join(import.meta.dirname, file));
+      await desk.locator('form input[type=file][accept^=image]').first().setInputFiles(join(import.meta.dirname, file));
       await desk.getByRole('button', { name: `Use original: photo ${n + 1}` }).waitFor({ timeout: 40_000 });
     }
     is(await drawn(desk.locator('.dk-photos img').first()) > 600, 'The desk does not show a new photo');
@@ -226,6 +226,44 @@ const walks = {
     await card.scrollIntoViewIfNeeded();
     is(await drawn(card.locator('img').first()) > 0 && (await card.locator('img').first().evaluate((el) => el.currentSrc)).startsWith('blob:'), 'The shop does not show a new photo');
     await at.shoot('photo');
+  },
+  async film(at) {
+    const { shop, desk, page, done, tap } = at;
+    if (page.viewportSize().width < 1021) await page.locator('#tabs [data-view-to=guide]').click();
+    await page.locator('#step-film .name').click();
+    await page.locator('#step-film .act', { hasText: 'افتح المنتجات' }).click();
+    await desk.getByRole('button', { name: /AirPods Pro/ }).filter({ visible: true }).first().click();
+    await desk.locator('form input[type=file][accept^=video]').setInputFiles(join(import.meta.dirname, '../tests/support/film.mp4'));
+    await desk.getByLabel('The video of this product').waitFor({ timeout: 40_000 });
+    await tap(desk, /^Save/);
+    await desk.locator('.dk-film').waitFor({ state: 'detached' });
+    await done('film');
+    // It is still there when the form opens again, and the page of the product plays it.
+    await desk.getByRole('button', { name: /AirPods Pro/ }).filter({ visible: true }).first().click();
+    const plays = (film) => film.evaluate(async (el) => { el.muted = true; await el.play(); return el.videoWidth; });
+    is(await plays(desk.getByLabel('The video of this product')) > 0, 'The desk does not play the video');
+    await tap(desk, /^Close/);
+    if (page.viewportSize().width < 1021) await page.locator('#tabs [data-view-to=guide]').click();
+    const see = page.locator('#step-film .act', { hasText: 'شوفه بالموقع' });
+    if (!(await see.isVisible())) await page.locator('#step-film .name').click();
+    await see.click();
+    await shop.getByRole('button', { name: 'Video', exact: true }).click();
+    is(await plays(shop.getByLabel('Video of AirPods Pro')) > 0, 'The shop does not play the video');
+    await at.shoot('film');
+  },
+  async customs(at) {
+    const { desk, ledger, page } = at, small = page.viewportSize().width < 1021;
+    // Both sides say it about the same phone.
+    await page.locator(`${small ? '#tabs' : '.pick'} [data-view-to=desk]`).click();
+    await desk.getByRole('heading', { name: 'Dashboard' }).first().waitFor();
+    await desk.locator('body').evaluate(() => { location.hash = '#Products/ledger'; });
+    await desk.locator('.dk-phones > li', { hasText: 'Not mjamrak' }).getByText('iPhone 11').first().waitFor();
+    is(await desk.locator('.dk-phones > li', { hasText: 'Not mjamrak' }).count() === 1, 'Another phone is not mjamrak in the desk');
+    await at.shoot('customs');
+    if (small) await page.locator('#tabs [data-view-to=ledger]').click();
+    await at.tap(ledger, /^Telephone cash/);
+    await ledger.getByText('Not mjamrak').filter({ visible: true }).first().waitFor();
+    await at.shoot('customs-ledger');
   },
   async cut(at) {
     const { shop, desk, page, step, done, tap } = at;

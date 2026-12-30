@@ -161,6 +161,21 @@ The desk asks for new work when a part is opened, when someone comes back to the
 something is being edited. Everything it reads or changes goes through `/api/staff/*`, with a limit
 of 300 requests a minute, because everybody in the shop shares one internet address.
 
+Long lists show their first 60 lines, and more while somebody scrolls (`useMore` in `desk-parts.tsx`). Search, filters and sums always count everything. A name in Arabic goes through `own` (`src/lib/bidi.ts`),
+so the numbers next to it stay on their side.
+
+## The video of a product
+
+Under Video in the form of a product, staff choose a film from their phone. Everything happens there before it is sent (`src/client/film-maker.ts`, with [Mediabunny](https://mediabunny.dev),
+fetched only then): at most one minute, 1280 px on its longer side, H.264 with AAC, so every phone plays it, about 2 Mbit a second, never more than 10 MB. The film does not say any more where and when it was made. A still picture goes
+along with it.
+
+Both lie in Cloudflare KV, in the store `FILMS` (`src/lib/films.ts`), and show from `/video/<name>` (`src/pages/video/[name].ts`), in parts, as iPhones want it. Not in Supabase: its free plan counts what it sends, and films would use that up.
+The name holds the size, so the page keeps the right room. `products.video_url` was there from the start. A film that no product has shown for a day goes away when the next one is added, and all together may take 500 MB: after that the desk says so.
+
+On the page of the product the film is the last of the photos. It loads when somebody opens it, starts by itself without sound, stops when it leaves the screen, and waits for a tap with less motion.
+A film that is gone leaves the page without a trace.
+
 ## The stock book
 
 `product_stock` holds one number for each colour in each storage size. A product without them has one row with empty names.
@@ -240,6 +255,10 @@ size, colour, battery and IMEI, and also show in the stock, in the search and in
 `ledger_phones` each time, so a phone that is sold before it had a price leaves nothing behind. A price makes it a product, and only then customers see it. Several prices
 are saved with one button. A tap on the name opens the form, for photos and details, which can also follow later under To finish. One that is sold in the meantime
 stays out, and the others go in.
+
+**Not mjamrak.** Since 30 December 2026 the ledger can say that no customs were paid for a phone (`noCustoms` there, `no_customs` here). No word means mjamrak. The desk writes "Not mjamrak" wherever
+the phone shows. Such a phone is never counted together with those that are, never gets the tap "Add to …" of a product that holds the others, and is handed over last when a product holds both. The order says "Tell the
+customer before they take it". The shop itself says nothing: whether customers read it is for the owner to decide. The short note of a phone stays in the ledger, which shows it to its owner only.
 
 Names in the ledger are typed by hand. `src/lib/ledger-names.ts` reads "17promax, 256, orange" as an iPhone 17 Pro Max with 256GB in Cosmic
 orange. New phones that are the same go in together, a pre-owned one always becomes a product of its own. When the

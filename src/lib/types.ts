@@ -46,6 +46,8 @@ export interface Product {
   storage_prices: Record<string, number>;
   colors: Color[];
   images: ProductImage[];
+  /** A short film of it: /video/<name>.mp4. See src/lib/video.ts. */
+  video_url?: string | null;
   specs: { label: string; value: string }[];
   /** Which iPhones an accessory fits. Empty means nobody has said, unless `fits_all` is true: see src/lib/fit.ts. */
   compatible_models: string[];

@@ -90,6 +90,9 @@ p { text-wrap: pretty; max-width: 62ch; }
 /* A section heading with its way onwards. */
 .head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px 24px; margin-bottom: clamp(20px, 2.4vw, 32px); }
 .head p { grid-column: 1 / -1; max-width: 64ch; color: var(--text-soft); }
+/* The photo of a product: src/lib/card.ts. */
+.photo { width: 100%; height: 100%; object-fit: cover; }
+.no-photo { display: grid; place-content: center; justify-items: center; gap: 10px; width: 100%; height: 100%; color: var(--text-soft); font-size: 0.9375rem; }
 .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 20px; }
 /* The large shelf only shows whole rows on a computer: what is left over is in the shop. */
 @media (min-width: 761px) {

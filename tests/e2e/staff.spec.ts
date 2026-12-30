@@ -28,7 +28,7 @@ test('staff move an order along, and the customer sees it without staff names', 
   await editor.getByLabel('Name', { exact: true }).fill(name);
   await editor.getByLabel('Price in $').fill('19.5');
   await editor.getByLabel('Your cost (private)').fill('7.77');
-  await editor.locator('input[type=file]').setInputFiles('public/icon-512.png');
+  await editor.locator('input[type=file][accept^=image]').setInputFiles('public/icon-512.png');
   await expect(editor.locator('.dk-photos img')).toHaveCount(1);
   await editor.getByRole('button', { name: 'Save product' }).click();
   await expect(editor).toHaveCount(0);
@@ -49,7 +49,7 @@ test('a photo from an iPhone arrives small, and lists show a smaller copy of it'
     const editor = page.locator('.dk-edit');
     await editor.getByLabel('Name', { exact: true }).fill(name);
     await editor.getByLabel('Price in $').fill('19.5');
-    await editor.locator('input[type=file]').setInputFiles(files);
+    await editor.locator('input[type=file][accept^=image]').setInputFiles(files);
     await expect(editor.locator('.dk-photos img')).toHaveCount(files.length);
     await editor.getByRole('button', { name: 'Save product' }).click();
     await expect(editor).toHaveCount(0);
@@ -153,6 +153,7 @@ test('every piece in or out is in the stock book, and the shop follows', async (
   const p = await newProduct(page.request);
   await page.reload();
   await open(page, 'Stock');
+  await page.getByLabel('Find a product').fill(p.name_en);
   const row = page.locator('.dk-stock > li', { hasText: p.name_en });
   const move = page.locator('.dk-move'), bought = page.locator('.dk-purchase');
 
@@ -313,6 +314,7 @@ test('colours are counted when a product is added, and keep their pieces under a
   const now = (await pieces())!;
   expect(now).toMatchObject({ stock: 5, navy: 3 });
   await open(page, 'Stock');
+  await page.getByLabel('Find a product').fill(name);
   await expect(page.locator('.dk-stock > li', { hasText: name }).locator('[data-loose]')).toHaveText('Navy, not in the shop 3');
   await page.goto(`/shop/${now.slug}`);
   await expect(page.locator('.buy-stock')).toHaveText('In stock, two left');

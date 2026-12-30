@@ -129,6 +129,8 @@ export default function Desk() {
       here = next;
       setPlace(next);
       menu.current?.close();
+      // The back button of a phone leaves a form that a link opened. Nothing is typed in it, or somebody said that it can go.
+      if (!next.pick) document.querySelectorAll<HTMLDialogElement>('.dk :is(.dk-edit, .dk-move)[open]').forEach((d) => d.close());
       // Another tab or another order in the same list leaves the page where it is.
       if (!away) return;
       scrollTo({ top: 0, behavior: 'instant' });

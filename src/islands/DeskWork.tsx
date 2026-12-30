@@ -2,6 +2,7 @@ import type { ComponentChildren, RefObject } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import { lastVisitDay, orderSteps, repairName, repairSteps, tradeInSteps } from '~/config/services';
+import { own } from '~/lib/bidi';
 import { money } from '~/lib/money';
 import { ask, attempt, dayName, Empty, say, Status, sure, Tabs, when } from './desk-parts';
 import { closed, fresh, linkTo, statusName, waited, type Area, type Booking, type Customer, type Order, type Part, type Person, type Screen, type Trade } from './desk-types';
@@ -29,7 +30,7 @@ export function Orders({ data, save, go, place }: Screen) {
   useEffect(() => { if (place.pick === 'add') setAdding(true); }, [place.n]);
   // A fee has a line of its own above the total. This explains why there is none.
   const delivery = (o: Order) => (Number(o.delivery_fee) > 0 ? '' : o.zone_id !== null ? 'No delivery fee' : data.settings.freeDeliveryOver > 0 && Number(o.subtotal) - Number(o.discount) >= data.settings.freeDeliveryOver ? 'Free delivery' : 'The delivery price is not in the total. Agree it by phone.');
-  const items = (o: Order) => o.order_items.map((i) => (i.quantity > 1 ? `${i.quantity} × ${i.name}` : i.name)).join(', ');
+  const items = (o: Order) => o.order_items.map((i) => (i.quantity > 1 ? `${i.quantity} × ${own(i.name)}` : own(i.name))).join(', ');
   const side = (o: Order) => (o.has_price_on_request ? 'Price to agree' : money(Number(o.total)));
   return (
     <>
@@ -44,7 +45,7 @@ export function Orders({ data, save, go, place }: Screen) {
             asks={o.has_price_on_request ? { delivered: 'One item has no price yet. Is the order really delivered?' } : undefined}
             onSave={(status) => save({ type: 'order', number: o.number, status })}
             contact={<>
-              <p>{o.payment_method === 'pickup' ? 'Picks up at the shop' : <>Deliver to {[o.address, o.city].filter(Boolean).join(', ')}</>}{o.payment_method !== 'pickup' && delivery(o) && <small>{delivery(o)}</small>}</p>
+              <p>{o.payment_method === 'pickup' ? 'Picks up at the shop' : <>Deliver to {[own(o.address), own(o.city)].filter(Boolean).join(', ')}</>}{o.payment_method !== 'pickup' && delivery(o) && <small>{delivery(o)}</small>}</p>
               {o.email && <p><a class="link" href={`mailto:${o.email}`}>{o.email}</a></p>}
               {o.notes && <blockquote>{o.notes}</blockquote>}
             </>}
@@ -52,7 +53,7 @@ export function Orders({ data, save, go, place }: Screen) {
             foot={owner && o.status === 'cancelled' && <button class="link dk-bad" type="button" onClick={() => sure({ title: `Delete ${o.number} for good?`, text: 'It disappears from the customer\'s list too. This cannot be undone.', yes: 'Delete it' }, () => { close(); return save({ type: 'order_delete', number: o.number }); }, `${o.number} is deleted`)}>Delete this order</button>}>
             <h3 class="dk-screen">What they ordered</h3>
             <ul class="dk-sum">
-              {o.order_items.map((i) => <li key={i.id}><span>{i.quantity} × {i.name}<small>{[i.storage, i.color].filter(Boolean).join(', ')}</small></span>{i.price_on_request && !closed.has(o.status) ? <Agree order={o.number} item={i} save={save} /> : <span class="num">{money(Number(i.unit_price) * i.quantity)}</span>}</li>)}
+              {o.order_items.map((i) => <li key={i.id}><span>{i.quantity} × {own(i.name)}<small>{[i.storage, i.color].filter(Boolean).join(', ')}</small></span>{i.price_on_request && !closed.has(o.status) ? <Agree order={o.number} item={i} save={save} /> : <span class="num">{money(Number(i.unit_price) * i.quantity)}</span>}</li>)}
               {Number(o.discount) > 0 && <li><span>Discount{o.promo_code && `, code ${o.promo_code}`}</span><span class="num">{money(-Number(o.discount))}</span></li>}
               {Number(o.delivery_fee) > 0 && <li><span>Delivery</span><span class="num">{money(Number(o.delivery_fee))}</span></li>}
               <li class="dk-total"><b>{o.has_price_on_request ? 'Total so far' : 'Total'}</b><b class="num">{money(Number(o.total))}</b></li>
@@ -73,6 +74,7 @@ function HandOver({ data, order }: { data: Part['data']; order: Order }) {
   return (
     <div class="dk-hand"><h3 class="dk-screen">{done ? 'They got' : 'Give them'} {mine.length === 1 ? 'this phone' : 'these phones'}</h3>
       <ul class="dk-sum">{mine.map((f) => <li key={f.id}><span>{data.products.find((p) => p.id === f.product_id)?.name_en ?? f.name}<small>{aboutPhone(f)}</small></span><span class="num">{f.imei ? `IMEI ${f.imei}` : 'No IMEI'}</span></li>)}</ul>
+      {!done && mine.some((f) => f.no_customs) && <p class="notice">{mine.length === 1 ? 'This phone' : 'One of these phones'} is not mjamrak in your ledger. Tell the customer before they take it.</p>}
       {done && mine.some((f) => !f.gone_at && !data.ledger!.requests.some((r) => r.phone_id === f.id)) && <p class="notice">Your ledger does not know about this sale yet. <a class="link" href="#Ledger">See what to do</a></p>}
       {!done && mine.some((f) => f.gone_at) && <p class="notice">{mine.length === 1 ? 'This phone' : 'One of these phones'} has left your ledger. <a class="link" href="#Ledger">See what to do</a></p>}
     </div>
@@ -141,7 +143,7 @@ export function TradeIns({ data, save, go, place }: Screen) {
           words={t.status === 'offered' && t.offer != null ? `we can give you ${money(Number(t.offer))} for your ${t.model} (${t.number}). Is that good for you?` : undefined} onSave={(status, amount) => save({ type: 'trade_in', number: t.number, status, amount })}>
           <h3>{t.model}, {t.storage}</h3>
           <dl class="dk-facts">
-            <div><dt>Condition</dt><dd>{t.condition.replace('_', ' ')}</dd></div>
+            <div><dt>Condition</dt><dd>{t.condition[0].toUpperCase() + t.condition.slice(1).replace('_', ' ')}</dd></div>
             {t.battery && <div><dt>Battery</dt><dd>{t.battery}</dd></div>}
             {Number(t.estimate_high) > 0 && <div><dt>Estimate they saw</dt><dd class="num">{money(Number(t.estimate_low))} to {money(Number(t.estimate_high))}</dd></div>}
             {t.wanted && <div><dt>Would like</dt><dd>{t.wanted}</dd></div>}
@@ -266,7 +268,7 @@ function Pane({ row, close, all, go, side, steps, last, amount, visit, paper, co
   const late = waited(row);
   const typed = (amount ? value !== (amount.value == null ? null : Number(amount.value)) : false) || (planning && (date !== (visit.date ?? '') || time !== (visit.time ?? '')));
   const move = async (to: string) => {
-    if (to === 'cancelled' && to !== row.status && !(await ask({ title: `Cancel ${row.number} for ${row.customer_name}?`, text: 'This cannot be undone.', yes: 'Cancel it', no: 'Go back' }))) return;
+    if (to === 'cancelled' && to !== row.status && !(await ask({ title: `Cancel ${row.number} for ${own(row.customer_name)}?`, text: 'This cannot be undone.', yes: 'Cancel it', no: 'Go back' }))) return;
     const question = asks?.[to] ?? (value === null && to !== row.status ? amount?.without[to] : undefined);
     if (question && !(await ask({ title: 'Is that right?', text: question, yes: 'Yes, it is', no: 'Go back', bad: false }))) return;
     void run(async () => {
@@ -287,7 +289,7 @@ function Pane({ row, close, all, go, side, steps, last, amount, visit, paper, co
         <button class="dk-x" type="button" aria-label={`Close ${row.number}`} onClick={close}><Ico name="close" /></button>
       </header>
       {!gone && at >= 0 && <ol class="dk-steps" aria-label="Steps">{steps.map((s, i) => <li key={s} data-done={i <= at || undefined} aria-current={i === at ? 'step' : undefined}><span class="sr">{statusName(s)}</span></li>)}</ol>}
-      {late > 0 && <p class="dk-late">No news for {late} days. Let {row.customer_name} know how it is going.</p>}
+      {late > 0 && <p class="dk-late">No news for {late} days. Let {own(row.customer_name)} know how it is going.</p>}
 
       {!gone && (after || amount) && (
         <section class="dk-act" data-dirty={typed || undefined} ref={form as unknown as RefObject<HTMLElement>}>

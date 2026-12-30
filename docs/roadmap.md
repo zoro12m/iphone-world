@@ -187,8 +187,21 @@ Updated 30 December 2026. Change this file in the same commit as the work it des
   - On the page of a product the photo goes from edge to edge, and both buttons stand side by side
   - Every page ends in the curve of the logo, with a short end of the site in lime under it
   - The next page comes in softly, and the photo somebody touched goes along
-- Tests: 226 for the database and the rules behind the shop, 226 in the browser on desktop and phone, including an accessibility
-  scan of every page and every part of the staff desk
+- A video for each product, 30 December 2026, asked for by the owner. Chosen in the desk, made small on the phone, played on the page of the product. **It waits for the owner's yes**. It needs no change of the database, and a second free
+  store at Cloudflare that the first deploy makes
+- The desk looked through as its owner would, 30 December 2026, with 560 made-up products, 322 phones of a made-up ledger and more than 33,000 checks (`tests/big/`). **It waits for the owner's yes.** Put right:
+  - Every line of an opened order, purchase or repair was in letters of 44 px, also on paper. **The live desk has this mistake since the new dashboard**: one class name stood for two things
+  - Two people who save a product with the same name in the same moment: one of them got an error
+  - The price of a product "on request" stood in the code of its page
+  - The list of the shop took 58 ms with 560 products, and the free plan wants 10. Now 20. The shop has 7 products today, so it is far from both
+  - Stock and Products took seconds to open on a phone with that many products
+  - The back button left a form open that a link had opened
+  - Numbers next to a name in Arabic jumped to its other side. "iPhone" was written "IPhone" in a trade-in. Codes ran off the screen of a phone
+  - "-120 % more than before" on the dashboard, when more came back than was sold. It says so in words now
+- Phones that are not mjamrak, 30 December 2026. The ledger got that word the same day, and the site did not know it: two phones, one with customs paid and one without, counted as the same. **It waits for the owner's yes, and the migration
+  `not_mjamrak` has to go first**
+- Tests: 235 for the database and the rules behind the shop, 237 in the browser on desktop and phone, including an accessibility
+  scan of every page and every part of the staff desk, and the big check in `tests/big/`
 
 ## Before opening
 
@@ -218,20 +231,19 @@ The owner asked on 25 December 2026 to work on stock and buying stock, and to li
 
 All four are online since 26 December 2026, with the owner's yes. The owner linked the two the same day. Then, in this order:
 
-1. Short product videos with name and price, once the shop has its own. Under 1 MB each, loaded when reached, played when seen
-2. In the ledger: what sold goods cost comes back as cash, and only the net profit is added. The owner's plan of 26 December 2026, for a later version
-3. The background of every product photo goes away by itself when it is added. **Live since 28 December 2026, with the owner's yes**, and in the trial copy with any photo. The owner's first eleven went through Cloudflare without a mistake, in 4 to 5 seconds each. The
+1. In the ledger: what sold goods cost comes back as cash, and only the net profit is added. The owner's plan of 26 December 2026, for a later version
+2. The background of every product photo goes away by itself when it is added. **Live since 28 December 2026, with the owner's yes**, and in the trial copy with any photo. The owner's first eleven went through Cloudflare without a mistake, in 4 to 5 seconds each. The
    owner wants it always, because the shop has no clear place to take pictures. How it works is in [how-it-works.md](how-it-works.md). Tried with an open model of the same family as the one of Cloudflare: clean on the 26 photos in
    `public/photos`, except for holes where fingers cover a phone. On eight photos made to be hard, with other things under and around the item, three were right at once and four more after a frame was
    drawn close around the item. A loose frame lets other things in again. White AirPods on a white phone did not work
    Since the evening of 28 December every new photo also goes through a **studio**, in the style large brands show their products: straight, the same light, a pale wall in the colour of the item and a soft shadow. The owner
    asked for one professional style for all photos of the shop. **Live since 29 December 2026, with the owner's yes**. Tried on both photos of the owner and the 26 in `public/photos`. The photos added before it have to be added again
-4. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
-5. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
-6. Reviews from real customers, only after there are some
-7. A dark look with its own design, and saved items. The old shop has both
+3. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
+4. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
+5. Reviews from real customers, only after there are some
+6. A dark look with its own design, and saved items. The old shop has both
 
-The review asks for these too, and they wait for a reason: videos need the shop's own footage, emails a provider, paying online a contract and fees,
+The review asks for these too, and they wait for a reason: emails need a provider, paying online a contract and fees,
 reviews delivered orders, and saved items visitors who come back. Its Arabic version is left out: the owner wants the site in English only.
 
 ## The gift card
@@ -272,7 +284,8 @@ Worth doing here, in this order, when the owner says so:
 
 1. A photo that opens large on the page of a product. It matters most for the marks on a pre-owned phone. No change of the database
 2. Reviews that only somebody whose order was delivered can write, and that the owner approves. Needs a change of the database
-3. Short product videos of the shop itself
+
+Short product videos, the third point of that list, are built since 30 December.
 
 Left out: the pop-up and saved items, for a calm site, and the pixel, unless the owner pays for ads on Facebook. Then it also goes on the privacy page.
 
@@ -315,6 +328,8 @@ the iPhone 17 and 18 are chosen but not downloaded yet: the library limits how o
 - Cloudflare KV, for the weekly copies: 1 GB, and 1,000 writes, deletions and lists a day. It stops at the limit and does not charge. An order takes
   about 1.6 KB in a copy, so 12 copies of 25,000 orders are half of it. Tried with that many: a copy takes 2.5 seconds. Look at the processing time
   of the scheduled job from about 5,000 orders on
+- The same 1 GB also holds the videos of the products. A minute takes at most 10 MB, a usual one of 20 seconds about 5. All together may take 500 MB, so the copies always have room. Reading is free up to 100,000 times a day, and a phone asks a
+  few times for each video. When the store is full, it refuses and does not charge
 - Cloudflare Images, for backgrounds of product photos: 5,000 photos a month. Then it answers with an error until the next month and does not charge, as long as nobody buys its paid plan.
   Photos then stay as they are, and the desk says why
 - Supabase also counts what it sends out: 5 GB a month, and 5 GB more for what its own cache answers. Above that it stops the project until the next month, or until somebody pays. Photos were

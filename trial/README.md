@@ -13,6 +13,7 @@ there stays on their own device until they press "start over".
 - `server/rest.js` stands in for the Data API of Supabase, `server/accounts.js` for its accounts, and `server/ledger.js` for Firebase
 - `server/pictures.js` stands in for Cloudflare Images, which takes backgrounds away. It works with any photo: `server/cutter.js` runs a small open
   model in the browser (U²-Net, Apache 2.0, with [ONNX Runtime](https://onnxruntime.ai)). The 19 MB for it come when the desk opens. Cloudflare's own model is much larger, so edges are finer in the real shop
+- Videos of products lie in the made-up database too, and are made small by the same code as in the real desk
 - `server/seed.js` holds the made-up shop, the made-up ledger and their logins
 - `frames/` connects both sites to that server. The page of the ledger is its real one, with a stand-in for Firebase
 - `index.html` is the frame around both, with steps to try, in the owner's language. The shop itself stays in English
@@ -25,6 +26,7 @@ there stays on their own device until they press "start over".
 ## Building and checking
 
 The ledger has a private repository of its own. It is only read here, never changed. Its address stays out of this one, which everybody can read.
+It changes in a chat of its own, so fetch it first, and put its newest version in a folder outside with `git archive origin/main`.
 
 ```bash
 cd trial

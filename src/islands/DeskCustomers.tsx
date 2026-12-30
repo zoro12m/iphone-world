@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
+import { own } from '~/lib/bidi';
 import { money } from '~/lib/money';
 import { PLACES } from '~/lib/gift';
 import { dayName, Empty } from './desk-parts';
@@ -26,7 +27,7 @@ export default function Customers({ go, place }: Screen) {
       {problem && <Note>{problem}</Note>}
       {people.length > 0 && <p class="dk-cols dk-people-cols" aria-hidden="true"><span>Customer</span><span>What they did</span><span>Last seen</span><span>Paid</span><span /></p>}
       <ul class="dk-people">{people.map((c) => (
-        <li key={c.phone}><p><b>{c.name}</b><small>{[c.phone, c.city].filter(Boolean).join(', ')}</small></p>
+        <li key={c.phone}><p><b>{c.name}</b><small>{[c.phone, own(c.city)].filter(Boolean).join(', ')}</small></p>
           <p class="dk-links">{([['Orders', c.orders, 'order', 'orders'], ['Repairs', c.repairs, 'repair', 'repairs'], ['Trade-ins', c.trades, 'trade-in', 'trade-ins']] as const).map(([area, n, one, more]) => n > 0 && <button key={area} class="link" type="button" onClick={() => go(area, c.phone)}>{n} {n === 1 ? one : more}</button>)}{!(c.orders + c.repairs + c.trades) && <span class="soft">Cancelled</span>}{Number(c.card) > 0 && <span class="soft num">{c.card === PLACES ? 'Gift card full' : `Gift card ${c.card} of ${PLACES}`}</span>}</p>
           <p class="soft">{dayName(c.last)}</p><strong class="num"><small>Paid</small>{money(Number(c.spent))}</strong>
           <a class="btn small quiet" href={chat(c.phone, `Hello ${c.name}, this is iPhone World. `)} target="_blank" rel="noopener" aria-label={`WhatsApp ${c.name}`}>WhatsApp</a></li>

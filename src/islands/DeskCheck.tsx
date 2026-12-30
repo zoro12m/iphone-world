@@ -6,7 +6,7 @@ import { money } from '~/lib/money';
 import { pieceName } from '~/lib/pieces';
 import { Empty, Tabs, when } from './desk-parts';
 import { isRef, linkTo, nameOf, type Area, type DeskData, type DeskProduct, type LedgerPhone, type Part, type Screen } from './desk-types';
-import { ago, ledgerWork, troubles } from './DeskLedger';
+import { ago, ledgerWork, NO_CUSTOMS, troubles } from './DeskLedger';
 import { niceDate, Note, useSubmit } from './ui';
 
 type Odd = Difference<LedgerPhone, DeskProduct>;
@@ -74,7 +74,7 @@ function Row({ data, save, d }: Part & { d: Odd }) {
     case 'taken':
       title = `The phone for ${d.order} has left your ledger`;
       text = `${nameOfPhone(data, d.phone)}${d.phone.imei ? `, IMEI ${d.phone.imei}` : ''}. If this customer has it, finish the order. If you sold it to somebody else, ${d.instead.length ? 'give them another one.' : 'there is no other one like it, so let them know.'}`;
-      links = <>{d.instead.slice(0, 3).map((f) => <button key={f.id} class="btn small" type="button" disabled={busy} onClick={() => act({ type: 'swap', from: d.phone.id, to: f.id })}>Give them {f.imei ? `IMEI ${f.imei}` : 'another one'}</button>)}{open(d.order)}</>;
+      links = <>{[...d.instead].sort((a, b) => Number(a.no_customs) - Number(b.no_customs)).slice(0, 3).map((f) => <button key={f.id} class="btn small" type="button" disabled={busy} onClick={() => act({ type: 'swap', from: d.phone.id, to: f.id })}>Give them {f.imei ? `IMEI ${f.imei}` : 'another one'}{f.no_customs && `, ${NO_CUSTOMS}`}</button>)}{open(d.order)}</>;
       break;
     case 'left':
       title = `${nameOfPhone(data, d.phone)} is sold, and your ledger still has it`;

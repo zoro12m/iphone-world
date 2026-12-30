@@ -4,14 +4,14 @@ interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
-/** The part of a Cloudflare KV store that the weekly copy uses. */
+/** The part of a Cloudflare KV store that the weekly copy and the films of products use. */
 interface Store {
   get<T>(key: string, type: 'json'): Promise<T | null>;
-  get(key: string, type: 'stream'): Promise<ReadableStream<Uint8Array> | null>;
+  get(key: string, type: 'stream' | { type: 'stream'; cacheTtl: number }): Promise<ReadableStream<Uint8Array> | null>;
   getWithMetadata<M>(key: string, type: 'stream'): Promise<{ value: ReadableStream<Uint8Array> | null; metadata: M | null }>;
   put(key: string, value: ArrayBufferView | string, options?: { metadata?: unknown }): Promise<void>;
   delete(key: string): Promise<void>;
-  list<T>(options: { prefix: string }): Promise<{ keys: { name: string; metadata?: T }[] }>;
+  list<T>(options: { prefix: string; cursor?: string }): Promise<{ keys: { name: string; metadata?: T }[]; list_complete?: boolean; cursor?: string }>;
 }
 
 /** The part of Cloudflare Images that takes a background away. */
@@ -37,6 +37,8 @@ export const env = bindings as unknown as {
   TELEGRAM_CHAT_ID?: string;
   /** Private, and only for the copies of src/lib/backup.ts. */
   BACKUPS?: Store;
+  /** The films of products, which everybody may see: src/lib/films.ts. */
+  FILMS?: Store;
   /** Only for src/pages/api/staff/cutout.ts. */
   IMAGES?: Pictures;
   LIMIT_WRITES?: RateLimiter;

@@ -11,6 +11,7 @@ import { bestFor, fitsList, fitsText, modelOf } from '~/lib/fit';
 import { fitUnknown, groupName, groupOf, isAccessory, isPhone } from '~/lib/kind';
 import { lowestPrice, money } from '~/lib/money';
 import { small } from '~/lib/photos';
+import { isWide, shapeOf, stillOf } from '~/lib/video';
 import { sizeWord } from '~/lib/pieces';
 import { otherSpecs, proofOf } from '~/lib/proof';
 import { getShop } from '~/lib/shop';
@@ -23,7 +24,7 @@ if (!product) return Astro.rewrite('/404');
 Astro.cache.set(pageCache);
 
 const phone = isPhone(product), accessory = isAccessory(product);
-const photos = product.images;
+const photos = product.images, film = product.video_url;
 const group = { slug: groupOf(product), name: groupName(product) };
 const others = products.filter((p) => p.id !== product.id && isAvailable(p)).sort((a, b) => Number(b.best_seller) - Number(a.best_seller));
 const accessories = others.filter(isAccessory);
@@ -76,12 +77,14 @@ const schema = product.price_on_request ? undefined : (() => {
     hasVariant: product.pieces.map((x) => one(x, choiceQuery({ storage: product.storage_options.length > 1 ? x.storage : '', color: product.colors.length > 1 ? x.color : '' }))),
   };
 })();
+// A price that is only given on request does not lie in the page either, where anybody can read it.
+const asks = product.price_on_request;
 const forIsland = {
-  slug: product.slug, name: product.name_en, price: Number(product.price), compareAt: product.compare_at_price, pieces: product.pieces,
-  preorder: product.preorder, arrives: product.arrives, priceOnRequest: product.price_on_request, storageOptions: product.storage_options,
+  slug: product.slug, name: product.name_en, price: asks ? 0 : Number(product.price), compareAt: asks ? null : product.compare_at_price, pieces: product.pieces,
+  preorder: product.preorder, arrives: product.arrives, priceOnRequest: asks, storageOptions: product.storage_options,
   // Where to look when a pre-owned one is sold.
   gone: gone ? (others.some((p) => groupOf(p) === group.slug) ? `/shop?show=${group.slug}` : '/shop') : null,
-  storagePrices: product.storage_prices, colors: product.colors, images: photos.map((i) => ({ url: small(i.url), color: i.color })),
+  storagePrices: asks ? {} : product.storage_prices, colors: product.colors, images: photos.map((i) => ({ url: small(i.url), color: i.color })),
 };
 const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
 ---
@@ -90,16 +93,22 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
     <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/">Home</a></li><li><a href="/shop">Shop</a></li><li><a href={`/shop?show=${group.slug}`}>{group.name}</a></li></ol></nav>
     <div class="product">
       <div class="gallery" data-gallery>
-        <div class="view">
+        <div class="view" style={film ? `--film: ${shapeOf(film)}` : undefined}>
           {photos.length ? photos.map((img, i) => (
             <figure data-photo data-color={img.color ?? ''} data-on={String(i === 0)} data-photo-of={i === 0 ? product.slug : undefined}>
               <Photo product={product} index={i} eager={i === 0} sizes="(max-width: 900px) 100vw, 640px" />
             </figure>
-          )) : <figure data-on="true"><Photo product={product} /></figure>}
+          )) : !film && <figure data-on="true"><Photo product={product} /></figure>}
+          {film && (
+            <figure class="film" data-photo data-on={String(!photos.length)} data-wide={isWide(film) || undefined}>
+              <video src={film} poster={stillOf(film)} controls playsinline muted loop preload="none" aria-label={`Video of ${product.name_en}`} />
+            </figure>
+          )}
         </div>
-        {photos.length > 1 && (
-          <div class="thumbs" role="group" aria-label="Photos">
+        {photos.length + (film ? 1 : 0) > 1 && (
+          <div class="thumbs" role="group" aria-label={film ? 'Photos and video' : 'Photos'}>
             {photos.map((img, i) => <button type="button" data-thumb aria-label={`Photo ${i + 1}${img.color ? `, ${img.color}` : ''}`} aria-pressed={i === 0 ? 'true' : 'false'}><img src={small(img.url)} alt="" width="84" height="84" loading="lazy" /></button>)}
+            {film && <button type="button" class="play" data-thumb aria-label="Video" aria-pressed="false"><img src={stillOf(film)} alt="" width="84" height="84" loading="lazy" /><Icon name="play" size={22} /></button>}
           </div>
         )}
         {(photos.some((i) => i.library) || credits.length > 0) && <p class="photo-note">{photos.some((i) => i.library) && `Photo of the same model${product.colors.length ? ' and colour' : ''}, not of the exact item.`} {credits.length > 0 && `Photo: ${credits.join('; ')}.`}</p>}
@@ -161,7 +170,11 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   /* The next photo sweeps in along the curve of the logo. */
   figure { clip-path: circle(0% at 0% 118%); transition: clip-path 0s 280ms; }
   figure[data-on='true'] { z-index: 1; clip-path: circle(165% at 0% 118%); transition: clip-path 280ms var(--in-out); }
+  /* The whole film shows, never a part of it. */
+  .film video { display: block; width: 100%; height: 100%; object-fit: contain; }
   .thumbs { display: flex; flex-wrap: wrap; gap: 10px; }
+  .play { position: relative; }
+  .play :global(svg) { position: absolute; inset: 0; margin: auto; box-sizing: content-box; padding: 9px; border-radius: 50%; background: var(--paper); color: var(--ink); fill: currentColor; }
   .thumbs button { width: 76px; height: 76px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--mist); box-shadow: 0 0 0 1px var(--line); transition: box-shadow 160ms, transform 140ms var(--out); }
   .thumbs button:active { transform: scale(0.95); }
   .thumbs button[aria-pressed='true'] { box-shadow: 0 0 0 2.5px var(--ink); }
@@ -209,6 +222,8 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
     .product { gap: 0; padding-top: 0; }
     /* A little taller than the photo is, so the sheet never lies on the product. */
     .view { width: auto; aspect-ratio: 1 / 1.085; margin-inline: calc(var(--gutter) * -1); border-radius: 0; }
+    /* One that was filmed upright gets more height, and the small pictures stay on the screen. */
+    .view:has(.film[data-on='true']:not([data-wide])) { justify-self: stretch; aspect-ratio: var(--film); max-height: 72svh; }
     .side { position: relative; z-index: 1; gap: 20px; margin-inline: calc(var(--gutter) * -1); padding: 26px var(--gutter) 0; border-radius: 32px 32px 0 0; background: var(--paper); view-transition-name: sheet; }
     .gallery:not(:has(.thumbs, .photo-note)) + .side { margin-top: -30px; }
     .side h1 { font-size: clamp(1.875rem, 8.6vw, 2.25rem); }
@@ -238,10 +253,33 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   if (gallery) {
     const photos = [...gallery.querySelectorAll<HTMLElement>('[data-photo]')];
     const thumbs = [...gallery.querySelectorAll<HTMLElement>('[data-thumb]')];
+    const film = gallery.querySelector('video');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    let seen = true;
+    /** Whether it plays as soon as somebody looks at it. Somebody who stopped it starts it again. */
+    let waits = !!film?.closest('[data-on="true"]');
+    const roll = () => {
+      if (!film) return;
+      const on = film.closest<HTMLElement>('[data-photo]')?.dataset.on === 'true';
+      if (on && seen) { if (waits && !calm.matches) void film.play().catch(() => {}); waits = false; }
+      else if (!film.paused) { waits = on; film.pause(); }
+    };
     const show = (i: number) => {
       photos.forEach((p, n) => { p.dataset.on = String(n === i); });
       thumbs.forEach((t, n) => t.setAttribute('aria-pressed', String(n === i)));
+      waits = true;
+      roll();
     };
+    if (film) {
+      new IntersectionObserver(([e]) => { seen = e.isIntersecting; roll(); }, { threshold: 0.35 }).observe(gallery.querySelector('.view')!);
+      // One that is not there any more leaves the page instead of standing there black.
+      film.addEventListener('error', () => {
+        const i = photos.indexOf(film.closest<HTMLElement>('[data-photo]')!);
+        photos[i].remove(); photos.splice(i, 1);
+        thumbs[i]?.remove(); thumbs.splice(i, 1);
+        show(0);
+      }, { once: true });
+    }
     thumbs.forEach((t, i) => t.addEventListener('click', () => show(i)));
     document.addEventListener('iw:colour', (e) => {
       const i = photos.findIndex((p) => p.dataset.color === (e as CustomEvent<string>).detail);

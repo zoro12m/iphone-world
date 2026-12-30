@@ -53,6 +53,8 @@ same commit as the work.
 - Goods that are bought are "Buy stock" in the ledger, never "Money out": the owner said so
 - Only `/admin` may use the camera. Nothing of its pictures is kept or sent
 - When the ledger does not answer, no phone leaves the shop, and none of its phones is sold after half an hour of silence
+- A phone the ledger calls "Not mjamrak" is never one more of those that are, and the desk always says so. The shop does not write it by itself: the owner decides whether customers read it
+- A video of a product is made small in the browser and lies in Cloudflare KV, never in Supabase, whose free plan counts what it sends. It never plays with sound by itself, and never says where it was filmed
 - An alert on a phone says what came in and its reference, never who the customer is
 - The owner tries new work in the trial copy (`trial/`) before it goes live. It holds made-up data only, never anything of the real ledger or of a customer
 - A copy of the shop's data holds customers. It never goes into this repository, which everyone can read, and only the role `owner` can take one

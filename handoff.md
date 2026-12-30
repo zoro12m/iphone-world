@@ -31,9 +31,10 @@ What the owner decided, and what stays true:
 | What | State on 30 December 2026 |
 | --- | --- |
 | Live site, https://new.iphoneworld.workers.dev | Commit `a50f13c`, published on 30 December at 05:59 UTC with the owner's yes, version `a1d8ae0a`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
+| Desk, video and ledger, waits for a yes | On `claude/next-version` since the night of 30 December: a video for each product, mistakes of the desk put right (one of them is on the live desk now: **every line of an opened order is in letters of 44 px**), and phones that are "Not mjamrak". **Needs the migration `20261230200000_not_mjamrak.sql` first.** The owner asked for the work, not yet for the release. See section 4 |
 | Work that waits for a yes | **The new design of the shop**, the phone first, on `claude/next-version` and in the trial copy. The owner said on 30 December that the site looks cheap, sent two videos, and asked for it. They found the first try crowded and want the first screen of the home page exactly as it is live, so this is the second one, calmer. What it is: [docs/roadmap.md](docs/roadmap.md), the last points under Done. No change of the database. The **gift card is online but switched off**: the owner types the gifts first, more than one, or the card does not say that the gift grows |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. 7 products and 2 orders, the older one delivered. No repairs, trade-ins or purchases yet. Nothing in it is open to the public, and stock, pieces and stock book agree for every product |
-| Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Of its phones, two are in the shop. The others are in the desk and wait for a price |
+| Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. The ledger got a new word on 30 December, "Not mjamrak", and the live site does not know it yet. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
@@ -41,8 +42,8 @@ What the owner decided, and what stays true:
 | Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon, since the evening the menu, filters and cards that move like Mobile Zone's, and since the night the new letters and words: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
 | Second test page | **"TEST 2: iPhone World"**, a page of its own in the same account, private to the owner. A second look for the same views, made on 30 December, late: see section 4. The first one was not touched. Its source is `design-test-2/`, also **not in Git**. The owner judged it on 30 December: see the third one |
 | Third test page | **"TEST 3: iPhone World"**, again a page of its own, private to the owner, made on 30 December from the owner's own brief: see section 4. Its source is `design-test-3/`, also **not in Git**. The owner wrote the same evening that the site begins to please them, and asked for four changes, which are in it since then: see section 4 |
-| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the new design, which is not live yet |
-| Tests, run on 30 December | 226 for the database and the rules and 226 in the browser pass, 2 are skipped on purpose, no type errors |
+| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the new design, the video, the corrections of the desk and the ledger as it is since 30 December. None of that is live yet |
+| Tests, run on 30 December, night | 235 for the database and the rules and 237 in the browser pass, 2 are skipped on purpose, no type errors. The big check (`tests/big/`, 560 products, more than 33,000 comparisons) finds nothing wrong |
 
 The branches of this repository, which everybody can read:
 
@@ -58,6 +59,10 @@ What the newest work touches:
 
 | File | What it is for |
 | --- | --- |
+| `src/client/film.ts`, `film-maker.ts`, `src/lib/video.ts`, `films.ts`, `src/pages/api/staff/video.ts`, `src/pages/video/` | The video of a product: made small in the browser, kept in Cloudflare KV, shown in parts |
+| `supabase/migrations/20261230200000_not_mjamrak.sql`, `src/lib/firestore.ts`, `src/islands/DeskLedger.tsx` | Phones that are not mjamrak |
+| `src/islands/desk-parts.tsx` (`useMore`), `src/lib/bidi.ts` | Long lists in parts, names in Arabic next to numbers |
+| `tests/big/` | The big check, with its own README |
 | `src/components/Footer.astro`, `ProductCard.astro`, `src/pages/index.astro`, `src/pages/shop/`, `src/islands/buy.css` | The new design: the end of every page, the cards, the home page below its first screen, the shop and the page of a product. `Hero.astro`, `PhonePicker.astro` and `Curves.astro` stay as they are live |
 | `src/styles/global.css`, "page moves", and `src/client/move.js` | The change from page to page. The trial copy does the same by hand in `trial/index.html`, because its pages lie in frames |
 | `src/islands/DeskDashboard.tsx`, `Desk.tsx`, `desk.css` | The dashboard, and the menu that folds |
@@ -107,6 +112,19 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 `design-test-3/` too. New there: `src/repair-message.tsx` (a repair as one message), `cut/` (the shop's own photos without their coloured walls, and the two scripts that make them), a new `src/style.css` from the first line on, and in `check.mjs` a part that measures whether the cards of a row have one height and their prices and buttons one line.
 
 ## 4. What changed
+
+**30 December, night: the video, the desk and the ledger. On `claude/next-version`, not live.** The owner liked the third test page and asked for four things:
+
+1. The planets of Samsung and Huawei smaller, **with the logos of both, no longer their names**. Done in the third test page. This is the owner's own wish and holds for these two planets only: the rule in [CLAUDE.md](CLAUDE.md) about names in the strip of brands stays.
+   Both logos belong to those companies. The site says at its end that it does not belong to Apple: say the same about these two there before this look goes live
+2. **A video for a product**, to promote it on its page. Built: [docs/how-it-works.md](docs/how-it-works.md), "The video of a product"
+3. **Everything in the desk checked as if we were the owner**, with more than 1,000 checks and 500 products of every price, size, colour and brand, and every mistake put right. More than 33,000 comparisons on the last run. The mistakes are in [docs/roadmap.md](docs/roadmap.md), under Done
+4. **Everything linked with the ledger, properly.** 5,900 comparisons between the shop, a made-up ledger and books of our own: equal to the cent. While the trial copy was built, it came out that the ledger had learned "Not mjamrak" the same morning and that the site
+   would have sold such a phone as an ordinary one. Now it knows. **When the ledger changes, look at its `AGENTS.md` and at `projection` for new fields of a phone**
+
+The owner has to decide whether customers read in the shop that a phone is not mjamrak. Until then only the desk says it.
+
+To put only this live, without the new design of the shop, it needs a branch from the live one: `claude/next-version` holds both. Only `src/pages/shop/[slug].astro`, `index.astro`, `ProductCard.astro` and `global.css` belong to both.
 
 **30 December, last round of the evening, the third test page only.** The owner liked how the planets move, and asked for this:
 
@@ -346,12 +364,15 @@ Do not try these again in the same way.
 | **FAILED** | A finished database as one packed file in the trial page | The place it is published on takes no packed files | The browser makes the database at the first opening, from plain files |
 | **FAILED** | Saying the trial is ready while its database was still being written to the device | A quick reload found half of it | Wait for the writing, and write one after the other: `trial/server/device.js`. Nothing is shown as done before it is on the device |
 | **FAILED** | Running a test again because it failed only once | Three times there was a real mistake behind it | Find the reason, make it happen every time in a test, then fix it |
+| **FAILED** | Two things with one class name in the desk (`.dk-sum`) | The new large number on the dashboard made every line of an opened order just as large. All tests passed, because the words were right. It went live | Look at every opened thing in a picture, not only at lists. `tests/big/desk.mjs` now looks for letters that are too large |
+| **FAILED** | Naming the button for a file with `input[type=file]` alone | The form has two now, photos and the video | `input[type=file][accept^=image]` |
+| **FAILED** | Building the trial copy with an old copy of the ledger | The owner's ledger goes on in another chat, and the trial showed a page of last week | Fetch its repository first, take `origin/main` out with `git archive` into a folder of its own, and read what changed |
 | **FAILED** | `npm run db start` after the machine of the session had slept | The database had stopped, but its folder was still there, so it does not start and 94 tests are skipped | `npm run db reset`. It is a throwaway database |
 | **FAILED** | Opening `docs.github.com`, `www.apple.com`, `www.wipo.int` or the old shop from a cloud session | The network rules refuse them | Web search for the first three, and Cloudflare's API for the old shop |
 
 ## 6. Next step
 
-**Ask the owner what they want next.** These questions are open, asked and not answered:
+**Ask the owner for a yes to put the video, the corrections of the desk and "Not mjamrak" live**, and whether the look of the shop stays as it is live for now. Then these questions are open, asked and not answered:
 
 1. Whether the third test page, made from the owner's own brief, is the look for the site. The chosen one goes into the trial copy next, and the owner sends real reviews. Then also: should a repair sent on WhatsApp be written into the desk by staff, so that it can be tracked
 2. A yes or a no for the new design of the shop on `claude/next-version`. The second, calmer one is in the trial copy since 30 December, all tests pass, and it needs no change of the database. It was not touched when the test page went back.
@@ -365,7 +386,7 @@ to customers nobody can collect, so there is no hurry.
 
 **To publish later work**, always with a yes for that release:
 
-1. When it needs a change of the database, that goes first. Tell the owner before sending it, because Supabase can ask them to confirm. Compare the live functions with the file afterwards
+1. When it needs a change of the database, that goes first. **The next release does: `20261230200000_not_mjamrak.sql`.** The code that is live works with it too. Tell the owner before sending it, because Supabase can ask them to confirm. Compare the live functions with the file afterwards
 2. Run the three checks at the end of this file. Look through what is pushed for anything private: the address and the logins of the ledger, email addresses, keys
 3. The code:
 
@@ -374,7 +395,7 @@ to customers nobody can collect, so there is no hurry.
    ```
 
 4. Wait two minutes. Then look at the home page, `/shop`, a product and the sign-in of `/admin` on the live site, on a phone and on a computer
-5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the new dashboard it was `3819ee58`. Before the corrections of 29 December it was `5629a5ca`, before the studio for photos `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. All of them work with the database of today
+5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the next release it is `a1d8ae0a`. Before the new dashboard it was `3819ee58`. Before the corrections of 29 December it was `5629a5ca`, before the studio for photos `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. All of them work with the database of today
 6. Correct [docs/roadmap.md](docs/roadmap.md) and this file
 
 **Live since 28 December: the background of every product photo goes away by itself.** The owner wants **always only the item** in the shop, because there is no clear background there

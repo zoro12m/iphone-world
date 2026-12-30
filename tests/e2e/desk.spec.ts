@@ -333,7 +333,7 @@ test('a new shop hears what to do first, and every step leads there', async ({ p
 test('the dashboard opens with the money and with what is done all day, and the menu folds to icons', async ({ page, isMobile }) => {
   await signIn(page);
   const cash = page.locator('.dk-cash');
-  await expect(cash.locator('.dk-sum .sr')).toHaveText(/^\$[\d,.]+$/);
+  await expect(cash.locator('.dk-grand .sr')).toHaveText(/^\$[\d,.]+$/);
   await expect(cash).toBeInViewport({ ratio: 1 });
   await cash.getByRole('button', { name: 'Today' }).click();
   await expect(page.locator('.dk-sales').getByRole('heading', { name: 'Today' })).toBeVisible();

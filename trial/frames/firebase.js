@@ -21,6 +21,10 @@ export const signInWithEmailAndPassword = async (a, email, password) => signedIn
 export const createUserWithEmailAndPassword = async (a, email, password) => signedIn(await trial.ask('signUp', { email, password }));
 export const signOut = async () => { keep.set('', 'device'); became(null); };
 export const sendEmailVerification = ({ email }) => trial.ask('verifyMail', { email });
+// Changing the email of the sign-in asks for the password again, and then for the mail at the new address. Nobody opens that one here, so the old address stays.
+export const EmailAuthProvider = { credential: (email, password) => ({ email, password }) };
+export const reauthenticateWithCredential = async (user, { email, password }) => { await trial.ask('signIn', { email, password }); };
+export const verifyBeforeUpdateEmail = async () => {};
 export const sendPasswordResetEmail = (a, email) => trial.ask('resetMail', { email });
 /** The buttons of the trial. */
 trial.comeIn = async (email, password) => { auth.where = 'device'; await signInWithEmailAndPassword(auth, email, password); };

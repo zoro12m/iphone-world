@@ -5,6 +5,7 @@ import { standing, toBuy, type Speed, type ToBuy } from '~/lib/buying';
 import { cleanCode, isImei, productWith } from '~/lib/codes';
 import { shopDay } from '~/lib/day';
 import { isAccessory, isPhone } from '~/lib/kind';
+import { own } from '~/lib/bidi';
 import { money } from '~/lib/money';
 import { listed, pieceName, same } from '~/lib/pieces';
 import { readyFor } from '~/lib/ready';
@@ -28,7 +29,7 @@ const some = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one
 /** A sentence that is put together starts like any other one. */
 const sentence = (parts: (string | false)[]) => { const all = parts.filter(Boolean).join(', '); return all.slice(0, 1).toUpperCase() + all.slice(1); };
 const piecesOf = (b: Purchase) => b.lines.reduce((n, l) => n + l.quantity, 0);
-const whatCame = (b: Purchase) => b.lines.map((l) => `${l.quantity} × ${l.name}`).filter((x, i, all) => all.indexOf(x) === i).join(', ');
+const whatCame = (b: Purchase) => b.lines.map((l) => `${l.quantity} × ${own(l.name)}`).filter((x, i, all) => all.indexOf(x) === i).join(', ');
 const isLate = (b: Purchase) => b.owed > 0 && b.pay_by !== null && b.pay_by < today();
 /** The ledger of the owner takes what the shop pays, when that is ticked there. */
 const tellsLedger = (data: Part['data']) => Boolean(data.ledger?.link?.allowed.includes('expense'));
@@ -105,7 +106,7 @@ function Purchases({ data, save, found, text, setText, open, close, add }: Part 
         <dl class="dk-figures">
           <div><dt>Still to pay</dt><dd class="num">{money(Number(found.owed))}<small>{found.owed > 0 ? `To ${some(found.suppliers.filter((s) => s.owed > 0).length, 'supplier')}` : 'You owe nobody'}</small></dd></div>
           <div><dt>Bought in 30 days</dt><dd class="num">{money(Number(found.month))}<small>Paid or not</small></dd></div>
-          {next && <div><dt>Next payment</dt><dd>{dayName(next.pay_by!)}<small>{money(Number(next.owed))} to {next.supplier}</small></dd></div>}
+          {next && <div><dt>Next payment</dt><dd>{dayName(next.pay_by!)}<small>{money(Number(next.owed))} to {own(next.supplier)}</small></dd></div>}
         </dl>
         <div class="dk-find"><label class="field"><span class="sr">Search purchases</span><input type="search" placeholder="Supplier, product, IMEI or number" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} /></label>{add}</div>
         {rows.length ? <>
@@ -143,7 +144,7 @@ function One({ data, save, purchase: b, close }: Part & { purchase: Purchase; cl
         <section class="dk-act"><p><b class="num">{money(Number(b.owed))}</b> to pay{b.pay_by && `, by ${niceDate(b.pay_by)}`}</p><p class="dk-links"><button class="btn lime" type="button" onClick={() => setPaying(true)}>I paid</button></p></section>
       ))}
       <section class="dk-person">
-        <h3>{b.supplier ?? 'Nobody written down'}</h3><p>{niceDate(b.day)}<small>{b.by_name && `Written down by ${b.by_name}`}</small></p>
+        <h3>{b.supplier ?? 'Nobody written down'}</h3><p>{niceDate(b.day)}<small>{b.by_name && `Written down by ${own(b.by_name)}`}</small></p>
         {b.phone && <p class="dk-links"><a class="btn small" href={chat(b.phone, `Hello ${b.supplier}, `)} target="_blank" rel="noopener">WhatsApp</a><a class="btn small quiet" href={`tel:${b.phone}`}>Call {b.phone}</a></p>}
         {b.note && <blockquote>{b.note}</blockquote>}
       </section>
@@ -151,7 +152,7 @@ function One({ data, save, purchase: b, close }: Part & { purchase: Purchase; cl
         <ul class="dk-sum">{b.lines.map((l, i) => <li key={i}><span>{l.quantity} × {l.name}<small>{[pieceName(l), `${money(Number(l.unit_cost))} each`].filter(Boolean).join(', ')}</small>{l.imeis.length > 0 && <small class="num">IMEI {l.imeis.join(', ')}</small>}</span><span class="num">{money(l.quantity * Number(l.unit_cost))}</span></li>)}
           <li class="dk-total"><b>Total</b><b class="num">{money(Number(b.total))}</b></li></ul></section>
       {b.payments.length > 0 && <section><h3>What you paid</h3>
-        <ul class="dk-sum">{b.payments.map((m) => <li key={m.id} data-gone={m.undone_at !== null || undefined}><span>{dayName(m.day)}<small>{[m.undone_at && 'Undone', m.note, m.by_name && `by ${m.by_name}`].filter(Boolean).join(', ')}</small></span>
+        <ul class="dk-sum">{b.payments.map((m) => <li key={m.id} data-gone={m.undone_at !== null || undefined}><span>{dayName(m.day)}<small>{[m.undone_at && 'Undone', own(m.note), m.by_name && `by ${own(m.by_name)}`].filter(Boolean).join(', ')}</small></span>
           <span class="dk-links">{!m.undone_at && !gone && <button class="link" type="button" aria-label={`Undo the payment of ${money(Number(m.amount))}`} onClick={() => sure({ title: `Undo the payment of ${money(Number(m.amount))}?`, text: 'Then this money counts as still to pay.', yes: 'Undo it' }, () => save({ path: 'buying', type: 'undo_payment', id: m.id }), 'The payment is undone')}>Undo</button>}<span class="num">{money(Number(m.amount))}</span></span></li>)}</ul></section>}
       <InLedger data={data} number={b.number} />
       {!gone && <footer><button class="link dk-bad" type="button" onClick={() => sure({ title: `Undo ${b.number}?`, text: `Do this when it was written down by mistake. ${piecesOf(b) === 1 ? 'The piece leaves' : `The ${piecesOf(b)} pieces leave`} the shelf again${b.paid > 0 ? ', and what you paid does not count any more' : ''}.`, yes: 'Undo it' }, () => save({ path: 'buying', type: 'undo', number: b.number }), `${b.number} is undone`)}>Undo this purchase</button></footer>}

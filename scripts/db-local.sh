@@ -21,7 +21,7 @@ stop() {
 start() {
   mkdir -p "$RUN"; [ "$(id -u)" = 0 ] && chown postgres "$RUN"
   as_pg "$PGBIN/initdb" -D "$RUN/data" -U postgres --auth=trust -E UTF8 >/dev/null
-  as_pg "$PGBIN/pg_ctl" -D "$RUN/data" -w -l "$RUN/pg.log" -o "-p $PORT -k $RUN -c max_connections=120 -c fsync=off" start >/dev/null
+  as_pg "$PGBIN/pg_ctl" -D "$RUN/data" -w -l "$RUN/pg.log" -o "-p $PORT -k $RUN -c max_connections=120 -c fsync=off -c jit=off" start >/dev/null
   P=(psql -h 127.0.0.1 -p "$PORT" -U postgres -v ON_ERROR_STOP=1 -q)
   "${P[@]}" -f "$ROOT/tests/support/supabase-shim.sql"
   for f in "$ROOT"/supabase/migrations/*.sql; do "${P[@]}" -1 -f "$f"; done

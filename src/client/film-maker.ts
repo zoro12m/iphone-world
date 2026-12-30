@@ -1,0 +1,62 @@
+import { BlobSource, BufferTarget, canEncodeVideo, CanvasSink, Conversion, Input, MATROSKA, MP4, Mp4OutputFormat, Output, QTFF, Quality, WEBM } from 'mediabunny';
+import { bitsFor, FILM, sizeFor } from '~/lib/video';
+import { type Film, wrong } from './film';
+import { SendError } from './send';
+
+/**
+ * Makes a film of a phone small, on the device itself. A minute from a camera has 100 MB and more, and every customer would wait for that. What the
+ * film says about where and when it was taken stays behind.
+ */
+export async function makeFilm(file: File, tell: (part: number) => void, off: AbortSignal): Promise<Film> {
+  const input = new Input({ source: new BlobSource(file), formats: [MP4, QTFF, WEBM, MATROSKA] });
+  let run: Conversion | null = null;
+  const stop = () => void run?.cancel().catch(() => {});
+  off.addEventListener('abort', stop);
+  try {
+    const track = await input.getPrimaryVideoTrack().catch(() => null);
+    if (!track) throw wrong('That file is not a video we can open. Choose another one.');
+    if (!await track.canDecode()) throw wrong('This device cannot open that video. Add it from the phone that filmed it.');
+    const seconds = await input.computeDuration(), long = Math.min(seconds, FILM.long), notes: string[] = [];
+    if (!(seconds > 0.5)) throw wrong('That video is too short to show. Choose a longer one.');
+    const { width, height } = sizeFor(await track.getDisplayWidth(), await track.getDisplayHeight());
+    if (Math.min(width, height) < 240) throw wrong('That video is too small, so it looks blurry in the shop. Choose a sharper one.');
+    const bits = bitsFor(long);
+    if (!await canEncodeVideo('avc', { width, height, quality: new Quality({ bitrate: bits }) })) throw wrong('This device cannot make videos small. Try it on your phone with Chrome or Safari.');
+    if (seconds > FILM.long + 0.5) notes.push('The shop shows the first minute of it.');
+
+    const still = await (async () => {
+      // Not the very first moment: it is often dark, or still moving.
+      const shot = await new CanvasSink(track, { width, height, fit: 'fill' }).getCanvas(Math.min(1, long / 3) + await track.getFirstTimestamp());
+      if (!shot) return null;
+      const canvas = Object.assign(document.createElement('canvas'), { width, height });
+      canvas.getContext('2d')!.drawImage(shot.canvas, 0, 0, width, height);
+      return new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.8));
+    })();
+    if (!still) throw wrong('That video could not be opened. Choose another one.');
+    if (off.aborted) throw wrong('Stopped.');
+
+    const { averagePacketRate } = await track.computePacketStats(120), sound = await input.getPrimaryAudioTrack();
+    const target = new BufferTarget(), output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target });
+    run = await Conversion.init({
+      input, output, tracks: 'primary', showWarnings: false, tags: () => ({}), ...(seconds > FILM.long && { trim: { start: 0, end: FILM.long } }),
+      video: { codec: 'avc', width, height, fit: 'fill', quality: new Quality({ bitrate: bits }), keyFrameInterval: 2, allowTransformationMetadata: false, forceTranscode: true, ...(averagePacketRate > 31 && { frameRate: 30 }) },
+      // The sound of nearly every phone goes along as it is. Another kind is written anew, where the device can.
+      audio: { codec: 'aac' },
+    });
+    if (!run.isValid || run.discardedTracks.some((t) => t.track === track)) throw wrong('This device cannot open that video. Add it from the phone that filmed it.');
+    if (sound && run.discardedTracks.some((t) => t.track === sound)) notes.push('The sound could not go along on this device. If it matters, add the video from the phone that filmed it.');
+    run.onProgress = tell;
+    if (off.aborted) throw wrong('Stopped.');
+    await run.execute();
+    const video = new Blob([target.buffer!], { type: 'video/mp4' });
+    if (video.size > FILM.most) throw wrong('That video stays too large for the shop. Choose a shorter one.');
+    return { video, still, width, height, notes };
+  } catch (error) {
+    if (error instanceof SendError) throw error;
+    console.warn('film', error);
+    throw wrong('That video could not be made ready. Try again, or choose another one.');
+  } finally {
+    off.removeEventListener('abort', stop);
+    input.dispose();
+  }
+}

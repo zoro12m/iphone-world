@@ -664,6 +664,8 @@ test('the gift card: small while people shop, theirs by phone number, and one gi
     await page.emulateMedia({ media: 'print' });
     await expect(page.locator('.dk-gift')).toBeHidden();
     await page.emulateMedia({ media: 'screen' });
+    // The menu changes its colour for a moment, and half of that has too little contrast.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/admin?x=3#Dashboard');
     await page.getByRole('link', { name: 'gift card is full' }).click();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);

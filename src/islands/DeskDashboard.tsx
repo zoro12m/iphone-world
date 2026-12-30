@@ -3,6 +3,7 @@ import { send, SendError } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { repairName } from '~/config/services';
 import { shopDay } from '~/lib/day';
+import { own } from '~/lib/bidi';
 import { money } from '~/lib/money';
 import { unlisted } from '~/lib/pieces';
 import { proofLabels } from '~/lib/proof';
@@ -90,7 +91,7 @@ export default function Dashboard({ data, save, alerts }: Screen) {
             <>
               <dl class="dk-figures">
                 {now.profit !== undefined && <div><dt>Profit</dt><dd class="num">{now.uncosted && !now.profit ? 'Not known' : money(now.profit)}<small>{now.uncosted && !now.profit ? 'Fill in what your products cost you' : now.uncosted ? `Without ${count(now.uncosted, 'item', 'items')} that ${now.uncosted === 1 ? 'has' : 'have'} no cost, and without repairs` : 'Goods only, without repairs and delivery'}</small></dd></div>}
-                <div><dt>Sales</dt><dd class="num">{now.deals}<small>{now.deals ? `${money(Math.round(now.sales / now.deals))} on average` : 'None yet'}</small></dd></div>
+                <div><dt>Sales</dt><dd class="num">{now.deals}<small>{!now.deals ? 'None yet' : now.sales > 0 ? `${money(Math.round(now.sales / now.deals))} on average` : ''}</small></dd></div>
                 <div><dt>Still to collect</dt><dd class="num">{money(Number(open.amount))}<small>{open.orders ? `${count(open.orders, 'open order', 'open orders')}${open.unpriced ? `, ${open.unpriced} without a price yet` : ''}` : 'No open orders'}</small></dd></div>
               </dl>
               <Bars days={sales.days} span={days} />
@@ -102,7 +103,7 @@ export default function Dashboard({ data, save, alerts }: Screen) {
 
         <div class="dk-aside">
           <section><header><h2>Next visits</h2>{visits.length > 0 && <a class="link" href={linkTo('Repairs', 'visits')}>All visits</a>}</header>
-            {visits.length ? <ul class="dk-next">{visits.slice(0, 4).map((r) => <li key={r.number}><a href={linkTo('Repairs', '', r.number)}><span class="dk-day"><b>{dayName(r.preferred_date!)}</b><small>{r.preferred_time || 'No time yet'}</small></span><span><b>{r.model}</b><small>{r.customer_name}, {r.services.map(repairName).join(', ')}</small></span></a></li>)}</ul> : <p class="soft">No repair visit is confirmed yet.</p>}
+            {visits.length ? <ul class="dk-next">{visits.slice(0, 4).map((r) => <li key={r.number}><a href={linkTo('Repairs', '', r.number)}><span class="dk-day"><b>{dayName(r.preferred_date!)}</b><small>{r.preferred_time || 'No time yet'}</small></span><span><b>{r.model}</b><small>{own(r.customer_name)}, {r.services.map(repairName).join(', ')}</small></span></a></li>)}</ul> : <p class="soft">No repair visit is confirmed yet.</p>}
           </section>
           <Latest data={data} />
         </div>
@@ -230,7 +231,7 @@ function Where({ now }: { now: Sales['totals']['now'] }) {
 /** The largest number of the desk. It counts up when it is there, so somebody sees that it is new. Until then its place is kept. */
 function Sum({ value }: { value: number | undefined }) {
   const shown = useCount(value ?? 0);
-  return <p class="dk-sum num" data-wait={value === undefined || undefined}><span aria-hidden="true">{value === undefined ? '$0' : money(shown === Math.round(value) ? value : shown)}</span>{value !== undefined && <span class="sr">{money(value)}</span>}</p>;
+  return <p class="dk-grand num" data-wait={value === undefined || undefined}><span aria-hidden="true">{value === undefined ? '$0' : money(shown === Math.round(value) ? value : shown)}</span>{value !== undefined && <span class="sr">{money(value)}</span>}</p>;
 }
 
 interface Line { at: string; key: string; area: Area; title: string; about: string; end: string; status: string; photo: string | null; icon: IconName }
@@ -239,11 +240,11 @@ function Latest({ data }: { data: DeskData }) {
   const photo = new Map(data.products.map((p) => [p.id, p.photo]));
   const all: Line[] = [
     ...data.orders.map((o): Line => ({
-      at: o.created_at, key: o.number, area: 'Orders', title: o.order_items.map((i) => (i.quantity > 1 ? `${i.quantity} × ${i.name}` : i.name)).join(', '), about: o.customer_name,
+      at: o.created_at, key: o.number, area: 'Orders', title: o.order_items.map((i) => (i.quantity > 1 ? `${i.quantity} × ${own(i.name)}` : own(i.name))).join(', '), about: own(o.customer_name),
       end: o.has_price_on_request ? 'To agree' : money(Number(o.total)), status: o.status, photo: o.order_items.map((i) => photo.get(i.product_id ?? 0)).find(Boolean) ?? null, icon: 'bag',
     })),
-    ...data.repairs.map((r): Line => ({ at: r.created_at, key: r.number, area: 'Repairs', title: r.model, about: `${r.customer_name}, ${r.services.map(repairName).join(', ')}`, end: r.quote ? money(Number(r.quote)) : '', status: r.status, photo: null, icon: 'repair' })),
-    ...data.tradeIns.map((t): Line => ({ at: t.created_at, key: t.number, area: 'Trade-ins', title: `${t.model}, ${t.storage}`, about: `${t.customer_name}, trade-in`, end: t.offer ? money(Number(t.offer)) : '', status: t.status, photo: null, icon: 'trade' })),
+    ...data.repairs.map((r): Line => ({ at: r.created_at, key: r.number, area: 'Repairs', title: r.model, about: `${own(r.customer_name)}, ${r.services.map(repairName).join(', ')}`, end: r.quote ? money(Number(r.quote)) : '', status: r.status, photo: null, icon: 'repair' })),
+    ...data.tradeIns.map((t): Line => ({ at: t.created_at, key: t.number, area: 'Trade-ins', title: `${t.model}, ${t.storage}`, about: `${own(t.customer_name)}, trade-in`, end: t.offer ? money(Number(t.offer)) : '', status: t.status, photo: null, icon: 'trade' })),
   ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 7);
   const days = [...new Set(all.map((l) => dayName(l.at)))];
   return (
@@ -264,7 +265,8 @@ function Latest({ data }: { data: DeskData }) {
 }
 
 function Change({ now, before, than }: { now: number; before: number; than: string }) {
-  if (before <= 0) return <small>{now > 0 ? `Nothing sold ${than}` : `The same as ${than}`}</small>;
+  if (now < 0) return <small>More came back than was sold</small>;
+  if (before <= 0) return <small>{before < 0 ? `More came back than was sold ${than}` : now > 0 ? `Nothing sold ${than}` : `The same as ${than}`}</small>;
   const percent = Math.round(((now - before) / before) * 100);
   return <small>{percent === 0 ? `The same as ${than}` : `${Math.abs(percent)}% ${percent > 0 ? 'more' : 'less'} than ${than}`}</small>;
 }
@@ -279,6 +281,7 @@ const roundUp = (n: number) => {
 function Bars({ days, span }: { days: Sales['days']; span: number }) {
   const [at, setAt] = useState<number | null>(null);
   const most = Math.max(0, ...days.map((d) => d.sales));
+  if (!most && days.some((d) => d.sales < 0)) return <p class="dk-none">More came back than was sold in the last 30 days.</p>;
   if (!most) return <p class="dk-none">No sales in the last 30 days. Online orders, sales you record under Stock and collected repairs add up here.</p>;
   const top = roundUp(most);
   const point = (e: PointerEvent) => {

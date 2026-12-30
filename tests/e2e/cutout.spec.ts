@@ -43,7 +43,7 @@ async function add(page: Page, file: Awaited<ReturnType<typeof photo>>['file']) 
   const editor = page.locator('.dk-edit');
   await editor.getByLabel('Name', { exact: true }).fill(name);
   await editor.getByLabel('Price in $').fill('19.5');
-  await editor.locator('input[type=file]').setInputFiles(file);
+  await editor.locator('input[type=file][accept^=image]').setInputFiles(file);
   await expect(editor.locator('.dk-photos img')).toHaveCount(1);
   return { editor, name, saved: async () => { await editor.getByRole('button', { name: 'Save product' }).click(); await expect(editor).toHaveCount(0); return `/shop/${name.toLowerCase().replaceAll(' ', '-')}`; } };
 }
@@ -178,7 +178,7 @@ test('when a background cannot be taken away, the desk says so and one tap tries
   await expect(editor.getByText('The 5,000 free backgrounds of this month are used up.')).toBeVisible();
   near((await colours(page, '.dk-photos img')).corner, blue);
   // A photo that is too small is said, and the good one next to it goes in.
-  await editor.locator('input[type=file]').setInputFiles(['public/photos/iphone-16-pro-natural-500.webp', 'public/apple-touch-icon.png', 'public/icon-512.png']);
+  await editor.locator('input[type=file][accept^=image]').setInputFiles(['public/photos/iphone-16-pro-natural-500.webp', 'public/apple-touch-icon.png', 'public/icon-512.png']);
   await expect(editor.getByText('so it looks blurry in the shop')).toBeVisible();
   await expect(editor.locator('.dk-photos img')).toHaveCount(3);
   // Another try works when the service does.
@@ -237,7 +237,7 @@ test('a photo of a phone camera opens, also in the format of a phone, and a file
   near(original.corner, [43, 176, 74]);
 
   // What is no photo is refused in words, and the photo that was there stays.
-  const files = editor.locator('input[type=file]');
+  const files = editor.locator('input[type=file][accept^=image]');
   await files.setInputFiles({ name: 'film.heic', mimeType: 'image/heic', buffer: Buffer.from('\0\0\0\x18ftypmp42 and nothing we know') });
   await expect(editor.getByText('This file could not be opened as a photo (image/heic, 0.0 MB).')).toBeVisible();
   await files.setInputFiles({ name: 'cloud.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(0) });

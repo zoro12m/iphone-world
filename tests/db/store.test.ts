@@ -1033,6 +1033,24 @@ describe('phones of the ledger', () => {
     expect(await shows(slug)).toEqual({ active: true, stock: 0 });
   });
 
+  it('knows which phone is not mjamrak, and hands that one over last', async () => {
+    const marks = async () => (await pool.query('select id, no_customs from ledger_phones order by id')).rows.map((r) => `${r.id} ${r.no_customs}`);
+    // The first one came in first, and is the one that is not mjamrak.
+    await has(phone('1', { is_new: true, no_customs: true }), phone('2', { is_new: true }));
+    expect(await marks()).toEqual(['1 true', '2 false']);
+    const there = { product_id: await id(), storage: '256GB', color: 'Blue titanium' };
+    for (const n of ['1', '2']) expect((await put(n, there)).ok).toBe(true);
+    const first = (await buy()).data.number;
+    expect([(await row('2')).order, (await row('1')).order]).toEqual([first, null]);
+    const second = (await buy()).data.number;
+    expect((await row('1')).order).toBe(second);
+    // Its papers came: the ledger takes the word away again, and nothing else changes.
+    await has(phone('1', { is_new: true }), phone('2', { is_new: true, no_customs: false }));
+    expect(await marks()).toEqual(['1 false', '2 false']);
+    expect((await row('1')).order).toBe(second);
+    for (const n of [first, second]) await cancel(n);
+  });
+
   it('takes a phone out of the shop again as if nothing had happened', async () => {
     await shelfOfThree();
     await has(phone('1', { is_new: true }), phone('2', { is_new: true }), phone('3', { is_new: true }));

@@ -163,7 +163,8 @@ test('a note stays with the order, and a cancelled one can be deleted for good',
   await pane(page).getByRole('button', { name: /^Delete/ }).click();
   await answer(page, 'Delete it');
   await expect(pane(page)).toHaveCount(0);
-  expect((await request.post('/api/track', { data: { number, phone } })).status()).toBe(404);
+  // The order leaves the screen first, and the database a moment later.
+  await expect.poll(async () => (await request.post('/api/track', { data: { number, phone } })).status()).toBe(404);
 });
 
 test('a question that is answered can be deleted, and whoever waited is told once', async ({ page, request }) => {

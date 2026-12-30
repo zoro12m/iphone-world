@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { fetchPhoto, ownAddress, prepare, upload, type Shot } from '~/client/photos';
+import { keep, makeFilm, type Film } from '~/client/film';
 import { send, SendError } from '~/client/send';
 import { money } from '~/lib/money';
 import { groupName, isPhone, kindOf } from '~/lib/kind';
@@ -12,7 +13,7 @@ import { count, listed, pieceName } from '~/lib/pieces';
 import { proofLabels, proofValue, type ProofLabel } from '~/lib/proof';
 import { plain, readyFor, readyIphones } from '~/lib/ready';
 import { FromLedger, hasWords, needPrice, Waiting, waitingGroups, type Alike } from './DeskLedger';
-import { ask, Empty, FindBox, Heads, say, sorted, sure, Tabs, unsaved, type Sort } from './desk-parts';
+import { ask, Empty, FindBox, Heads, say, sorted, sure, Tabs, useMore, unsaved, type Sort } from './desk-parts';
 import { FrameWindow } from './DeskFrame';
 import { DeskLabels } from './DeskLabels';
 import { Camera, ScanWindow, type Heard } from './DeskScan';
@@ -38,7 +39,7 @@ let lines = 0;
 
 export const blank: Draft = {
   id: null, code: '', codes: [], name_en: '', description_en: '', brand: '', category_id: null, price: '', compare_at_price: '', cost_price: '', stock: '1', low_stock_threshold: '2',
-  active: true, featured: false, best_seller: false, preorder: false, arrives: '', price_on_request: false, condition: 'new', sizes: [], colors: [], images: [], specs: [], fits: '', fits_all: false, counts: {}, photo: null, ledger: false,
+  active: true, featured: false, best_seller: false, preorder: false, arrives: '', price_on_request: false, condition: 'new', sizes: [], colors: [], images: [], video_url: null, specs: [], fits: '', fits_all: false, counts: {}, photo: null, ledger: false,
 };
 const typed = (v?: number | null) => (v == null ? '' : String(Number(v)));
 const edit = (p: DeskProduct): Draft => {
@@ -121,6 +122,7 @@ export default function Products({ data, save, go, place }: Screen) {
   const named = new Map(data.categories.map((c) => [c.id, c.name_en]));
   const found = sorted((finish ? find(unfinished, text) : show === 'hidden' ? find(data.products, text).filter((p) => !p.active) : find(data.products, text)).filter((p) => !category || String(p.category_id) === category), sort,
     (p, by) => (by === 'name' ? p.name_en : by === 'category' ? named.get(p.category_id ?? 0) ?? null : by === 'stock' ? p.stock : by === 'earns' ? earns(p) : p.price_on_request ? null : Number(p.price)));
+  const part = useMore(found, [show, text, category, sort.by, sort.down].join('|'));
   const cols: [string, string][] = [['', ''], ['name', 'Product'], ['category', 'Category'], ['stock', 'In stock'], ['price', 'Price'], ...(owner ? [['earns', 'You earn'] as [string, string]] : [])];
   const editor = open && <Editor key={putting?.[0].id ?? open.id ?? 'new'} draft={open} phones={putting ?? undefined} data={data} save={save} go={go} onClose={close} onCopy={(d) => setOpen({ ...d, id: null, code: '', codes: [], name_en: `${d.name_en} copy`, stock: '0', counts: {}, active: false })} />;
   const tabs = <Tabs area="Products" label="Show" at={show} items={[{ key: '', label: 'Everything', n: data.products.length + n }, ...(finish || unfinished.length ? [{ key: 'finish', label: 'To finish', n: unfinished.length }] : []), ...(show === 'hidden' || data.products.some((p) => !p.active) ? [{ key: 'hidden', label: 'Hidden from the shop', n: data.products.filter((p) => !p.active).length }] : []), ...(data.ledger?.link || show === 'ledger' ? [{ key: 'ledger', label: 'From your ledger', n }] : []), { key: 'categories', label: 'Categories' }]} />;
@@ -142,7 +144,7 @@ export default function Products({ data, save, go, place }: Screen) {
         <Waiting data={data} save={save} {...doors} short text={text} /></section>}
       {found.length ? <Heads class="dk-product-cols" cols={cols} sort={sort} onSort={setSort} /> : !phones && <p class="dk-none">{finish && !text && !category ? 'Every product in the shop is complete.' : 'Nothing matches that.'}</p>}
       <ul class="dk-products" data-owner={owner || undefined}>
-        {found.map((p) => (
+        {part.rows.map((p) => (
           <li key={p.id}><button type="button" onClick={() => setOpen(edit(p))}>
             {p.photo ? <img src={p.photo} alt="" loading="lazy" /> : <span class="dk-nopic">No photo</span>}
             <span class="dk-title"><b>{p.name_en}</b><small>{about(p)}</small>{finish && <small class="dk-lacks">Missing: {toFinish(p, owner).join(', ')}</small>}</span>
@@ -153,6 +155,7 @@ export default function Products({ data, save, go, place }: Screen) {
           </button></li>
         ))}
       </ul>
+      {part.more}
       {editor}
     </>
   );
@@ -188,6 +191,7 @@ export function productOf(d: Draft, { was, owner, fit }: { was: Draft; owner: bo
     storage_prices: Object.fromEntries(sizes.filter((s) => s.price.trim() !== '').map((s) => [s.size.trim(), number(s.price, `Check the price for ${s.size}.`)])),
     // A photo keeps its colour while that colour is on the list, also under another name.
     colors: colors.map(({ name, hex }) => ({ name: name.trim(), hex })), images: d.images.map((i) => ({ ...i, color: (colors.find((c) => c.name === i.color) ?? colors.find((c) => c.was === i.color))?.name.trim() ?? null })),
+    ...((d.id === null ? d.video_url : d.video_url !== was.video_url) ? { video_url: d.video_url } : {}),
     specs: d.specs.filter((s) => s.label.trim() && s.value.trim()), compatible_models: fit === 'some' ? [...new Set(d.fits.split(',').map((m) => m.trim()).filter(Boolean))] : [], fits_all: fit === 'all',
     // Only a new product starts with a number here. Later every piece goes through Stock.
     ...(d.id === null
@@ -299,6 +303,29 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
   });
   const [framing, setFraming] = useState<Draft['images'][number] | null>(null);
 
+  /** The film that was just made, so it shows here before anything is saved. */
+  const film = useRef<(Film & { url: string; here: string }) | null>(null);
+  const [filming, setFilming] = useState<string | null>(null);
+  const stop = useRef<AbortController | null>(null);
+  useEffect(() => () => { stop.current?.abort(); if (film.current) URL.revokeObjectURL(film.current.here); }, []);
+  const addFilm = (file?: File) => file && void run(async () => {
+    const off = stop.current = new AbortController();
+    setFilming('Opening it');
+    try {
+      const made = await makeFilm(file, (part) => setFilming(`Making it small: ${Math.round(part * 100)}%`), off.signal);
+      setFilming('Sending it');
+      const url = await keep(made);
+      if (off.signal.aborted) return;
+      if (film.current) URL.revokeObjectURL(film.current.here);
+      film.current = { ...made, url, here: URL.createObjectURL(made.video) };
+      setD((now) => ({ ...now, video_url: url }));
+    } catch (e) {
+      if (!off.signal.aborted) throw e;
+    } finally {
+      setFilming(null);
+    }
+  });
+
   /** The products there were before a new one was sent and nobody answered. */
   const unsure = useRef<Set<number> | null>(null);
   const submit = async (e: SubmitEvent) => {
@@ -341,6 +368,7 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
         <header><h2>{phones ? 'Put in the shop' : d.id ? draft.name_en : 'Add a product'}</h2><button class="btn small quiet" type="button" onClick={() => void leave()}>Close</button></header>
         <section>
         {phones && <p class="dk-from">Your ledger says <b>{[phones[0].name, phones[0].storage, phones[0].color, phones[0].battery && `battery ${nameLedgerPhone(phones[0]).battery || phones[0].battery}`].filter(Boolean).join(', ')}</b><small>{phones.map((f) => f.imei).filter(Boolean).map((x) => `IMEI ${x}`).join(', ')}</small></p>}
+        {phones?.[0].no_customs && <p class="notice">Your ledger says that this phone is not mjamrak. Customers do not read that by themselves: write it in the description if they should know.</p>}
         {d.id === null && <label class="field"><span>Which iPhone is it?</span><select autofocus value={ready?.name ?? ''} onChange={(e) => choose((e.target as HTMLSelectElement).value)}><option value="">Something else: type its name below</option>{readyIphones.map((r) => <option key={r.name}>{r.name}</option>)}</select></label>}
         <label class="field"><span>Name</span><input {...text('name_en')} maxLength={120} placeholder="iPhone 17 Pro" /></label>
         <div class="dk-3">
@@ -379,6 +407,15 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
             })}
             <li class="dk-add"><label><input type="file" accept="image/*" multiple onChange={(e) => { const input = e.target as HTMLInputElement; add(input.files); input.value = ''; }} /><span>{uploading || 'Add photos'}</span></label></li>
           </ul>
+        </fieldset>
+        <fieldset class="dk-film"><legend class="label">Video</legend>
+          <p class="soft">It plays on the page of this product, next to the photos, without sound until somebody turns it on. Up to one minute: a longer one is cut there. Hold the phone upright.</p>
+          {d.video_url && !filming && <video key={d.video_url} src={film.current?.url === d.video_url ? film.current.here : d.video_url} controls playsInline muted preload="metadata" aria-label="The video of this product" />}
+          {film.current && film.current.url === d.video_url && film.current.notes.map((n) => <p class="soft" role="status" key={n}>{n}</p>)}
+          {filming
+            ? <p class="dk-making" role="status"><b>{filming}</b><button class="btn small quiet" type="button" onClick={() => stop.current?.abort()}>Stop</button></p>
+            : <div class="dk-line"><label class="btn small quiet"><input class="sr" type="file" accept="video/*" disabled={busy} onChange={(e) => { const input = e.target as HTMLInputElement; addFilm(input.files?.[0]); input.value = ''; }} />{d.video_url ? 'Choose another video' : 'Add a video'}</label>
+              {d.video_url && <button class="link" type="button" onClick={() => set({ video_url: null })}>Remove</button>}</div>}
         </fieldset>
         <section><h3>Stock and condition</h3>
         <div class="dk-3">
@@ -428,7 +465,7 @@ function Editor({ draft, phones, data, save, go, onClose, onCopy }: { draft: Dra
         {d.preorder && <label class="field"><span>When does it arrive? (optional)</span><input maxLength={60} placeholder="End of January" value={d.arrives} onInput={(e) => set({ arrives: (e.target as HTMLInputElement).value })} /><span class="hint">Customers read this before they order. Leave it empty if you do not know.</span></label>}
         </section>
         {d.id !== null && <p class="dk-links dk-tail"><button class="btn small quiet" type="button" onClick={() => onCopy(d)}>Make a copy</button>{draft.active && <a class="btn small quiet" href={`/shop/${data.products.find((p) => p.id === d.id)?.slug}`} target="_blank" rel="noopener">See it in the shop</a>}<button class="link dk-bad" type="button" onClick={erase}>Delete this product</button></p>}
-        <footer>{message && <Note>{message}</Note>}<button class="btn lime" disabled={busy}>{uploading || turning ? 'Preparing photos' : busy ? 'Saving' : phones ? 'Put in the shop' : 'Save product'}</button></footer>
+        <footer>{message && <Note>{message}</Note>}<button class="btn lime" disabled={busy}>{filming ? 'Preparing the video' : uploading || turning ? 'Preparing photos' : busy ? 'Saving' : phones ? 'Put in the shop' : 'Save product'}</button></footer>
       </form>
       {labels && saved && <DeskLabels product={saved} onClose={() => setLabels(false)} />}
       {framing && <FrameWindow photo={shots.current.get(framing.url)?.original.photo ?? ownAddress(framing.url)} onFrame={(f) => turn(framing, f)} onClose={() => setFraming(null)} />}

@@ -26,7 +26,7 @@ export interface DeskProduct {
   cost_price?: number | null;
   /** All pieces together, also those the shop does not offer because their colour or size is not on the list. */
   stock: number; pieces: (Piece & { cost?: number | null })[]; low_stock_threshold: number; active: boolean; featured: boolean; best_seller: boolean; preorder: boolean; arrives: string; price_on_request: boolean; condition: 'new' | 'used' | 'refurbished';
-  storage_options: string[]; storage_prices: Record<string, number>; colors: Color[]; images: Pick<ProductImage, 'url' | 'color' | 'model' | 'cut'>[];
+  storage_options: string[]; storage_prices: Record<string, number>; colors: Color[]; images: Pick<ProductImage, 'url' | 'color' | 'model' | 'cut'>[]; video_url: string | null;
   specs: { label: string; value: string }[]; compatible_models: string[]; fits_all: boolean;
   /** What customers see first: the shop's own photo, or a licensed one of the same model. */
   photo: string | null;
@@ -35,7 +35,7 @@ export interface DeskProduct {
 }
 /** A phone of the shop's money ledger, as somebody typed it there. `gone_at` is since when it is not there any more. */
 export interface LedgerPhone {
-  id: string; name: string; imei: string; storage: string; color: string; battery: string; is_new: boolean; asking: number | null; first_seen: string; gone_at: string | null; skipped: boolean;
+  id: string; name: string; imei: string; storage: string; color: string; battery: string; is_new: boolean; asking: number | null; no_customs: boolean; first_seen: string; gone_at: string | null; skipped: boolean;
   /** Where it is in the shop, and the order it is for. */
   product_id: number | null; piece_storage: string; piece_color: string; order: { number: string; status: string } | null;
 }

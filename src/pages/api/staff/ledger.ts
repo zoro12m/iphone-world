@@ -4,7 +4,7 @@ import { clearPages } from '~/lib/catalog';
 import { ledgerOn, look, mailAgain, startLink, stopLink } from '~/lib/ledger';
 import { requireOwner, requireStaff } from '~/lib/staff';
 import { DbError, rpc, select, update } from '~/lib/supabase';
-import { newSlug, product } from './desk';
+import { product, saveFilm, withSlug } from './desk';
 
 const phone = z.string().min(1).max(80);
 /** Several only when they are all the same. */
@@ -55,9 +55,10 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       await look({ every: 2 });
       return { ok: true };
     case 'new': {
-      const { cost_price, ...rest } = c.product;
-      const p = { ...rest, slug: await newSlug('products', rest.name_en), ...(staff.role === 'owner' && cost_price !== undefined ? { cost_price } : {}) };
-      const id = await rpc<number>('ledger_put', { p_phones: c.phones, p: { product: p }, p_by: by });
+      const { cost_price, video_url, ...rest } = c.product;
+      const p = { ...rest, ...(staff.role === 'owner' && cost_price !== undefined ? { cost_price } : {}) };
+      const id = await withSlug('products', rest.name_en, (slug) => rpc<number>('ledger_put', { p_phones: c.phones, p: { product: { ...p, slug } }, p_by: by }));
+      await saveFilm(id, video_url);
       await clearPages(ctx);
       return { id };
     }
@@ -65,9 +66,9 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       const put: string[] = [];
       try {
         for (const it of c.items) {
-          const { cost_price: _cost, ...rest } = it.product;
+          const { cost_price: _cost, video_url: _film, ...rest } = it.product;
           try {
-            await rpc<number>('ledger_put', { p_phones: it.phones, p: { product: { ...rest, slug: await newSlug('products', rest.name_en) } }, p_by: by });
+            await withSlug('products', rest.name_en, (slug) => rpc<number>('ledger_put', { p_phones: it.phones, p: { product: { ...rest, slug } }, p_by: by }));
             put.push(...it.phones);
           } catch (error) {
             // One that was sold in the meantime does not stop the others. The desk says which.

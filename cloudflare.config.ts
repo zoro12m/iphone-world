@@ -40,6 +40,8 @@ export default defineConfig(({ mode }) => ({
       // The weekly copies of the shop: private, and not with Supabase, so one accident cannot take both. See src/lib/backup.ts.
       // The number only says which store it is. Nobody can open it with that.
       BACKUPS: bindings.kv({ id: 'af01c1ba1836438f93686da4ea803c9b' }),
+      // The films of products: src/lib/films.ts. A store of its own, because everybody may see them. Without a number Cloudflare makes it with the first deploy.
+      FILMS: bindings.kv(),
       // Takes the background off a product photo: src/pages/api/staff/cutout.ts. 5,000 photos a month are free, and then it stops until the next
       // month. It cannot cost anything without a paid plan of Cloudflare Images.
       IMAGES: bindings.images(),
