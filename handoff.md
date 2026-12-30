@@ -25,17 +25,17 @@ What the owner decided, and what stays true:
 
 ## 2. Where things stand
 
-| What | State on 29 December 2026 |
+| What | State on 30 December 2026 |
 | --- | --- |
-| Live site, https://new.iphoneworld.workers.dev | Commit `661b250`, published on 29 December at 14:30 UTC with the owner's yes, version `3819ee58`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | The owner finds the home page too full (29 December). Three calmer ones wait for their choice on a private page, with today's next to them: the same page tidied, four doors (recommended), and one question. Nothing of it is in the code yet. The **gift card is online but switched off**: the owner types the gifts first, more than one, or the card does not say that the gift grows |
+| Live site, https://new.iphoneworld.workers.dev | Commit `a50f13c`, published on 30 December at 05:59 UTC with the owner's yes, version `a1d8ae0a`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
+| Work that waits for a yes | Nothing. The owner turned down the new home page and everything else for the shop on 30 December, and took only the dashboard. The **gift card is online but switched off**: the owner types the gifts first, more than one, or the card does not say that the gift grows |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. 7 products and 2 orders, the older one delivered. No repairs, trade-ins or purchases yet. Nothing in it is open to the public, and stock, pieces and stock book agree for every product |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
-| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the waiting work |
+| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds what is live |
 | Tests, run on 30 December | 226 for the database and the rules and 225 in the browser pass, 1 is skipped on purpose, no type errors |
 
 The branches of this repository, which everybody can read:
@@ -85,6 +85,10 @@ The rest of the site:
 | `graphify-out/` | The graph of code and notes. Ask it before reading files one by one |
 
 ## 4. What changed
+
+**Live since 30 December, 05:59 UTC, with the owner's yes: the new dashboard, and nothing else.** The owner had sent six videos of a web designer. A new home page, new cards and a comparison of iPhones were built after them
+and shown in the trial copy. They did not like those at all: "only the dashboard, and leave the rest as it is". Every script and style of the shop is the same file as before. Every public page was opened on a phone and a
+computer afterwards. The dashboard itself was tried in the tests and in the trial copy only, because nobody but the staff can sign in on the live site.
 
 **Live since 29 December, 14:30 UTC, with the owner's yes.** Every page was opened on a phone and a computer afterwards, and nothing was wrong. The owner had asked for three things: nicer lettering in the strip with the brands, another look at Mobile Zone, and whether every button of the desk works.
 They chose the letters of the menu for the strip. Then they asked for two more things: headings that are not so wide and heavy (`--bold` in `src/styles/global.css` and the sizes next to it), and a gift card that says
@@ -227,7 +231,7 @@ to customers nobody can collect, so there is no hurry.
    ```
 
 4. Wait two minutes. Then look at the home page, `/shop`, a product and the sign-in of `/admin` on the live site, on a phone and on a computer
-5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the corrections of 29 December it was `5629a5ca`, before the studio for photos `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. All of them work with the database of today
+5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the new dashboard it was `3819ee58`. Before the corrections of 29 December it was `5629a5ca`, before the studio for photos `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. All of them work with the database of today
 6. Correct [docs/roadmap.md](docs/roadmap.md) and this file
 
 **Live since 28 December: the background of every product photo goes away by itself.** The owner wants **always only the item** in the shop, because there is no clear background there

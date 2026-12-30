@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-30)
 
 ## Corpus Check
-- 277 files · ~278,803 words
+- 277 files · ~278,904 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: (none) 5, .webmanifest 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `3e467097`
+- Built from commit: `a50f13ce`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -117,16 +117,16 @@
 10. `Editor()` - 39 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `Catalogue` --references--> `getCatalog()`  [INFERRED]
+- `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
+  docs/how-it-works.md → src/islands/ui.tsx
+- `Buy stock, not money out` --references--> `requestsFor()`  [INFERRED]
+  docs/ledger-link.md → src/lib/firestore.ts
+- `Phones of the ledger` --references--> `isGone()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
 - `The visitor's iPhone` --references--> `isAccessory()`  [INFERRED]
   docs/how-it-works.md → src/lib/kind.ts
-- `Phones of the ledger` --references--> `isGone()`  [INFERRED]
+- `Catalogue` --references--> `getCatalog()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
-- `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
-  docs/how-it-works.md → src/islands/ui.tsx
-- `Finding things` --references--> `openPhoto()`  [INFERRED]
-  docs/how-it-works.md → src/client/open-photo.ts
 
 ## Import Cycles
 - None detected.
@@ -477,17 +477,17 @@ Nodes (8): uqr@0.1.3, engines, node, name, private, type, version, uqr
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `body()` connect `api.ts` to `desk.ts`, `lib/ledger.ts`, `staff.ts`, `core.js`, `ApiError`, `catalog.ts`?**
-  _High betweenness centrality (0.081) - this node is a cross-community bridge._
+- **Why does `vitest` connect `cutout-endpoint.test.ts` to `package.json`, `Checkout.tsx`, `desk-types.ts`, `lib/ledger.ts`, `[slug].astro`, `push.ts`, `store.test.ts`, `build.mjs`, `lib/cutout.ts`, `ledger-check.ts`, `studio.test.ts`, `scan.ts`, `GiftCard.tsx`, `Guide.tsx`, `lib/photos.ts`, `Editor`, `SendError`, `backup.test.ts`, `Brands.astro`, `package.json`?**
+  _High betweenness centrality (0.060) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useSubmit()` (e.g. with `While a page is still loading` and `Code`) actually correct?**
   _`useSubmit()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `astro/tsconfigs/strict`, `JWT_SECRET`, `RFC-8292` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `money` be split into smaller, more focused modules?**
   _Cohesion score 0.11596638655462185 - nodes in this community are weakly interconnected._
-- **Why does `constructor()` connect `core.js` to `api.ts`?**
-  _High betweenness centrality (0.079) - this node is a cross-community bridge._
+- **Why does `body()` connect `api.ts` to `desk.ts`, `lib/ledger.ts`, `staff.ts`, `core.js`, `ApiError`, `catalog.ts`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `vitest` connect `cutout-endpoint.test.ts` to `package.json`, `Checkout.tsx`, `desk-types.ts`, `lib/ledger.ts`, `[slug].astro`, `push.ts`, `store.test.ts`, `build.mjs`, `lib/cutout.ts`, `ledger-check.ts`, `studio.test.ts`, `scan.ts`, `GiftCard.tsx`, `Guide.tsx`, `lib/photos.ts`, `Editor`, `SendError`, `backup.test.ts`, `Brands.astro`, `package.json`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+- **Why does `constructor()` connect `core.js` to `api.ts`?**
+  _High betweenness centrality (0.045) - this node is a cross-community bridge._
