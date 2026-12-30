@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-30)
 
 ## Corpus Check
-- 278 files · ~281,002 words
+- 278 files · ~281,900 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: (none) 5, .webmanifest 2, .example 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `b41ff3b2`
+- Built from commit: `564a5a10`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -130,8 +130,8 @@
   docs/how-it-works.md → src/lib/kind.ts
 - `Phones of the ledger` --references--> `isGone()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
-- `Staff desk` --references--> `go()`  [INFERRED]
-  docs/how-it-works.md → src/islands/Desk.tsx
+- `4. What changed` --references--> `tryPrice()`  [INFERRED]
+  handoff.md → src/islands/desk-types.ts
 
 ## Import Cycles
 - None detected.
@@ -498,17 +498,17 @@ Nodes (3): heic(), check(), number()
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `body()` connect `api.ts` to `supabase.ts`, `desk.ts`, `core.js`, `catalog.ts`, `desk.ts`?**
-  _High betweenness centrality (0.084) - this node is a cross-community bridge._
+- **Why does `vitest` connect `vitest` to `Desk.tsx`, `package.json`, `GiftCard.tsx`, `DeskScan.tsx`, `desk.ts`, `lib/ledger.ts`, `choiceQuery`, `pieces.ts`, `config/shop.ts`, `store.test.ts`, `lib/cutout.ts`, `ledger-check.ts`, `studio.test.ts`, `Brands.astro`, `Guide.tsx`, `lib/photos.ts`, `Editor`, `kind.ts`, `desk-types.ts`, `backup.test.ts`, `Header.astro`?**
+  _High betweenness centrality (0.074) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useSubmit()` (e.g. with `While a page is still loading` and `Code`) actually correct?**
   _`useSubmit()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `astro/tsconfigs/strict`, `RFC-8188`, `RFC-8292` to the rest of the system?**
   _6 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `Desk.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.06538461538461539 - nodes in this community are weakly interconnected._
-- **Why does `constructor()` connect `core.js` to `api.ts`?**
-  _High betweenness centrality (0.082) - this node is a cross-community bridge._
+- **Why does `body()` connect `api.ts` to `supabase.ts`, `desk.ts`, `core.js`, `catalog.ts`, `desk.ts`?**
+  _High betweenness centrality (0.072) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.07563025210084033 - nodes in this community are weakly interconnected._
-- **Why does `vitest` connect `vitest` to `Desk.tsx`, `package.json`, `GiftCard.tsx`, `DeskScan.tsx`, `desk.ts`, `lib/ledger.ts`, `choiceQuery`, `pieces.ts`, `config/shop.ts`, `store.test.ts`, `lib/cutout.ts`, `ledger-check.ts`, `studio.test.ts`, `Brands.astro`, `Guide.tsx`, `lib/photos.ts`, `Editor`, `kind.ts`, `desk-types.ts`, `backup.test.ts`, `Header.astro`?**
-  _High betweenness centrality (0.056) - this node is a cross-community bridge._
+- **Why does `constructor()` connect `core.js` to `api.ts`?**
+  _High betweenness centrality (0.070) - this node is a cross-community bridge._

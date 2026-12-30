@@ -3,6 +3,8 @@
 Written anew on 28 December 2026 for whoever continues, with no memory of the work before. The state below was looked up on 29 December, on the live systems, without
 changing anything there. The file before this one is in Git: `git show 5b76604:handoff.md`.
 
+**Brought up to date on 30 December at the end of a long chat**, which the owner then cleared. New since then: the test page in sections 2 to 5, and the open questions in section 6.
+
 **Read this first.** While work waits for a yes, the newest version of this file is on the branch `claude/next-version`. The branch that is
 live holds an older one. Rules are in [CLAUDE.md](CLAUDE.md), everything that is done in [docs/roadmap.md](docs/roadmap.md), how it works in
 [docs/how-it-works.md](docs/how-it-works.md). When this file and the live site disagree, believe the live site and correct this file.
@@ -22,6 +24,7 @@ What the owner decided, and what stays true:
 - New work is tried in the trial copy first. **Nothing goes live without a yes for that release**
 - The old shop stays open and untouched until the owner says **"switch"**
 - From Mobile Zone we take ideas, never the logo, photos, text or exact colours
+- The owner writes in Lebanese Arabic or in English, and asks for the best quality. Answer in the language of the message, short and plain
 
 ## 2. Where things stand
 
@@ -35,6 +38,7 @@ What the owner decided, and what stays true:
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
+| Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the **first** version. The owner turned down the second round of changes on the style, and they were taken out on 30 December. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the new design, which is not live yet |
 | Tests, run on 30 December | 226 for the database and the rules and 226 in the browser pass, 2 are skipped on purpose, no type errors |
 
@@ -86,7 +90,28 @@ The rest of the site:
 | `trial/` | The trial copy: [trial/README.md](trial/README.md) |
 | `graphify-out/` | The graph of code and notes. Ask it before reading files one by one |
 
+The test page, all in `design-test/` (not in Git, and no file of the site was changed for it):
+
+| File | What it is for |
+| --- | --- |
+| `snapshot.mjs`, `data/` | Reads the public pages of the site once, as a visitor. `data/` holds the shop's contact details: never commit it |
+| `src/*.tsx`, `src/style.css`, `src/shop.ts` | The views and the whole look of the test. The forms and the rules for stock and fit are the real ones of `src/islands` and `src/lib` |
+| `src/safe.ts` | Stands where the network, the storage and the address of the browser would be, so nothing can be sent or saved |
+| `build.mjs`, `out/` | Makes one HTML file, and `out/link/index.html` for the private page |
+| `check.mjs`, `README.md` | Checks every view at 320, 390, 820 and 1440 px and fills in every form. How to build it |
+
 ## 4. What changed
+
+**30 December, the test page only. The site, the database and the branches of the site did not change.**
+
+1. The owner asked for a test redesign of the shop that feels like Mobile Zone's and keeps its own look. It was made with the real products, prices and photos of that day. It has the home page with picture categories below the unchanged first screen,
+   a shop with search, filters, sorting and grid or list, product pages with a gallery and tabs, a sale page, and repair, trade-in, quiz, tracking, contact and bag. Nothing in it can order, send or save. It passed its check: 18 views at four sizes
+2. They then asked for a second round over all views. It was built and checked, and they said they **do not want those changes on the style**. It was taken out the same day: the first version is back, in the folder and on the private page.
+   No tool reads an older version of such a page, so the folder was built again from the record of the chat, and came out the same size to the byte
+3. In the middle of the second round they asked for Arabic on the test page, and then wrote that there is no need for Arabic. There is none
+
+Seen on the public site that day, for the owner: 6 products, all on sale, none with a description. No delivery area is typed, only the notice "Free delivery in Tripoli". The only repair price is the screen of an iPhone 18 Pro, $48.
+The box of the lens protector has a sticker that says **15 Pro / 15 Pro Max**, and print under it that says **16 Pro / 16 Pro Max**. The product called "Pad" is a stylus by its box, with something black beside it on the photo. The power bank has no iPhones ticked.
 
 **Live since 30 December, 05:59 UTC, with the owner's yes: the new dashboard, and nothing else.** The owner had sent six videos of a web designer. A new home page, new cards and a comparison of iPhones were built after them
 and shown in the trial copy. They did not like those at all: "only the dashboard, and leave the rest as it is". Every script and style of the shop is the same file as before. Every public page was opened on a phone and a
@@ -146,6 +171,8 @@ Do not try these again in the same way.
 | **FAILED** | A strip of 86 px for those names, 61 px on a phone | Too thick for the owner | 54 px, and 44 px on a phone |
 | **FAILED** | Testing photos only as JPEG and PNG | The first photo of the owner's Samsung was HEIC, and was refused on the live site | `tests/support/phone.heic`, written in tiles and turned, like a phone does |
 | **FAILED** | The position of tiles as libheif 1.23 gives it for a turned photo | It gives the rest of the last tile, so the picture came out in stripes | `out()` in `photo-reader.worker.ts` |
+| **FAILED** | A second round on the test page: four category cards and an offers panel on the home page, a bar with the chosen filters in the shop, the facts in one card beside the button in place of tabs, delivery areas with their own total in the bag, a repair price line and made-up tracking examples | The owner does not want those changes on the style. No reason was given | The first version. Before another round, show a picture of one view and ask |
+| **FAILED** | Arabic and right to left on the test page | The owner dropped it the same day: no need for Arabic | English only |
 | **FAILED** | Finding photos on Unsplash with a script | It refuses automated visitors (403). Do not go around that. Wikimedia works but limits how often we ask | Photos that are in `src/data/photos.json` already, or the shop's own. iPhone 17 and 18 are still to download |
 
 ### Going online
@@ -208,6 +235,7 @@ Do not try these again in the same way.
 | **FAILED** | Building the preview while the local site runs | Astro allows one local site at a time | Stop the local site first |
 | **FAILED** | A preview folder whose name starts with `_` | It cannot be published | The build script renames it |
 | **FAILED** | Checking only a shop that is full of products | The live shop is still empty, and its footer jumped where the full one did not | Look at an empty shop too: `whole-shop.spec.ts` |
+| **FAILED** | Changing a folder that is not in Git, without a copy of it | When the owner wanted the version before, nothing held it. It had to be built again from the record of the chat | Copy the folder aside before a new round |
 | **FAILED** | `git push` with "Claude doesn't have GitHub access", error 403 | The link between Claude and GitHub was gone, although reading still worked | The owner installs the Claude app on the repository and links GitHub again in the settings of Claude. It can take a while to work |
 | **FAILED** | Adding a style in a test to see what happens | The site's own rules refuse it without a word, so the test looked at the normal page | `test.use({ bypassCSP: true })`, and check that the style is there |
 | **FAILED** | Reading Google's pages about Firebase in a cloud session | The network rules block `firebase.google.com` | Google's own discovery documents on `googleapis.com`, and the source of `@firebase/auth` from npm |
@@ -221,7 +249,13 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**First, by the owner: a yes or a no for the new design of the shop.** The second, calmer one is in the trial copy since 30 December, all tests pass, and it needs no change of the database.
+**Ask the owner what they want next.** These questions are open, asked and not answered:
+
+1. A yes or a no for the new design of the shop on `claude/next-version`. The second, calmer one is in the trial copy since 30 December, all tests pass, and it needs no change of the database. It was not touched when the test page went back.
+   If "the last changes on the style" meant this one too, ask before removing anything
+2. Which iPhones the lens protector fits, 15 Pro or 16 Pro. A customer could buy the wrong one
+3. Whether `design-test/` is saved on a branch of its own. Without that it is gone with its session, and only the private page stays. The owner had said no push for that work
+4. Whether the two pre-owned phones that showed as "Sold" were really sold
 
 **Then, also by the owner: the gifts.** In the desk under Prices, Gift card: what a full card brings, the smallest order that counts, and then "Customers can collect". Before the site is open
 to customers nobody can collect, so there is no hurry.
