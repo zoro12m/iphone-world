@@ -221,7 +221,9 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**First, by the owner: the gifts.** In the desk under Prices, Gift card: what a full card brings, the smallest order that counts, and then "Customers can collect". Before the site is open
+**First, by the owner: a yes or a no for the new design of the shop.** It is in the trial copy since 30 December, all tests pass, and it needs no change of the database.
+
+**Then, also by the owner: the gifts.** In the desk under Prices, Gift card: what a full card brings, the smallest order that counts, and then "Customers can collect". Before the site is open
 to customers nobody can collect, so there is no hurry.
 
 **To publish later work**, always with a yes for that release:
