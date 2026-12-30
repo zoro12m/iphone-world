@@ -92,7 +92,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
       <div class="gallery" data-gallery>
         <div class="view">
           {photos.length ? photos.map((img, i) => (
-            <figure data-photo data-color={img.color ?? ''} data-on={String(i === 0)} style={i === 0 ? `view-transition-name:p-${product.slug}` : undefined}>
+            <figure data-photo data-color={img.color ?? ''} data-on={String(i === 0)} data-photo-of={i === 0 ? product.slug : undefined}>
               <Photo product={product} index={i} eager={i === 0} sizes="(max-width: 900px) 100vw, 640px" />
             </figure>
           )) : <figure data-on="true"><Photo product={product} /></figure>}
@@ -156,7 +156,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   .crumbs { padding-top: 14px; }
   .product { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); padding-block: 10px clamp(40px, 5vw, 72px); align-items: start; }
   .gallery { position: sticky; top: calc(var(--header) + 20px); display: grid; gap: 12px; }
-  .view { position: relative; aspect-ratio: 1; max-height: 76svh; width: 100%; border-radius: 24px; overflow: hidden; background: var(--mist); }
+  .view { position: relative; aspect-ratio: 1; max-height: 80svh; width: 100%; border-radius: 40px; overflow: hidden; background: var(--mist); }
   figure { position: absolute; inset: 0; }
   /* The next photo sweeps in along the curve of the logo. */
   figure { clip-path: circle(0% at 0% 118%); transition: clip-path 0s 280ms; }
@@ -168,7 +168,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   .thumbs img { width: 100%; height: 100%; object-fit: cover; }
   .photo-note { color: var(--text-soft); font-size: 0.875rem; }
   .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 6px; }
-  .side h1 { font-size: clamp(1.75rem, 2.9vw, 2.375rem); }
+  .side h1 { font-size: clamp(2rem, 3.8vw, 3.5rem); font-weight: var(--show); line-height: 1.03; letter-spacing: -0.042em; }
   .state { width: fit-content; margin-top: 12px; padding: 4px 13px; border-radius: 15px; background: var(--mist); font-size: 0.9375rem; font-weight: 600; }
   .about { margin-top: 12px; color: var(--text-soft); font-size: 1.0625rem; }
   .sure { display: grid; padding-top: 6px; }
@@ -183,17 +183,17 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   .fit :global(svg) { stroke-width: 2.6; }
   .fit[data-no] { padding-inline-start: 16px; background: #fff1dc; color: #7c4400; }
   .fit[data-no] :global(svg), .fit:not([data-no]) a { display: none; }
-  .proof { display: grid; gap: 6px; padding: 20px 22px; border-radius: 20px; background: var(--mist); }
+  .proof { display: grid; gap: 6px; padding: 22px 24px; border-radius: 26px; background: var(--mist); }
   .proof h2 { font-size: 1.1875rem; }
   .proof dl { grid-template-columns: minmax(0, 1fr); }
   .proof dl > div { grid-template-columns: 134px minmax(0, 1fr); padding-block: 9px; border-color: #d5d9d6; }
   .proof dl > div:last-child { border-bottom: 0; }
   .proof p { color: var(--text-soft); }
   .terms > div { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 48px; } .terms h3 { font-size: 1.0625rem; } .terms p { margin-top: 4px; }
-  .related { background: var(--mist); padding-block: var(--section); }
-  .related + .related { padding-top: 0; }
+  .related { background: var(--mist); padding-block: var(--section) calc(var(--section) + 30px); }
+  .related:has(+ .related) { padding-bottom: 0; }
   .related :global(.pic) { background: #fff; }
-  .related :global(.btn.quiet) { --bg: #fff; }
+  .related :global(.quick:not([data-in], :hover)) { background: #fff; }
   @media (max-width: 900px) {
     .product { grid-template-columns: minmax(0, 1fr); gap: 24px; }
     .gallery { position: static; }
@@ -202,6 +202,17 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
     .thumbs button { flex: none; width: 68px; height: 68px; }
     .details { grid-template-columns: 1fr; }
     dl, .terms > div { grid-template-columns: minmax(0, 1fr); }
+  }
+  /* On a phone the photo goes from edge to edge, and what there is to say comes up over it as a sheet. */
+  @media (max-width: 760px) {
+    .crumbs { display: none; }
+    .product { gap: 0; padding-top: 0; }
+    /* A little taller than the photo is, so the sheet never lies on the product. */
+    .view { width: auto; aspect-ratio: 1 / 1.085; margin-inline: calc(var(--gutter) * -1); border-radius: 0; }
+    .side { position: relative; z-index: 1; gap: 20px; margin-inline: calc(var(--gutter) * -1); padding: 26px var(--gutter) 0; border-radius: 32px 32px 0 0; background: var(--paper); view-transition-name: sheet; }
+    .gallery:not(:has(.thumbs, .photo-note)) + .side { margin-top: -30px; }
+    .side h1 { font-size: clamp(1.875rem, 8.6vw, 2.25rem); }
+    .related :global(.cards.swipe > *) { flex-basis: min(60vw, 260px); }
   }
   @media (prefers-reduced-motion: reduce) { figure, figure[data-on='true'] { transition: none; } }
 </style>

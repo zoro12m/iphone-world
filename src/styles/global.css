@@ -19,6 +19,7 @@
 
   --font: 'Mona Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --bold: 620;              /* headings, prices and other large numbers */
+  --show: 560;              /* the few words that are really large */
   --out: cubic-bezier(0.23, 1, 0.32, 1);
   --in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --drawer: cubic-bezier(0.32, 0.72, 0, 1);
@@ -27,6 +28,7 @@
   --section: clamp(52px, 6vw, 88px);
   --header: 72px;
   --dock: 0px;
+  --bar: 0px;               /* the line above the header, when the owner typed one */
   --radius: 14px;
   color-scheme: light;
 }
@@ -35,15 +37,16 @@
   :root {
     --header: 58px;
     --section: 42px;
-    --dock: calc(66px + env(safe-area-inset-bottom));
+    --dock: calc(76px + env(safe-area-inset-bottom));
   }
 }
 
 /* ---------------------------------------------------------------- base */
 *, *::before, *::after { box-sizing: border-box; }
+html:has([data-announcement]) { --bar: 36px; }
 html {
   -webkit-text-size-adjust: 100%;
-  background: var(--ink);
+  background: var(--mist);
 }
 /* Whatever the browser scrolls to stops below the header. Not set on the page itself (scroll-padding): then the browser
    also tries to free the search box from under the header it is in, and the page jumps when someone types there. */
@@ -56,11 +59,12 @@ body {
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  background: var(--paper);
+  background: var(--mist);
   color: var(--text);
   font: 400 1rem/1.55 var(--font);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 main { flex: 1; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset { margin: 0; padding: 0; }
@@ -89,6 +93,10 @@ p { text-wrap: pretty; max-width: 62ch; }
 .head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 8px 24px; margin-bottom: clamp(20px, 2.4vw, 32px); }
 .head p { grid-column: 1 / -1; max-width: 64ch; color: var(--text-soft); }
 .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 20px; }
+/* The large shelf only shows whole rows on a computer: what is left over is in the shop. */
+@media (min-width: 761px) {
+  .cards.big > :nth-child(4n+1):nth-last-child(-n+3):not(:first-child), .cards.big > :nth-child(4n+1):nth-last-child(-n+3):not(:first-child) ~ * { display: none; }
+}
 @media (max-width: 1040px) {
   .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* These rows have four at most, so none of them stands alone below the others. */
@@ -100,6 +108,8 @@ p { text-wrap: pretty; max-width: 62ch; }
   .cards.swipe { display: flex; gap: 12px; margin: -8px calc(var(--gutter) * -1); padding: 8px var(--gutter); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); scrollbar-width: none; overscroll-behavior-x: contain; }
   .cards.swipe::-webkit-scrollbar { display: none; }
   .cards.swipe > * { flex: 0 0 clamp(148px, 43vw, 230px); scroll-snap-align: start; }
+  /* The first shelf of the home page: one at a time, large, and the next one peeks in. */
+  .cards.swipe.big > * { flex-basis: min(72vw, 300px); }
 }
 .crumbs { display: flex; flex-wrap: wrap; margin-inline-start: -4px; color: var(--text-soft); font-size: 0.9375rem; }
 .crumbs a, .crumbs [aria-current] { padding: 10px 6px 10px 4px; text-decoration: none; }
@@ -199,15 +209,37 @@ button.link { background: none; border: 0; padding: 4px 0; text-decoration-line:
 .swatch input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 9px; }
 
 /* ---------------------------------------------------------------- page moves */
+/* The lime hill of the first screen comes up, and the next page with it. The old page steps back. Going back, the page goes down again the
+   same way. The browser moves pictures of the two pages, all of them by `transform`, so it stays smooth on a slow phone while the new page
+   is still starting. A browser without this just opens the page. Kept short: no tap counts until it is over. */
 @view-transition { navigation: auto; }
-::view-transition-old(root) { animation: page-out 160ms var(--out) both; }
-::view-transition-new(root) { animation: page-in 280ms var(--out) both; }
-@keyframes page-out { to { opacity: 0; } }
-@keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+:root { --cap: 20svh; --move: 460ms cubic-bezier(0.6, 0, 0.08, 1) both; }
+::view-transition { background: #dde2d8; }
+::view-transition-group(*) { animation-duration: 460ms; animation-timing-function: cubic-bezier(0.6, 0, 0.08, 1); }
+::view-transition-image-pair(root) { isolation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+::view-transition-old(root) { transform-origin: 50% 40svh; animation: page-behind var(--move); }
+::view-transition-new(root) { animation: page-up var(--move); }
+::view-transition-image-pair(sweep) { animation: hill-over var(--move); }
+/* The page hangs on the hill, two pixels under its edge, so nothing ever shows between them. */
+@keyframes page-up { from { transform: translateY(calc(100svh + var(--cap) - 2px)); } }
+@keyframes hill-over { from { transform: translateY(100svh); } to { transform: translateY(calc(var(--cap) * -1)); } }
+@keyframes page-behind { to { transform: scale(0.94); opacity: 0.6; } }
+/* The bars stay on top of all that moves. */
+::view-transition-group(header), ::view-transition-group(dock) { z-index: 3; }
+/* The photo somebody touched goes to its place on the other page, and the sheet with the words comes up over it. */
+::view-transition-old(photo), ::view-transition-new(photo) { height: 100%; object-fit: cover; overflow: clip; }
+::view-transition-new(sheet):only-child { animation: page-up var(--move); }
+::view-transition-old(sheet):only-child { animation: page-behind var(--move); }
+html:active-view-transition-type(back) {
+  &::view-transition-old(root) { z-index: 1; animation: page-up var(--move); animation-direction: reverse; }
+  &::view-transition-new(root) { animation: page-behind var(--move); animation-direction: reverse; }
+  &::view-transition-image-pair(sweep) { animation-direction: reverse; }
+  &::view-transition-old(sheet):only-child { animation: page-up var(--move); animation-direction: reverse; }
+  &::view-transition-new(sheet):only-child { animation: page-behind var(--move); animation-direction: reverse; }
+}
 .site-header { view-transition-name: header; }
 .dock { view-transition-name: dock; }
-/* Kept short: the browser ignores taps until the move is over. */
-::view-transition-group(*) { animation-duration: 280ms; animation-timing-function: var(--out); }
 
 @media (prefers-reduced-motion: reduce) {
   @view-transition { navigation: none; }

@@ -28,14 +28,14 @@ What the owner decided, and what stays true:
 | What | State on 30 December 2026 |
 | --- | --- |
 | Live site, https://new.iphoneworld.workers.dev | Commit `a50f13c`, published on 30 December at 05:59 UTC with the owner's yes, version `a1d8ae0a`. All pages answer. Google is asked to stay away from this address, so customers do not find it yet |
-| Work that waits for a yes | Nothing. The owner turned down the new home page and everything else for the shop on 30 December, and took only the dashboard. The **gift card is online but switched off**: the owner types the gifts first, more than one, or the card does not say that the gift grows |
+| Work that waits for a yes | **The new design of the shop**, the phone first, on `claude/next-version` and in the trial copy. The owner said on 30 December that the site looks cheap, sent two videos, and asked for it. What it is: [docs/roadmap.md](docs/roadmap.md), the last points under Done. No change of the database. The **gift card is online but switched off**: the owner types the gifts first, more than one, or the card does not say that the gift grows |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 15 migrations. The newest, `gift_card`, is there since 28 December. 7 products and 2 orders, the older one delivered. No repairs, trade-ins or purchases yet. Nothing in it is open to the public, and stock, pieces and stock book agree for every product |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
-| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds what is live |
+| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the new design, which is not live yet |
 | Tests, run on 30 December | 226 for the database and the rules and 225 in the browser pass, 1 is skipped on purpose, no type errors |
 
 The branches of this repository, which everybody can read:
@@ -52,6 +52,8 @@ What the newest work touches:
 
 | File | What it is for |
 | --- | --- |
+| `src/components/Hero.astro`, `PhonePicker.astro`, `Footer.astro`, `ProductCard.astro`, `Trust.astro`, `src/pages/index.astro` | The new design: the first screen, the end of every page, the cards and the home page |
+| `src/styles/global.css`, "page moves", and `src/client/move.js` | The change from page to page. The trial copy does the same by hand in `trial/index.html`, because its pages lie in frames |
 | `src/islands/DeskDashboard.tsx`, `Desk.tsx`, `desk.css` | The dashboard, and the menu that folds |
 | `src/pages/api/staff/cutout.ts`, `cloudflare.config.ts` | Asks Cloudflare Images for the product without its background. The binding `IMAGES` |
 | `src/lib/cutout.ts` | Only arithmetic: where the product is, clean edges, its place in the square |
@@ -136,6 +138,8 @@ Do not try these again in the same way.
 | **FAILED** | Pictures of cases and headphones at the top of the shop page | The owner does not find it professional | One iPhone, large, with its price. The parts of the shop in words |
 | **FAILED** | A home page with one dark photo on the whole first screen, one button and four choices, after videos of a web designer | The owner did not like it at all, and wants the shop to stay as it is | The home page of before. The code of the other one is in commit `3e46709` |
 | **FAILED** | "What changes from your iPhone?", a comparison of two iPhones on the page of a phone, and new gaps on the cards | Turned down together with that home page | Ask before changing pages of the shop. Show a picture before building all of it |
+| **FAILED** | Letting the script of the page change run with `Astro.csp.insertScriptHash` in the layout | It works with `npm run dev` and is blocked in the finished build: the rules are sent before the layout runs | Its print stands in `astro.config.mjs` |
+| **FAILED** | A page change with a clip along the curve, and with the crescent of the logo in front of it | Two shapes that move at different speeds came apart, and it needs more work from a phone | One hill that carries the page, moved by `transform` alone |
 | **FAILED** | Wide and heavy headings, like the letters of the logo | Too wide and too black for the owner, on every page | The normal width of the same type, weight 620 |
 | **FAILED** | Telling customers which gift comes from which amount on | The owner does not want "buy this, get that" | One sentence: the more you buy, the bigger your gift |
 | **FAILED** | The leaf of the logo between the names of the brands | The owner did not find it professional | A short green dash, which the owner chose from five |

@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 import { families } from '~/lib/fit';
 
 /**
@@ -13,26 +14,25 @@ const [promise, button] = {
   repair: ['Next, tell us what broke.', 'Continue'],
 }[next];
 ---
-<form class="picker" action={next === 'fits' ? '/shop' : '/repair'} data-picker>
-  <h2 id="which-iphone">Which iPhone do you have?</h2>
-  <p>{promise}</p>
-  <div class="answer field">
-    <select name={next === 'fits' ? 'fits' : 'model'} aria-labelledby="which-iphone" autocomplete="off" required>
+<form class="picker" action={next === 'fits' ? '/shop' : '/repair'} data-picker title={promise}>
+  <label>
+    <span>Which iPhone do you have?</span>
+    <select name={next === 'fits' ? 'fits' : 'model'} autocomplete="off" required>
       <option value="">Choose your iPhone</option>
       {families.map((f) => f.models.length > 1 ? <optgroup label={`iPhone ${f.name}`}>{f.models.map((m) => <option>{m}</option>)}</optgroup> : <option>{f.models[0]}</option>)}
     </select>
-    <button class="btn lime">{button}</button>
-  </div>
+  </label>
+  <button class="btn"><span class="sr">{button}</span><Icon name="next" size={22} /></button>
 </form>
 
 <style>
-  .picker { position: relative; padding: clamp(20px, 2.6vw, 38px); border-radius: 30px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -42px rgb(28 28 28 / 0.5); }
-  h2 { font-size: clamp(1.3125rem, 1.8vw, 1.625rem); }
-  p { margin-top: 6px; color: var(--text-soft); }
-  .answer { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-  .answer select { flex: 1 1 220px; width: auto; min-height: 54px; font-weight: 580; }
-  .answer .btn { flex: 1 0 auto; min-height: 54px; border-radius: 27px; }
-  @media (max-width: 760px) { .picker { border-radius: 24px; } }
+  /* A pane of glass: what stands behind it still shows a little. */
+  .picker { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 8px 8px 8px 0; border-radius: 34px; background: rgb(255 255 255 / 0.74); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.65), 0 18px 34px -20px rgb(35 44 6 / 0.55); }
+  label { position: relative; display: block; border-radius: 28px; }
+  label > span { position: absolute; inset: 7px 0 auto 22px; color: #3d4340; font-size: 0.8438rem; font-weight: 520; line-height: 1.3; pointer-events: none; }
+  select { overflow: hidden; width: 100%; min-height: 52px; padding: 23px 34px 5px 22px; border: 0; border-radius: 28px; appearance: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%231c1c1c' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1.5 1.5 5.500 5.500 5.500-5.500'/%3E%3C/svg%3E") no-repeat right 10px center; font-size: 1.0625rem; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; }
+  select:focus-visible { outline: 3px solid var(--ink); outline-offset: -2px; border-radius: 28px; }
+  .btn { width: 52px; min-height: 52px; padding: 0; border-radius: 50%; }
 </style>
 
 <script>
@@ -40,7 +40,7 @@ const [promise, button] = {
 
   const form = document.querySelector<HTMLFormElement>('[data-picker]')!;
   const list = form.querySelector('select')!, nothing = list.options[0], ask = nothing.text;
-  const curves = document.querySelector<SVGElement>('[data-curves]');
+  const hill = document.querySelector<SVGElement>('[data-hill]');
 
   function show() {
     list.value = myPhone();
@@ -52,12 +52,9 @@ const [promise, button] = {
   list.addEventListener('change', () => {
     setPhone(list.value);
     show();
-    // The answer sends a light along the curves behind the card.
-    if (!curves || !list.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    curves.removeAttribute('data-light');
-    curves.getBoundingClientRect();
-    curves.style.setProperty('--wait', '0ms');
-    curves.setAttribute('data-light', '');
+    // The answer goes along the edge of the hill as a light.
+    if (!hill || !list.value || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    hill.querySelector('.edge')!.animate([{ transform: 'none' }, { transform: 'translateY(-7px)', offset: 0.4 }, { transform: 'none' }], { duration: 700, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' });
   });
   show();
   // Coming back with the browser's Back button: the browser fills in old answers by itself, so set ours again.

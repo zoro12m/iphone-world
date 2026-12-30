@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 29 December 2026. Change this file in the same commit as the work it describes.
+Updated 30 December 2026. Change this file in the same commit as the work it describes.
 
 ## Done
 
@@ -177,6 +177,15 @@ Updated 29 December 2026. Change this file in the same commit as the work it des
 - The dashboard opens with the money collected as the largest number, 30 December 2026. Under it are the four things staff do all day, and next to it what waits. Notices take one line each. The latest orders,
   repairs and trade-ins stand day by day with a picture, and the menu folds to icons. It comes from six videos of a web designer the owner sent. The rest that was built after them, a home page with one dark photo,
   other gaps on the cards and a comparison of two iPhones, the owner did not like at all, so the shop stayed as it was
+- A new design of the shop, the phone first, 30 December 2026, because the owner found that the site looks cheap. It takes its ideas from two videos the owner sent, about the end of a site and the
+  change from page to page. **It waits for the owner's yes**:
+  - The first screen of the home page shows a real iPhone on a hill of lime, with the question for the visitor's iPhone in a pane of glass. Before, a phone showed only words there
+  - One shelf with what can be bought today, the parts of the shop in large words, four promises, and three sheets that lie on each other. The same photo is not there twice, and no row stands
+    half empty
+  - Cards say one thing under the price at most, and nothing lies on the photo. A round button puts the product in the bag
+  - On the page of a product the photo goes from edge to edge, and both buttons stand side by side
+  - Every page ends in the curve of the logo, and the end of the site lies under it in lime
+  - The next page comes up with the lime hill, the photo somebody touched goes along, and going back takes it down again
 - Tests: 226 for the database and the rules behind the shop, 225 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 

@@ -5,13 +5,16 @@
 .buy-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
 .buy-price { font-variant-numeric: normal; font-size: 1.875rem; font-weight: var(--bold); letter-spacing: -0.03em; line-height: 1.1; }
 .buy-price s { margin-inline-start: 12px; font-size: 1.1875rem; font-weight: 420; letter-spacing: 0; color: var(--text-soft); }
-.buy-stock { display: flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 17px; background: var(--lime-wash); color: #3c4d0a; font-weight: 580; font-size: 0.9375rem; }
-.buy-stock::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: #6f8c14; }
-.buy-stock.few { background: #fff1dc; color: #7c4400; } .buy-stock.few::before { background: #d97a00; }
-.buy-stock.out { background: var(--mist); color: var(--text-soft); } .buy-stock.out::before { background: #a5aaa7; }
-.buy-go { display: grid; grid-template-columns: auto 1fr; gap: 10px; }
-.buy-go .now, .buy-go .add:first-child, .buy-go .soft { grid-column: 1 / -1; }
-.buy-chat { margin-top: -14px; }
+.buy-stock { display: flex; align-items: center; gap: 8px; color: #45580d; font-weight: 540; font-size: 0.9688rem; }
+.buy-stock::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #6f8c14; }
+.buy-stock.few { color: #7c4400; } .buy-stock.few::before { background: #d97a00; }
+.buy-stock.out { color: var(--text-soft); } .buy-stock.out::before { background: #a5aaa7; }
+.buy-go { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.buy-go .btn { min-height: 54px; border-radius: 27px; }
+.buy-go .buy-qty, .buy-go .soft { grid-column: 1 / -1; }
+.buy-go .buy-qty { justify-self: start; }
+.buy-chat.btn.line { justify-self: start; min-height: 44px; margin-top: -10px; padding: 0; overflow: visible; border-radius: 6px; box-shadow: none; text-decoration: underline; text-decoration-color: rgb(28 28 28 / 0.3); text-decoration-thickness: 1.5px; text-underline-offset: 0.3em; }
+.buy-chat.btn.line::before { display: none; }
 .buy-chat svg { color: #14803c; }
 .buy-qty { display: flex; align-items: center; border-radius: 25px; box-shadow: inset 0 0 0 1.5px #a5aaa7; }
 .buy-qty button { display: grid; place-items: center; width: 46px; height: 50px; border: 0; border-radius: 25px; background: none; transition: transform 140ms var(--out); }
@@ -20,12 +23,15 @@
 .buy-qty span { min-width: 24px; text-align: center; font-weight: 640; }
 .buy-bar { display: none; }
 @media (max-width: 760px) {
-  .buy-bar { position: fixed; z-index: 39; inset: auto 0 var(--dock); display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px var(--gutter); background: #fff; border-top: 1px solid var(--line); transform: translateY(110%); visibility: hidden; transition: transform 240ms var(--drawer), visibility 0s 240ms; }
-  .buy-bar[data-on='true'] { transform: none; visibility: visible; transition: transform 240ms var(--drawer); }
+  /* It takes the place of the bar with the quick links, which comes back at the top and at the end of the page. */
+  .buy-bar { position: fixed; z-index: 42; inset: auto 12px calc(10px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 14px; height: 66px; padding: 0 8px 0 24px; border-radius: 33px; background: rgb(28 28 28 / 0.9); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); color: #fff; transform: translateY(150%); visibility: hidden; transition: transform 280ms var(--drawer), visibility 0s 280ms; }
+  html:not([data-end]) .buy-bar[data-on='true'] { transform: none; visibility: visible; transition: transform 280ms var(--drawer); }
+  .dock { transition: transform 280ms var(--drawer), visibility 0s; }
+  html:not([data-end]) body:has(.buy-bar[data-on='true']) .dock { transform: translateY(150%); visibility: hidden; transition: transform 280ms var(--drawer), visibility 0s 280ms; }
   .buy-bar > span { display: grid; min-width: 0; line-height: 1.3; }
   .buy-bar b { overflow: hidden; margin: 0; text-overflow: ellipsis; white-space: nowrap; }
-  .buy-bar small { color: var(--text-soft); font-size: 0.9375rem; }
-  .buy-bar .btn { flex: none; }
+  .buy-bar small { color: #c4c9c6; font-size: 0.9375rem; }
+  .buy-bar .btn { flex: none; min-height: 50px; padding-inline: 22px; border-radius: 25px; }
 }
 .buy-instead { display: grid; gap: 10px; } .buy-instead p { font-weight: 620; } .buy-instead div { display: flex; flex-wrap: wrap; gap: 8px; }
 .buy-gone { display: grid; gap: 14px; padding: 24px; border-radius: 20px; background: var(--mist); } .buy-gone p { font-weight: 560; }

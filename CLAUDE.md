@@ -71,22 +71,25 @@ same commit as the work.
 ## Look and motion
 
 - Lime `#a7ca28`, ink `#1c1c1c`, Mona Sans. Tokens are at the top of `src/styles/global.css`
-- White pages and real photos. The home page opens on `--mist` with the thin curves of the logo, in the style of the owner's
-  first shop. Lime for the main button, ink for the top of the shop page, the sale, repairs and the footer
-- Headings, prices and other large numbers have the letters of the text, a little bolder (`--bold` in `src/styles/global.css`), in normal width. The owner found the wide and heavy ones of before too much
+- The phone comes first: most customers and the owner use one. Design there, then adapt it to a computer
+- White sheets and real photos on `--mist`. On the home page a real iPhone stands on a hill of lime, whose edge is the curve of the logo. Every page is a sheet that ends in that
+  curve, and the end of the site lies under it in the lime of the brand. Ink is for the top of the shop page, the strip of brands and the sheet for repairs, never for several blocks after each other
+- What floats above the page is frosted glass: the header, the bar with the quick links, the question for the iPhone, the round button for WhatsApp
+- A card says one thing under its price at most: sold out, what is saved, or the last pieces. Nothing lies on a photo
+- Headings, prices and other large numbers have the letters of the text, a little bolder (`--bold` in `src/styles/global.css`), in normal width. The few words that are really large are lighter (`--show`). The owner found the wide and heavy ones of before too much
 - "Which iPhone do you have?" comes first, and the shop follows the answer
 - The shop page opens like the stores of the large brands: one iPhone in the light, its name, its price, one lime button. The owner turned down swinging phones
   there, and also a shelf with cases and headphones. The parts of the shop are words, never pictures. The phone at the top is always one that can be bought today
 - The owner wants every page calm and clear to somebody who sees it for the first time. The first screen of the home page has two buttons and one
   question. Something new takes the place of something else, or gets a page of its own
-- The shop stays as it is until the owner asks for a change there. On 30 December 2026 they turned down a home page with one dark photo on the whole first screen, other gaps on the cards of
-  products, and a comparison of two iPhones on the page of a phone
+- On 30 December 2026 the owner turned down a home page with one dark photo on the whole first screen, other gaps on the cards of products, and a comparison of two iPhones on the page of a phone.
+  The same day they said that the site looks cheap, and asked for a new design of the shop, the phone first
 - The desk opens with the money collected as the largest number, what staff do all day right under it, and what waits next to it. Notices come after that. The owner chose it on 30 December 2026
 - The names of the brands pass by below the first screen of the home page: the owner asked for it. Names only, never a logo of another company, and nothing that
   sounds like an official partner. A short green dash stands between two names: the owner chose it, and turned down the leaf of the logo there. The strip stays thin, 54 px on a computer and 44 px
   on a phone: a thicker one was too much for the owner. Its letters are those of the menu, which the owner chose from four. The owner types the names under Settings
 - The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect
-- Interface motion stays under 300 ms, except the first screen, the light at the top of the shop page, the strip with the names of the brands, the truck, the wave and the lamp of the desk. Always support reduced motion
+- Interface motion stays under 300 ms, except the first screen, the change from page to page (460 ms, `src/styles/global.css`), the light at the top of the shop page, the strip with the names of the brands, the truck, the wave and the lamp of the desk. Always support reduced motion
 - Plain sentences. No labels above headings, no numbering that is not a sequence, no words in capitals
 
 ## Before a commit

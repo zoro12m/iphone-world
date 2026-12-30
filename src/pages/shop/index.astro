@@ -58,7 +58,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
 <Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases.">
   {looking && products.length > 0 && <ShopTop star={starOf(products)} />}
   <div data-shop>
-  <div data-bar hidden={parts.length < 3}><ShopParts parts={parts} kinds={kinds} now={tab.slug} /></div>
+  <div data-bar data-chat-waits hidden={parts.length < 3}><ShopParts parts={parts} kinds={kinds} now={tab.slug} /></div>
   <div class="wrap shop">
     <div class:list={['title', { quiet: looking && products.length > 0 }]} data-title-row><h1>{heading}</h1><p class="soft" aria-live="polite" data-count hidden={!products.length}>{here.length === 1 ? '1 product' : `${here.length} products`}</p>{accessories && <button class="link" type="button" data-only-mine hidden={!phone}>{phone && 'Show the whole shop'}</button>}</div>
     <p class="gift" data-gift hidden><span></span> <button class="link" type="button" data-make-mine>This is my iPhone now</button></p>
@@ -157,16 +157,16 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   .range input { width: 100%; height: 28px; margin: 0; accent-color: var(--ink); cursor: pointer; }
   .filters .link { justify-self: start; }
   /* Stays under the header while the products scroll past. */
-  .tools { position: sticky; z-index: 20; top: var(--header); display: flex; gap: 10px; margin: -14px -8px 8px; padding: 14px 8px; background: #fff; view-transition-name: tools; }
+  .tools { position: sticky; z-index: 20; top: var(--header); display: flex; gap: 10px; margin: -14px -8px 8px; padding: 14px 8px; background: #fff; }
   .search { position: relative; flex: 1 1 200px; max-width: 420px; }
   .tools :global(svg) { pointer-events: none; }
-  .search :global(svg), .mine :global(svg) { position: absolute; z-index: 1; left: 15px; top: 13px; color: var(--text-soft); stroke-width: 2; }
-  .search input { width: 100%; min-height: 46px; padding: 0 16px 0 44px; border: 1.5px solid #8b918e; border-radius: 12px; background: #fff; }
+  .search :global(svg), .mine :global(svg) { position: absolute; z-index: 1; left: 17px; top: 14px; color: var(--text-soft); stroke-width: 2; }
+  .search input { width: 100%; min-height: 48px; padding: 0 18px 0 46px; border: 1.5px solid transparent; border-radius: 24px; background: var(--mist); }
   .search input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px var(--lime); }
   .mine { position: relative; order: -1; }
-  .mine :global(svg) { left: 13px; color: #55700c; }
-  .tools select { min-height: 46px; padding-block: 8px; font-size: 1rem; }
-  .mine select { padding-inline-start: 40px; font-weight: 580; }
+  .mine :global(svg) { left: 15px; color: #55700c; }
+  .tools select { min-height: 48px; padding-block: 8px; border-color: transparent; border-radius: 24px; background-color: var(--mist); font-size: 1rem; }
+  .mine select { padding-inline-start: 43px; font-weight: 580; }
   .mine:has(option:checked:not([value=''])) select { border-color: var(--lime); background-color: var(--lime-wash); }
   .sort { margin-inline-start: auto; }
   .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -185,16 +185,16 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     .grid { display: block; }
     .title { margin-block: 6px 8px; } .gift { margin: 0 0 6px; }
     /* Two lines. The search line slides away under the header, and the line with the iPhone and the filters stays. */
-    .tools { top: calc(var(--header) - 56px); flex-wrap: wrap; gap: 10px 8px; margin: 0 calc(var(--gutter) * -1) 10px; padding: 8px var(--gutter) 10px; }
+    .tools { top: calc(var(--header) - 58px); flex-wrap: wrap; gap: 10px 8px; margin: 0 calc(var(--gutter) * -1) 10px; padding: 8px var(--gutter) 10px; }
     .search { order: -2; flex: 1 0 100%; max-width: none; }
     .mine { flex: 1 1 0; min-width: 0; }
     .tools select { width: 100%; padding-inline-end: 32px; background-position: right 12px center; text-overflow: ellipsis; font-size: 0.9688rem; }
     /* Only its sign, so the name of the iPhone has room. */
-    .sort { flex: none; width: 46px; margin: 0; }
-    .sort select { padding: 0; color: transparent; background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%231c1c1c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4.500v15M4.500 16 8 19.500 11.500 16M16 19.500v-15M12.500 8 16 4.500 19.500 8'/%3E%3C/svg%3E") no-repeat center; }
+    .sort { flex: none; width: 48px; margin: 0; }
+    .sort select { padding: 0; color: transparent; background: var(--mist) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%231c1c1c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4.500v15M4.500 16 8 19.500 11.500 16M16 19.500v-15M12.500 8 16 4.500 19.500 8'/%3E%3C/svg%3E") no-repeat center; }
     .sort:has(option:checked:not([value=''])) select { border-color: var(--lime); background-color: var(--lime-wash); }
     .sort option { color: var(--ink); }
-    .open { display: inline-flex; align-items: center; gap: 7px; min-height: 46px; padding: 0 13px; border: 1.5px solid #8b918e; border-radius: 12px; background: #fff; font-size: 0.9688rem; font-weight: 580; }
+    .open { display: inline-flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 24px; background: var(--mist); font-size: 0.9688rem; font-weight: 580; }
     .open .n { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 0.75rem; }
     .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .filters { gap: 18px; }
@@ -245,10 +245,10 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   const items = all<HTMLElement>('[data-choices]').map((li) => {
     const photo = li.querySelector<HTMLImageElement>('img.photo');
     const link = $<HTMLAnchorElement>('.name a', li), price = $('.price strong', li), was = li.querySelector<HTMLElement>('.price s');
-    const about = $('.about', li), stock = $('.stock', li), save = li.querySelector<HTMLElement>('.flag.sale');
+    const about = $('.about', li), note = $('.note', li);
     return {
-      li, link, photo, photos: JSON.parse(li.dataset.photos ?? '{}') as Record<string, string>, price, was, about, stock, save, choices: unpack(li.dataset.choices!), parts: li.dataset.in!.split(' '), text: li.dataset.text!, fit: li.dataset.fit, order: Number(li.dataset.order),
-      before: Number(li.dataset.was ?? 0), first: { src: photo?.getAttribute('src') ?? '', href: link.getAttribute('href')!, price: price.textContent!, about: about.textContent!, stock: stock.textContent!, look: stock.className },
+      li, link, photo, photos: JSON.parse(li.dataset.photos ?? '{}') as Record<string, string>, price, was, about, note, choices: unpack(li.dataset.choices!), parts: li.dataset.in!.split(' '), text: li.dataset.text!, fit: li.dataset.fit, order: Number(li.dataset.order),
+      before: Number(li.dataset.was ?? 0), first: { src: photo?.getAttribute('src') ?? '', href: link.getAttribute('href')!, price: price.textContent!, about: about.textContent!, note: note.textContent!, look: note.className },
     };
   });
   type Item = (typeof items)[number];
@@ -299,11 +299,11 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     x.about.textContent = some && m.sizes.length ? m.sizes.join(' or ') : x.first.about;
     const cheaper = !some || m.best.price === null || x.before > m.best.price;
     if (x.was) x.was.hidden = !cheaper;
-    if (x.save) x.save.hidden = !cheaper;
     // A product that is gone altogether, or not here yet, says so already.
     const own = !some || 'preorder' in x.li.dataset || x.choices.every((c) => c.left === 0);
-    x.stock.className = !own ? x.first.look.replace(/ (few|out)\b/g, '') + (m.left === 0 ? ' out' : m.left < 3 ? ' few' : '') : x.first.look;
-    x.stock.textContent = own ? x.first.stock : m.left === 0 ? 'Sold out for now' : m.left === 1 ? 'Last one' : m.left === 2 ? 'Two left' : 'In stock';
+    const [kind, note] = m.left === 0 ? ['out', 'Sold out'] : cheaper && x.was ? ['less', `Save ${money(x.before - (m.best.price ?? x.before))}`] : m.left < 3 ? ['few', m.left === 1 ? 'Last one' : 'Two left'] : ['', ''];
+    x.note.className = own ? x.first.look : `${x.first.look.replace(/ (few|out|less)\b/g, '')} ${kind}`;
+    x.note.textContent = own ? x.first.note : note;
   }
 
   /** When nothing is left: which single filter stands in the way, and how much there is without it. */

@@ -81,6 +81,7 @@ test('the answers are not left under the phone keyboard', async ({ page, isMobil
   await page.goto('/');
   const row = page.locator('.look-row');
   await expect(row.locator('astro-island')).not.toHaveAttribute('ssr');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await row.locator('input').fill('15 pro');
   await expect(row.getByRole('option').first()).toBeVisible();
   expect(await row.locator('input').evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThan(180);
@@ -163,18 +164,22 @@ test('the home page stays easy: little to choose from on the first screen, and n
   const main = page.locator('main');
   // Two ways in and one question. Something new belongs further down, or in the place of one of these.
   await expect(main.locator('[data-hero]').locator('a:visible, button:visible, select:visible, input:visible')).toHaveCount(4);
-  // The owner wants the names of the brands to pass by right below. Then at once what the shop has, all of it on the screen without a swipe to the side.
-  const tiles = main.locator('.tiles a');
-  await expect(tiles).toHaveText(['New iPhones', 'Pre-owned iPhones', 'AirPods and audio', 'Chargers and cables', 'Cases and protection', 'Repairs']);
+  // The owner wants the names of the brands to pass by right below. Then at once what the shop has today, and its parts in words.
   await expect(main.locator(':scope > section').nth(1)).toHaveAttribute('aria-label', 'Brands at iPhone World');
-  await expect(main.locator(':scope > section').nth(2).locator('.tiles')).toBeVisible();
+  const shelf = main.locator(':scope > section').nth(2);
+  await expect(shelf.getByRole('heading', { level: 2 })).toHaveText('In the shop today');
+  // An iPhone that can be bought comes first, and nothing on this shelf is sold out.
+  await expect(shelf.locator('.p-card').first()).toContainText('iPhone');
+  await expect(shelf.getByText('Sold out')).toHaveCount(0);
+  const tiles = main.getByRole('navigation', { name: 'Browse the shop' }).getByRole('link');
+  await expect(tiles).toHaveText(['New iPhones', 'Pre-owned iPhones', 'AirPods and audio', 'Chargers and cables', 'Cases and protection', 'On sale']);
   const width = page.viewportSize()!.width;
   for (const tile of await tiles.all()) { const box = (await tile.boundingBox())!; expect(box.x + box.width).toBeLessThanOrEqual(width); }
   const products = await main.locator('.p-card .name a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
   expect(products.length).toBeGreaterThan(8);
   expect(new Set(products).size).toBe(products.length);
   const links = await main.locator('a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
-  // The way to a part of the shop is there as a picture and next to its row. Nothing is there more often.
+  // The way to a part of the shop is there as a word and next to its row. Nothing is there more often.
   for (const href of new Set(links)) expect(links.filter((x) => x === href).length, href!).toBeLessThanOrEqual(3);
 });
 

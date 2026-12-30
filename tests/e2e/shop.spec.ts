@@ -32,7 +32,7 @@ test('a colour is only found in a size that is there, and what is sold out comes
   await page.goto('/shop?show=new&size=256GB&colour=Purple&stock=1');
   await expect(cards(page)).toHaveCount(0);
   await page.getByRole('button', { name: /^Also what is sold out: 1 product/ }).click();
-  await expect(cardOf(page, 'iphone-14-pro')).toContainText('Sold out for now');
+  await expect(cardOf(page, 'iphone-14-pro')).toContainText('Sold out');
 });
 
 test('what is sold out comes last, however cheap it is', async ({ page, browser, baseURL }) => {
@@ -42,7 +42,7 @@ test('what is sold out comes last, however cheap it is', async ({ page, browser,
   await staff.close();
   await page.goto('/shop?show=new&sort=low');
   await expect(cards(page).last()).toContainText(p.name_en);
-  await expect(cards(page).last()).toContainText('Tell me when it is back');
+  await expect(cards(page).last()).toContainText('Sold out');
   await expect(cards(page).first()).not.toContainText('Sold out');
 });
 

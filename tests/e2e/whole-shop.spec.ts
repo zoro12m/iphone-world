@@ -79,9 +79,10 @@ test('the home page never promises something for an iPhone when nothing fits it'
     await page.goto('/');
     const row = page.locator('[data-fits-row]');
     await page.getByLabel('Which iPhone do you have?').selectOption('iPhone 18 Pro');
-    await expect(row.getByRole('heading', { name: 'Accessories', exact: true })).toBeVisible();
-    await expect(row.locator('.p-card')).toHaveCount(1);
-    await expect(row.getByText(/^Fits iPhone/)).toBeHidden();
+    // One case on its own makes no row, and it says nothing about an iPhone it was not made for.
+    await expect(row).toHaveCount(0);
+    await expect(page.locator('.p-card')).toHaveCount(1);
+    await expect(page.locator('main').getByText(/^(Fits|For your) iPhone/)).toHaveCount(0);
   } finally {
     await show(request, others, true);
   }
@@ -106,19 +107,19 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
     await page.goto('/');
-    await expect(page.locator('.tiles')).toHaveCount(0);
+    await expect(page.getByRole('navigation', { name: 'Browse the shop' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'In the shop today' })).toHaveCount(0);
     // Without accessories, the picker leads to repair prices instead of an empty list.
     await page.getByLabel('Which iPhone do you have?').selectOption('iPhone 18 Pro');
     await page.getByRole('button', { name: 'See repair prices' }).click();
     await expect(page.getByLabel('Which phone is it?')).toHaveValue('iPhone 18 Pro');
     await page.goto('/');
-    await expect(page.locator('.repair').getByRole('link', { name: 'Book a repair' })).toBeVisible();
+    await expect(page.locator('.fix').getByRole('link', { name: 'Book a repair' })).toBeVisible();
 
     // And without prices for repairs and old phones, nothing promises them.
     await clear();
     expect((await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } })).ok()).toBe(true);
     await page.goto('/');
-    await expect(page.getByText('Next, tell us what broke.')).toBeVisible();
     await expect(page.locator('main').getByText(/prices$|costs|From \$/)).toHaveCount(0);
     await page.getByLabel('Which iPhone do you have?').selectOption('iPhone 18 Pro');
     await page.getByRole('button', { name: 'Continue' }).click();
@@ -438,7 +439,8 @@ test('something that is no iPhone gets its own place in the shop, made in the sa
   await page.getByRole('radio', { name: place }).check();
   await expect(page.locator('[data-mine]')).toBeHidden();
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: place })).toBeVisible();
+  // Two products make no row of their own, but the category stands between the parts of the shop.
+  await expect(page.getByRole('navigation', { name: 'Browse the shop' }).getByRole('link', { name: place })).toBeVisible();
   await page.goto(`/shop/${phone.slug}`);
   await expect(page.locator('.crumbs')).toContainText(place);
   await expect(page.locator('.proof')).toContainText('This exact itemBattery health92%');
@@ -449,7 +451,7 @@ test('something that is no iPhone gets its own place in the shop, made in the sa
   await expect(page.getByRole('group', { name: 'Size' })).toContainText('44mm');
   await expect(page.getByRole('group', { name: 'Storage' })).toHaveCount(0);
 
-  // Two small categories share one row of the home page, so it never gets long and empty.
+  // Small categories share one row of the home page as soon as there is enough for it, so the page never gets long and empty.
   const other = await (await page.request.post('/api/staff/desk', { data: { type: 'category', id: null, name_en: `Gaming ${own}`, sort_order: 900, active: true } })).json();
   const playstation = await newProduct(page.request, { name_en: `PlayStation 5 ${own}`, category_id: other.id, price: 480 });
   await page.goto('/');

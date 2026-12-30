@@ -8,53 +8,66 @@ const whatsapp = whatsappLink(shop, 'Hello iPhone World');
 const socials = [['Instagram', shop.instagram], ['Facebook', shop.facebook], ['TikTok', shop.tiktok]].filter((s): s is [string, string] => Boolean(s[1]));
 const reach = Boolean(shop.address || shop.phone || whatsapp || shop.email || shop.hours);
 const columns = [
-  ['Shop', [['/shop?show=new', 'New iPhones'], ['/shop?show=pre-owned', 'Pre-owned iPhones'], ['/shop?show=accessories', 'Accessories'], ['/choose', 'Help me choose'], ['/checkout', 'Your bag']]],
-  ['Services', [['/repair', 'Book a repair'], ['/trade-in', 'Trade in your iPhone'], ['/track', 'Track an order or repair']]],
-  ['Help', [['/contact', 'Contact us'], ...(shop.accounts ? [['/account', 'Your account']] : []), ['/privacy', 'Your privacy'], ['/credits', 'Photo credits']]],
+  ['Shop', [['/shop?show=new', 'New iPhones'], ['/shop?show=pre-owned', 'Pre-owned iPhones'], ['/shop?show=accessories', 'Accessories'], ['/choose', 'Help me choose']]],
+  ['More', [['/track', 'Track an order'], ['/contact', 'Contact us'], ...(shop.accounts ? [['/account', 'Your account']] : []), ['/privacy', 'Your privacy'], ['/credits', 'Photo credits']]],
 ] as const;
 ---
 <footer class="footer">
-  <div class="wrap">
-    <div class="top">
-      <div class="about">
-        <a class="mark" href="/" aria-label={`${shop.name}, home`}><Logo /></a>
-        <p>New and pre-owned iPhones, accessories, repairs and trade-ins.</p>
-        {socials.length > 0 && <p class="socials">{socials.map(([name, url]) => <a href={url} rel="noopener">{name}</a>)}</p>}
-      </div>
+  <div class="wrap in">
+    {reach && <h2>Come by, call or write.</h2>}
+    {reach && <address>
+      {shop.address && <a class="big" href={shop.mapUrl ?? '/contact'}><Icon name="pin" size={22} /><span>{shop.address.join(', ')}</span></a>}
+      {shop.phone && <a class="big num" href={phoneLink(shop.phone)}><Icon name="call" size={22} /><span>{shop.phone}</span></a>}
+      {whatsapp && <a class="big" href={whatsapp} data-chat-waits><Icon name="whatsapp" size={22} /><span>WhatsApp</span></a>}
+      {(socials.length > 0 || shop.email) && <p class="also">{socials.map(([name, url]) => <a href={url} rel="noopener">{name}</a>)}{shop.email && <a href={`mailto:${shop.email}`}><Icon name="mail" size={19} /><span>{shop.email.split('@')[0]}<wbr />@{shop.email.split('@')[1]}</span></a>}</p>}
+      {shop.hours && <p class="hours">{shop.hours.join('\n')}</p>}
+    </address>}
+    <div class="links">
       {columns.map(([title, links]) => (
-        <nav aria-labelledby={`foot-${title}`}>
-          <h2 id={`foot-${title}`}>{title}</h2>
-          {links.map(([href, label]) => <a href={href}>{label}</a>)}
-        </nav>
+        <nav aria-label={title}>{links.map(([href, label]) => <a href={href}>{label}</a>)}</nav>
       ))}
-      {reach && <address>
-        <h2>Reach us</h2>
-        {shop.address && <a href={shop.mapUrl ?? '/contact'}><Icon name="pin" size={19} /><span>{shop.address.join(', ')}</span></a>}
-        {shop.phone && <a href={phoneLink(shop.phone)}><Icon name="call" size={19} />{shop.phone}</a>}
-        {whatsapp && <a href={whatsapp}><Icon name="chat" size={19} />WhatsApp</a>}
-        {shop.email && <a href={`mailto:${shop.email}`}><Icon name="mail" size={19} /><span>{shop.email.split('@')[0]}<wbr />@{shop.email.split('@')[1]}</span></a>}
-        {shop.hours && <span><Icon name="clock" size={19} /><span class="hours">{shop.hours.join('\n')}</span></span>}
-      </address>}
     </div>
+    <a class="mark" href="/" aria-label={`${shop.name}, home`}><Logo word /></a>
     <p class="legal">{shop.name} is an independent shop. It is not affiliated with, sponsored by or approved by Apple Inc. iPhone, AirPods and MagSafe are trademarks of Apple Inc. Other brand names belong to their owners.</p>
   </div>
 </footer>
 
 <style>
-  .footer { background: var(--ink); color: #fff; padding-block: clamp(40px, 4.4vw, 64px) calc(28px + var(--dock)); --focus: var(--lime); }
-  .top { display: grid; grid-template-columns: 1.5fr; grid-auto-columns: auto; grid-auto-flow: column; justify-content: space-between; gap: 32px clamp(28px, 4vw, 64px); }
-  .mark { display: block; width: fit-content; }
-  .mark :global(.logo) { height: 58px; width: auto; }
-  .about p { max-width: 30ch; margin-top: 16px; color: #c4c9c6; }
-  .socials { display: flex; flex-wrap: wrap; gap: 4px 18px; }
-  h2 { margin-bottom: 6px; font-size: 1rem; font-weight: 640; letter-spacing: 0; line-height: 1.4; }
-  nav, address { display: grid; align-content: start; font-style: normal; }
-  nav a, address a, address > span, .socials a { display: flex; align-items: center; gap: 10px; min-height: 40px; color: #c4c9c6; text-decoration: none; }
-  /* A long email address goes on two lines before it squeezes its picture away. */
-  address :global(svg) { flex: none; }
-  @media (hover: hover) { .top a:not(.mark):hover { color: var(--lime); } }
-  .hours { white-space: pre-line; padding-block: 8px; }
-  .legal { max-width: none; margin-top: clamp(28px, 3vw, 44px); padding-top: 20px; border-top: 1px solid var(--graphite-line); color: #a9afac; font-size: 0.875rem; }
-  @media (max-width: 1040px) { .top { grid-template-columns: repeat(3, auto); grid-auto-flow: row; } .about { grid-column: 1 / -1; } }
-  @media (max-width: 760px) { .about p:not(.socials) { display: none; } .mark :global(.logo) { height: 48px; } .top { grid-template-columns: 1fr 1fr; gap: 24px 20px; } nav a, address a, address > span { min-height: 44px; } }
+  /* Lime from edge to edge, and it lies under the page: the sheet above goes up and leaves it behind. */
+  .footer { overflow: clip; margin-top: -60px; background: var(--lime); color: #1d2208; --focus: var(--ink); }
+  .in { padding-block: 104px calc(26px + var(--dock)); }
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      .in { animation: under linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
+      @keyframes under { from { transform: translateY(-34%); } }
+    }
+  }
+  h2 { max-width: 12ch; margin-bottom: 22px; font-size: clamp(2.125rem, 10vw, 2.75rem); font-weight: var(--show); line-height: 1.02; letter-spacing: -0.04em; }
+  address { display: grid; justify-items: start; font-style: normal; }
+  .big { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 60px; border-top: 1px solid rgb(28 28 28 / 0.2); font-size: 1.25rem; font-weight: 560; letter-spacing: -0.015em; text-decoration: none; }
+  .big :global(svg) { flex: none; }
+  .also { display: flex; flex-wrap: wrap; gap: 0 22px; width: 100%; max-width: none; padding-block: 8px; border-top: 1px solid rgb(28 28 28 / 0.2); }
+  .also a { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; text-decoration: none; overflow-wrap: anywhere; }
+  .also :global(svg) { flex: none; }
+  .hours { white-space: pre-line; padding-block: 14px; }
+  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin-top: 0; padding-top: 16px; border-top: 1px solid rgb(28 28 28 / 0.2); }
+  .links a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
+  .mark { display: block; margin: 34px calc(var(--gutter) * -1 + 12px) 0; }
+  .mark :global(.logo) { width: 100%; height: auto; }
+  .footer :global(.logo-crescent), .footer :global(.logo-leaf) { fill: #fff; }
+  .legal { max-width: none; margin-top: 22px; font-size: 0.8125rem; line-height: 1.5; }
+  /* On a computer the words stand left, the ways to reach the shop right, and the links in one line. */
+  @media (min-width: 761px) {
+    .footer { margin-top: -110px; }
+    .in { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 0 clamp(32px, 6vw, 96px); padding-block: 190px 34px; }
+    h2 { align-self: start; margin: 0; font-size: clamp(3rem, 6.4vw, 6rem); }
+    address { grid-column: 2; }
+    .big { min-height: 72px; font-size: 1.5rem; }
+    .links, .mark, .legal { grid-column: 1 / -1; }
+    .links { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 56px; padding-top: 12px; }
+    .links nav { display: flex; flex-wrap: wrap; gap: 0 clamp(20px, 2.6vw, 38px); }
+    .mark { margin: 30px 0 0; }
+    .legal { font-size: 0.875rem; }
+  }
+  @media (hover: hover) { .links a:hover, .also a:hover, .big:hover { text-decoration: underline; text-underline-offset: 0.25em; } }
 </style>

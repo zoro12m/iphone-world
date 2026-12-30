@@ -24,7 +24,7 @@ const cards = [...new Set([...first, ...perModel.flat()])];
 /** For each iPhone, the places of its cards in the list above. */
 const places = Object.fromEntries(iphones.map((m, i) => [m, perModel[i].map((p) => cards.indexOf(p))]));
 ---
-{first.length > 0 && (
+{first.length > 2 && (
   <section class="wrap fits-row" data-fits-row data-places={JSON.stringify(places)}>
     <div class="head"><h2 data-title>Accessories</h2><a class="link" href="/shop?show=accessories" data-all>See all accessories</a></div>
     <ul class="cards swipe" data-cards>{first.map((p) => <li><ProductCard product={p} /></li>)}</ul>
@@ -32,7 +32,7 @@ const places = Object.fromEntries(iphones.map((m, i) => [m, perModel[i].map((p) 
   </section>
 )}
 <style>
-  .fits-row { padding-block: var(--section); }
+  .fits-row { padding-block: var(--section) 0; }
 </style>
 <script>
   import { markFits } from '~/client/fits';

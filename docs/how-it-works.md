@@ -39,7 +39,9 @@ Somebody who comes in for the first time has to understand it at once. The owner
 - The first screen has two buttons and one question, and nothing else to choose. A test counts them
 - The question leads to what fits that iPhone. In a shop without accessories it leads to a repair, and only speaks of prices when the
   owner has typed some
-- Right below are the parts of the shop, as pictures, all of them at once
+- Below the names of the brands is one shelf with what can be bought today, iPhones first. Sold-out goods come there only when hardly anything is left
+- Then the parts of the shop in words, each with a small photo of something that is really in it. A part gets a row of its own from three products on, so no
+  row stands there half empty
 - No product is there twice. What costs less is in the sale, and the other rows leave it out. Only when nothing else fits the visitor's
   iPhone does a sale product come back in "For your iPhone"
 - No forms. Trade-in, the guide and questions have pages of their own, and the end of the page leads there
@@ -329,7 +331,13 @@ reference, keeps at most 200 different words a day, and deletes everything after
 
 ## Motion
 
-- Home: `src/components/Curves.astro` draws the curves of the logo once. A light runs along them, and again when a phone is chosen
+- Home: the iPhone comes up over the lime hill once (`src/components/Hero.astro`), and the edge of the hill moves when a phone is chosen
+- From page to page: the hill comes up and carries the next page, and going back takes it down again. The browser does it with styles alone, "page moves" in
+  `src/styles/global.css`. `src/client/move.js` only says which photo goes along, and whether somebody goes back. It has to run before the page is drawn, so it is
+  part of every page as it is, and `astro.config.mjs` puts its print into the security rules. A browser that cannot do this just opens the page
+- The end of the site lies under the page and comes out from below it, and the promises on the home page get their ink while they come up. Both follow the finger, with
+  `animation-timeline: view()`. Where a browser does not know that, everything simply stands there
+- The round button for WhatsApp goes away while something with `data-chat-waits` or a form is on the screen
 - Top of the shop page: `src/components/ShopTop.astro` turns the light on over one iPhone, once, and then everything stands still. Which iPhone it is
   says `src/lib/star.ts`: a new one that can be bought today, in the colour of the picture, and the one marked as featured first. Without one it speaks of
   iPhones in general and leads to the three questions. It is only there when the address asks for nothing in particular
