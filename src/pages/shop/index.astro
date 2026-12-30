@@ -303,8 +303,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     // A product that is gone altogether, or not here yet, says so already.
     const own = !some || 'preorder' in x.li.dataset || x.choices.every((c) => c.left === 0);
     x.stock.className = !own ? x.first.look.replace(/ (few|out)\b/g, '') + (m.left === 0 ? ' out' : m.left < 3 ? ' few' : '') : x.first.look;
-    x.stock.textContent = own ? x.first.stock : m.left === 0 ? 'Sold out for now' : m.left === 1 ? 'Last one' : m.left === 2 ? 'Two left' : '';
-    x.stock.hidden = !x.stock.textContent;
+    x.stock.textContent = own ? x.first.stock : m.left === 0 ? 'Sold out for now' : m.left === 1 ? 'Last one' : m.left === 2 ? 'Two left' : 'In stock';
   }
 
   /** When nothing is left: which single filter stands in the way, and how much there is without it. */

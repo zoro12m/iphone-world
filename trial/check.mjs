@@ -71,35 +71,6 @@ const approve = async ({ ledger, tap }) => {
   await tap(ledger, /^Approve$/);
 };
 const walks = {
-  /** What is new: the photo that fills the first screen, the question, the visitor's own iPhone next to a new one, and the dashboard. */
-  fresh: async (at) => {
-    const { shop, desk, page, step, done, shoot } = at, small = page.viewportSize().width < 1021;
-    const act = async (label) => { if (small) await page.locator('#tabs [data-view-to=guide]').click(); await page.locator('#step-fresh .act', { hasText: label }).click(); };
-    // Opens the last of the three: the desk.
-    await step('fresh');
-    await desk.locator('.dk-cash').getByText('Collected').waitFor();
-    await desk.locator('.dk-sum:not([data-wait])').getByText(/^\$[1-9]/).first().waitFor();
-    await shoot('desk');
-    await act('الصفحة الرئيسية');
-    const stage = shop.locator('[data-stage]');
-    for (const next of ['Find what fits', 'Book a repair']) {
-      const photo = stage.locator('.scene').filter({ visible: true }), spot = { position: { x: 260, y: 480 } };
-      await (small ? photo.tap(spot) : photo.click(spot));
-      await stage.locator('.btn').filter({ visible: true }).getByText(next).waitFor();
-    }
-    is(await stage.locator('.scene img').filter({ visible: true }).first().evaluate(async (el) => { await el.decode(); return el.naturalWidth; }) > 300, 'The photo of the first screen does not show');
-    await shoot('repairs');
-    await shop.getByLabel('Which iPhone do you have?').selectOption('iPhone 13');
-    await shop.getByRole('link', { name: 'What it is worth' }).waitFor();
-    await shoot('home');
-    await act('صفحة تلفون');
-    await shop.getByRole('heading', { name: /What changes/ }).waitFor();
-    await shop.getByText(/In good condition your iPhone 13 is worth/).waitFor();
-    if (small) await shoot('phone');
-    await shop.getByText(/In good condition your iPhone 13/).scrollIntoViewIfNeeded();
-    await shoot('changes');
-    await done('fresh');
-  },
   async gift(at) {
     const { shop, desk, page, tap } = at, small = page.viewportSize().width < 1021;
     await page.locator('#step-gift .name').click();

@@ -19,7 +19,7 @@ const nav = [
   ['/contact', 'Contact'],
 ];
 ---
-<header class:list={['site-header', { over: path === '/' }]}>
+<header class="site-header">
   <div class="wrap bar">
     <a class="brand" href="/" aria-label={`${shop.name}, home`}><Logo /></a>
     <nav class="main-nav" aria-label="Main">
@@ -28,7 +28,7 @@ const nav = [
     <a class="mine" href="/shop" data-my-phone hidden><Icon name="shop" size={18} /><span class="sr">What fits your </span><span data-name></span></a>
     <div class="look"><Finder client:media="(min-width: 761px)" /></div>
     <div class="tools">
-      <button class="tool find" type="button" aria-label="Search" data-find hidden={path !== '/shop' && path !== '/'}><Icon name="search" /></button>
+      <button class="tool find" type="button" aria-label="Search" data-find hidden={path !== '/shop'}><Icon name="search" /></button>
       <a class:list={['tool track', { alone: !shop.accounts }]} href="/track" aria-label="Track an order or repair" aria-current={at('/track')}><Icon name="track" /><span>Track</span></a>
       {shop.accounts && <a class="tool" href="/account" aria-label="Your account" aria-current={at('/account')}><Icon name="user" /></a>}
       <a class="tool wide-only" href="/checkout" aria-label="Your bag" data-bag-link><Icon name="bag" /><span class="count" data-bag-count hidden></span></a>
@@ -64,18 +64,9 @@ const nav = [
   .mine:global(.pop) { animation: pop-in 260ms var(--out); }
   @keyframes pop-in { from { opacity: 0; transform: scale(0.9); } }
   .look-row { display: none; }
-  /* On the home page the menu lies on the photo, like glass, until the photo has scrolled away. */
-  .over:not([data-past]) { background: rgb(15 15 15 / 0.42); color: #fff; box-shadow: 0 1px 0 rgb(255 255 255 / 0.13); --focus: #fff; }
-  .over:not([data-past]) .main-nav { padding-inline: 6px; border-radius: 23px; background: rgb(255 255 255 / 0.1); box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12); }
-  .over:not([data-past]) .main-nav a::after { display: none; }
-  .over:not([data-past]) .look:not(:focus-within) :global(input) { border-color: rgb(255 255 255 / 0.2); background: rgb(255 255 255 / 0.1); color: #fff; }
-  .over:not([data-past]) .look:not(:focus-within) :global(input::placeholder) { color: #d9dbda; }
-  .over:not([data-past]) .look:not(:focus-within) :global(.finder-icon) { stroke: #d9dbda; }
-  .over { transition: background-color 200ms, color 200ms; }
-  .mine { color: var(--ink); }
   @media (hover: hover) and (pointer: fine) {
     .main-nav a:hover::after { clip-path: inset(0); }
-    .tool:hover { background: #fff; } .over:not([data-past]) .tool:hover { background: rgb(255 255 255 / 0.16); } .over:not([data-past]) .main-nav a:hover { text-decoration: underline; text-underline-offset: 0.35em; } .mine:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+    .tool:hover { background: #fff; } .mine:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
     .brand:hover :global(.logo-leaf) { transform: rotate(-16deg); }
   }
   .tools { display: flex; gap: 2px; margin-inline-end: -10px; }
@@ -100,9 +91,7 @@ const nav = [
     .brand { margin-inline-end: auto; }
     .brand :global(.logo) { height: 38px; }
     .look-row { display: block; position: relative; z-index: 30; min-height: 64px; padding-block: 10px; }
-    /* The photo has the whole first screen. The box comes when somebody asks for it. */
-    .look-row.home { min-height: 0; height: 0; padding-block: 0; }
-    .look-row.home:not([data-here]) > div { visibility: hidden; position: absolute; }
+    .look-row.home { min-height: 54px; padding-bottom: 0; background: var(--mist); }
     /* Asked for from further down the page: the same box, under the header. */
     .look-row[data-here] > div { position: fixed; inset: var(--header) 0 auto; padding: 8px var(--gutter) 12px; background: var(--mist); box-shadow: 0 1px 0 var(--line), 0 18px 30px -22px rgb(28 28 28 / 0.6); animation: row-in 200ms var(--out); }
     .find { display: grid; padding: 0; border: 0; background: none; }
@@ -147,7 +136,7 @@ const nav = [
   const find = document.querySelector<HTMLButtonElement>('[data-find]')!, row = document.querySelector<HTMLElement>('[data-look-row]');
   if (row) {
     const close = () => row.removeAttribute('data-here');
-    if (!row.classList.contains('home')) new IntersectionObserver(([e]) => { find.hidden = e.isIntersecting; if (e.isIntersecting) close(); }, { rootMargin: '-58px 0px 0px' }).observe(row);
+    new IntersectionObserver(([e]) => { find.hidden = e.isIntersecting; if (e.isIntersecting) close(); }, { rootMargin: '-58px 0px 0px' }).observe(row);
     row.addEventListener('focusout', (e) => { if (!row.contains(e.relatedTarget as Node)) close(); });
     row.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); find.focus(); } });
   }
@@ -155,9 +144,6 @@ const nav = [
     row?.setAttribute('data-here', '');
     (row ?? document).querySelector<HTMLInputElement>('input[type=search]')?.focus({ preventScroll: Boolean(row) });
   });
-
-  const stage = document.querySelector('[data-stage]');
-  if (stage) new IntersectionObserver(([e]) => document.querySelector('.site-header')!.toggleAttribute('data-past', !e.isIntersecting), { rootMargin: '-60px 0px 0px' }).observe(stage);
 
   const mine = document.querySelector<HTMLAnchorElement>('[data-my-phone]');
   const showPhone = () => {

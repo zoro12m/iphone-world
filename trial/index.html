@@ -172,7 +172,6 @@ const wide = matchMedia('(min-width:1021px)');
 
 // ---------------------------------------------------------------- the steps
 const steps = [
-  ['fresh', 'شوف الجديد', 'أول شي الصفحة الرئيسية: كل كبسة على الصورة بتاخدك لوحدة: من البيع للأكسسوارات للتصليح للتبديل، وتحتها جاوب على {Which iPhone do you have?}. بعدها صفحة تلفون: انزل لـ{What changes from your iPhone?} واختار {iPhone 13}. وبالآخر المكتب من جديد.', ['الصفحة الرئيسية', () => saw('home', () => go('shop', '/'))], ['صفحة تلفون', () => saw('phone', () => go('shop', '/shop/iphone-16-pro'))], ['المكتب', () => saw('desk', () => go('desk', '/admin'))]],
   ['buy', 'اشتري تلفون متل زبون', 'زيد {iPhone 17 Pro} عالسلة، اختار {I will pick it up}، وكمّل الطلب باسم ورقم من عندك.', ['افتح التلفون', () => go('shop', '/shop/iphone-17-pro')]],
   ['deliver', 'سلّم الطلب من المكتب', 'افتح طلبك، اضغط {Confirm the order} وبعدها {They picked it up}. ساعتها الموقع بيبعت البيعة لسيستمك.', ['افتح الطلبات', () => go('desk', '/admin#Orders')]],
   ['approve', 'وافق على البيعة بسيستمك', 'اضغط {Team}، وتحت {Pending review} اضغط {Review} ثم {Approve}. وبعدها شوف الطلب بالمكتب: صار مكتوب معه رقم الوصل.', ['افتح سيستمك', () => see('ledger')]],
@@ -183,9 +182,6 @@ const steps = [
   ['gift', 'عطي زبونة هديتها', 'بطاقة {Samar (made up)} كملت: ست طلبات. بالمكتب اضغط {Gift given}. بنفس المحل بتكتب شو الهدايا، ومن قدّيش بتبلّش. هيدي بتضل عندك: الزبون بيقرا بس {The more you buy, the bigger your gift}، وبيعرف هديته لما تكمل بطاقته.', ['شوفها بالموقع', () => go('shop', '/shop')], ['افتح البطاقات', () => go('desk', '/admin#Prices/gifts')]],
   ['cut', 'صورة بنمط الشركات', 'بالمكتب افتح {iPhone 13 Pro} أبو {$359}، وتحت {Photos} اضغط {Add photos} وصوّر أي غرض عندك. بثواني بتروح الخلفية، وبيتجلّس الغرض، وبتصير وراه خلفية بلونو مع ضو وظل. الصورة بتضلّ على جهازك. وإذا بدك تغيّر صورة موجودة من قبل، اضغط تحتها {Clear background}. وبالآخر {Save product}.', ['افتح المنتجات', () => go('desk', '/admin#Products')], ['شوفها بالموقع', () => go('shop', '/shop/iphone-13-pro-silver-pre-owned')]],
 ];
-/** The first step is only for looking, so it is done when all three were opened. */
-const seen = () => (keep.get('trial-saw') ?? '').split(' ').filter(Boolean);
-function saw(what, open) { keep.set('trial-saw', [...new Set([...seen(), what])].join(' ')); open(); if (seen().length === 3) news().catch(() => {}); }
 $('steps').append(...steps.map(([key, title, text, ...acts], i) => {
   const li = make('li', '', { id: `step-${key}` }), more = make('div', '');
   more.append(...text.split(/\{(.+?)\}/).map((part, n) => (n % 2 ? make('bdi', part) : part)), ...acts.map(([label, act]) => make('button', label, { type: 'button', className: 'act', onclick: act })));
@@ -249,7 +245,7 @@ const said = (t) => t.kind === 'gone' ? [`${whole(t.phone)} طلع من سيست
   : t.kind === 'came' ? [`${whole(t.phone)} صار بسيستمك`, 'ناطرك بالمكتب لتنزّله عالموقع']
   : [`${kinds[t.kind]}${t.phone ? `، ${whole(t.phone)}` : ''}، ${money(t.amount)}`, { new: 'الموقع عم يبعتها لسيستمك', sent: 'وصلت لسيستمك وناطرة موافقتك', approved: `سيستمك وافق${t.receipt === null ? '' : `، وصل رقم ${t.receipt}`}`, declined: 'سيستمك رفضها، والمكتب عارف', voided: 'انلغت بسيستمك، والمكتب عارف', by_hand: 'مكتوبة باليد بسيستمك' }[t.status]];
 async function news(first) {
-  const { steps: told, talk } = await ask('news'), done = { fresh: seen().length === 3, ...told };
+  const { steps: done, talk } = await ask('news');
   const next = steps.find(([key]) => !done[key])?.[0], moved = steps.some(([key]) => $(`step-${key}`).classList.contains('ok') !== done[key]);
   for (const [key, ok] of Object.entries(done)) $(`step-${key}`).classList.toggle('ok', ok);
   if (first || moved) openStep(next);
@@ -377,7 +373,6 @@ $('again').onclick = async () => {
   waiting.clear();
   lock?.();
   if (db) forget(db);
-  keep.set('trial-saw', null);
   try { localStorage.clear(); sessionStorage.clear(); } catch { /* Nothing was kept. */ }
   await open();
 };

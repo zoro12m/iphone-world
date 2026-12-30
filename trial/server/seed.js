@@ -97,8 +97,6 @@ export async function seed(trial, db) {
 
   // ------------------------------------------------------------ customers
   const who = (name, n) => ({ name, phone: `70 000 0${String(n).padStart(2, '0')}` });
-  // What old iPhones are worth, so that the page of a phone can say what the visitor's own one takes off the price.
-  for (const [model, storage, value] of [['iPhone 13', '128GB', 170], ['iPhone 13', '256GB', 190], ['iPhone 14 Pro', '128GB', 330], ['iPhone 15 Pro', '128GB', 450], ['iPhone 15 Pro', '256GB', 480]]) await send('/api/staff/desk', { type: 'trade_in_value', model, storage, value });
   const slug = async (name, condition) => { d = await desk(); return d.products.find((p) => p.name_en === name && p.condition === condition).slug; };
   const order = async (person, items, more = {}) => {
     const quote = await send('/api/quote', { items, payment_method: more.payment_method ?? 'pickup', zone_id: more.zone_id ?? null, promo_code: '' });

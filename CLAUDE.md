@@ -71,18 +71,17 @@ same commit as the work.
 ## Look and motion
 
 - Lime `#a7ca28`, ink `#1c1c1c`, Mona Sans. Tokens are at the top of `src/styles/global.css`
-- White pages and real photos. The home page opens with one dark photo that fills the first screen (`Stage.astro`), after six videos of a web designer the owner sent on 29 December 2026: thin white
-  letters, one lime button, the menu like glass on top. Lime for the main button, ink for the top of the shop page, the sale and the footer. The curves of the logo lie behind "Which iPhone do you have?"
+- White pages and real photos. The home page opens on `--mist` with the thin curves of the logo, in the style of the owner's
+  first shop. Lime for the main button, ink for the top of the shop page, the sale, repairs and the footer
 - Headings, prices and other large numbers have the letters of the text, a little bolder (`--bold` in `src/styles/global.css`), in normal width. The owner found the wide and heavy ones of before too much
 - "Which iPhone do you have?" comes first, and the shop follows the answer
 - The shop page opens like the stores of the large brands: one iPhone in the light, its name, its price, one lime button. The owner turned down swinging phones
   there, and also a shelf with cases and headphones. The parts of the shop are words, never pictures. The phone at the top is always one that can be bought today
-- The owner wants every page calm and clear to somebody who sees it for the first time. The first screen of the home page has one button. Its four choices (buy, accessories, repairs, trade in) change the photo,
-  the sentence and that button. After it come the brands, one question and one row of products, and no more. Something new takes the place of something else, or gets a page of its own
-- The price on the first photo is that of exactly the phone in it, and shows only while that one can be bought (`pointOf`)
-- On a card of a product: 16 px around the words, 8 to the price, 12 to the colours, 8 between them, 24 before the button. It speaks of stock only when there is something to know, never "In stock"
-- Facts about iPhones (`src/data/iphone-facts.ts`) come from Apple's own specifications only. What cannot be looked up there is left out
-- The desk opens with the money collected as the largest number, what staff do all day right under it, and what waits next to it. Notices come after that
+- The owner wants every page calm and clear to somebody who sees it for the first time. The first screen of the home page has two buttons and one
+  question. Something new takes the place of something else, or gets a page of its own
+- The shop stays as it is until the owner asks for a change there. On 30 December 2026 they turned down a home page with one dark photo on the whole first screen, other gaps on the cards of
+  products, and a comparison of two iPhones on the page of a phone
+- The desk opens with the money collected as the largest number, what staff do all day right under it, and what waits next to it. Notices come after that. The owner chose it on 30 December 2026
 - The names of the brands pass by below the first screen of the home page: the owner asked for it. Names only, never a logo of another company, and nothing that
   sounds like an official partner. A short green dash stands between two names: the owner chose it, and turned down the leaf of the logo there. The strip stays thin, 54 px on a computer and 44 px
   on a phone: a thicker one was too much for the owner. Its letters are those of the menu, which the owner chose from four. The owner types the names under Settings

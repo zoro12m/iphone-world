@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { pointOf, starOf } from '../../src/lib/star';
+import { starOf } from '../../src/lib/star';
 import type { Product } from '../../src/lib/types';
 
 const phone = (change: Partial<Product> = {}) => ({
@@ -26,17 +26,5 @@ describe('the iPhone at the top of the shop page', () => {
   it('is the one the shop marked as featured, when there are more', () => {
     expect(starOf([phone(), phone({ id: 2, slug: 'second', featured: true })])?.href).toMatch(/^\/shop\/second\?/);
     expect(starOf([])).toBeNull();
-  });
-});
-
-describe('the price on the first photo of the home page', () => {
-  const shown = { slug: 'iphone-15-pro', name_en: 'iPhone 15 Pro', storage_prices: { '128GB': 799, '256GB': 999 } };
-  it('is the price of exactly the phone in the photo, in its colour', () => {
-    expect(pointOf([phone(), phone(shown)])).toMatchObject({ name: 'iPhone 15 Pro', price: '$799', href: '/shop/iphone-15-pro?storage=128GB&colour=Black+titanium' });
-  });
-  it('is not there when that phone cannot be bought today', () => {
-    expect(pointOf([phone()])).toBeNull();
-    expect(pointOf([phone({ ...shown, condition: 'used' } as Partial<Product>)])).toBeNull();
-    expect(pointOf([phone({ ...shown, pieces: [{ storage: '128GB', color: 'Black titanium', stock: 0 }, { storage: '256GB', color: 'Natural titanium', stock: 4 }] } as Partial<Product>)])).toBeNull();
   });
 });
