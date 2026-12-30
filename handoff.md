@@ -39,6 +39,7 @@ What the owner decided, and what stays true:
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon, since the evening the menu, filters and cards that move like Mobile Zone's, and since the night the new letters and words: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
+| Second test page | **"TEST 2: iPhone World"**, a page of its own in the same account, private to the owner. A second look for the same views, made on 30 December, late: see section 4. The first one was not touched. Its source is `design-test-2/`, also **not in Git**. The owner has not judged it yet |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the new design, which is not live yet |
 | Tests, run on 30 December | 226 for the database and the rules and 226 in the browser pass, 2 are skipped on purpose, no type errors |
 
@@ -100,7 +101,24 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 | `build.mjs`, `out/` | Makes one HTML file, and `out/link/index.html` for the private page |
 | `check.mjs`, `README.md` | Checks every view at 320, 390, 820 and 1440 px and fills in every form. How to build it |
 
+`design-test-2/` is built the same way, with its own `README.md`. New there: `src/moves.ts` (the photo that grows into its page, the list that glides), `src/letters.tsx` (the switch between typefaces) and `letters/` (three free ones with their licences).
+
 ## 4. What changed
+
+**30 December, late, the second test page only.** The owner asked whether the skill had really been used for the letters and against the look "made by AI". Honest answer: only for the words. Then they asked for a trial version that shows the right work, with all the time it needs.
+What made the first look seem generated: everything in white rounded cards with one shadow, icons in pale green squares, pills with numbers everywhere, all things the same size, three equal cards for reviews, and the letters: Mona Sans draws "a" with one storey, and its file holds no other "a".
+The second look has four rules:
+
+1. Round is what you press. Photos and grounds are cut straight and touch each other like tiles, from edge to edge on a phone
+2. Nothing stands in a box and nothing throws a shadow. Room, a thin line or a ground of its own keeps things apart
+3. Lime in full is what is chosen or what comes next, never made pale
+4. The curve of the logo is the one drawn gesture: under a word that is open, along the photo of the workshop, at the end of the page
+
+So: the banner stands in front of a wall in the colour of the phone, "What do you need?" is a list of large words with a strip of photos, the parts of the shop are words, filters are boxes to tick, choices in a form are one table, reviews read like letters in a newspaper, and the four promises are said in large words without icons.
+A photo that is touched grows into the page of its product, and a list that changes glides, both in 280 ms and not with less motion.
+The letters are Hanken Grotesk. "Letters" in the top line switches to Public Sans, Schibsted Grotesk or Mona Sans, also on the first screen for whoever ticks that. Without that the first screen, the header and the strip of brands are the same as today.
+The check passes on both files, with a new part for the moves and the letters.
+Weak points: the photo of the iPhone 17 Pro Max is only 600 px, so it is a little soft in the banner, and the three reviews are examples.
 
 **30 December, night, the test page only.** The owner wrote "ممتاز" about the menu, the filters and the cards. Then they asked for the skill `design-taste-frontend` from GitHub and to use it, so that the writing, the gaps between words and everything else look professional.
 Done and on the private page, not seen by them yet:
@@ -280,6 +298,8 @@ Do not try these again in the same way.
 | **FAILED** | Checking only a shop that is full of products | The live shop is still empty, and its footer jumped where the full one did not | Look at an empty shop too: `whole-shop.spec.ts` |
 | **FAILED** | Giving `word-spacing` to everything except what is inside the first screen | The box around it still got it, and hands it on to all that is in it. The comparison with the version before found it, no eye did | `word-spacing: normal` on that box itself, and compare every style value of the first screen before and after |
 | **FAILED** | Fixed waits in `design-test/check.mjs`, and checking both files at the same time | The computer was too busy, and three checks failed that were right | Wait until nothing moves any more, and one file after the other: 22 seconds each |
+| **FAILED** | Short class names in the test page (`.word`, `.long`, `.paper`) | The site's own parts use the same names, and the heading of the first screen shrank to small letters | Look for a name in `src/` before using it, and compare the first screen with the version before |
+| **FAILED** | Comparing pictures of the first screen only once | At 390 and 320 px a few rows of the curves differ by chance, also between two pictures of the same version | Compare a version with itself first. What differs there too is noise |
 | **FAILED** | Changing a folder that is not in Git, without a copy of it | When the owner wanted the version before, nothing held it. It had to be built again from the record of the chat | Copy the folder aside before a new round |
 | **FAILED** | `git push` with "Claude doesn't have GitHub access", error 403 | The link between Claude and GitHub was gone, although reading still worked | The owner installs the Claude app on the repository and links GitHub again in the settings of Claude. It can take a while to work |
 | **FAILED** | Adding a style in a test to see what happens | The site's own rules refuse it without a word, so the test looked at the normal page | `test.use({ bypassCSP: true })`, and check that the style is there |
@@ -296,11 +316,11 @@ Do not try these again in the same way.
 
 **Ask the owner what they want next.** These questions are open, asked and not answered:
 
-1. Whether the letters and words of the test page are right now (30 December, night), and whether the first screen of the home page gets the same gaps between words. It was left alone because of the rule. The home page got a "تمام", the menu, the filters and the cards a "ممتاز". If yes, all of it goes into the shop and the trial copy next, and the owner sends real reviews
+1. Which look goes on: the second test page (30 December, late) or the first one, which got a "تمام" for its home page and a "ممتاز" for its menu, filters and cards. With the second one, also which letters, and whether the first screen of the home page gets them. It was left alone because of the rule. The chosen one goes into the trial copy next, and the owner sends real reviews
 2. A yes or a no for the new design of the shop on `claude/next-version`. The second, calmer one is in the trial copy since 30 December, all tests pass, and it needs no change of the database. It was not touched when the test page went back.
    If "the last changes on the style" meant this one too, ask before removing anything
 3. Which iPhones the lens protector fits, 15 Pro or 16 Pro. A customer could buy the wrong one
-4. Whether `design-test/` is saved on a branch of its own. Without that it is gone with its session, and only the private page stays. The owner had said no push for that work
+4. Whether `design-test/` and `design-test-2/` are saved on a branch of their own, without the contact details in `data/`. Without that they are gone with their session, and only the private pages stay. The owner had said no push for that work
 5. Whether the two pre-owned phones that showed as "Sold" were really sold
 
 **Then, also by the owner: the gifts.** In the desk under Prices, Gift card: what a full card brings, the smallest order that counts, and then "Customers can collect". Before the site is open
