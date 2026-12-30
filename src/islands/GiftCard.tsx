@@ -38,32 +38,42 @@ interface Props {
 
 /**
  * The gift card where people shop. It is small, and shrinks to its six places while somebody scrolls down, so it does not stand in front of the
- * products. A tap opens the whole card.
+ * products. On a phone it waits until the filters have left its corner. A tap opens the whole card.
  */
 export default function GiftCard(props: Props) {
   const { rules, as, tooSmall } = props, card = useCard();
-  const [small, setSmall] = useState(false);
+  const [small, setSmall] = useState(false), [waits, setWaits] = useState(true), root = useRef<HTMLElement>(null);
   const [open, setOpen] = useState(false);
   useEffect(() => void renewCard(), []);
   useEffect(() => {
     if (as !== 'float') return;
-    let last = 0;
+    const filters = document.querySelector('[data-stays]');
+    let last = 0, came = Infinity;
+    const place = () => {
+      const under = !!filters && filters.getBoundingClientRect().bottom > root.current!.getBoundingClientRect().top;
+      came = under ? Infinity : Math.min(came, scrollY);
+      setWaits(under);
+    };
     const look = () => {
       const moved = scrollY - last;
       // A finger that rests on the screen moves it a little.
       if (Math.abs(moved) < 24) return;
       last = scrollY;
-      setSmall(moved > 0 && scrollY > 80);
+      place();
+      // Long enough with its words to be read once.
+      setSmall(moved > 0 && scrollY > came + 240);
     };
+    place();
     // Somebody may be far down already before this is ready.
     look();
     addEventListener('scroll', look, { passive: true });
-    return () => removeEventListener('scroll', look);
+    addEventListener('resize', place);
+    return () => { removeEventListener('scroll', look); removeEventListener('resize', place); };
   }, [as]);
   const { title, text } = cardWords(card, rules.grows);
   const cheap = tooSmall && !begun(card);
   return (
-    <section class={`gc ${as}`} aria-label="Gift card" data-small={small || undefined} data-pair={(rules.grows && !begun(card)) || undefined}>
+    <section ref={root} class={`gc ${as}`} aria-label="Gift card" data-waits={(as === 'float' && waits) || undefined} data-small={small || undefined} data-pair={(rules.grows && !begun(card)) || undefined}>
       <button class="gc-open" type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
         <Mini card={card} /><span class="gc-words"><b>{cheap ? headline(card, rules) : title}</b> <small>{cheap ? `Orders from ${money(rules.smallest)} count` : text}</small></span>{as === 'row' && <Ico name="right" size={20} />}
       </button>

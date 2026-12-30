@@ -343,8 +343,11 @@ test('shop details typed in Settings show on the site', async ({ page, request }
   const chat = page.getByRole('link', { name: 'Message us on WhatsApp' });
   await expect(chat).toHaveCount(1);
   await expect(chat).toHaveAttribute('href', /^https:\/\/wa\.me\/96170555123\?/);
-  await page.locator('footer').scrollIntoViewIfNeeded();
+  await page.getByRole('navigation', { name: 'Browse the shop' }).scrollIntoViewIfNeeded();
   await expect(page.locator('[data-chat]').getByRole('link')).toBeVisible();
+  // The end of the site has its own way to WhatsApp, so the round button leaves it alone.
+  await page.locator('footer').getByRole('link', { name: 'WhatsApp' }).scrollIntoViewIfNeeded();
+  await expect(page.locator('[data-chat] a')).toBeHidden();
   // Asking by chat: the message says which one, links to it, and does not pretend to be an order.
   await page.goto('/shop/iphone-15-pro');
   await choose(page, '512GB');

@@ -68,10 +68,9 @@ h2{margin-top:32px;font-size:18px;font-weight:800;line-height:1.35}
 .icon:hover{background:#3a3a38}
 .icon:disabled{opacity:.35;cursor:default;background:none}
 .icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.stage{position:relative;overflow:hidden;background:#dde2d8}
+.stage{position:relative;overflow:hidden;background:#f2f4f0}
 .stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
 .stage iframe.waiting{visibility:hidden}
-.stage .hill{position:absolute;inset:0 0 auto;width:100%;pointer-events:none}
 .stage iframe.off{display:none}
 #wire{position:relative;background:var(--ink)}
 #wire svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
@@ -163,7 +162,6 @@ h2{margin-top:32px;font-size:18px;font-weight:800;line-height:1.35}
 <div id="toast" role="status" hidden><span></span><button type="button"></button></div>
 <div id="wait"><img src="site/apple-touch-icon.png" alt=""><h1>عم حضّر نسختك التجريبية</h1><p id="wait-say">أول مرة بتاخد شوي، لأن الموقع وقاعدة معلوماته بينزلوا على جهازك.</p><div><i></i></div></div>
 
-<template id="hill"><svg class="hill" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path fill="#c7e03a" d="M0 82C22 30 62 -26 100 46V100H0Z"/><path fill="#a7ca28" d="M0 100C26 46 64 -2 100 68V100Z"/></svg></template>
 <script>
 {
 const { heavy, version } = /* files */ null;
@@ -286,25 +284,17 @@ function shown(f) {
   p.next = null;
   f.classList.remove('waiting');
   draw();
-  if (old) pass(p, old, f);
+  if (old) pass(old, f);
 }
-/** From page to page as on the real site, see "page moves" in src/styles/global.css. There the browser does it, but not for pages in a frame. */
+/** From page to page: the new one comes in softly over the old one, as on the real site. There the browser does it, but not for pages in a frame. */
 const still = matchMedia('(prefers-reduced-motion: reduce)');
-function pass(p, old, f) {
-  const back = p.back;
-  p.back = false;
+function pass(old, f) {
   if (still.matches || f.pane !== 'shop' || f.classList.contains('off')) return drop(old);
-  const stage = $(p.stage), high = stage.clientHeight, cap = high * 0.2, hill = $('hill').content.firstElementChild.cloneNode(true);
-  hill.style.height = `${cap}px`;
-  stage.append(hill);
-  const [over, under] = back ? [old, f] : [f, old], how = { duration: 460, easing: 'cubic-bezier(0.6, 0, 0.08, 1)', fill: 'both', direction: back ? 'reverse' : 'normal' };
-  under.style.zIndex = 1; over.style.zIndex = 2; hill.style.zIndex = 3;
-  const moves = [over.animate([{ transform: `translateY(${high + cap - 2}px)` }, { transform: 'none' }], how), under.animate([{ transform: 'none', opacity: 1 }, { transform: 'scale(0.94)', opacity: 0.6 }], how), hill.animate([{ transform: `translateY(${high}px)` }, { transform: `translateY(${-cap}px)` }], how)];
-  Promise.allSettled(moves.map((m) => m.finished)).then(() => { hill.remove(); drop(old); f.style.zIndex = ''; for (const m of moves) m.cancel(); });
+  f.style.zIndex = 1;
+  f.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' }).finished.catch(() => {}).then(() => { drop(old); f.style.zIndex = ''; });
 }
 function go(name, path) {
   const p = panes[name];
-  p.back = false;
   if (p.at !== path) p.past.push(p.at);
   p.at = path;
   load(name);
@@ -371,7 +361,7 @@ async function comeIn(where, who) {
   const send = () => (panes.ledger.frame ? panes.ledger.frame.contentWindow.postMessage({ comeIn: who === 'staff' ? 'sara@trial.test' : 'owner@trial.test', password: 'trial-2026' }, '*') : setTimeout(send, 200));
   send();
 }
-$('back').onclick = () => { const p = panes[side]; p.at = p.past.pop(); p.back = true; load(side); draw(); };
+$('back').onclick = () => { const p = panes[side]; p.at = p.past.pop(); load(side); draw(); };
 $('reload').onclick = () => load(side);
 wide.onchange = () => { if (wide.matches) { if (view === 'guide' || view === 'ledger') view = side; see(view); see('ledger'); } draw(); };
 let sure;

@@ -21,6 +21,7 @@ body:has(.wa) .gc.float { right: calc(max(16px, env(safe-area-inset-right)) + 68
 @media (max-width: 760px) {
   .gc.float, body:has(.wa) .gc.float { inset: auto auto calc(var(--dock) + 16px) max(16px, env(safe-area-inset-left)); max-width: calc(100vw - 32px); }
   body:has(.wa) .gc.float { max-width: calc(100vw - 100px); }
+  .gc.float { transition: opacity 160ms, visibility 160ms; } .gc.float[data-waits] { opacity: 0; visibility: hidden; }
   .gc.float .gc-open { max-width: 100%; height: 52px; padding: 0 16px 0 10px; } .gc.float[data-small] .gc-open { padding-inline: 10px; }
   .gc.float .gc-words { font-size: 0.9375rem; } .gc.float small { font-size: 0.8125rem; }
 }

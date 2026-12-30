@@ -58,8 +58,6 @@ const share = new URL(image ?? '/share.png', site);
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
-    {/* The hill of the first screen, once more. It lies behind the page, so it only shows while the pages change: see "page moves" in global.css. */}
-    {!bare && <svg class="sweep" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path class="edge" d="M0 82C22 30 62 -26 100 46V100H0Z" /><path d="M0 100C26 46 64 -2 100 68V100Z" /></svg>}
     <div role="region" aria-label="Notice" hidden={isConfigured() && (bare || !shop.announcement)}>
       {!isConfigured() && <p class="bar">Preview with example products and prices. Nothing you send here reaches the shop yet.</p>}
       {!bare && shop.announcement && <p class="bar" data-announcement>{shop.announcement}</p>}
@@ -67,7 +65,7 @@ const share = new URL(image ?? '/share.png', site);
     {!bare && <Header />}
     <main id="main" class:list={[{ sheet: !bare }]}><slot /></main>
     {!bare && <Footer shop={shop} />}
-    {chat && <aside aria-label="Chat" data-chat><a class="wa" href={chat} target="_blank" rel="noopener" aria-label="Message us on WhatsApp"><Icon name="whatsapp" size={28} /></a></aside>}
+    {chat && <aside aria-label="Chat" data-chat data-away><a class="wa" href={chat} target="_blank" rel="noopener" aria-label="Message us on WhatsApp"><Icon name="whatsapp" size={28} /></a></aside>}
     <script>
       import { watchChat } from '~/client/count';
       watchChat();
@@ -77,7 +75,9 @@ const share = new URL(image ?? '/share.png', site);
         for (const e of list) waits[e.isIntersecting ? 'add' : 'delete'](e.target);
         chat?.toggleAttribute('data-away', waits.size > 0);
       }, { rootMargin: '-40px 0px -80px' });
-      if (chat) document.querySelectorAll('[data-chat-waits], main form').forEach((x) => seen.observe(x));
+      const lies = document.querySelectorAll('[data-chat-waits], main form');
+      lies.forEach((x) => seen.observe(x));
+      if (!lies.length) chat?.removeAttribute('data-away');
       // At the end of the site nothing floats above it but the bar with the quick links.
       const end = document.querySelector('.footer');
       if (end) new IntersectionObserver(([e]) => document.documentElement.toggleAttribute('data-end', e.isIntersecting), { rootMargin: '0px 0px -120px' }).observe(end);
@@ -87,11 +87,9 @@ const share = new URL(image ?? '/share.png', site);
 
 <style>
   /* The page is a sheet that ends in the curve of the logo. The end of the site lies under it and shows as the sheet goes up. */
-  .sheet { display: flow-root; position: relative; z-index: 1; overflow: clip; background: var(--paper); border-radius: 28px 28px 62% 38% / 28px 28px 58px 44px; }
-  @media (min-width: 761px) { .sheet { border-radius: 40px 40px 62% 38% / 40px 40px 96px 72px; } }
-  .bar { max-width: none; padding: 9px var(--gutter) 6px; background: var(--mist); color: var(--ink); font-size: 0.875rem; font-weight: 540; text-align: center; }
-  .sweep { position: fixed; z-index: -1; inset: 0 0 auto; width: 100%; height: var(--cap); max-width: none; fill: var(--lime); view-transition-name: sweep; }
-  .sweep .edge { fill: var(--lime-bright); }
+  .sheet { display: flow-root; position: relative; z-index: 1; overflow: clip; background: var(--paper); border-radius: 0 0 62% 38% / 0 0 58px 44px; }
+  @media (min-width: 761px) { .sheet { border-radius: 0 0 62% 38% / 0 0 96px 72px; } }
+  .bar { max-width: none; padding: 8px var(--gutter); background: var(--ink); color: #fff; font-size: 0.9375rem; font-weight: 520; text-align: center; }
   .bar + .bar { padding-top: 0; }
   .wa { position: fixed; z-index: 38; inset: auto max(16px, env(safe-area-inset-right)) calc(var(--dock) + 16px) auto; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgb(255 255 255 / 0.78); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); color: #128040; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 12px 28px -12px rgb(28 28 28 / 0.55); transition: transform 200ms var(--out), opacity 160ms, background-color 140ms; }
   [data-away] .wa { visibility: hidden; opacity: 0; transform: scale(0.7); transition: transform 200ms var(--out), opacity 160ms, visibility 0s 200ms; }

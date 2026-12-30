@@ -114,7 +114,7 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
     await page.getByRole('button', { name: 'See repair prices' }).click();
     await expect(page.getByLabel('Which phone is it?')).toHaveValue('iPhone 18 Pro');
     await page.goto('/');
-    await expect(page.locator('.fix').getByRole('link', { name: 'Book a repair' })).toBeVisible();
+    await expect(page.locator('.does').getByRole('link', { name: 'Book a repair' })).toBeVisible();
 
     // And without prices for repairs and old phones, nothing promises them.
     await clear();
@@ -556,6 +556,18 @@ test('the gift card: small while people shop, theirs by phone number, and one gi
     await v.goto('/shop');
     const card = v.locator('.gc.float'), box = async (l: typeof card) => (await l.boundingBox())!;
     await expect(card).toContainText('The more you buy, the bigger your gift');
+    // It never lies on the filters. On a low screen they stand in its corner, so it waits until they have moved up.
+    await expect(card).not.toHaveAttribute('data-waits');
+    await v.setViewportSize({ width: 390, height: 640 });
+    await expect(card).toHaveAttribute('data-waits', 'true');
+    await expect(card).toBeHidden();
+    await v.evaluate(() => scrollTo(0, 300));
+    await expect(card).toBeVisible();
+    await expect(card).not.toHaveAttribute('data-small');
+    await v.evaluate(() => scrollTo(0, 0));
+    await expect(card).toBeHidden();
+    await v.setViewportSize({ width: 390, height: 760 });
+    await expect(card).toBeVisible();
     const full = await box(card), chat = await box(v.locator('.wa')), dock = await box(v.locator('.dock'));
     expect(full.height).toBeLessThanOrEqual(56);
     expect(full.x + full.width).toBeLessThan(chat.x);

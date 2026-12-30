@@ -81,10 +81,26 @@ test('the answers are not left under the phone keyboard', async ({ page, isMobil
   await page.goto('/');
   const row = page.locator('.look-row');
   await expect(row.locator('astro-island')).not.toHaveAttribute('ssr');
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
   await row.locator('input').fill('15 pro');
   await expect(row.getByRole('option').first()).toBeVisible();
   expect(await row.locator('input').evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThan(180);
+});
+
+test('on a phone the shop shows its search box when somebody asks for it, right above the products', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'A computer has room for it');
+  await page.goto('/shop');
+  const box = page.getByLabel('Search products'), open = page.getByRole('button', { name: 'Search', exact: true });
+  await expect(box).toBeHidden();
+  await page.evaluate(() => scrollTo(0, 1500));
+  await open.click();
+  await expect(box).toBeFocused();
+  await page.keyboard.type('magsafe');
+  await expect(box).toBeInViewport();
+  await expect(page.locator('[data-grid] li:visible').first()).toBeInViewport();
+  // A link with a word in it shows the word.
+  await page.goto('/shop?q=case');
+  await expect(box).toHaveValue('case');
+  await expect(box).toBeVisible();
 });
 
 test('search stays in reach after scrolling down', async ({ page, isMobile }) => {

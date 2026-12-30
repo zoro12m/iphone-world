@@ -14,7 +14,6 @@ const file = star?.file ?? large[0].file;
       {star ? <p class="num">{star.price}</p> : <p>New or pre-owned</p>}
       <div class="go">
         {star ? <a class="btn lime" href={star.href}>Choose yours</a> : <a class="btn lime" href="/choose">Help me choose</a>}
-        <a class="btn line" href="/trade-in">Trade in yours</a>
       </div>
     </div>
     <img src={`/photos/${file}.webp`} srcset={`/photos/${file}-660.webp 660w, /photos/${file}.webp 1121w`} sizes="(max-width: 760px) 290px, (max-width: 1430px) 35vw, 501px" width="1121" height="1700" alt="" fetchpriority="high" decoding="async" draggable="false" />

@@ -72,9 +72,10 @@ same commit as the work.
 
 - Lime `#a7ca28`, ink `#1c1c1c`, Mona Sans. Tokens are at the top of `src/styles/global.css`
 - The phone comes first: most customers and the owner use one. Design there, then adapt it to a computer
-- White sheets and real photos on `--mist`. On the home page a real iPhone stands on a hill of lime, whose edge is the curve of the logo. Every page is a sheet that ends in that
-  curve, and the end of the site lies under it in the lime of the brand. Ink is for the top of the shop page, the strip of brands and the sheet for repairs, never for several blocks after each other
-- What floats above the page is frosted glass: the header, the bar with the quick links, the question for the iPhone, the round button for WhatsApp
+- **The first screen of the home page stays exactly as it is**: the line and the header above it, the three lines of the heading with the curves behind them, both buttons, the card with the question, and the
+  quick links on a phone. The owner likes it and said on 30 December 2026 not to touch it, after a new one with an iPhone on a hill of lime
+- Below it and on all other pages: calm and clear, one thing at a time. A picture, a sentence and one button. No words on a photo, nothing that slides over something else, no second bar that floats.
+  Every page ends in the curve of the logo, with the end of the site in lime under it. Ink is for the top of the shop page, the strip of brands and the repair page, never for several blocks after each other
 - A card says one thing under its price at most: sold out, what is saved, or the last pieces. Nothing lies on a photo
 - Headings, prices and other large numbers have the letters of the text, a little bolder (`--bold` in `src/styles/global.css`), in normal width. The few words that are really large are lighter (`--show`). The owner found the wide and heavy ones of before too much
 - "Which iPhone do you have?" comes first, and the shop follows the answer
@@ -83,13 +84,13 @@ same commit as the work.
 - The owner wants every page calm and clear to somebody who sees it for the first time. The first screen of the home page has two buttons and one
   question. Something new takes the place of something else, or gets a page of its own
 - On 30 December 2026 the owner turned down a home page with one dark photo on the whole first screen, other gaps on the cards of products, and a comparison of two iPhones on the page of a phone.
-  The same day they said that the site looks cheap, and asked for a new design of the shop, the phone first
+  The same day they said that the site looks cheap, and asked for a new design of the shop, the phone first. They found the first try of it crowded
 - The desk opens with the money collected as the largest number, what staff do all day right under it, and what waits next to it. Notices come after that. The owner chose it on 30 December 2026
 - The names of the brands pass by below the first screen of the home page: the owner asked for it. Names only, never a logo of another company, and nothing that
   sounds like an official partner. A short green dash stands between two names: the owner chose it, and turned down the leaf of the logo there. The strip stays thin, 54 px on a computer and 44 px
   on a phone: a thicker one was too much for the owner. Its letters are those of the menu, which the owner chose from four. The owner types the names under Settings
 - The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect
-- Interface motion stays under 300 ms, except the first screen, the change from page to page (460 ms, `src/styles/global.css`), the light at the top of the shop page, the strip with the names of the brands, the truck, the wave and the lamp of the desk. Always support reduced motion
+- Interface motion stays under 300 ms, except the first screen, the light at the top of the shop page, the strip with the names of the brands, the truck, the wave and the lamp of the desk. Always support reduced motion
 - Plain sentences. No labels above headings, no numbering that is not a sequence, no words in capitals
 
 ## Before a commit

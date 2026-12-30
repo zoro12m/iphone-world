@@ -1,6 +1,5 @@
 ---
 import Icon from './Icon.astro';
-import Logo from './Logo.astro';
 import { phoneLink, whatsappLink, type Shop } from '~/config/shop';
 
 const { shop } = Astro.props as { shop: Shop };
@@ -8,8 +7,8 @@ const whatsapp = whatsappLink(shop, 'Hello iPhone World');
 const socials = [['Instagram', shop.instagram], ['Facebook', shop.facebook], ['TikTok', shop.tiktok]].filter((s): s is [string, string] => Boolean(s[1]));
 const reach = Boolean(shop.address || shop.phone || whatsapp || shop.email || shop.hours);
 const columns = [
-  ['Shop', [['/shop?show=new', 'New iPhones'], ['/shop?show=pre-owned', 'Pre-owned iPhones'], ['/shop?show=accessories', 'Accessories'], ['/choose', 'Help me choose']]],
-  ['More', [['/track', 'Track an order'], ['/contact', 'Contact us'], ...(shop.accounts ? [['/account', 'Your account']] : []), ['/privacy', 'Your privacy'], ['/credits', 'Photo credits']]],
+  ['Help', [['/choose', 'Help me choose'], ['/track', 'Track an order'], ['/contact', 'Contact us']]],
+  ['More', [...(shop.accounts ? [['/account', 'Your account']] : []), ['/privacy', 'Your privacy'], ['/credits', 'Photo credits']]],
 ] as const;
 ---
 <footer class="footer">
@@ -27,24 +26,17 @@ const columns = [
         <nav aria-label={title}>{links.map(([href, label]) => <a href={href}>{label}</a>)}</nav>
       ))}
     </div>
-    <a class="mark" href="/" aria-label={`${shop.name}, home`}><Logo word /></a>
     <p class="legal">{shop.name} is an independent shop. It is not affiliated with, sponsored by or approved by Apple Inc. iPhone, AirPods and MagSafe are trademarks of Apple Inc. Other brand names belong to their owners.</p>
   </div>
 </footer>
 
 <style>
-  /* Lime from edge to edge, and it lies under the page: the sheet above goes up and leaves it behind. */
+  /* Lime from edge to edge. The page above ends in its curve. */
   .footer { overflow: clip; margin-top: -60px; background: var(--lime); color: #1d2208; --focus: var(--ink); }
-  .in { padding-block: 104px calc(26px + var(--dock)); }
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .in { animation: under linear both; animation-timeline: view(); animation-range: entry 0% entry 100%; }
-      @keyframes under { from { transform: translateY(-34%); } }
-    }
-  }
-  h2 { max-width: 12ch; margin-bottom: 22px; font-size: clamp(2.125rem, 10vw, 2.75rem); font-weight: var(--show); line-height: 1.02; letter-spacing: -0.04em; }
+  .in { padding-block: 96px calc(24px + var(--dock)); }
+  h2 { max-width: 12ch; margin-bottom: 20px; font-size: clamp(1.875rem, 8.6vw, 2.375rem); font-weight: var(--show); line-height: 1.02; letter-spacing: -0.04em; }
   address { display: grid; justify-items: start; font-style: normal; }
-  .big { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 60px; border-top: 1px solid rgb(28 28 28 / 0.2); font-size: 1.25rem; font-weight: 560; letter-spacing: -0.015em; text-decoration: none; }
+  .big { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 56px; border-top: 1px solid rgb(28 28 28 / 0.2); font-size: 1.125rem; font-weight: 560; letter-spacing: -0.015em; text-decoration: none; }
   .big :global(svg) { flex: none; }
   .also { display: flex; flex-wrap: wrap; gap: 0 22px; width: 100%; max-width: none; padding-block: 8px; border-top: 1px solid rgb(28 28 28 / 0.2); }
   .also a { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; text-decoration: none; overflow-wrap: anywhere; }
@@ -52,22 +44,18 @@ const columns = [
   .hours { white-space: pre-line; padding-block: 14px; }
   .links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin-top: 0; padding-top: 16px; border-top: 1px solid rgb(28 28 28 / 0.2); }
   .links a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
-  .mark { display: block; margin: 34px calc(var(--gutter) * -1 + 12px) 0; }
-  .mark :global(.logo) { width: 100%; height: auto; }
-  .footer :global(.logo-crescent), .footer :global(.logo-leaf) { fill: #fff; }
   .legal { max-width: none; margin-top: 22px; font-size: 0.8125rem; line-height: 1.5; }
   /* On a computer the words stand left, the ways to reach the shop right, and the links in one line. */
   @media (min-width: 761px) {
     .footer { margin-top: -110px; }
-    .in { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 0 clamp(32px, 6vw, 96px); padding-block: 190px 34px; }
-    h2 { align-self: start; margin: 0; font-size: clamp(3rem, 6.4vw, 6rem); }
+    .in { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 0 clamp(32px, 6vw, 96px); padding-block: 178px 32px; }
+    h2 { margin: 0; font-size: clamp(2.5rem, 4.4vw, 4rem); }
     address { grid-column: 2; }
-    .big { min-height: 72px; font-size: 1.5rem; }
-    .links, .mark, .legal { grid-column: 1 / -1; }
-    .links { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 56px; padding-top: 12px; }
+    .big { min-height: 62px; font-size: 1.25rem; }
+    .links, .legal { grid-column: 1 / -1; }
+    .links { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 44px; padding-top: 12px; }
     .links nav { display: flex; flex-wrap: wrap; gap: 0 clamp(20px, 2.6vw, 38px); }
-    .mark { margin: 30px 0 0; }
-    .legal { font-size: 0.875rem; }
+    .legal { margin-top: 18px; font-size: 0.875rem; }
   }
   @media (hover: hover) { .links a:hover, .also a:hover, .big:hover { text-decoration: underline; text-underline-offset: 0.25em; } }
 </style>

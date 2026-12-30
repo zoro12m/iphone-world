@@ -117,8 +117,9 @@ Six delivered orders fill a card, and a full card brings a gift. The phone numbe
   number. An order placed here, or found on the tracking page, connects it. In another browser it takes the reference and the phone number, as in tracking
 - **What it does not tell.** Anybody can place an order with the number of somebody else. So the whole card shows only for an order that was delivered. Until then the answer
   is about that one order (`proven` is false)
-- **Where it shows.** `GiftCard.tsx`: in a corner of the shop list next to WhatsApp, where it shrinks to its six places while somebody scrolls down, and below the buttons on the
-  page of a product. Not on the home page. On the thank-you page and in tracking it is one line (`CardLine`). The words are in `src/lib/gift.ts`
+- **Where it shows.** `GiftCard.tsx`: in a corner of the shop list next to WhatsApp, where it shrinks to its six places while somebody scrolls down. On a phone it waits until the
+  filters have left that corner. On the page of a product it stands below the buttons. Not on the home page. On the thank-you page and in tracking it is one line (`CardLine`). The words
+  are in `src/lib/gift.ts`
 - **What the shop says.** "The more you buy, the bigger your gift", and the places on the card grow up to the gift. `offerOf` leaves the gifts and their amounts out before the page is
   made, so they are not in it at all. With one gift alone nothing grows, and the shop does not say so. A customer reads their own gift once their card is full
 - **In the desk.** Full cards show on the dashboard, under Prices, Gift card, in the open order and next to the customer. Staff hand over the gift and press "Gift given". A
@@ -331,12 +332,10 @@ reference, keeps at most 200 different words a day, and deletes everything after
 
 ## Motion
 
-- Home: the iPhone comes up over the lime hill once (`src/components/Hero.astro`), and the edge of the hill moves when a phone is chosen
-- From page to page: the hill comes up and carries the next page, and going back takes it down again. The browser does it with styles alone, "page moves" in
-  `src/styles/global.css`. `src/client/move.js` only says which photo goes along, and whether somebody goes back. It has to run before the page is drawn, so it is
-  part of every page as it is, and `astro.config.mjs` puts its print into the security rules. A browser that cannot do this just opens the page
-- The end of the site lies under the page and comes out from below it, and the promises on the home page get their ink while they come up. Both follow the finger, with
-  `animation-timeline: view()`. Where a browser does not know that, everything simply stands there
+- Home: the words of the first screen rise once. `src/components/Curves.astro` draws the curves of the logo behind them, and a light runs along them, again when a phone is chosen
+- From page to page: the next page comes in softly in 280 ms and the bars stay where they are. The browser does it with styles alone, "page moves" in `src/styles/global.css`.
+  The photo of the product somebody opens goes along. `src/client/move.js` says which one it is. It has to run before the page is drawn, so it is part of every page as it is, and
+  `astro.config.mjs` puts its print into the security rules. A browser that cannot do this just opens the page
 - The round button for WhatsApp goes away while something with `data-chat-waits` or a form is on the screen
 - Top of the shop page: `src/components/ShopTop.astro` turns the light on over one iPhone, once, and then everything stands still. Which iPhone it is
   says `src/lib/star.ts`: a new one that can be bought today, in the colour of the picture, and the one marked as featured first. Without one it speaks of

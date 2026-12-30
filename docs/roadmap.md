@@ -179,14 +179,15 @@ Updated 30 December 2026. Change this file in the same commit as the work it des
   other gaps on the cards and a comparison of two iPhones, the owner did not like at all, so the shop stayed as it was
 - A new design of the shop, the phone first, 30 December 2026, because the owner found that the site looks cheap. It takes its ideas from two videos the owner sent, about the end of a site and the
   change from page to page. **It waits for the owner's yes**:
-  - The first screen of the home page shows a real iPhone on a hill of lime, with the question for the visitor's iPhone in a pane of glass. Before, a phone showed only words there
-  - One shelf with what can be bought today, the parts of the shop in large words, four promises, and three sheets that lie on each other. The same photo is not there twice, and no row stands
-    half empty
+  - The first try had an iPhone on a hill of lime on the first screen, sheets that slid over each other and a hill that carried the next page. The owner found it crowded, and wants the first screen as it
+    was. So that one is the same as before, to the dot, on every size of screen
+  - Below it the home page is shorter and says one thing at a time: what can be bought today, the parts of the shop in words, four promises, and then repairs, trade-in and the three questions with one button each
   - Cards say one thing under the price at most, and nothing lies on the photo. A round button puts the product in the bag
+  - On a phone the shop has one line of tools. Its search box comes with the button in the header, as on every page but the home page
   - On the page of a product the photo goes from edge to edge, and both buttons stand side by side
-  - Every page ends in the curve of the logo, and the end of the site lies under it in lime
-  - The next page comes up with the lime hill, the photo somebody touched goes along, and going back takes it down again
-- Tests: 226 for the database and the rules behind the shop, 225 in the browser on desktop and phone, including an accessibility
+  - Every page ends in the curve of the logo, with a short end of the site in lime under it
+  - The next page comes in softly, and the photo somebody touched goes along
+- Tests: 226 for the database and the rules behind the shop, 226 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk
 
 ## Before opening

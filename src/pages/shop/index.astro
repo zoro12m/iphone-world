@@ -128,7 +128,7 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
 </Page>
 
 <style>
-  .shop { padding-block: 14px var(--section); }
+  .shop { padding-block: 14px calc(var(--section) + 40px); }
   .title { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-block: 14px 24px; }
   /* Below the large iPhone the parts say enough. The title is there for whoever listens to the page. */
   .title.quiet { margin-block: 0; } .title.quiet button { margin-bottom: 10px; }
@@ -184,9 +184,10 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   @media (max-width: 760px) {
     .grid { display: block; }
     .title { margin-block: 6px 8px; } .gift { margin: 0 0 6px; }
-    /* Two lines. The search line slides away under the header, and the line with the iPhone and the filters stays. */
-    .tools { top: calc(var(--header) - 58px); flex-wrap: wrap; gap: 10px 8px; margin: 0 calc(var(--gutter) * -1) 10px; padding: 8px var(--gutter) 10px; }
-    .search { order: -2; flex: 1 0 100%; max-width: none; }
+    /* One line: the iPhone, the filters and the order. The search box comes with the button in the header, and stays while there is a word in it. */
+    .tools { flex-wrap: wrap; gap: 10px 8px; margin: 0 calc(var(--gutter) * -1) 10px; padding: 8px var(--gutter) 10px; }
+    .search { display: none; order: -2; flex: 1 0 100%; max-width: none; }
+    .tools[data-look] .search, .search:has(input:not(:placeholder-shown)) { display: block; }
     .mine { flex: 1 1 0; min-width: 0; }
     .tools select { width: 100%; padding-inline-end: 32px; background-position: right 12px center; text-overflow: ellipsis; font-size: 0.9688rem; }
     /* Only its sign, so the name of the iPhone has room. */
@@ -267,6 +268,13 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   if (max && params.has('max')) max.value = params.get('max')!;
   const open = $('[data-open]'), side = $('[data-side]');
   if (!('popover' in HTMLElement.prototype)) open.addEventListener('click', () => side.toggleAttribute('data-shown'));
+  // On a phone the button in the header opens the search box, right under it.
+  document.querySelector('[data-find]')?.addEventListener('click', () => {
+    $('[data-stays]').setAttribute('data-look', '');
+    // To the start of the list, where what somebody types will show, and above the keyboard.
+    scrollTo({ top: root.querySelector('[data-count]')!.getBoundingClientRect().top + scrollY - 90, behavior: 'instant' });
+    search.focus({ preventScroll: true });
+  });
   // The search line may be under the header. Whoever goes there gets it back in view.
   search.addEventListener('focus', () => {
     const hidden = search.getBoundingClientRect().top < document.querySelector('.site-header')!.getBoundingClientRect().bottom;

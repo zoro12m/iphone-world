@@ -28,14 +28,14 @@ const nav = [
     <a class="mine" href="/shop" data-my-phone hidden><Icon name="shop" size={18} /><span class="sr">What fits your </span><span data-name></span></a>
     <div class="look"><Finder client:media="(min-width: 761px)" /></div>
     <div class="tools">
-      <button class="tool find" type="button" aria-label="Search" data-find><Icon name="search" /></button>
+      <button class="tool find" type="button" aria-label="Search" data-find hidden={path === '/'}><Icon name="search" /></button>
       <a class:list={['tool track', { alone: !shop.accounts }]} href="/track" aria-label="Track an order or repair" aria-current={at('/track')}><Icon name="track" /><span>Track</span></a>
       {shop.accounts && <a class="tool" href="/account" aria-label="Your account" aria-current={at('/account')}><Icon name="user" /></a>}
       <a class="tool wide-only" href="/checkout" aria-label="Your bag" data-bag-link><Icon name="bag" /><span class="count" data-bag-count hidden></span></a>
     </div>
   </div>
 </header>
-{path !== '/shop' && <div class="look-row" data-look-row><div><Finder client:media="(max-width: 760px)" /></div></div>}
+{path !== '/shop' && <div class:list={['look-row wrap', { home: path === '/' }]} data-look-row><div><Finder client:media="(max-width: 760px)" /></div></div>}
 
 <nav class="dock" aria-label="Quick links">
   <a href="/" aria-current={at('/')}><Icon name="home" /><span>Home</span></a>
@@ -46,7 +46,7 @@ const nav = [
 </nav>
 
 <style>
-  .site-header { position: sticky; top: 0; z-index: 40; background: rgb(242 244 240 / 0.8); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); color: var(--ink); }
+  .site-header { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--mist) 96%, transparent); backdrop-filter: blur(16px) saturate(1.5); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
   .bar { height: var(--header); display: flex; align-items: center; gap: clamp(14px, 2.4vw, 36px); }
   .brand { display: block; flex: none; padding: 6px 0; }
   .brand :global(.logo) { height: 44px; width: auto; }
@@ -90,20 +90,23 @@ const nav = [
     .main-nav, .wide-only, .look { display: none; }
     .brand { margin-inline-end: auto; }
     .brand :global(.logo) { height: 38px; }
-    .look-row[data-here] { display: block; position: fixed; z-index: 39; inset: var(--header) 0 auto; padding: 6px var(--gutter) 14px; background: var(--mist); box-shadow: 0 18px 30px -22px rgb(28 28 28 / 0.6); animation: row-in 200ms var(--out); }
+    /* On the home page the search box is there from the start. Every other page starts with its own words, and the button opens the box. */
+    .look-row.home { display: block; position: relative; z-index: 30; min-height: 54px; padding-block: 10px 0; background: var(--mist); }
+    /* Asked for from further down the page: the same box, under the header. */
+    .look-row[data-here] > div { position: fixed; inset: var(--header) 0 auto; padding: 8px var(--gutter) 12px; background: var(--mist); box-shadow: 0 1px 0 var(--line), 0 18px 30px -22px rgb(28 28 28 / 0.6); animation: row-in 200ms var(--out); }
+    .look-row[data-here]:not(.home) { display: block; position: sticky; z-index: 39; top: var(--header); height: 0; }
+    .look-row[data-here]:not(.home) > div { position: absolute; inset: 0 0 auto; }
     .find { display: grid; padding: 0; border: 0; background: none; }
-    /* A bar of glass that floats above the page. */
     .dock {
-      position: fixed; z-index: 41; inset: auto 12px calc(10px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr);
-      height: 62px; padding: 5px; border-radius: 31px;
-      background: rgb(255 255 255 / 0.78); -webkit-backdrop-filter: blur(22px) saturate(1.7); backdrop-filter: blur(22px) saturate(1.7);
-      box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 0 0 0.5px rgb(28 28 28 / 0.12), 0 16px 34px -16px rgb(28 28 28 / 0.5);
+      position: fixed; z-index: 41; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr);
+      height: var(--dock); padding: 4px 6px env(safe-area-inset-bottom);
+      background: rgb(255 255 255 / 0.93); backdrop-filter: blur(18px) saturate(1.6); border-top: 1px solid var(--line);
     }
-    .dock a { position: relative; display: grid; justify-items: center; align-content: center; gap: 2px; border-radius: 26px; color: #434946; font-size: 0.6875rem; font-weight: 600; line-height: 1.3; text-decoration: none; transition: transform 140ms var(--out); -webkit-tap-highlight-color: transparent; }
+    .dock a { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; border-radius: 12px; color: var(--text-soft); font-size: 0.75rem; font-weight: 580; text-decoration: none; transition: transform 140ms var(--out); -webkit-tap-highlight-color: transparent; }
     .dock a:active { transform: scale(0.93); }
-    .dock a[aria-current] { background: var(--ink); color: #fff; }
-    .dock a[aria-current] :global(svg) { color: var(--lime); }
-    .dock .count { top: 2px; left: calc(50% + 5px); min-width: 18px; height: 18px; background: var(--lime); color: var(--moss); }
+    .dock a[aria-current] { color: var(--ink); }
+    .dock a[aria-current]::before { content: ''; position: absolute; z-index: -1; top: 5px; width: 50px; height: 32px; border-radius: 16px; background: var(--lime); }
+    .dock .count { top: 3px; left: calc(50% + 5px); box-shadow: 0 0 0 2px #fff; background: var(--ink); color: #fff; }
   }
 </style>
 
@@ -131,10 +134,11 @@ const nav = [
   show();
   onBag(show);
 
-  // On a phone the search box waits behind this button, and opens under the header without losing the place.
+  // On a phone the search box scrolls away with the page. This button brings it back without losing the place.
   const find = document.querySelector<HTMLButtonElement>('[data-find]')!, row = document.querySelector<HTMLElement>('[data-look-row]');
   if (row) {
     const close = () => row.removeAttribute('data-here');
+    if (row.classList.contains('home')) new IntersectionObserver(([e]) => { find.hidden = e.isIntersecting; if (e.isIntersecting) close(); }, { rootMargin: '-58px 0px 0px' }).observe(row);
     row.addEventListener('focusout', (e) => { if (!row.contains(e.relatedTarget as Node)) close(); });
     row.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); find.focus(); } });
   }
