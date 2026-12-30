@@ -38,7 +38,7 @@ What the owner decided, and what stays true:
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
-| Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon, and since the evening the menu, filters and cards that move like Mobile Zone's: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
+| Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon, since the evening the menu, filters and cards that move like Mobile Zone's, and since the night the new letters and words: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the new design, which is not live yet |
 | Tests, run on 30 December | 226 for the database and the rules and 226 in the browser pass, 2 are skipped on purpose, no type errors |
 
@@ -102,7 +102,28 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 
 ## 4. What changed
 
-**30 December, evening, the test page only.** The owner wrote "تمام" about the new home page, then sent a screen recording of Mobile Zone's site and asked for changes to style and motion like in the video. Done and on the private page, not seen by them yet:
+**30 December, night, the test page only.** The owner wrote "ممتاز" about the menu, the filters and the cards. Then they asked for the skill `design-taste-frontend` from GitHub and to use it, so that the writing, the gaps between words and everything else look professional.
+Done and on the private page, not seen by them yet:
+
+1. **The gaps between words.** A space in Mona Sans is 0.22 of the letters, against 0.28 in Arial, and the headings also pulled their letters together by 0.03, so words nearly touched. Now 0.24 in headings and 0.28 in text: `word-spacing` at the top of `design-test/src/style.css`.
+   The live site has the same narrow gaps. Nothing was changed there
+2. One scale for letters: 13, 14, 15, 16, 17, 20 and 24 px, one size for the heading of a part, one for a page. Before, 36 sizes and 12 weights were in use. Now the test's own styles use four weights. The forms keep some of their own
+3. No line ends in one lonely word: 25 did, now one does, in a made-up review. "iPhone 17" and "Pro Max" stay together, a phone number stands in groups, the colour stands right after its dot
+4. The same thing has the same words everywhere: "In the shop today", "Everything else" in place of "More", "Notify me" on a small card, "What is your budget?", "Pick it up" next to "Deliver it"
+5. "Iphone" typed in the desk shows as "iPhone"
+
+The first screen of the home page is the same to the pixel, because of the rule. What the skill wants and the rules of the owner do not was left out: new layouts, at least eight sections, a heading of two lines there.
+
+**The skill** is in no folder of the project: it has 3,500 files, 122 MB, and this repository is public. It was read first, at commit `033b4aa` of 26 December, and it is gone with its session. To have it again:
+
+```bash
+DISABLE_TELEMETRY=1 npx skills@1.13.1 add Leonxlnx/taste-skill --skill design-taste-frontend -g -a claude-code --copy -y
+```
+
+It brings a hook that runs `scripts/gate.mjs` each time Claude stops, once the skill was called. Without a build of its own (`.taste-skill/build.json`) that ends at once. Its scripts can be used without calling it: `scripts/look.mjs` looks at a page, `scripts/copy-lint.mjs` at the
+words. In a cloud session they need `CHROME_PATH` to name a small script that starts Chromium with `--no-sandbox`.
+
+**30 December, evening, the test page only.** The owner wrote "تمام" about the new home page, then sent a screen recording of Mobile Zone's site and asked for changes to style and motion like in the video. They wrote "ممتاز" about it the same day:
 
 1. A menu button on a phone. The menu unfolds under the header and pushes the page down, and the three lines turn into a cross. It is not on the first screen of the home page, which has to stay as it is: there it comes with the scroll
 2. The filters unfold in the page in place of the sheet from below: pills with a number, colours as dots, two lists. The button counts what is chosen. A choice that leads to nothing is pale. A computer keeps them at the side
@@ -114,7 +135,7 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 Left out on purpose: the five stars on every card, because nobody wrote a review, and the rows of smaller categories, because the shop has 6 products. The check passes, with a new part for the menu and the filters.
 Measured in the video: the menu and the filters take about 0.3 seconds there, a pill about 0.1.
 
-**30 December, afternoon, the test page only.** The owner sent pictures of its home page and one of Mobile Zone's banner, and asked for four things. Done and on the private page, not seen by them yet:
+**30 December, afternoon, the test page only.** The owner sent pictures of its home page and one of Mobile Zone's banner, and asked for four things. They wrote "تمام" about it the same day:
 
 1. The two large cards "Trade in your old iPhone" and "Not sure what to choose?" are gone from the home page: too large and not comfortable. Trade-in stays in the menu and under "What do you need?", the three questions at the end of every page
 2. "On sale now" has another style: cards in the colour of the wall on their own photo, a row to swipe on a phone. No dark band any more
@@ -152,7 +173,7 @@ writes JPEG as finely.
 
 What only the owner can correct, said to them that day: one pre-owned iPhone 17 Pro has a price that was typed to try the form, and the photo of another model, a pre-owned 17 Pro Max has a picture that is not of the
 phone itself, a stylus is called "Pad" and has something black next to it on both photos, nobody has ticked which iPhones the power bank and the lens protector fit, and the line at the top promises free delivery in Tripoli
-while there is no delivery area. See whether that is done.
+while there is no delivery area. See whether that is done. Said to them on 30 December, all words that customers read: "Iphone duo", "Tripoli-maarad", "xiaomi" with a small x, the storage "64" of the SanDisk without GB, and "Pad" for the stylus.
 
 Live since the afternoon of 28 December: **backgrounds of product photos go away by themselves** when they are added in the desk, with a frame for photos with other things in them.
 
@@ -257,6 +278,8 @@ Do not try these again in the same way.
 | **FAILED** | Building the preview while the local site runs | Astro allows one local site at a time | Stop the local site first |
 | **FAILED** | A preview folder whose name starts with `_` | It cannot be published | The build script renames it |
 | **FAILED** | Checking only a shop that is full of products | The live shop is still empty, and its footer jumped where the full one did not | Look at an empty shop too: `whole-shop.spec.ts` |
+| **FAILED** | Giving `word-spacing` to everything except what is inside the first screen | The box around it still got it, and hands it on to all that is in it. The comparison with the version before found it, no eye did | `word-spacing: normal` on that box itself, and compare every style value of the first screen before and after |
+| **FAILED** | Fixed waits in `design-test/check.mjs`, and checking both files at the same time | The computer was too busy, and three checks failed that were right | Wait until nothing moves any more, and one file after the other: 22 seconds each |
 | **FAILED** | Changing a folder that is not in Git, without a copy of it | When the owner wanted the version before, nothing held it. It had to be built again from the record of the chat | Copy the folder aside before a new round |
 | **FAILED** | `git push` with "Claude doesn't have GitHub access", error 403 | The link between Claude and GitHub was gone, although reading still worked | The owner installs the Claude app on the repository and links GitHub again in the settings of Claude. It can take a while to work |
 | **FAILED** | Adding a style in a test to see what happens | The site's own rules refuse it without a word, so the test looked at the normal page | `test.use({ bypassCSP: true })`, and check that the style is there |
@@ -273,7 +296,7 @@ Do not try these again in the same way.
 
 **Ask the owner what they want next.** These questions are open, asked and not answered:
 
-1. Whether the test page is right now: the menu, the filters and the cards of 30 December, evening. The home page got a "تمام". If yes, all of it goes into the shop and the trial copy next, and the owner sends real reviews
+1. Whether the letters and words of the test page are right now (30 December, night), and whether the first screen of the home page gets the same gaps between words. It was left alone because of the rule. The home page got a "تمام", the menu, the filters and the cards a "ممتاز". If yes, all of it goes into the shop and the trial copy next, and the owner sends real reviews
 2. A yes or a no for the new design of the shop on `claude/next-version`. The second, calmer one is in the trial copy since 30 December, all tests pass, and it needs no change of the database. It was not touched when the test page went back.
    If "the last changes on the style" meant this one too, ask before removing anything
 3. Which iPhones the lens protector fits, 15 Pro or 16 Pro. A customer could buy the wrong one
