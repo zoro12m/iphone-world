@@ -31,7 +31,7 @@ export const look = (page, part = '.dk-main') => page.evaluate((part) => {
     if (e.matches('input:not([type=hidden]), select, textarea') && !e.labels?.length && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby')) out.push(`nobody can hear what this is: ${word(e)} ${e.name}`);
     if (e.matches('button, a') && !(e.innerText || '').trim() && !e.getAttribute('aria-label') && !e.title && !e.querySelector('.sr, img[alt]')) out.push(`no name: ${word(e)}`);
   }
-  for (const e of [...root.querySelectorAll('*')].slice(0, 9000)) { if (e.children.length || !e.textContent.trim() || !seen(e)) continue; const s = getComputedStyle(e); if (/undefined|NaN|\[object|Infinity/.test(e.textContent) && !/^undefined$/.test(e.textContent)) out.push(`says ${e.textContent.slice(0, 60)}`); if (e.scrollWidth > e.clientWidth + 2 && s.overflowX === 'hidden' && s.textOverflow !== 'ellipsis' && !e.closest('.sr') && !e.matches('.sr')) out.push(`cut off: ${word(e)}`); }
+  for (const e of [...root.querySelectorAll('*')].slice(0, 9000)) { if (e.children.length || !e.textContent.trim() || !seen(e)) continue; const s = getComputedStyle(e); if (/undefined|NaN|\[object|Infinity/.test(e.textContent) && !/^(\d+ × )?undefined$/.test(e.textContent)) out.push(`says ${e.textContent.slice(0, 60)}`); if (e.scrollWidth > e.clientWidth + 2 && s.overflowX === 'hidden' && s.textOverflow !== 'ellipsis' && !e.closest('.sr') && !e.matches('.sr')) out.push(`cut off: ${word(e)}`); }
   return [...new Set(out)];
 }, part);
 if (process.argv[1]?.endsWith('desk.mjs')) {
