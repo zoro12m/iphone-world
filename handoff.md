@@ -108,6 +108,13 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 
 ## 4. What changed
 
+**30 December, last round of the evening, the third test page only.** The owner liked how the planets move, and asked for this:
+
+- **Reviews were too large.** They are small white squares now, 172 px on a phone in place of about 240, with a small planet that holds the first letter of the name
+- **A repair is only the message.** The words to touch (battery, screen and so on) confused the owner, and they want no example of a chat. One field, one button
+- **No button to stop the brands or the reviews. They never stop, and they are slower**: reviews about 15 px a second in place of 32, brands about 19 on a phone and 26 on a computer in place of 34 and 48. The banner with the new iPhones lost its button too. The keyboard still finds one switch, which shows only then, and with less motion nothing moves
+- **The two small planets are larger and are called Samsung and Huawei**, in the letters of the site, never a logo. Huawei is not among the brands under Settings
+
 **30 December, after that, the third test page only.** The owner wrote "بلش الموقع يعجبني" and asked for four things, with a drawing on their screenshots and a video of Mobile Zone's first screen:
 
 1. **The colours of the logo** in place of navy and turquoise, "but green need not be on everything, you can use black". So: black for words, main buttons and the end of the page, the green only for the one thing that comes next, for what is chosen and for small signs. Grounds are neutral, not green
@@ -115,7 +122,7 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 3. **Planets on the first screen**, where the owner drew circles: a large Saturn with the apple in it, a moon around it and two small ones. The apple is the one of the shop's own logo, not Apple's, because the site says that it does not belong to Apple. This changes the first screen, by the owner's own wish, in this test only
 4. **Reviews as squares that pass by all the time** in place of three large cards. A finger or the mouse holds them, and they can be pulled. All six are examples
 
-One switch stops everything that moves by itself, and with less motion nothing moves. The first try kept a phone's processor three times as busy as before (26 % in place of 7 %, measured four times slower than this computer). With the light and the moon made another way it is 14 % against 9 %, at 60 pictures a second.
+The first try kept a phone's processor three times as busy as before (26 % in place of 7 %, measured four times slower than this computer). With the light and the moon made another way it is 14 % against 9 %, at 60 pictures a second.
 
 **30 December, last, the third test page only.** The owner looked at the second one and said three things: the four promises ("Pay cash when you get it." and so on) mean nothing to them and can go, the lime end of the page looks wrong and its colour is not nice at all,
 and for a repair somebody should only send one message about the problem, and the shop answers with what it may be and what it costs. With it came a brief in English for the whole design: Poppins for headings, extra bold and tight, Inter for the rest, small labels in capitals above
