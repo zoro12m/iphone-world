@@ -39,7 +39,8 @@ What the owner decided, and what stays true:
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
 | Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon, since the evening the menu, filters and cards that move like Mobile Zone's, and since the night the new letters and words: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
-| Second test page | **"TEST 2: iPhone World"**, a page of its own in the same account, private to the owner. A second look for the same views, made on 30 December, late: see section 4. The first one was not touched. Its source is `design-test-2/`, also **not in Git**. The owner has not judged it yet |
+| Second test page | **"TEST 2: iPhone World"**, a page of its own in the same account, private to the owner. A second look for the same views, made on 30 December, late: see section 4. The first one was not touched. Its source is `design-test-2/`, also **not in Git**. The owner judged it on 30 December: see the third one |
+| Third test page | **"TEST 3: iPhone World"**, again a page of its own, private to the owner, made on 30 December from the owner's own brief: see section 4. Its source is `design-test-3/`, also **not in Git**. The owner has not judged it yet |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the new design, which is not live yet |
 | Tests, run on 30 December | 226 for the database and the rules and 226 in the browser pass, 2 are skipped on purpose, no type errors |
 
@@ -103,7 +104,24 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 
 `design-test-2/` is built the same way, with its own `README.md`. New there: `src/moves.ts` (the photo that grows into its page, the list that glides), `src/letters.tsx` (the switch between typefaces) and `letters/` (three free ones with their licences).
 
+`design-test-3/` too. New there: `src/repair-message.tsx` (a repair as one message), `cut/` (the shop's own photos without their coloured walls, and the two scripts that make them), a new `src/style.css` from the first line on, and in `check.mjs` a part that measures whether the cards of a row have one height and their prices and buttons one line.
+
 ## 4. What changed
+
+**30 December, last, the third test page only.** The owner looked at the second one and said three things: the four promises ("Pay cash when you get it." and so on) mean nothing to them and can go, the lime end of the page looks wrong and its colour is not nice at all,
+and for a repair somebody should only send one message about the problem, and the shop answers with what it may be and what it costs. With it came a brief in English for the whole design: Poppins for headings, extra bold and tight, Inter for the rest, small labels in capitals above
+the main headings, steps of 8 px, rounded corners with soft shadows, navy and charcoal letters, turquoise as the accent, soft neutral grounds, clean white cards of equal height with prices and buttons on one line, one system on every page.
+
+This brief goes against rules in [CLAUDE.md](CLAUDE.md) (lime, Mona Sans, no labels above headings, the curve at the end of each page). **It counts for the third test page only.** When the owner chooses this look for the site, change those rules in the same commit.
+
+1. The four promises are gone
+2. The end of the page is navy: the address, WhatsApp, the phone, the email address and Instagram, each with its name in front, then two lists of links. It is left out on the page to contact the shop, which has the same five already
+3. A repair is one text field and eight words to touch, then "Send on WhatsApp". Next to it an example of such a chat, marked as one, with the only repair price the shop has. **A repair that comes this way has no reference and is not in the staff desk by itself**: tell the owner before it goes on the site
+4. The first screen of the home page keeps its places and its words. It has the new letters, colours and corners, because the brief asks for one system everywhere
+5. The products stand on the same pale ground, cut out of their own photos. The black spot beside the stylus is gone, nothing on an item was changed
+6. The logo keeps its green
+
+The checks pass on both files: 19 views at 320, 390, 820 and 1440 px, every form, the menu and the filters, the keyboard. Weak points: the three reviews are examples, the photo of the iPhone 17 Pro Max is small, and Poppins with turquoise and small labels is a common look today, also of pages made by AI. The owner had asked before that it should not look that way.
 
 **30 December, late, the second test page only.** The owner asked whether the skill had really been used for the letters and against the look "made by AI". Honest answer: only for the words. Then they asked for a trial version that shows the right work, with all the time it needs.
 What made the first look seem generated: everything in white rounded cards with one shadow, icons in pale green squares, pills with numbers everywhere, all things the same size, three equal cards for reviews, and the letters: Mona Sans draws "a" with one storey, and its file holds no other "a".
@@ -300,6 +318,7 @@ Do not try these again in the same way.
 | **FAILED** | Fixed waits in `design-test/check.mjs`, and checking both files at the same time | The computer was too busy, and three checks failed that were right | Wait until nothing moves any more, and one file after the other: 22 seconds each |
 | **FAILED** | Short class names in the test page (`.word`, `.long`, `.paper`) | The site's own parts use the same names, and the heading of the first screen shrank to small letters | Look for a name in `src/` before using it, and compare the first screen with the version before |
 | **FAILED** | Comparing pictures of the first screen only once | At 390 and 320 px a few rows of the curves differ by chance, also between two pictures of the same version | Compare a version with itself first. What differs there too is noise |
+| **FAILED** | Changing the look of the site's own parts in a test page with a plain class (`.s-Header`) | Their own styles weigh the same and come later, so they win without a word | One class more: `.own.s-Header`, `.view .btn.btn` |
 | **FAILED** | Changing a folder that is not in Git, without a copy of it | When the owner wanted the version before, nothing held it. It had to be built again from the record of the chat | Copy the folder aside before a new round |
 | **FAILED** | `git push` with "Claude doesn't have GitHub access", error 403 | The link between Claude and GitHub was gone, although reading still worked | The owner installs the Claude app on the repository and links GitHub again in the settings of Claude. It can take a while to work |
 | **FAILED** | Adding a style in a test to see what happens | The site's own rules refuse it without a word, so the test looked at the normal page | `test.use({ bypassCSP: true })`, and check that the style is there |
@@ -316,11 +335,11 @@ Do not try these again in the same way.
 
 **Ask the owner what they want next.** These questions are open, asked and not answered:
 
-1. Which look goes on: the second test page (30 December, late) or the first one, which got a "تمام" for its home page and a "ممتاز" for its menu, filters and cards. With the second one, also which letters, and whether the first screen of the home page gets them. It was left alone because of the rule. The chosen one goes into the trial copy next, and the owner sends real reviews
+1. Whether the third test page, made from the owner's own brief, is the look for the site. The chosen one goes into the trial copy next, and the owner sends real reviews. Then also: should a repair sent on WhatsApp be written into the desk by staff, so that it can be tracked
 2. A yes or a no for the new design of the shop on `claude/next-version`. The second, calmer one is in the trial copy since 30 December, all tests pass, and it needs no change of the database. It was not touched when the test page went back.
    If "the last changes on the style" meant this one too, ask before removing anything
 3. Which iPhones the lens protector fits, 15 Pro or 16 Pro. A customer could buy the wrong one
-4. Whether `design-test/` and `design-test-2/` are saved on a branch of their own, without the contact details in `data/`. Without that they are gone with their session, and only the private pages stay. The owner had said no push for that work
+4. Whether the three folders `design-test/`, `design-test-2/` and `design-test-3/` are saved on a branch of their own, without the contact details in `data/`. Without that they are gone with their session, and only the private pages stay. The owner had said no push for that work
 5. Whether the two pre-owned phones that showed as "Sold" were really sold
 
 **Then, also by the owner: the gifts.** In the desk under Prices, Gift card: what a full card brings, the smallest order that counts, and then "Customers can collect". Before the site is open
