@@ -38,7 +38,7 @@ What the owner decided, and what stays true:
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
-| Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
+| Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon, and since the evening the menu, filters and cards that move like Mobile Zone's: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
 | Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the new design, which is not live yet |
 | Tests, run on 30 December | 226 for the database and the rules and 226 in the browser pass, 2 are skipped on purpose, no type errors |
 
@@ -101,6 +101,18 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 | `check.mjs`, `README.md` | Checks every view at 320, 390, 820 and 1440 px and fills in every form. How to build it |
 
 ## 4. What changed
+
+**30 December, evening, the test page only.** The owner wrote "تمام" about the new home page, then sent a screen recording of Mobile Zone's site and asked for changes to style and motion like in the video. Done and on the private page, not seen by them yet:
+
+1. A menu button on a phone. The menu unfolds under the header and pushes the page down, and the three lines turn into a cross. It is not on the first screen of the home page, which has to stay as it is: there it comes with the scroll
+2. The filters unfold in the page in place of the sheet from below: pills with a number, colours as dots, two lists. The button counts what is chosen. A choice that leads to nothing is pale. A computer keeps them at the side
+3. On the shop page of a phone the header goes away with the page, and the search with the filters stays at the top. One bar, never two
+4. White cards with a soft shadow and "Add to bag" over the whole width in pale lime. What is saved stands under the price: nothing lies on a photo
+5. What is chosen is pale lime with a green edge, no longer black. The sale page has no dark band any more
+6. Products come in one after the other. Nothing takes longer than 0.3 seconds, and nothing moves with less motion
+
+Left out on purpose: the five stars on every card, because nobody wrote a review, and the rows of smaller categories, because the shop has 6 products. The check passes, with a new part for the menu and the filters.
+Measured in the video: the menu and the filters take about 0.3 seconds there, a pill about 0.1.
 
 **30 December, afternoon, the test page only.** The owner sent pictures of its home page and one of Mobile Zone's banner, and asked for four things. Done and on the private page, not seen by them yet:
 
@@ -261,7 +273,7 @@ Do not try these again in the same way.
 
 **Ask the owner what they want next.** These questions are open, asked and not answered:
 
-1. Whether the new home page of the test page is right: New arrivals, the sale cards and the reviews. If yes, it goes into the shop and the trial copy next, and the owner sends real reviews
+1. Whether the test page is right now: the menu, the filters and the cards of 30 December, evening. The home page got a "تمام". If yes, all of it goes into the shop and the trial copy next, and the owner sends real reviews
 2. A yes or a no for the new design of the shop on `claude/next-version`. The second, calmer one is in the trial copy since 30 December, all tests pass, and it needs no change of the database. It was not touched when the test page went back.
    If "the last changes on the style" meant this one too, ask before removing anything
 3. Which iPhones the lens protector fits, 15 Pro or 16 Pro. A customer could buy the wrong one
