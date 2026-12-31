@@ -42,9 +42,9 @@ test('a film of a product becomes small in the desk, and plays on its page', asy
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
   await page.evaluate(() => scrollTo(0, 0));
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(false);
-  // It has the whole width of a phone, also of one with a short screen.
+  // It has the width of a phone, but for the edge of the page, also on one with a short screen.
   await page.setViewportSize({ width: 390, height: 640 });
-  expect(await page.locator('.view').evaluate((v) => Math.round(v.getBoundingClientRect().width))).toBe(390);
+  expect(await page.locator('.view').evaluate((v) => Math.round(v.getBoundingClientRect().width))).toBe(358);
   await page.setViewportSize({ width: 390, height: 844 });
   // A photo takes its place again.
   await page.getByRole('button', { name: 'Photo 1' }).click();

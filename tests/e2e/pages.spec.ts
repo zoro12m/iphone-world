@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from './helpers';
 
-const pages = ['/', '/shop', '/shop/iphone-15-pro', '/shop/iphone-12-pro-pre-owned', '/shop/airpods-pro', '/choose', '/choose?for=iPhone+15+Pro&need=phone&max=700', '/contact', '/credits', '/privacy', '/repair', '/trade-in', '/track', '/account', '/checkout', '/admin', '/not-a-page'];
+const pages = ['/', '/shop', '/sale', '/shop/iphone-15-pro', '/shop/iphone-12-pro-pre-owned', '/shop/airpods-pro', '/choose', '/choose?for=iPhone+15+Pro&need=phone&max=700', '/contact', '/credits', '/privacy', '/repair', '/trade-in', '/track', '/account', '/checkout', '/admin', '/not-a-page'];
 
 for (const path of pages) {
   test(`${path} is accessible and fits the screen`, async ({ page }, info) => {
@@ -20,35 +20,12 @@ for (const path of pages) {
   });
 }
 
-test('the iPhone at the top of the shop is one that can be bought, at its price and in the colour of the picture', async ({ page }) => {
-  await page.goto('/shop');
-  const top = page.locator('[data-top]');
-  await expect(top.getByRole('heading')).toHaveText('iPhone 16 Pro');
-  const card = page.locator('[data-grid] > li', { has: page.locator('a[href="/shop/iphone-16-pro"]') });
-  await expect(top.locator('p')).toHaveText((await card.locator('.price strong').textContent())!);
-  expect(await top.locator('img').evaluate(async (img: HTMLImageElement) => { await img.decode(); return img.naturalWidth; })).toBeGreaterThan(0);
-  await top.getByRole('link', { name: 'Choose yours' }).click();
-  await expect(page).toHaveURL(/\/shop\/iphone-16-pro\?storage=128GB&colour=Natural\+titanium$/);
-  await expect(page.getByRole('radio', { name: 'Natural titanium' })).toBeChecked();
-  await expect(page.locator('.add')).toBeEnabled();
-});
-
-test('the light at the top of the shop goes on once, and not at all for people who asked for less motion', async ({ page }) => {
-  const moving = () => page.locator('[data-top]').evaluate((el) => el.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
-  await page.goto('/shop');
-  await expect.poll(moving).toBe(0);
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/shop', { waitUntil: 'domcontentloaded' });
-  expect(await moving()).toBe(0);
-});
-
 test('the parts of the shop: one tap, and its products are in view', async ({ page, isMobile }) => {
   await page.goto('/shop');
   const part = (name: string) => page.getByRole('radio', { name, exact: true });
-  const line = page.locator('[data-part].on'), title = page.getByRole('heading', { level: 1 }), first = page.locator('[data-grid] > li:visible').first();
-  await expect(part('Everything')).toBeChecked();
-  await expect(line).toHaveText('Everything');
-  await expect(part('Cases and protection')).toBeHidden(); // a kind of accessory, so not yet
+  const line = page.locator('[data-part].on > span'), title = page.getByRole('heading', { level: 1 }), first = page.locator('[data-grid] > li:visible').first();
+  await expect(part('All')).toBeChecked();
+  await expect(line).toHaveText('All');
 
   await part('Pre-owned iPhones').check();
   await expect(title).toHaveText('Pre-owned iPhones');
@@ -56,12 +33,10 @@ test('the parts of the shop: one tap, and its products are in view', async ({ pa
   await expect(first).toBeInViewport({ ratio: 0.5 });
   await expect(line).toBeInViewport({ ratio: 0.99 });
 
-  // Accessories have kinds. What makes no sense for them is not asked: a charger has no 256GB.
-  await part('Accessories').check();
-  await expect(title).toHaveText('Accessories');
+  // What makes no sense for a part is not asked: a charger has no 256GB.
   await part('Chargers and cables').check();
   await expect(title).toHaveText('Chargers and cables');
-  await expect(line).toHaveText('Accessories');
+  await expect(line).toHaveText('Chargers and cables');
   await expect(first).toBeInViewport({ ratio: 0.5 });
   if (isMobile) await page.getByRole('button', { name: /^Filters/ }).click();
   await expect(page.getByLabel('In stock only')).toBeVisible();
@@ -71,7 +46,7 @@ test('the parts of the shop: one tap, and its products are in view', async ({ pa
   // The same from a link, before and after the script.
   await page.goto('/shop?show=case');
   await expect(title).toHaveText('Cases and protection');
-  await expect(line).toHaveText('Accessories');
+  await expect(line).toHaveText('Cases and protection');
   await expect(line).toBeInViewport({ ratio: 0.99 });
   await expect(part('Cases and protection')).toBeChecked();
 });
@@ -84,23 +59,6 @@ test('the answers are not left under the phone keyboard', async ({ page, isMobil
   await row.locator('input').fill('15 pro');
   await expect(row.getByRole('option').first()).toBeVisible();
   expect(await row.locator('input').evaluate((e) => e.getBoundingClientRect().bottom)).toBeLessThan(180);
-});
-
-test('on a phone the shop shows its search box when somebody asks for it, right above the products', async ({ page, isMobile }) => {
-  test.skip(!isMobile, 'A computer has room for it');
-  await page.goto('/shop');
-  const box = page.getByLabel('Search products'), open = page.getByRole('button', { name: 'Search', exact: true });
-  await expect(box).toBeHidden();
-  await page.evaluate(() => scrollTo(0, 1500));
-  await open.click();
-  await expect(box).toBeFocused();
-  await page.keyboard.type('magsafe');
-  await expect(box).toBeInViewport();
-  await expect(page.locator('[data-grid] li:visible').first()).toBeInViewport();
-  // A link with a word in it shows the word.
-  await page.goto('/shop?q=case');
-  await expect(box).toHaveValue('case');
-  await expect(box).toBeVisible();
 });
 
 test('search stays in reach after scrolling down', async ({ page, isMobile }) => {
@@ -119,7 +77,7 @@ test('search stays in reach after scrolling down', async ({ page, isMobile }) =>
 test('the filters of the shop stay in reach, and work on a phone too', async ({ page, isMobile }) => {
   await page.goto('/shop?stock=1');
   await page.locator('[data-grid] > li:visible').nth(9).scrollIntoViewIfNeeded();
-  await expect(page.locator('[data-fits]')).toBeInViewport();
+  await expect(page.locator(isMobile ? '[data-opener]' : '[data-fits]')).toBeInViewport();
   if (isMobile) await page.getByRole('button', { name: /^Filters/ }).click();
   const size = page.getByRole('checkbox', { name: '512GB' });
   await expect(size).toBeVisible();
@@ -127,7 +85,7 @@ test('the filters of the shop stay in reach, and work on a phone too', async ({ 
   if (isMobile) {
     await page.getByRole('button', { name: /^Show \d+ products/ }).click();
     await expect(size).toBeHidden();
-    await expect(page.locator('[data-open]')).toHaveText('Filters2');
+    await expect(page.locator('[data-opener]')).toHaveText('Filters2');
   }
   await expect(page).toHaveURL(/size=512GB/);
   await expect(page.locator('[data-grid] > li:visible').filter({ hasText: 'iPhone 16 Pro' })).toHaveCount(1);
@@ -172,7 +130,7 @@ test('say which iPhone you have, and the shop shows what fits it', async ({ page
   await expect(mine).toHaveValue('');
   await expect(mine.locator('option').first()).toHaveText('Choose your iPhone');
   await expect(page.locator('[data-my-phone]')).toBeHidden();
-  await expect(page.locator('[data-fits-row]').getByRole('heading', { name: 'Accessories' })).toBeVisible();
+  await expect(page.locator('[data-fits-row]').getByRole('heading', { name: 'In the shop today' })).toBeVisible();
 });
 
 test('the home page stays easy: little to choose from on the first screen, and no product twice', async ({ page }) => {
@@ -180,15 +138,16 @@ test('the home page stays easy: little to choose from on the first screen, and n
   const main = page.locator('main');
   // Two ways in and one question. Something new belongs further down, or in the place of one of these.
   await expect(main.locator('[data-hero]').locator('a:visible, button:visible, select:visible, input:visible')).toHaveCount(4);
-  // The owner wants the names of the brands to pass by right below. Then at once what the shop has today, and its parts in words.
+  // The owner wants the names of the brands to pass by right below. Then at once the newest iPhones, one of them large.
   await expect(main.locator(':scope > section').nth(1)).toHaveAttribute('aria-label', 'Brands at iPhone World');
-  const shelf = main.locator(':scope > section').nth(2);
-  await expect(shelf.getByRole('heading', { level: 2 })).toHaveText('In the shop today');
-  // An iPhone that can be bought comes first, and nothing on this shelf is sold out.
-  await expect(shelf.locator('.p-card').first()).toContainText('iPhone');
-  await expect(shelf.getByText('Sold out')).toHaveCount(0);
-  const tiles = main.getByRole('navigation', { name: 'Browse the shop' }).getByRole('link');
-  await expect(tiles).toHaveText(['New iPhones', 'Pre-owned iPhones', 'AirPods and audio', 'Chargers and cables', 'Cases and protection', 'On sale']);
+  const newest = main.locator(':scope > section').nth(2);
+  await expect(newest.getByRole('heading', { level: 2 })).toHaveText('New arrivals');
+  // An iPhone that can be bought comes first, and nothing in the row of today is sold out.
+  await expect(newest).toContainText('iPhone');
+  await expect(main.locator('[data-fits-row]').getByText('Sold out')).toHaveCount(0);
+  // Other tests add products without a category.
+  const tiles = main.locator('.ways').getByRole('link').filter({ hasNotText: 'Everything else' });
+  await expect(tiles.locator('b')).toHaveText(['New iPhones', 'Pre-owned iPhones', 'AirPods and audio', 'Chargers and cables', 'Cases and protection', 'On sale', 'Repairs', 'Trade in']);
   const width = page.viewportSize()!.width;
   for (const tile of await tiles.all()) { const box = (await tile.boundingBox())!; expect(box.x + box.width).toBeLessThanOrEqual(width); }
   const products = await main.locator('.p-card .name a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
@@ -213,10 +172,11 @@ test('the names of the brands pass by without an end, and one tap stops them', a
   expect(again).toEqual(first);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
 
-  const stop = strip.getByRole('checkbox', { name: 'Stop the moving names' });
+  const stop = strip.getByRole('checkbox', { name: 'Stop everything that moves' });
   await stop.focus();
   await page.keyboard.press('Space');
   await expect(belt).toHaveCSS('animation-play-state', 'paused');
+  // Who stopped it finds the way back in the same place.
   await strip.locator('.go').click();
   await expect(stop).not.toBeChecked();
 

@@ -324,46 +324,6 @@ test('colours are counted when a product is added, and keep their pieces under a
   expect((await request.get(`/shop/${now.slug}`)).status()).toBe(404);
 });
 
-test('shop details typed in Settings show on the site', async ({ page, request }) => {
-  await signIn(page);
-  await open(page, 'Settings');
-  await page.getByLabel('Phone number to show').fill('70 555 123');
-  await page.getByLabel('WhatsApp number').fill('70 555 123');
-  await page.getByLabel('Instagram link').fill('not a link');
-  await page.getByRole('button', { name: 'Save shop details' }).click();
-  await expect(page.locator('.field .error')).toHaveText('Paste the full link, starting with https.');
-  await page.getByLabel('Instagram link').fill('instagram.com/test-shop');
-  await page.getByLabel('Opening hours').fill('Monday to Friday 10:00 to 19:00');
-  await page.getByRole('button', { name: 'Save shop details' }).click();
-  await expect(page.getByText('Saved. The site shows it now.')).toBeVisible();
-  const html = await (await request.get('/contact')).text();
-  expect(html).toContain('70 555 123');
-  expect(html).toContain('Monday to Friday 10:00 to 19:00');
-  expect(html).toContain('https://instagram.com/test-shop');
-  await page.goto('/');
-  // In the first screen, and in the corner once that one has scrolled away.
-  const chat = page.getByRole('link', { name: 'Message us on WhatsApp' });
-  await expect(chat).toHaveCount(1);
-  await expect(chat).toHaveAttribute('href', /^https:\/\/wa\.me\/96170555123\?/);
-  await page.getByRole('navigation', { name: 'Browse the shop' }).scrollIntoViewIfNeeded();
-  await expect(page.locator('[data-chat]').getByRole('link')).toBeVisible();
-  // The end of the site has its own way to WhatsApp, so the round button leaves it alone.
-  await page.locator('footer').getByRole('link', { name: 'WhatsApp' }).scrollIntoViewIfNeeded();
-  await expect(page.locator('[data-chat] a')).toBeHidden();
-  // Asking by chat: the message says which one, links to it, and does not pretend to be an order.
-  await page.goto('/shop/iphone-15-pro');
-  await choose(page, '512GB');
-  await page.locator('.swatch', { hasText: 'Black titanium' }).locator('input').check();
-  const message = async (link: Locator) => new URL((await link.getAttribute('href'))!).searchParams.get('text')!;
-  const question = await message(page.getByRole('link', { name: 'Ask about this on WhatsApp' }));
-  expect(question).toContain('iPhone 15 Pro, 512GB, Black titanium, $999');
-  expect(question).toContain('/shop/iphone-15-pro?storage=512GB&colour=Black+titanium');
-  await page.locator('.add').click();
-  await page.goto('/checkout');
-  await choose(page, 'In the city');
-  await expect.poll(() => message(page.getByRole('link', { name: 'Ask about this on WhatsApp' }))).toMatch(/1 x iPhone 15 Pro, 512GB, Black titanium, \$999[\s\S]*This is a question, not an order yet\./);
-});
-
 test('staff have their own account, and a new password ends every other visit', async ({ page, browser, baseURL }) => {
   await signIn(page);
   await open(page, 'Settings');

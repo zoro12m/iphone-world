@@ -60,7 +60,7 @@ const schema = {
 };
 ---
 <Page title={shop.name} description="Buy new and pre-owned iPhones, send us your repair or trade in your old iPhone at iPhone World." schema={schema}>
-  <Hero next={goods.some(isAccessory) ? 'fits' : found.repairPrices.length ? 'prices' : 'repair'} />
+  <Hero next={goods.some(isAccessory) ? 'fits' : !chat && found.repairPrices.length ? 'prices' : 'repair'} />
   {shop.brands.length > 0 && <Brands names={shop.brands} />}
   <Arrivals items={arrivals} />
 

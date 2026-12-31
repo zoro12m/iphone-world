@@ -39,7 +39,7 @@ const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => (
   .stop > :is(.go, .hold) { grid-area: 1 / 1; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
   .stop > .go, .stop:has(:checked) > .hold { visibility: hidden; } .stop:has(:checked) > .go { visibility: visible; }
   .stop:has(:focus-visible) > :is(.go, .hold) { outline: 2px solid var(--lime); outline-offset: -4px; }
-  .stop:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
+  .stop:not(:has(:focus-visible, :checked)) { opacity: 0; pointer-events: none; }
 
   @media (max-width: 760px) {
     .belt { animation-duration: var(--small); } .belt .far { display: none; }

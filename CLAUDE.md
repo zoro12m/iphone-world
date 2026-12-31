@@ -61,7 +61,7 @@ same commit as the work.
 - Do not invent facts about the shop: contact details, warranty, returns, the state of a pre-owned phone, reviews, delivery times. The owner types them under
   Settings in the staff desk. Until then they stay `null` in `src/config/shop.ts`, and the site leaves them out
 - Product pictures: the shop's own photos, or pictures with a licence that allows a shop to use them, listed in
-  `src/data/photos.json`. No 3D renders and no drawn phones
+  `src/data/photos.json`. No 3D renders and no drawn phones. A photo of the shop cut out of its wall lies in `public/cut/`, and `src/data/cuts.ts` says which belongs to which
 - A photo that is uploaded goes up in two sizes and shows from `/img`, never straight from Supabase, whose free plan counts what it sends. A list uses `small()`
 - Every new photo loses its background, always: the shop has no clear place to take pictures, and the owner wants only the item to show (`src/client/photos.ts`). Then it goes through the studio
   (`src/lib/studio.ts`), so all photos look like one series, in the style large brands show their products: straight, in the same light, on a pale wall in the colour of the item, with a soft shadow. Nothing on the item
@@ -72,28 +72,26 @@ same commit as the work.
 
 ## Look and motion
 
-- Lime `#a7ca28`, ink `#1c1c1c`, Mona Sans. Tokens are at the top of `src/styles/global.css`
+- **The look of the shop is the third test page of 30 December 2026**, which the owner likes, asked to change until it was right, and wanted live on 31 December. It holds on every page of the shop.
+  It lives in `src/styles/shop.css`, for pages whose `<html>` has the class `site`. **The desk keeps the look it has**: `src/styles/global.css` and `desk.css`, in Mona Sans
+- Colours: the lime of the logo `#a7ca28` and black `#141512`. Black is for words, the main buttons and the end of the page. Lime is only for the one thing that comes next, for what is chosen and for small signs, never for everything
+- Letters: Poppins for headings, prices and names, Inter for text. Both lie on the site, never on another server. Spaces in steps of 8 px, corners from `--r1` to `--r4`, two shadows
+- A small word in capitals stands over the heading of a part (`.eyebrow`). It is the only place with capitals
+- Cards are white, all of one height in a row, with the price and the button of all of them on one line. Nothing lies on a photo
 - The phone comes first: most customers and the owner use one. Design there, then adapt it to a computer
-- **The first screen of the home page stays exactly as it is**: the line and the header above it, the three lines of the heading with the curves behind them, both buttons, the card with the question, and the
-  quick links on a phone. The owner likes it and said on 30 December 2026 not to touch it, after a new one with an iPhone on a hill of lime
-- Below it and on all other pages: calm and clear, one thing at a time. A picture, a sentence and one button. No words on a photo, nothing that slides over something else, no second bar that floats.
-  Every page ends in the curve of the logo, with the end of the site in lime under it. Ink is for the top of the shop page, the strip of brands and the repair page, never for several blocks after each other
-- A card says one thing under its price at most: sold out, what is saved, or the last pieces. Nothing lies on a photo
-- Headings, prices and other large numbers have the letters of the text, a little bolder (`--bold` in `src/styles/global.css`), in normal width. The few words that are really large are lighter (`--show`). The owner found the wide and heavy ones of before too much
+- The first screen of the home page keeps its places and its words: the three lines, both buttons, the question. Behind them are the curves of the logo and the planets: a large Saturn with the apple of the shop's own logo,
+  and two small ones with the logos of **Samsung and Huawei**. The owner asked for those two logos. Everywhere else a brand is a name only, and nothing sounds like an official partner. The end of every page says that the shop is
+  no dealer of either
+- A light passes over the logo in the header all the time. The names of the brands and the reviews pass by slowly and never stop, and there is no button for it to see: the owner said so. Whoever comes with the keyboard
+  finds one (`[data-stop]`), because standing still has to be possible for everybody. With less motion everything stands
+- **Reviews are real or they are not there.** The owner types them in the desk under Settings, Reviews, with the yes of the customer. They are small white squares: large ones were too much for the owner
+- **A repair is one message**: one field, one button, WhatsApp. No words to touch and no example of a chat, the owner found both confusing. Without a WhatsApp number in the desk the old form is there
 - "Which iPhone do you have?" comes first, and the shop follows the answer
-- The shop page opens like the stores of the large brands: one iPhone in the light, its name, its price, one lime button. The owner turned down swinging phones
-  there, and also a shelf with cases and headphones. The parts of the shop are words, never pictures. The phone at the top is always one that can be bought today
-- The owner wants every page calm and clear to somebody who sees it for the first time. The first screen of the home page has two buttons and one
-  question. Something new takes the place of something else, or gets a page of its own
-- On 30 December 2026 the owner turned down a home page with one dark photo on the whole first screen, other gaps on the cards of products, and a comparison of two iPhones on the page of a phone.
-  The same day they said that the site looks cheap, and asked for a new design of the shop, the phone first. They found the first try of it crowded
+- The owner wants every page calm and clear to somebody who sees it for the first time. Something new takes the place of something else, or gets a page of its own. They found large cards and heavy letters too much, more than once
 - The desk opens with the money collected as the largest number, what staff do all day right under it, and what waits next to it. Notices come after that. The owner chose it on 30 December 2026
-- The names of the brands pass by below the first screen of the home page: the owner asked for it. Names only, never a logo of another company, and nothing that
-  sounds like an official partner. A short green dash stands between two names: the owner chose it, and turned down the leaf of the logo there. The strip stays thin, 54 px on a computer and 44 px
-  on a phone: a thicker one was too much for the owner. Its letters are those of the menu, which the owner chose from four. The owner types the names under Settings
 - The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect
-- Interface motion stays under 300 ms, except the first screen, the light at the top of the shop page, the strip with the names of the brands, the truck, the wave and the lamp of the desk. Always support reduced motion
-- Plain sentences. No labels above headings, no numbering that is not a sequence, no words in capitals
+- Interface motion stays under 300 ms, except the planets, the light on the logo, what passes by, the banner with the new iPhones, the truck, the wave and the lamp of the desk. Always support reduced motion
+- Plain sentences, and the same words for the same thing everywhere
 
 ## Before a commit
 

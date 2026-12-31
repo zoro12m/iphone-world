@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 30 December 2026. Change this file in the same commit as the work it describes.
+Updated 31 December 2026. Change this file in the same commit as the work it describes.
 
 ## Done
 
@@ -198,9 +198,16 @@ Updated 30 December 2026. Change this file in the same commit as the work it des
   - The back button left a form open that a link had opened
   - Numbers next to a name in Arabic jumped to its other side. "iPhone" was written "IPhone" in a trade-in. Codes ran off the screen of a phone
   - "-120 % more than before" on the dashboard, when more came back than was sold. It says so in words now
-- Phones that are not mjamrak, 30 December 2026. The ledger got that word the same day, and the site did not know it: two phones, one with customs paid and one without, counted as the same. **It waits for the owner's yes, and the migration
-  `not_mjamrak` has to go first**
-- Tests: 235 for the database and the rules behind the shop, 237 in the browser on desktop and phone, including an accessibility
+- Phones that are not mjamrak, 30 December 2026. The ledger got that word the same day, and the site did not know it: two phones, one with customs paid and one without, counted as the same. **The migration
+  `not_mjamrak` goes first**
+- **The new look of the shop, on every page, 31 December 2026.** The owner tried it as a test page of its own, changed it four times until it was right, and wanted it live at once. White cards on a pale ground, Poppins and
+  Inter, black with the lime of the logo, planets with the apple and the logos of Samsung and Huawei behind the first screen, a light that passes over the logo in the header, a banner with the new iPhones, every part of the shop
+  on a card, a page of its own for what costs less (`/sale`), filters that unfold in the page, a product page with its details behind four words, three questions one after the other, a repair as one message, and reviews as small
+  squares that pass by. The large iPhone in the light at the top of the shop page is gone. The desk looks as before
+- Reviews in the desk, 31 December 2026: Settings, Reviews. The home page shows what the owner types there, and nothing else
+- Found and put right on the way: the header was 8 px too wide for the smallest phones, a very long name of a colour pushed the page of a product wide, "See repair prices" led to a page without prices when there is a WhatsApp
+  number, and an accessory said only behind a word which iPhones it fits
+- Tests: 233 for the database and the rules behind the shop, 233 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk, and the big check in `tests/big/`
 
 ## Before opening
@@ -240,7 +247,7 @@ All four are online since 26 December 2026, with the owner's yes. The owner link
    asked for one professional style for all photos of the shop. **Live since 29 December 2026, with the owner's yes**. Tried on both photos of the owner and the 26 in `public/photos`. The photos added before it have to be added again
 3. Emails: order confirmations, and an email service for account emails. Supabase's built-in one is only for testing
 4. Paying online, with Whish or a card provider that serves Lebanon. Needs a merchant account of the shop, and costs per payment
-5. Reviews from real customers, only after there are some
+5. Reviews that only somebody whose order was delivered can write. The owner types real ones by hand since 31 December 2026
 6. A dark look with its own design, and saved items. The old shop has both
 
 The review asks for these too, and they wait for a reason: emails need a provider, paying online a contract and fees,

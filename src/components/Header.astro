@@ -123,6 +123,8 @@ const pages = [['/', 'Home'], ['/shop', 'Shop'], ['/sale', 'On sale'], ['/choose
     .dock a[aria-current]::before { content: ''; position: absolute; z-index: -1; top: 5px; width: 50px; height: 32px; border-radius: 12px; background: var(--lime); }
     .dock .count { top: 3px; left: calc(50% + 5px); box-shadow: 0 0 0 2px #fff; background: var(--ink); color: #fff; }
   }
+  /* The smallest phones: four buttons and the logo in one row. */
+  @media (max-width: 350px) { .tools { gap: 0; } .tool, .track { width: 44px; min-width: 44px; } .brand :global(.logo) { height: 35px; } }
 </style>
 
 <script>

@@ -112,6 +112,13 @@ export async function seed(trial, db) {
   await send('/api/trade-ins', { key: key(), ...who('Yara (made up)', 5), model: 'iPhone 13', storage: '128GB', condition: 'good', battery: '', wanted: 'iPhone 17 Pro' }, false);
   await send('/api/messages', { ...who('Omar (made up)', 6), body: 'Do you have a case for the iPhone 16?', key: key() }, false);
 
+  // ------------------------------------------------------------ how to reach the shop, and what customers said: all of it made up
+  await db.query('insert into public.settings (key, value) select key, value from jsonb_each($1::jsonb) on conflict (key) do update set value = excluded.value', [JSON.stringify({ whatsapp: '96170000001', phoneDisplay: '70 000 001', addressEn: 'Trial street 1\nTrial town' })]);
+  await send('/api/staff/desk', { type: 'reviews', reviews: [
+    ['Rami', 5, 'They told me the price before they opened my phone, and it was ready the same day.', 'Repair'], ['Lea', 5, 'My iPhone came as described, with a new cable in the box.', 'iPhone 15 Pro'],
+    ['Omar', 4, 'Good prices, and they answer quickly on WhatsApp.', 'AirPods Pro'], ['Yara', 5, 'I traded in my old one and paid only the rest.', 'Trade in'], ['Hadi', 5, 'Kind people. They moved all my photos to the new phone.', 'iPhone 13'],
+  ].map(([name, stars, words, about]) => ({ name: `${name} (made up)`, stars, words, about })) });
+
   // ------------------------------------------------------------ the gift card, and somebody whose card is full
   await send('/api/staff/desk', { type: 'gift_card', on: true, smallest: 10, gifts: [{ from: 0, gift: 'A USB-C cable' }, { from: 300, gift: 'A MagSafe charger' }, { from: 1500, gift: '$50 off your next phone' }] });
   // Her orders are from before the two were linked, so the ledger is asked for nothing.

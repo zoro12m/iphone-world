@@ -58,8 +58,7 @@ test('shop filters, search and shareable links', async ({ page }) => {
   await page.goto('/shop?show=pre-owned');
   // Six in the example data, and the yellow iPhone 11 is sold.
   await expect(own).toHaveCount(5);
-  await page.getByRole('radio', { name: 'Accessories' }).check();
-  await expect(page).toHaveURL(/show=accessories/);
+  await page.goto('/shop?show=accessories');
   await page.getByLabel('Search products').fill('case');
   await expect(own).toHaveCount(2);
   await page.getByLabel('Search products').fill('zzz');
@@ -98,18 +97,9 @@ test('words typed before the search box has loaded get their answers too', async
   await expect(box).toHaveValue('how much for a broken screen 14');
 });
 
-test('the shop opens with the large iPhone only for people who come to look around', async ({ page }) => {
-  await page.goto('/shop');
-  await expect(page.locator('[data-top]')).toBeVisible();
-  for (const link of ['/shop?show=new', '/shop?q=case', '/shop?fits=iPhone+16']) {
-    await page.goto(link);
-    await expect(page.locator('[data-top]')).toHaveCount(0);
-  }
-});
-
 test('an accessory says which phones it fits, and whether yours is one of them', async ({ page }) => {
   await page.goto('/shop/magsafe-charger');
-  await expect(page.getByText('iPhone 12 and later, except iPhone 16e')).toBeVisible();
+  await expect(page.locator('.sure').getByText('iPhone 12 and later, except iPhone 16e')).toBeVisible();
   await expect(page.locator('[data-fit]')).toBeHidden();
   await page.evaluate(() => localStorage.setItem('iw-phone', 'iPhone 15 Pro'));
   await page.reload();

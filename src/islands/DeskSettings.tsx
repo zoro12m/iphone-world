@@ -90,7 +90,8 @@ function Details({ data: { settings: s }, save, place }: Pick<Screen, 'data' | '
 function Reviews({ list, save }: { list: Review[]; save: Part['save'] }) {
   const [open, setOpen] = useState<number | 'new' | null>(null);
   const { busy, message, run } = useSubmit();
-  const keep = (reviews: Review[], said: string) => run(async () => { await save({ type: 'reviews', reviews }); setOpen(null); say(said); });
+  // Somebody who opens the next one while this one is saved keeps it open.
+  const keep = (reviews: Review[], said: string) => run(async () => { await save({ type: 'reviews', reviews }); setOpen((now) => (now === open ? null : now)); say(said); });
   const stars = (n: number) => <span role="img" aria-label={`${n} of 5 stars`}>{'★'.repeat(n)}{'☆'.repeat(5 - n)}</span>;
   return (
     <section><h2>Reviews</h2><p>They show on the home page. Type only what a customer really wrote to you, and only when they said yes. From four reviews on, they pass by slowly.</p>

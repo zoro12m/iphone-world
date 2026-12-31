@@ -22,9 +22,9 @@ describe('what a product is', () => {
     expect(fitsList(thing('Leather case'))).toBe('?');
     expect(isAccessory(thing('iPhone 17'))).toBe(false);
   });
-  it('is found in a place of its own, or under More', () => {
+  it('is found in a place of its own, or under everything else', () => {
     expect([groupOf(thing('Samsung Galaxy S25', { category: samsung })), groupName(thing('Samsung Galaxy S25', { category: samsung }))]).toEqual(['samsung', 'Samsung']);
-    expect(groupName(thing('Samsung Galaxy S25'))).toBe('More');
+    expect(groupName(thing('Samsung Galaxy S25'))).toBe('Everything else');
     expect(groupOf(thing('Samsung Galaxy S25 case', { category: samsung }))).toBe('case');
   });
   it('has storage, or a size', () => {

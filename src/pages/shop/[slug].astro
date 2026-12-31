@@ -49,13 +49,14 @@ const terms = productTerms(shop, product.condition);
 // Two used phones can have the same name, so the title says which one this is.
 const named = used && !/pre-owned/i.test(product.name_en)
   ? [`${product.name_en}, pre-owned`, ...(product.storage_options.length === 1 ? product.storage_options : []), ...(product.colors.length === 1 ? [product.colors[0].name.toLowerCase()] : [])].join(', ') : product.name_en;
+const fitting = !accessory ? '' : product.fits_all ? 'Every iPhone' : fitUnknown(product) ? 'Not checked yet. Ask us before you order' : fitsText(product.compatible_models);
 const facts = [
   { label: 'Condition', value: conditionLabel(product.condition) },
   ...(product.brand ? [{ label: 'Brand', value: product.brand }] : []),
   ...(used ? otherSpecs(product) : product.specs),
   ...(product.storage_options.length ? [{ label: sizeWord(product.storage_options), value: product.storage_options.join(', ') }] : []),
   ...(product.colors.length ? [{ label: product.colors.length > 1 ? 'Colours' : 'Colour', value: product.colors.map((c) => c.name).join(', ') }] : []),
-  ...(!accessory ? [] : [{ label: 'Fits', value: product.fits_all ? 'Every iPhone' : fitUnknown(product) ? 'Not checked yet. Ask us before you order' : fitsText(product.compatible_models) }]),
+  ...(fitting ? [{ label: 'Fits', value: fitting }] : []),
 ];
 // For search engines: every size in every colour with its own price, stock and link, so a result never promises a price that belongs to another one.
 const base = Astro.site ?? Astro.url.origin;
@@ -140,6 +141,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
           </section>
         )}
         <dl class="sure">
+          {fitting && !fitUnknown(product) && <div><dt>Fits</dt><dd>{fitting}</dd></div>}
           <div><dt>Payment</dt><dd>Cash, when you get it</dd></div>
           <div><dt>Pick up</dt><dd>Free at the shop{shop.address && `, ${shop.address.join(', ')}`}</dd></div>
           {(zones.length > 0 || shop.announcement) && <div><dt>Delivery</dt><dd>{zones.length ? `${zones.map((z) => `${z.name_en}: ${Number(z.fee) ? money(Number(z.fee)) : 'free'}`).join(', ')}${shop.freeDeliveryOver > 0 ? `. Free from ${money(shop.freeDeliveryOver)}` : ''}` : shop.announcement}</dd></div>}

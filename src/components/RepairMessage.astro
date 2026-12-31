@@ -24,6 +24,7 @@ const to = whatsappLink(shop, '')!.split('?')[0];
 </style>
 <script>
   import { repairs } from '~/config/services';
+  import { iphones } from '~/lib/fit';
   import { countOnce } from '~/client/count';
   import { myPhone } from '~/client/phone';
 
@@ -40,8 +41,8 @@ const to = whatsappLink(shop, '')!.split('?')[0];
       box.setAttribute('aria-describedby', problem ? wrong.id : hint.id);
       if (problem) box.setAttribute('aria-invalid', 'true'); else box.removeAttribute('aria-invalid');
     };
-    // What somebody typed always wins: the remembered iPhone and the problem from the link only fill a box that is empty.
-    const fix = repairs.find((r) => r.slug === new URLSearchParams(location.search).get('fix')), phone = myPhone();
+    // What somebody typed always wins: the iPhone and the problem from the link, or the remembered iPhone, only fill a box that is empty.
+    const link = new URLSearchParams(location.search), fix = repairs.find((r) => r.slug === link.get('fix')), phone = iphones.find((m) => m === link.get('model')) ?? myPhone();
     if (!box.value) box.value = [phone && `I have an ${phone}.`, fix && says[fix.slug]].filter(Boolean).join(' ');
     box.addEventListener('input', () => { if (box.value.trim()) say(''); });
     form.addEventListener('submit', (e) => {

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import type { APIRequestContext } from '@playwright/test';
+import type { APIRequestContext, Locator } from '@playwright/test';
 import { addPhone, cards, choose, expect, newProduct, phoneNumber, rest, restHeaders as headers, shift, signIn, test } from './helpers';
 
 // These change every product, so they run one after the other, when all other tests are done.
@@ -25,7 +25,7 @@ test('a sale counts down on the home page, and its old prices come back when it 
     await page.goto('/');
     const sale = page.locator('[data-sale]');
     await expect(sale.getByRole('heading', { name: 'Winter sale' })).toBeVisible();
-    await expect(sale.locator('.p-card')).toHaveCount(4);
+    await expect(sale.locator('.p-card')).toHaveCount(3);
     await sale.scrollIntoViewIfNeeded();
     await expect(sale.locator('[data-unit=days]')).toHaveText('02');
     const seconds = await sale.locator('[data-unit=seconds]').innerText();
@@ -79,8 +79,8 @@ test('the home page never promises something for an iPhone when nothing fits it'
     await page.goto('/');
     const row = page.locator('[data-fits-row]');
     await page.getByLabel('Which iPhone do you have?').selectOption('iPhone 18 Pro');
-    // One case on its own makes no row, and it says nothing about an iPhone it was not made for.
-    await expect(row).toHaveCount(0);
+    // The one case that is left stays what is in the shop today, and it says nothing about an iPhone it was not made for.
+    await expect(row.getByRole('heading', { level: 2 })).toHaveText('In the shop today');
     await expect(page.locator('.p-card')).toHaveCount(1);
     await expect(page.locator('main').getByText(/^(Fits|For your) iPhone/)).toHaveCount(0);
   } finally {
@@ -107,14 +107,14 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
     await page.goto('/');
-    await expect(page.getByRole('navigation', { name: 'Browse the shop' })).toHaveCount(0);
+    await expect(page.locator('.ways a b')).toHaveText(['Repairs', 'Trade in']);
     await expect(page.getByRole('heading', { name: 'In the shop today' })).toHaveCount(0);
     // Without accessories, the picker leads to repair prices instead of an empty list.
     await page.getByLabel('Which iPhone do you have?').selectOption('iPhone 18 Pro');
     await page.getByRole('button', { name: 'See repair prices' }).click();
     await expect(page.getByLabel('Which phone is it?')).toHaveValue('iPhone 18 Pro');
     await page.goto('/');
-    await expect(page.locator('.does').getByRole('link', { name: 'Book a repair' })).toBeVisible();
+    await expect(page.locator('main').getByRole('link', { name: 'Book a repair' }).first()).toBeVisible();
 
     // And without prices for repairs and old phones, nothing promises them.
     await clear();
@@ -128,8 +128,8 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
     await expect(page.getByText('We will price it for you')).toBeVisible();
     await expect(page.getByText('This is an estimate')).toHaveCount(0);
     await page.goto('/contact');
-    await expect(page.locator('.quick a')).toHaveCount(3);
-    await expect(page.locator('.quick').getByText(/prices|estimate|choose/)).toHaveCount(0);
+    await expect(page.locator('.helps a')).toHaveCount(3);
+    await expect(page.locator('.helps').getByText(/prices|estimate|choose/)).toHaveCount(0);
     await page.goto('/choose');
     await expect(page.getByText('nothing in the shop to choose from today')).toBeVisible();
     await expect(page.locator('main').getByRole('link', { name: 'Ask us' })).toBeVisible();
@@ -157,9 +157,9 @@ test('a long email address in the footer keeps its picture on the smallest phone
     await expect(page.getByText('Saved. The site shows it now.')).toBeVisible();
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 800 });
-      await page.goto('/contact');
-      await expect(mail).toHaveText('a.very.long.name@example-shop.test');
-      expect(await mail.locator('svg').evaluate((x) => x.getBoundingClientRect().width), `${width}`).toBe(19);
+      await page.goto('/track');
+      await expect(mail).toContainText('a.very.long.name@example-shop.test');
+      expect(await mail.locator('.mark').evaluate((x) => x.getBoundingClientRect().width), `${width}`).toBe(48);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), `${width}`).toBe(width);
     }
   } finally {
@@ -233,7 +233,7 @@ test('what the shop promises shows wherever somebody decides, and accounts only 
     await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } });
   }
   await page.goto('/');
-  await expect(page.locator('.site-header a[href="/account"]')).toBeVisible();
+  await expect(page.locator('.site-header .tools a[href="/account"]')).toBeVisible();
 });
 
 test('the last of more than five hundred products is found everywhere', async ({ page, request }) => {
@@ -434,30 +434,29 @@ test('something that is no iPhone gets its own place in the shop, made in the sa
   await expect(page.getByRole('group', { name: 'Storage' })).not.toContainText('44mm');
   // Which iPhone somebody has only matters where something has to fit one.
   await expect(page.locator('[data-mine]')).toBeHidden();
-  await page.getByRole('radio', { name: 'Everything' }).check();
+  await page.getByRole('radio', { name: 'All', exact: true }).check();
   await expect(page.locator('[data-mine]')).toBeVisible();
   await page.getByRole('radio', { name: place }).check();
   await expect(page.locator('[data-mine]')).toBeHidden();
   await page.goto('/');
-  // Two products make no row of their own, but the category stands between the parts of the shop.
-  await expect(page.getByRole('navigation', { name: 'Browse the shop' }).getByRole('link', { name: place })).toBeVisible();
+  // The category stands between the parts of the shop.
+  await expect(page.locator('.ways').getByRole('link', { name: place })).toBeVisible();
   await page.goto(`/shop/${phone.slug}`);
   await expect(page.locator('.crumbs')).toContainText(place);
   await expect(page.locator('.proof')).toContainText('This exact itemBattery health92%');
-  await expect(page.locator('main')).not.toContainText(/which iPhones|Not checked yet|case/);
-  await expect(page.locator('.related')).toContainText(watch);
+  await expect(page.locator('.product')).not.toContainText(/which iPhones|Not checked yet|case/);
+  await expect(page.locator('.product ~ *').filter({ hasText: 'Also in stock today' })).toContainText(watch);
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   await page.goto(`/shop/${clock.slug}`);
   await expect(page.getByRole('group', { name: 'Size' })).toContainText('44mm');
   await expect(page.getByRole('group', { name: 'Storage' })).toHaveCount(0);
 
-  // Small categories share one row of the home page as soon as there is enough for it, so the page never gets long and empty.
+  // A small category gets a card of its own between the parts of the shop, never a row with one product.
   const other = await (await page.request.post('/api/staff/desk', { data: { type: 'category', id: null, name_en: `Gaming ${own}`, sort_order: 900, active: true } })).json();
   const playstation = await newProduct(page.request, { name_en: `PlayStation 5 ${own}`, category_id: other.id, price: 480 });
   await page.goto('/');
-  const row = page.locator('section', { has: page.getByRole('heading', { name: 'Also in the shop' }) });
-  await expect(row.locator('.p-card .name')).toHaveText([phone.name_en, playstation.name_en, watch].map((n) => new RegExp(n)));
-  await expect(page.getByRole('heading', { name: place })).toHaveCount(0);
+  await expect(page.locator('.ways').getByRole('link', { name: `Gaming ${own}` })).toContainText('1 product');
+  await expect(page.locator('main').getByRole('heading', { name: new RegExp(`${place}|Gaming`) })).toHaveCount(0);
   expect((await page.request.post('/api/staff/desk', { data: { type: 'product_delete', id: playstation.id } })).ok()).toBe(true);
   expect((await page.request.post('/api/staff/desk', { data: { type: 'category_delete', id: other.id } })).ok()).toBe(true);
 
@@ -520,6 +519,132 @@ test('an order and a repair on paper: who the shop is, days with a year, and the
   }
 });
 
+test('shop details typed in Settings show on the site, and a repair is then one message', async ({ page, request }) => {
+  const mine = 'key=in.(whatsapp,phoneDisplay,hoursEn,instagram)';
+  const before = await (await request.get(`${rest}/settings?select=key,value&${mine}`, { headers })).json();
+  try {
+    await signIn(page);
+    await page.locator('.dk-side nav').getByRole('link', { name: 'Settings' }).click();
+    await page.getByLabel('Phone number to show').fill('70 555 123');
+    await page.getByLabel('WhatsApp number').fill('70 555 123');
+    await page.getByLabel('Instagram link').fill('not a link');
+    await page.getByRole('button', { name: 'Save shop details' }).click();
+    await expect(page.locator('.field .error')).toHaveText('Paste the full link, starting with https.');
+    await page.getByLabel('Instagram link').fill('instagram.com/test-shop');
+    await page.getByLabel('Opening hours').fill('Monday to Friday 10:00 to 19:00');
+    await page.getByRole('button', { name: 'Save shop details' }).click();
+    await expect(page.getByText('Saved. The site shows it now.')).toBeVisible();
+    const html = await (await request.get('/contact')).text();
+    expect(html).toContain('70 555 123');
+    expect(html).toContain('Monday to Friday 10:00 to 19:00');
+    expect(html).toContain('https://instagram.com/test-shop');
+    await page.goto('/');
+    // In the first screen, and in the corner once that one has scrolled away.
+    const chat = page.getByRole('link', { name: 'Message us on WhatsApp' });
+    await expect(chat).toHaveCount(1);
+    await expect(chat).toHaveAttribute('href', /^https:\/\/wa\.me\/96170555123\?/);
+    await page.locator('.ways').scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-chat]').getByRole('link')).toBeVisible();
+    // The end of the site has its own way to WhatsApp, so the round button leaves it alone.
+    await page.locator('footer').getByRole('link', { name: 'WhatsApp' }).scrollIntoViewIfNeeded();
+    await expect(page.locator('[data-chat] a')).toBeHidden();
+    // Asking by chat: the message says which one, links to it, and does not pretend to be an order.
+    await page.goto('/shop/iphone-15-pro');
+    await choose(page, '512GB');
+    await page.locator('.swatch', { hasText: 'Black titanium' }).locator('input').check();
+    const message = async (link: Locator) => new URL((await link.getAttribute('href'))!).searchParams.get('text')!;
+    const question = await message(page.getByRole('link', { name: 'Ask about this on WhatsApp' }));
+    expect(question).toContain('iPhone 15 Pro, 512GB, Black titanium, $999');
+    expect(question).toContain('/shop/iphone-15-pro?storage=512GB&colour=Black+titanium');
+    await page.locator('.add').click();
+    await page.goto('/checkout');
+    await choose(page, 'In the city');
+    await expect.poll(() => message(page.getByRole('link', { name: 'Ask about this on WhatsApp' }))).toMatch(/1 x iPhone 15 Pro, 512GB, Black titanium, \$999[\s\S]*This is a question, not an order yet\./);
+
+    // The customer writes what is wrong, and the shop answers in the chat. Nothing else is asked, and nothing is sent without words.
+    await page.goto('/repair?fix=screen&model=iPhone+14');
+    const box = page.getByLabel('What is wrong with your iPhone?'), send = page.getByRole('button', { name: 'Send on WhatsApp' });
+    await expect(box).toHaveValue('I have an iPhone 14. The screen is broken.');
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.evaluate(() => { (window as unknown as { went: string[] }).went = []; window.open = (to) => { (window as unknown as { went: string[] }).went.push(String(to)); return null; }; });
+    const went = () => page.evaluate(() => (window as unknown as { went: string[] }).went);
+    await box.fill('I have an iPhone 14. ');
+    await send.click();
+    await expect(page.getByText('Write in a few words what is wrong.')).toBeVisible();
+    await expect(box).toBeFocused();
+    expect(await went()).toEqual([]);
+    await box.fill('It fell & the screen stays black?');
+    await send.click();
+    const [to] = await went();
+    expect(new URL(to).pathname).toBe('/96170555123');
+    expect(new URL(to).searchParams.get('text')).toBe('Hello iPhone World, I need a repair. It fell & the screen stays black?');
+    await page.setViewportSize({ width: 320, height: 700 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  } finally {
+    await request.delete(`${rest}/settings?${mine}`, { headers });
+    if (before.length) await request.post(`${rest}/settings`, { headers, data: before });
+    await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } });
+  }
+});
+
+test('reviews: only what the owner typed, on the home page at once and gone at once', async ({ page, request }) => {
+  await request.delete(`${rest}/settings?key=eq.reviews`, { headers });
+  try {
+    await signIn(page);
+    await page.goto('/admin#Settings/reviews');
+    await expect(page.getByText('No review yet.')).toBeVisible();
+    await page.getByRole('button', { name: 'Add a review' }).click();
+    const save = page.getByRole('button', { name: 'Save review' });
+    await save.click();
+    await expect(page.getByText('Write the name of the customer.')).toBeVisible();
+    await expect(page.getByText('Write what they said.')).toBeVisible();
+    const write = async (name: string, words: string, stars = '5', about = '') => {
+      await page.getByLabel('Name of the customer').fill(name);
+      await page.getByRole('combobox', { name: 'Stars' }).selectOption(stars);
+      await page.getByLabel('What they wrote').fill(words);
+      await page.getByLabel('What it was about').fill(about);
+      await save.click();
+      await expect(save).toHaveCount(0);
+    };
+    await write('Rami', 'Words for <b>this</b> test.', '4', 'Repair');
+    await expect(page.locator('.dk-team > li')).toHaveCount(1);
+    await page.goto('/');
+    const part = page.locator('section', { has: page.locator('#said') });
+    await expect(part.getByText('Words for <b>this</b> test.')).toBeVisible();
+    await expect(part.getByRole('img', { name: '4 of 5 stars' })).toHaveCount(1);
+
+    // From four on they pass by. Whoever listens to the page still hears each one once.
+    await page.goto('/admin?x=1#Settings/reviews');
+    for (const name of ['Lea', 'Omar', 'Nour']) { await page.getByRole('button', { name: 'Add a review' }).click(); await write(name, `What ${name} said, for this test.`); }
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.goto('/privacy');
+    await expect(page.locator('main')).toContainText('If you write a review and say yes to it');
+    await page.goto('/');
+    await part.scrollIntoViewIfNeeded();
+    await expect(part.getByText('What Nour said, for this test.').first()).toBeVisible();
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+    // Changed and taken off again.
+    await page.goto('/admin?x=2#Settings/reviews');
+    await page.getByRole('button', { name: 'Change the review of Lea' }).click();
+    await write('Lea', 'Other words, for this test.', '5');
+    await page.getByRole('button', { name: 'Change the review of Rami' }).click();
+    await page.getByRole('button', { name: 'Take it off the site' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Take it off' }).click();
+    await expect(page.locator('.dk-team > li')).toHaveCount(3);
+    const html = await (await request.get('/')).text();
+    expect(html).toContain('Other words, for this test.');
+    expect(html).not.toContain('What Lea said');
+    expect(html).not.toContain('Rami');
+    const wrong = (review: object) => page.request.post('/api/staff/desk', { data: { type: 'reviews', reviews: [{ name: 'A', stars: 5, words: 'Good shop', about: '', ...review }] } });
+    for (const review of [{ stars: 6 }, { stars: 0 }, { words: '' }, { name: ' ' }, { words: 'x'.repeat(281) }]) expect((await wrong(review)).status()).toBe(422);
+  } finally {
+    await request.delete(`${rest}/settings?key=eq.reviews`, { headers });
+    await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } });
+  }
+});
+
 test('the gift card: small while people shop, theirs by phone number, and one gift for six orders', async ({ page, request, browser }) => {
   test.setTimeout(60_000);
   const phone = phoneNumber();
@@ -558,7 +683,7 @@ test('the gift card: small while people shop, theirs by phone number, and one gi
     await expect(card).toContainText('The more you buy, the bigger your gift');
     // It never lies on the filters. On a low screen they stand in its corner, so it waits until they have moved up.
     await expect(card).not.toHaveAttribute('data-waits');
-    await v.setViewportSize({ width: 390, height: 640 });
+    await v.setViewportSize({ width: 390, height: Math.round((await box(v.locator('[data-stays]'))).y) + 120 });
     await expect(card).toHaveAttribute('data-waits', 'true');
     await expect(card).toBeHidden();
     await v.evaluate(() => scrollTo(0, 300));
@@ -568,9 +693,11 @@ test('the gift card: small while people shop, theirs by phone number, and one gi
     await expect(card).toBeHidden();
     await v.setViewportSize({ width: 390, height: 760 });
     await expect(card).toBeVisible();
-    const full = await box(card), chat = await box(v.locator('.wa')), dock = await box(v.locator('.dock'));
+    const full = await box(card), dock = await box(v.locator('.dock'));
     expect(full.height).toBeLessThanOrEqual(56);
-    expect(full.x + full.width).toBeLessThan(chat.x);
+    expect(full.x + full.width).toBeLessThanOrEqual(390);
+    // On a phone nothing else floats next to it: WhatsApp is in the menu and at the end of the page.
+    await expect(v.locator('.wa')).toBeHidden();
     expect(full.y + full.height).toBeLessThan(dock.y);
     expect(await card.locator('.gc-words > *').evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent))).toEqual([]);
     // The sentence stands on two lines, and is whole on the smallest phone too.

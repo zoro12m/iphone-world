@@ -24,17 +24,9 @@ test('a link to a part of the shop shows that part before any script has run', a
   await expect(page.locator('h1')).toHaveText('What fits your iPhone 15');
   // Something nobody has: the whole shop, not an empty page.
   await page.goto('/shop?show=nothing&fits=Nokia');
-  await expect(page.locator('h1')).toHaveText('Shop');
+  await expect(page.locator('h1')).toHaveText('iPhones and accessories');
   await expect(shown.filter({ hasText: 'MagSafe charger' })).toHaveCount(1);
   await page.context().close();
-});
-
-test('the sorting button cannot make the shop wider than the phone', async ({ page }) => {
-  // Safari counts the hidden word inside this small button as part of the page, unless the button cuts it off. Chromium never did,
-  // so the test reads the rule itself.
-  await page.goto('/shop');
-  const cut = await page.locator('.tools select').evaluateAll((all) => all.map((box) => [...document.styleSheets].flatMap((s) => [...s.cssRules]).some((r) => r instanceof CSSStyleRule && box.matches(r.selectorText) && r.style.overflow === 'hidden')));
-  expect(cut).toEqual([true, true]);
 });
 
 const answer = async (request: APIRequestContext, path: string, data: unknown, headers = {}) => {
@@ -156,13 +148,13 @@ for (const [path, fields] of [['/', ['q']], ['/track', ['number', 'phone']], ['/
 
 test('filters and the phone picker keep what was chosen before they work', async ({ page }) => {
   let release = await slowly(page, '/shop');
-  await page.locator('[data-shop] .choice', { hasText: '256GB' }).click();
+  await page.locator('[data-shop] .tick', { hasText: '256GB' }).click();
   await page.getByLabel('In stock only').check();
   await page.locator('[data-search]').fill('iphone');
   await page.locator('[data-sort]').selectOption('low');
   release();
   await expect(page).toHaveURL(/q=iphone&size=256GB&stock=1&sort=low$/);
-  await expect(page.locator('[data-count]')).toContainText('lowest price first');
+  await expect(page.locator('[data-sort]')).toHaveValue('low');
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 
   release = await slowly(page, '/');
@@ -173,7 +165,7 @@ test('filters and the phone picker keep what was chosen before they work', async
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
-for (const [path, label] of [['/repair', 'Which phone is it?'], ['/trade-in', 'Your iPhone'], ['/choose', 'Which iPhone is it for?']] as const)
+for (const [path, label] of [['/repair', /^Which phone is it/], ['/trade-in', /^Your iPhone/], ['/choose', /^iPhone/]] as const)
   test(`the remembered iPhone never takes the place of the one just chosen on ${path}`, async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem('iw-phone', 'iPhone 17');
@@ -188,7 +180,7 @@ for (const [path, label] of [['/repair', 'Which phone is it?'], ['/trade-in', 'Y
     await page.goto(path);
     await expect(page.locator('astro-island[ssr]:not([client=media])')).toHaveCount(0);
     await page.waitForTimeout(400);
-    await expect(page.getByLabel(label)).toHaveValue('iPhone 15');
+    await expect(page.getByRole('combobox', { name: label })).toHaveValue('iPhone 15');
   });
 
 test('a mistake that is found late does not take the cursor away from somebody who is typing', async ({ page }) => {

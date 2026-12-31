@@ -323,7 +323,7 @@ test('a phone or tablet of another maker goes in too, and nobody is asked which 
   await page.goto(`/shop/${p.slug}`);
   await expect(page.locator('.proof')).toContainText('This exact itemBattery health95%');
   await expect(page.locator('main')).not.toContainText(/which iPhones|Not checked yet/);
-  await expect(page.locator('.crumbs')).toContainText('More');
+  await expect(page.locator('.crumbs')).toContainText('Everything else');
   await clean(page, 'main');
 
   // Once there is a place for them, the next one goes there by itself.

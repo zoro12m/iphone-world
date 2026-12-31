@@ -56,7 +56,7 @@ const sql = ['tests/support/supabase-shim.sql', ...readdirSync(join(shop, 'supab
 writeFileSync(join(out, 'data/shop.json'), json(sql));
 
 // ------------------------------------------------------------------ the files of the shop
-cpSync(join(built, 'assets/photos'), join(out, 'site/photos'), { recursive: true });
+for (const d of ['photos', 'cut']) cpSync(join(built, 'assets', d), join(out, 'site', d), { recursive: true });
 for (const f of ['icon.svg', 'apple-touch-icon.png', 'share.png']) cpSync(join(built, 'assets', f), join(out, 'site', f));
 mkdirSync(join(out, 'site/parts'));
 for (const f of readdirSync(join(built, 'assets/_astro'))) {

@@ -39,12 +39,13 @@ Somebody who comes in for the first time has to understand it at once. The owner
 - The first screen has two buttons and one question, and nothing else to choose. A test counts them
 - The question leads to what fits that iPhone. In a shop without accessories it leads to a repair, and only speaks of prices when the
   owner has typed some
-- Below the names of the brands is one shelf with what can be bought today, iPhones first. Sold-out goods come there only when hardly anything is left
-- Then the parts of the shop in words, each with a small photo of something that is really in it. A part gets a row of its own from three products on, so no
-  row stands there half empty
+- Below the names of the brands is the banner with up to three new iPhones, then "What do you need?": every part of the shop on a card of the same size, with a photo of something that is really in it
+- Then what costs less, what else is in the shop today, the other iPhones, the message for a repair and the reviews. A part without anything in it is not there
 - No product is there twice. What costs less is in the sale, and the other rows leave it out. Only when nothing else fits the visitor's
   iPhone does a sale product come back in "For your iPhone"
-- No forms. Trade-in, the guide and questions have pages of their own, and the end of the page leads there
+- One form, the message for a repair. Trade-in, the guide and questions have pages of their own, and the end of the page leads there
+- **Reviews** are the setting `reviews`, typed in the desk under Settings, Reviews: a name, stars, their words, and what it was about. `src/lib/reviews.ts` reads them and leaves out what is not whole. From four on they pass by,
+  before that they stand. Without one there is only the invitation to write the first, which opens WhatsApp
 
 ## The visitor's iPhone
 
@@ -57,7 +58,7 @@ changes. Pages are the same for everyone, so Cloudflare can keep them, and the b
 - That is only asked of accessories (`isAccessory` in `src/lib/kind.ts`). A Samsung, an iPad, a watch or a console is a thing of its
   own: its name says nothing about iPhones, so nobody asks which ones it fits, until staff say that it is made for one
 - Choosing another iPhone in the shop is only for this search, like for a present. "This is my iPhone now" changes the answer
-- `src/components/FitsRow.astro` on the home page holds the best four accessories for each model in a `<template>`
+- `src/components/Today.astro` on the home page holds the best four accessories for each model in a `<template>`
 - `src/client/fits.ts` puts "Fits iPhone 15 Pro" on cards made for that phone. Things that fit every iPhone do not say it
 - The shop page filters with `?fits=iPhone+15+Pro`. The product page says when something is not made for the visitor's iPhone
 - Next to a phone and in the bag, only accessories that fit that phone are suggested
@@ -69,8 +70,8 @@ looks for one choice that is everything at once, so "512GB under $850" does not 
 then shows the price of that choice, and its link opens it: `/shop/iphone-15-pro?storage=512GB&colour=Blue+titanium`. The same links are
 in the data for Google. Real colours belong to a few families (`src/lib/colour.ts`), so "Blue" finds Sierra blue.
 
-The parts of the shop stand in one row of words under the large iPhone (`src/components/ShopParts.astro`): one of them is always chosen, so they are
-radio buttons. Kinds of accessories show once somebody looks at accessories. The filters next to the list only ask what makes sense in that part: no
+The parts of the shop stand in one row under the heading, each with how much is in it (`src/components/ShopParts.astro`): one of them is always chosen, so they are
+radio buttons. On a phone the filters unfold in the page and push the list down, on a computer they stand at its side. The filters next to the list only ask what makes sense in that part: no
 storage for a charger. Below five products there are no filters at all.
 
 `/choose` asks which iPhone, what for and how much. `src/lib/guide.ts` leaves out what does not fit, costs too much or is sold out,
@@ -85,6 +86,10 @@ the product, in the bag and on the repair page.
 
 ## Repairs and trade-ins
 
+With a WhatsApp number under Settings, a repair is one message (`src/components/RepairMessage.astro`): the customer writes what is wrong and sends it to the shop in WhatsApp. The iPhone and the problem from a link are written
+in already, but what somebody typed always stays. **Such a repair is not in the desk by itself and has no reference**: staff write it down when the phone comes in. Nothing of the message is kept on the site.
+Without a number there is the form, and this is how it goes on:
+
 A repair starts as `booked`, shown as "Visit requested". Staff set the day and time and confirm, and see who else comes that day. Only
 then does tracking say "Visit confirmed". A repair without a known price says "After a check", never a made-up total. The repair page
 shows what the broken phone is worth, and the trade-in page takes the estimate off the price of another iPhone. Both are ranges and
@@ -93,7 +98,7 @@ are called estimates.
 ## Sales
 
 The sale is every product with an old price. Staff give it a name and a last day under Prices, which writes `saleTitle` and
-`saleEnds` in `settings`. `src/components/Sale.astro` counts down to it. The first visitor after the end makes `src/middleware.ts`
+`saleEnds` in `settings`. `src/components/Until.astro` counts down to it, on the home page and on `/sale`, the page with everything that costs less. The first visitor after the end makes `src/middleware.ts`
 call `end_sale`, which puts the old prices back in one transaction, however many visitors come at that moment. So the countdown
 is never a trick. A size that already cost more than the old price keeps its price.
 
@@ -351,16 +356,15 @@ reference, keeps at most 200 different words a day, and deletes everything after
 
 ## Motion
 
-- Home: the words of the first screen rise once. `src/components/Curves.astro` draws the curves of the logo behind them, and a light runs along them, again when a phone is chosen
+- Home: the words of the first screen rise once. `src/components/Curves.astro` draws the curves of the logo behind them, and a light runs along them, again when a phone is chosen. `src/components/Planets.astro` holds the
+  planets, which float and turn a little with the finger or the mouse. The logos on the two small ones are in `src/config/marks.ts`
+- Logo in the header: `src/components/LitLogo.astro` lets a light pass over it all the time
+- Everything that never stops asks `src/client/still.ts`, which a button for the keyboard and the setting of the device can switch off
 - From page to page: the next page comes in softly in 280 ms and the bars stay where they are. The browser does it with styles alone, "page moves" in `src/styles/global.css`.
   The photo of the product somebody opens goes along. `src/client/move.js` says which one it is. It has to run before the page is drawn, so it is part of every page as it is, and
   `astro.config.mjs` puts its print into the security rules. A browser that cannot do this just opens the page
 - The round button for WhatsApp goes away while something with `data-chat-waits` or a form is on the screen
-- Top of the shop page: `src/components/ShopTop.astro` turns the light on over one iPhone, once, and then everything stands still. Which iPhone it is
-  says `src/lib/star.ts`: a new one that can be bought today, in the colour of the picture, and the one marked as featured first. Without one it speaks of
-  iPhones in general and leads to the three questions. It is only there when the address asks for nothing in particular
-- Names of the brands: `src/components/Brands.astro` shows two equal rounds and moves by one, so it never seems to start again. Only styles move it. A button
-  stops it, the mouse holds it, and with less motion every name stands there once. The names come from the setting `brands`, or from `src/config/shop.ts` until
+- Names of the brands: `src/components/Brands.astro` shows two equal rounds and moves by one, so it never seems to start again. Only styles move it. With less motion every name stands there once. The names come from the setting `brands`, or from `src/config/shop.ts` until
   somebody saves that box. `src/lib/brands.ts` works out how often they repeat to fill a screen
 - Sale: each digit of the countdown pushes the old one out. It runs only while it is on screen
 - Order button: `src/islands/Truck.tsx` becomes a truck while the order is sent and leaves only when the order is confirmed.

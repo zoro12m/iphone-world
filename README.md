@@ -32,6 +32,6 @@ To try real orders on your machine, copy `.dev.vars.example` to `.dev.vars` and 
 - Phone, WhatsApp, address, opening hours, social links, the line above every page, warranty and returns: Settings in the staff desk at `/admin`
 - Products, photos, stock, prices, repair prices, trade-in values, delivery areas, promo codes: the same staff desk
 - Colours, type and buttons: the top of `src/styles/global.css`
-- The iPhone at the top of the shop page: it follows the products. Its pictures are listed in `src/lib/star.ts`, its words are in `src/components/ShopTop.astro`
+- The banner with the new iPhones on the home page: it follows the products. Photos cut out of their wall are listed in `src/data/cuts.ts`
 - The brands that pass by on the home page: Settings in the staff desk, Brands
 - The first words on the home page: `src/components/Hero.astro`

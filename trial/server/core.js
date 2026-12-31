@@ -74,8 +74,8 @@ export async function start({ db, origin, base = '/', tell = () => {}, addressOf
   const waiting = new Set();
   const ctx = { waitUntil(p) { const done = Promise.resolve(p).catch((e) => console.error(e)).finally(() => waiting.delete(done)); waiting.add(done); }, passThroughOnException() {} };
   /** Files of the shop lie beside the page here, not at the top of an address. */
-  const there = (text) => { let t = text.replaceAll('/_astro/', `${base}site/parts/`).replace(/(["'`(\s,=]|&quot;|&#34;)\/photos\//g, `$1${base}site/photos/`).replace(/="\/((?:icon|apple-touch-icon|share)[\w-]*\.(?:svg|png))"/g, `="${base}site/$1"`); for (const [at, shown] of photos) t = t.replaceAll(at, shown); return t; };
-  const back = (text) => { let t = text.replaceAll(`${base}site/photos/`, '/photos/'); for (const [at, shown] of photos) t = t.replaceAll(shown, at); return t; };
+  const there = (text) => { let t = text.replaceAll('/_astro/', `${base}site/parts/`).replace(/(["'`(\s,=]|&quot;|&#34;)\/(photos|cut)\//g, `$1${base}site/$2/`).replace(/="\/((?:icon|apple-touch-icon|share)[\w-]*\.(?:svg|png))"/g, `="${base}site/$1"`); for (const [at, shown] of photos) t = t.replaceAll(at, shown); return t; };
+  const back = (text) => { let t = text.replaceAll(`${base}site/photos/`, '/photos/').replaceAll(`${base}site/cut/`, '/cut/'); for (const [at, shown] of photos) t = t.replaceAll(shown, at); return t; };
 
   /** One request of a page of the shop, or of a form in it. */
   async function http({ path, method = 'GET', headers = {}, body }) {

@@ -81,8 +81,9 @@ test('an accessory nobody has checked never says that it fits', async ({ page, b
   await staff.close();
   await page.goto(`/shop/${p.slug}`);
   await expect(page.getByText('We have not checked which iPhones this fits.')).toBeVisible();
-  await expect(page.locator('.details').first()).toContainText('Not checked yet. Ask us before you order');
-  await expect(page.locator('.details').first()).not.toContainText('Every iPhone');
+  await page.getByRole('tab', { name: 'Specifications' }).click();
+  await expect(page.locator('#facts')).toContainText('Not checked yet. Ask us before you order');
+  await expect(page.locator('#facts')).not.toContainText('Every iPhone');
   await page.goto('/shop?fits=iPhone+15+Pro');
   await expect(cardOf(page, 'magsafe-charger')).toBeVisible();
   await expect(cardOf(page, p.slug)).toHaveCount(0);
@@ -111,11 +112,18 @@ test('two pre-owned phones of the same model each show their own facts', async (
 
 test('three questions lead to products that fit and stay inside the budget', async ({ page }) => {
   await page.goto('/choose');
-  await expect(page.locator('.gd-wait')).toBeVisible();
-  await page.getByLabel('Which iPhone is it for?').selectOption('iPhone 15 Pro');
+  // One question at a time, and nothing goes on without an answer.
+  await expect(page.getByText('Question 1 of 3')).toBeVisible();
+  const next = page.getByRole('button', { name: 'Next' });
+  await expect(next).toBeDisabled();
+  await page.getByRole('combobox', { name: /^iPhone/ }).selectOption('iPhone 15 Pro');
+  await next.click();
+  await expect(page.getByText('Question 2 of 3')).toBeVisible();
   await choose(page, /iPhone/);
-  await page.getByLabel(/^Up to how much/).fill('600');
-  const picks = page.locator('.gd-out > ul > li');
+  await next.click();
+  await page.getByLabel('In dollars').fill('600');
+  await page.getByRole('button', { name: 'Show me' }).click();
+  const picks = page.locator('.gd-picks').first().locator('> li');
   await expect(picks.first()).toBeVisible();
   const costs = (await picks.locator('strong').allTextContents()).map((t) => Number(t.replace(/[^\d.]/g, '')));
   expect(costs.length).toBeLessThanOrEqual(3);
@@ -123,7 +131,7 @@ test('three questions lead to products that fit and stay inside the budget', asy
   await expect(page).toHaveURL(/need=phone&max=600/);
 
   // Too little for anything: it says from where, and one tap goes there.
-  await page.getByLabel(/^Up to how much/).fill('20');
+  await page.goto('/choose?for=iPhone+15+Pro&need=phone&max=20');
   await expect(page.getByRole('heading', { name: 'Nothing for that much' })).toBeVisible();
   await page.getByRole('button', { name: /^Show me up to/ }).click();
   await expect(picks.first()).toBeVisible();

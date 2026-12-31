@@ -189,7 +189,7 @@ test('a colour that is gone in one size says so, and shows what is there', async
   // The list of the shop knows it too: nobody finds a size there that is not in stock.
   if (isMobile) return;
   await page.goto('/shop?stock=1');
-  await page.locator('.choice', { hasText: '512GB' }).click();
+  await page.getByRole('checkbox', { name: '512GB' }).check();
   await expect(cards(page)).toHaveCount(2);
 });
 

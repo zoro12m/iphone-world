@@ -1,6 +1,6 @@
 .buy { display: grid; gap: 24px; }
 .buy fieldset { display: grid; gap: 8px; }
-.buy legend { margin-bottom: 6px; }
+.buy legend { max-width: 100%; margin-bottom: 6px; overflow-wrap: anywhere; }
 .buy b { font-weight: 600; margin-inline-end: 6px; }
 .buy-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 20px; }
 .buy-price { color: var(--ink); font: 700 2rem/1.1 var(--head); font-variant-numeric: normal; letter-spacing: -0.04em; }
