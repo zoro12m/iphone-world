@@ -204,7 +204,7 @@ Updated 31 December 2026. Change this file in the same commit as the work it des
   on a card, a page of its own for what costs less (`/sale`), filters that unfold in the page, a product page with its details behind four words, three questions one after the other, a repair as one message, and reviews as small
   squares that pass by. The large iPhone in the light at the top of the shop page is gone. The desk looks as before
 - Reviews in the desk, 31 December 2026: Website, Reviews. The home page shows what the owner types there, and nothing else
-- **A simpler desk, and the home page in the hands of the owner, 31 December 2026.** Asked for by the owner with a photo of the banner "New arrivals". On the branch `claude/next-version` and in the trial copy, waits for a yes. No change of the database:
+- **A simpler desk, and the home page in the hands of the owner, 31 December 2026.** Asked for by the owner with a photo of the banner "New arrivals". Live since the same day, 08:46 UTC. No change of the database:
   - Website is a new place in the desk. The banner stands there as customers see it: up and down for the order, take out, add a product, and for each one another picture, small words on top, a name and a line under it.
     A new photo loses its background by itself and stands with its wall, on its own, or three in a row. "Let the shop choose" gives it back
   - The same for "Pay less today", "In the shop today" and "Choose your next iPhone": what the owner puts first comes first, the shop fills the rest. What cannot show says why

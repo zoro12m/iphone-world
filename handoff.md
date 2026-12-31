@@ -3,7 +3,7 @@
 Written anew on 28 December 2026 for whoever continues, with no memory of the work before. The state below was looked up on 29 December, on the live systems, without
 changing anything there. The file before this one is in Git: `git show 5b76604:handoff.md`.
 
-**Brought up to date on 31 December 2026**, when the look of the third test page, the video, the corrections of the desk and "Not mjamrak" went live together, and again later that day, when a simpler desk and "Website" were ready and **waited for a yes**. Section 4 begins with the newest.
+**Brought up to date on 31 December 2026**, a day with two releases: in the morning the look of the third test page, the video, the corrections of the desk and "Not mjamrak", and at 08:46 UTC the simpler desk with Website. Section 4 begins with the newest.
 
 **Read this first.** While work waits for a yes, the newest version of this file is on the branch `claude/next-version`. The branch that is
 live holds an older one. Rules are in [CLAUDE.md](CLAUDE.md), everything that is done in [docs/roadmap.md](docs/roadmap.md), how it works in
@@ -30,8 +30,7 @@ What the owner decided, and what stays true:
 
 | What | State on 31 December 2026 |
 | --- | --- |
-| Live site, https://new.iphoneworld.workers.dev | Live since 31 December, 06:34 UTC: commit `8df71dc`, Cloudflare version `15e5dc47`. **It has the look of the third test page on every page of the shop**, a video for each product, reviews typed in the desk, the corrections of the desk and "Not mjamrak". Every page was opened on a phone and a computer afterwards: nothing missing, nothing too wide. The version before was `a1d8ae0a`, commit `a50f13c` |
-| **Waits for a yes** | The simpler desk with five places, and Website, where the owner chooses what stands on the home page. On `claude/next-version` and in the trial copy, not live. It needs no change of the database |
+| Live site, https://new.iphoneworld.workers.dev | Live since 31 December, 08:46 UTC: commit `dea3128`, Cloudflare version `0d391f22`. The desk has five places, and under Website the owner chooses what stands on the home page. Until they choose something, the home page is the same as before. **It has the look of the third test page on every page of the shop**, a video for each product, reviews typed in the desk, the corrections of the desk and "Not mjamrak". Every page was opened on a phone and a computer afterwards: nothing missing, nothing too wide. The version before was `15e5dc47`, commit `8df71dc` |
 | Gift card | Online but switched off: the owner types the gifts first, more than one, or the card does not say that the gift grows |
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 16 migrations. The newest is `not_mjamrak`, put in on 31 December, two minutes before the code, with the owner's yes. Its two functions are the same, letter for letter, as the tested ones. Nothing in it is open to the public |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Since 31 December the site knows "Not mjamrak", the word the ledger got on 30 December. Of its phones, two are in the shop. The others are in the desk and wait for a price |
@@ -42,8 +41,8 @@ What the owner decided, and what stays true:
 | Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon, since the evening the menu, filters and cards that move like Mobile Zone's, and since the night the new letters and words: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
 | Second test page | **"TEST 2: iPhone World"**, a page of its own in the same account, private to the owner. A second look for the same views, made on 30 December, late: see section 4. The first one was not touched. Its source is `design-test-2/`, also **not in Git**. The owner judged it on 30 December: see the third one |
 | Third test page | **"TEST 3: iPhone World"**, a page of its own, private to the owner. **Its look is the look of the site since 31 December.** Its source is `design-test-3/`, not in Git, and nothing needs it any more |
-| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". Since the evening of 31 December it holds the version that waits for a yes, with a first step for the banner |
-| Tests, run on 31 December, for the version that waits | 247 for the database and the rules and 236 in the browser pass, 1 is skipped on purpose, no type errors. The big check (`tests/big/`, 560 products, more than 33,000 comparisons, 49 screens of the desk on a phone and on a computer) finds nothing wrong. All walks of the trial copy pass |
+| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the same as the live site since 31 December, with a first step for the banner |
+| Tests, run on 31 December, for the version that is live | 247 for the database and the rules and 236 in the browser pass, 1 is skipped on purpose, no type errors. The big check (`tests/big/`, 560 products, more than 33,000 comparisons, 49 screens of the desk on a phone and on a computer) finds nothing wrong. All walks of the trial copy pass |
 
 The branches of this repository, which everybody can read:
 
@@ -122,7 +121,7 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 
 ## 4. What changed
 
-**31 December, later: a simpler desk, and the home page in the hands of the owner. Waits for a yes.** The owner sent a photo of the banner "New arrivals" on their screen and asked how to change its picture and what shows there. They want a list for it in the
+**31 December, later: a simpler desk, and the home page in the hands of the owner. Live since 08:46 UTC, with the owner's yes.** Every public page was opened on a phone and a computer afterwards: nothing missing, nothing too wide. Signed in, the desk was looked at only on the local copy and in the trial, because nobody but the owner has the password. The owner sent a photo of the banner "New arrivals" on their screen and asked how to change its picture and what shows there. They want a list for it in the
 desk, and a desk that is easier: "not many things that complicate it, simple and professional, with everything it needs". What it is: [docs/roadmap.md](docs/roadmap.md), under Done, and [docs/how-it-works.md](docs/how-it-works.md), "Staff desk". Things to know:
 
 1. Nothing that the desk could do was taken away. It has five places in place of ten, and what is read only now and then is one tap further
@@ -135,7 +134,7 @@ desk, and a desk that is easier: "not many things that complicate it, simple and
 only on the test page, and wanted them "live, at once". So the calmer design of 30 December that waited on `claude/next-version` never went live: this one took its place. What it is: [docs/roadmap.md](docs/roadmap.md), under
 Done, and its rules in [CLAUDE.md](CLAUDE.md), "Look and motion". Things to know:
 
-1. The examples of the test page did not come along. **Reviews show only when the owner types real ones**, in the desk under Settings, Reviews (Website, Reviews in the version that waits). Until then the home page invites customers to write the first
+1. The examples of the test page did not come along. **Reviews show only when the owner types real ones**, in the desk under Website, Reviews. Until then the home page invites customers to write the first
 2. A repair on WhatsApp has no reference and is not in the desk by itself. Staff write it down when the phone comes in
 3. The logos of Samsung and Huawei stand on the two small planets because the owner wants them there. The end of every page says that the shop is no dealer of either
 4. The desk has the look it had. Its styles and those of the shop are two files that do not touch each other
@@ -401,7 +400,7 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**First: the owner's yes for the simpler desk and Website.** Nothing goes live before it. Then publish as described below, without a migration. The version to go back to is `15e5dc47`.
+**First: hear how the owner gets on with the simpler desk.** They have it since 31 December. The photo of the iPhone 17 Pro Max in the banner is small (600 px): a larger one goes in under Website, New arrivals.
 
 These questions are open, asked and not answered:
 
@@ -411,7 +410,7 @@ These questions are open, asked and not answered:
 4. Whether the three folders `design-test/`, `design-test-2/` and `design-test-3/` are saved on a branch of their own, without the contact details in `data/`. Without that they are gone with their session, and only the private pages stay. The owner had said no push for that work
 5. Whether the two pre-owned phones that showed as "Sold" were really sold
 
-**Then, also by the owner: the gifts.** In the desk under Prices, Gift card (Website, Gift card in the version that waits): what a full card brings, the smallest order that counts, and then "Customers can collect". Before the site is open
+**Then, also by the owner: the gifts.** In the desk under Website, Gift card: what a full card brings, the smallest order that counts, and then "Customers can collect". Before the site is open
 to customers nobody can collect, so there is no hurry.
 
 **To publish later work**, always with a yes for that release:
@@ -425,7 +424,7 @@ to customers nobody can collect, so there is no hurry.
    ```
 
 4. Wait two minutes. Then look at the home page, `/shop`, a product and the sign-in of `/admin` on the live site, on a phone and on a computer
-5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the new look of 31 December it was `a1d8ae0a`. Before the new dashboard it was `3819ee58`. Before the corrections of 29 December it was `5629a5ca`, before the studio for photos `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. All of them work with the database of today
+5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the simpler desk it was `15e5dc47`. Before the new look of 31 December it was `a1d8ae0a`. Before the new dashboard it was `3819ee58`. Before the corrections of 29 December it was `5629a5ca`, before the studio for photos `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. All of them work with the database of today
 6. Correct [docs/roadmap.md](docs/roadmap.md) and this file
 
 **Live since 28 December: the background of every product photo goes away by itself.** The owner wants **always only the item** in the shop, because there is no clear background there

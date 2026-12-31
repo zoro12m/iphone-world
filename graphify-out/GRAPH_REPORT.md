@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-31)
 
 ## Corpus Check
-- 317 files · ~328,208 words
+- 317 files · ~328,229 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 5, .woff2 4, .webmanifest 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `1a828022`
+- Built from commit: `dea3128e`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -143,8 +143,8 @@
 6. `Field()` - 47 edges
 7. `ApiError` - 45 edges
 8. `public.orders` - 45 edges
-9. `Editor()` - 41 edges
-10. `values()` - 41 edges
+9. `values()` - 41 edges
+10. `body()` - 41 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `The visitor's iPhone` --references--> `isAccessory()`  [INFERRED]
@@ -616,7 +616,7 @@ Nodes (4): desk(), keeps(), shelves(), same()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `vitest` connect `Guide.tsx` to `DeskDashboard.tsx`, `package.json`, `GiftCard.tsx`, `money`, `Checkout.tsx`, `types.ts`, `DeskLedger.tsx`, `DeskBuying.tsx`, `lib/ledger.ts`, `home.ts`, `config/shop.ts`, `vitest`, `store.test.ts`, `build.mjs`, `lib/cutout.ts`, `ledger-check.ts`, `studio.test.ts`, `Brands.astro`, `film.test.ts`, `scan.ts`, `Arrivals.astro`, `DeskStock.tsx`, `backup.test.ts`, `alerts.spec.ts`, `package.json`, `desk-types.ts`, `reviews.ts`?**
-  _High betweenness centrality (0.058) - this node is a cross-community bridge._
+  _High betweenness centrality (0.066) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useSubmit()` (e.g. with `While a page is still loading` and `Code`) actually correct?**
   _`useSubmit()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `astro/tsconfigs/strict`, `RFC-8292`, `RFC-8291` to the rest of the system?**
@@ -624,8 +624,8 @@ _Questions this graph is uniquely positioned to answer:_
 - **Should `DeskDashboard.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.1319073083778966 - nodes in this community are weakly interconnected._
 - **Why does `preact` connect `Note` to `DeskDashboard.tsx`, `GiftCard.tsx`, `money`, `DeskProducts.tsx`, `Checkout.tsx`, `DeskLedger.tsx`, `DeskBuying.tsx`, `DeskAlerts.tsx`, `Finder.tsx`, `DeskHome.tsx`, `lib/cutout.ts`, `Guide.tsx`, `Account.tsx`, `DeskCheck.tsx`, `TradeIn.tsx`, `DeskStock.tsx`, `package.json`, `desk-types.ts`, `Repair.tsx`, `DeskWebsite.tsx`, `DeskPaper.tsx`, `Truck.tsx`?**
-  _High betweenness centrality (0.050) - this node is a cross-community bridge._
+  _High betweenness centrality (0.041) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.14285714285714285 - nodes in this community are weakly interconnected._
-- **Why does `money()` connect `money` to `DeskDashboard.tsx`, `GiftCard.tsx`, `DeskProducts.tsx`, `Checkout.tsx`, `DeskBuying.tsx`, `Note`, `shop/index.astro`, `lib/card.ts`, `DeskHome.tsx`, `catalog.ts`, `Guide.tsx`, `Account.tsx`, `DeskCheck.tsx`, `TradeIn.tsx`, `[slug].astro`, `DeskStock.tsx`, `desk-types.ts`, `Repair.tsx`, `submit`?**
-  _High betweenness centrality (0.038) - this node is a cross-community bridge._
+- **Why does `say()` connect `page.js` to `fit.ts`?**
+  _High betweenness centrality (0.036) - this node is a cross-community bridge._
