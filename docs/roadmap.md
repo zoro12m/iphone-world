@@ -178,7 +178,7 @@ Updated 31 December 2026. Change this file in the same commit as the work it des
   repairs and trade-ins stand day by day with a picture, and the menu folds to icons. It comes from six videos of a web designer the owner sent. The rest that was built after them, a home page with one dark photo,
   other gaps on the cards and a comparison of two iPhones, the owner did not like at all, so the shop stayed as it was
 - A new design of the shop, the phone first, 30 December 2026, because the owner found that the site looks cheap. It takes its ideas from two videos the owner sent, about the end of a site and the
-  change from page to page. **It waits for the owner's yes**:
+  change from page to page. It never went live: the look of 31 December, further down, took its place:
   - The first try had an iPhone on a hill of lime on the first screen, sheets that slid over each other and a hill that carried the next page. The owner found it crowded, and wants the first screen as it
     was. So that one is the same as before, to the dot, on every size of screen
   - Below it the home page is shorter and says one thing at a time: what can be bought today, the parts of the shop in words, four promises, and then repairs, trade-in and the three questions with one button each
@@ -187,9 +187,9 @@ Updated 31 December 2026. Change this file in the same commit as the work it des
   - On the page of a product the photo goes from edge to edge, and both buttons stand side by side
   - Every page ends in the curve of the logo, with a short end of the site in lime under it
   - The next page comes in softly, and the photo somebody touched goes along
-- A video for each product, 30 December 2026, asked for by the owner. Chosen in the desk, made small on the phone, played on the page of the product. **It waits for the owner's yes**. It needs no change of the database, and a second free
+- A video for each product, 30 December 2026, asked for by the owner. Chosen in the desk, made small on the phone, played on the page of the product. Live since 31 December. It needs no change of the database, and a second free
   store at Cloudflare that the first deploy makes
-- The desk looked through as its owner would, 30 December 2026, with 560 made-up products, 322 phones of a made-up ledger and more than 33,000 checks (`tests/big/`). **It waits for the owner's yes.** Put right:
+- The desk looked through as its owner would, 30 December 2026, with 560 made-up products, 322 phones of a made-up ledger and more than 33,000 checks (`tests/big/`). Live since 31 December. Put right:
   - Every line of an opened order, purchase or repair was in letters of 44 px, also on paper. **The live desk has this mistake since the new dashboard**: one class name stood for two things
   - Two people who save a product with the same name in the same moment: one of them got an error
   - The price of a product "on request" stood in the code of its page
@@ -198,8 +198,7 @@ Updated 31 December 2026. Change this file in the same commit as the work it des
   - The back button left a form open that a link had opened
   - Numbers next to a name in Arabic jumped to its other side. "iPhone" was written "IPhone" in a trade-in. Codes ran off the screen of a phone
   - "-120 % more than before" on the dashboard, when more came back than was sold. It says so in words now
-- Phones that are not mjamrak, 30 December 2026. The ledger got that word the same day, and the site did not know it: two phones, one with customs paid and one without, counted as the same. **The migration
-  `not_mjamrak` goes first**
+- Phones that are not mjamrak, 30 December 2026. The ledger got that word the same day, and the site did not know it: two phones, one with customs paid and one without, counted as the same. Live since 31 December
 - **The new look of the shop, on every page, 31 December 2026.** The owner tried it as a test page of its own, changed it four times until it was right, and wanted it live at once. White cards on a pale ground, Poppins and
   Inter, black with the lime of the logo, planets with the apple and the logos of Samsung and Huawei behind the first screen, a light that passes over the logo in the header, a banner with the new iPhones, every part of the shop
   on a card, a page of its own for what costs less (`/sale`), filters that unfold in the page, a product page with its details behind four words, three questions one after the other, a repair as one message, and reviews as small

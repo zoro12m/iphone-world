@@ -30,10 +30,10 @@ What the owner decided, and what stays true:
 
 | What | State on 31 December 2026 |
 | --- | --- |
-| Live site, https://new.iphoneworld.workers.dev | LIVE_ROW |
+| Live site, https://new.iphoneworld.workers.dev | Live since 31 December, 06:34 UTC: commit `8df71dc`, Cloudflare version `15e5dc47`. **It has the look of the third test page on every page of the shop**, a video for each product, reviews typed in the desk, the corrections of the desk and "Not mjamrak". Every page was opened on a phone and a computer afterwards: nothing missing, nothing too wide. The version before was `a1d8ae0a`, commit `a50f13c` |
 | Gift card | Online but switched off: the owner types the gifts first, more than one, or the card does not say that the gift grows |
-| Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 16 migrations. The newest is `not_mjamrak`, DB_ROW. Nothing in it is open to the public |
-| Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. The ledger got a new word on 30 December, "Not mjamrak", and the live site does not know it yet. Of its phones, two are in the shop. The others are in the desk and wait for a price |
+| Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 16 migrations. The newest is `not_mjamrak`, put in on 31 December, two minutes before the code, with the owner's yes. Its two functions are the same, letter for letter, as the tested ones. Nothing in it is open to the public |
+| Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Since 31 December the site knows "Not mjamrak", the word the ledger got on 30 December. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
@@ -59,7 +59,7 @@ What the newest work touches:
 | File | What it is for |
 | --- | --- |
 | `src/client/film.ts`, `film-maker.ts`, `src/lib/video.ts`, `films.ts`, `src/pages/api/staff/video.ts`, `src/pages/video/` | The video of a product: made small in the browser, kept in Cloudflare KV, shown in parts |
-| `supabase/migrations/20261230200000_not_mjamrak.sql`, `src/lib/firestore.ts`, `src/islands/DeskLedger.tsx` | Phones that are not mjamrak |
+| `supabase/migrations/20261231063242_not_mjamrak.sql`, `src/lib/firestore.ts`, `src/islands/DeskLedger.tsx` | Phones that are not mjamrak |
 | `src/islands/desk-parts.tsx` (`useMore`), `src/lib/bidi.ts` | Long lists in parts, names in Arabic next to numbers |
 | `tests/big/` | The big check, with its own README |
 | `src/styles/shop.css`, `src/layouts/Page.astro` | **The look of the shop**, for pages with the class `site` on `<html>`. The desk is not one of them |
@@ -137,7 +137,7 @@ Done, and its rules in [CLAUDE.md](CLAUDE.md), "Look and motion". Things to know
 
 The owner has to decide whether customers read in the shop that a phone is not mjamrak. Until then only the desk says it.
 
-To put only this live, without the new design of the shop, it needs a branch from the live one: `claude/next-version` holds both. Only `src/pages/shop/[slug].astro`, `index.astro`, `ProductCard.astro` and `global.css` belong to both.
+All of it is live since 31 December.
 
 **30 December, last round of the evening, the third test page only.** The owner liked how the planets move, and asked for this:
 

@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-31)
 
 ## Corpus Check
-- 311 files · ~317,514 words
+- 311 files · ~317,561 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 5, .woff2 4, .webmanifest 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `84db8a65`
+- Built from commit: `8df71dcf`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -144,16 +144,16 @@
 10. `Editor()` - 40 edges
 
 ## Surprising Connections (you probably didn't know these)
+- `3. Files involved` --references--> `useMore()`  [INFERRED]
+  handoff.md → src/islands/desk-parts.tsx
+- `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
+  docs/how-it-works.md → src/islands/ui.tsx
 - `Catalogue` --references--> `getCatalog()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
 - `The visitor's iPhone` --references--> `isAccessory()`  [INFERRED]
   docs/how-it-works.md → src/lib/kind.ts
-- `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
-  docs/how-it-works.md → src/islands/ui.tsx
-- `3. Files involved` --references--> `useMore()`  [INFERRED]
-  handoff.md → src/islands/desk-parts.tsx
-- `Code` --references--> `clearPagesNow()`  [INFERRED]
-  handoff.md → src/lib/catalog.ts
+- `4. What changed` --references--> `tryPrice()`  [INFERRED]
+  handoff.md → src/islands/desk-types.ts
 
 ## Import Cycles
 - None detected.
@@ -589,7 +589,7 @@ Cohesion: 0.67
 Nodes (3): Change the usual things, iPhone World, Run it
 
 ## Knowledge Gaps
-- **8 isolated node(s):** `~/fonts/inter.woff2?url`, `~/fonts/poppins-800.woff2?url`, `astro/tsconfigs/strict`, `RFC-8188`, `RFC-8292` (+3 more)
+- **8 isolated node(s):** `astro/tsconfigs/strict`, `RFC-8188`, `RFC-8292`, `RFC-8291`, `RFC-8291` (+3 more)
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 914 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
 - **18 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
@@ -597,16 +597,16 @@ Nodes (3): Change the usual things, iPhone World, Run it
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `vitest` connect `vitest` to `package.json`, `GiftCard.tsx`, `money`, `Checkout.tsx`, `lib/photos.ts`, `desk-types.ts`, `desk.ts`, `lib/ledger.ts`, `pieces.ts`, `config/shop.ts`, `store.test.ts`, `build.mjs`, `lib/cutout.ts`, `studio.test.ts`, `Brands.astro`, `film.test.ts`, `Guide.tsx`, `vitest`, `DeskPrices.tsx`, `backup.test.ts`, `desk.ts`, `codes.ts`, `DeskPaper.tsx`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+  _High betweenness centrality (0.061) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useSubmit()` (e.g. with `While a page is still loading` and `Code`) actually correct?**
   _`useSubmit()` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `~/fonts/inter.woff2?url`, `~/fonts/poppins-800.woff2?url`, `astro/tsconfigs/strict` to the rest of the system?**
+- **What connects `astro/tsconfigs/strict`, `RFC-8188`, `RFC-8292` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.11904761904761904 - nodes in this community are weakly interconnected._
-- **Why does `body()` connect `api.ts` to `desk.ts`, `catalog.ts`, `desk.ts`, `supabase.ts`, `shop.mjs`, `globals.js`?**
-  _High betweenness centrality (0.052) - this node is a cross-community bridge._
+- **Why does `preact` connect `Note` to `DeskDashboard.tsx`, `package.json`, `GiftCard.tsx`, `money`, `DeskProducts.tsx`, `Checkout.tsx`, `DeskLedger.tsx`, `desk-types.ts`, `DeskAlerts.tsx`, `Finder.tsx`, `Hero.astro`, `lib/cutout.ts`, `Guide.tsx`, `Repair.tsx`, `DeskPrices.tsx`, `dependencies`, `Desk.tsx`, `DeskPaper.tsx`, `Truck.tsx`?**
+  _High betweenness centrality (0.057) - this node is a cross-community bridge._
 - **Should `GiftCard.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.1408199643493761 - nodes in this community are weakly interconnected._
-- **Why does `money()` connect `money` to `DeskDashboard.tsx`, `GiftCard.tsx`, `DeskProducts.tsx`, `Checkout.tsx`, `DeskLedger.tsx`, `desk-types.ts`, `Note`, `shop/index.astro`, `lib/card.ts`, `config/shop.ts`, `catalog.ts`, `Guide.tsx`, `Repair.tsx`, `[slug].astro`, `DeskPrices.tsx`, `Desk.tsx`?**
-  _High betweenness centrality (0.049) - this node is a cross-community bridge._
+- **Why does `@playwright/test` connect `@playwright/test` to `package.json`, `helpers.ts`, `ledger.spec.ts`, `Hero.astro`, `check.mjs`, `buying.spec.ts`, `alerts.spec.ts`, `tests_e2e_helpers_expect`, `daily.spec.ts`, `desk.spec.ts`?**
+  _High betweenness centrality (0.047) - this node is a cross-community bridge._
