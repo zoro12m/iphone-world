@@ -34,6 +34,8 @@ same commit as the work.
   Lines in `stock_movements` are never changed or deleted
 - Nothing in `public` is granted to `anon` or `authenticated`. The Worker uses the secret key
 - A countdown is only for a sale that really ends: `end_sale` puts the old prices back
+- Nobody can put more of a piece into the bag than there are, on a card, on its page, in the bag or in an order staff write down. The line of the bag knows how many there are (`most`), and
+  the answer of the shop always wins. What was too much goes out again, and the bag says so. The database refuses it as well
 - An order carries the total the customer saw. When the database works out another one, nothing is ordered until they agree
 - Money counts as earned when it is collected: an order on the day it is delivered, a repair on the day it is picked up
 - What goods cost, what the shop owes its suppliers and what it earns is only for the role `owner`. For other staff it never leaves the server
@@ -82,6 +84,8 @@ same commit as the work.
 - The first screen of the home page keeps its places and its words: the three lines, both buttons, the question. Behind them are the curves of the logo and the planets: a large Saturn with the apple of the shop's own logo,
   and two small ones with the logos of **Samsung and Huawei**. The owner asked for those two logos. Everywhere else a brand is a name only, and nothing sounds like an official partner. The end of every page says that the shop is
   no dealer of either
+- A planet cracks with each tap, bursts with the third and comes back (`src/client/planets.ts`). The owner asked for it on 31 December 2026, for all three. Its pieces are cut out of the drawing on the page, so there is
+  only one drawing. It takes no tap away from a button, and nothing on the page says that it is there
 - A light passes over the logo in the header all the time. The names of the brands and the reviews pass by slowly and never stop, and there is no button for it to see: the owner said so. Whoever comes with the keyboard
   finds one (`[data-stop]`), because standing still has to be possible for everybody. With less motion everything stands
 - **Reviews are real or they are not there.** The owner types them in the desk under Website, Reviews, with the yes of the customer. They are small white squares: large ones were too much for the owner

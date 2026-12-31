@@ -11,7 +11,8 @@ to Supabase is customer sign-in, which uses the publishable key.
 
 Pages are HTML from the Worker (`src/pages`, `src/components`). Parts that need state are Preact islands (`src/islands`):
 `Buy`, `Checkout` with `Truck`, `Repair`, `TradeIn`, `Track`, `Account`, `Ask`, and the staff desk `Desk` with one file for each
-part, from `DeskLogin` to `DeskCheck`. The bag lives in the customer's browser (`src/client/bag.ts`).
+part, from `DeskLogin` to `DeskCheck`. The bag lives in the customer's browser (`src/client/bag.ts`). Each line knows how many there are of it, so nobody
+can add more, also before the shop has answered. When everything there is lies in the bag, the button says "In your bag" and leads there.
 
 ## Orders
 
@@ -364,6 +365,9 @@ reference, keeps at most 200 different words a day, and deletes everything after
 
 - Home: the words of the first screen rise once. `src/components/Curves.astro` draws the curves of the logo behind them, and a light runs along them, again when a phone is chosen. `src/components/Planets.astro` holds the
   planets, which float and turn a little with the finger or the mouse. The logos on the two small ones are in `src/config/marks.ts`
+- A planet that is tapped breaks: cracks run away from the place that was hit, the second tap opens them, and the third bursts it. Then its dust comes together and it is back, all within 2.6 seconds.
+  `src/lib/shatter.ts` works out where the cracks run, only numbers. `src/client/planets.ts` draws it on a canvas, with pieces cut out of the drawing on the page. It loads when the page has nothing better to do, and draws only
+  while something moves. While it bursts, the canvas lies on the whole page, so pieces fly over the words and under the header. Cracks that are left alone are gone after 12 seconds. With less motion the planet only fades
 - Logo in the header: `src/components/LitLogo.astro` lets a light pass over it all the time
 - Everything that never stops asks `src/client/still.ts`, which a button for the keyboard and the setting of the device can switch off
 - From page to page: the next page comes in softly in 280 ms and the bars stay where they are. The browser does it with styles alone, "page moves" in `src/styles/global.css`.

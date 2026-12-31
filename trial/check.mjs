@@ -71,6 +71,23 @@ const approve = async ({ ledger, tap }) => {
   await tap(ledger, /^Approve$/);
 };
 const walks = {
+  /** The planets of the first screen break with three taps, and a bag never holds more than there are. */
+  async planet(at) {
+    const { shop, page } = at, small = page.viewportSize().width < 1021;
+    if (small) await page.locator('#tabs [data-view-to=shop]').click();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await shop.locator('[data-hero][style*="manipulation"]').waitFor();
+    for (let i = 0; i < 3; i++) {
+      const box = await shop.locator('.p2').boundingBox();
+      await page.mouse.click(box.x + box.width / 2 + i * 2, box.y + box.height / 2);
+      if (i === 1) await at.shoot('cracked');
+    }
+    await shop.locator('body > div > canvas').waitFor();
+    await at.shoot('burst');
+    await shop.locator('body > div > canvas').waitFor({ state: 'detached' });
+    const one = shop.locator('[data-add*=\'"most":1}\'], [data-add*=\'"most":1,\']').first();
+    if (await one.count()) { for (let i = 0; i < 4; i++) await one.dispatchEvent('click'); await shop.locator('[data-bag-count]', { hasText: /^1$/ }).filter({ visible: true }).first().waitFor(); }
+  },
   async gift(at) {
     const { shop, desk, page, tap } = at, small = page.viewportSize().width < 1021;
     await page.locator('#step-gift .name').click();

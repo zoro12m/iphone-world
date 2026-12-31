@@ -98,6 +98,8 @@ export interface BagLine {
   color: string | null;
   hex: string | null;
   qty: number;
+  /** How many there are of it, as far as this browser knows. A bag from before this was kept does not say it. */
+  most?: number;
 }
 
 export interface Quote {

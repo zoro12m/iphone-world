@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { Locator, Page } from '@playwright/test';
 import { addPhone, addToBag, asOwner, cards, choose, expect, fillCheckout, newProduct, phoneNumber, rest, restHeaders, test } from './helpers';
 
 test('buy a phone, watch it leave, then track it', async ({ page }) => {
@@ -80,6 +81,27 @@ test('a tap before the page has finished loading is not lost', async ({ page }) 
   await expect(page.locator('.add')).toHaveAttribute('data-added', 'true');
   await expect(page.locator('.buy-price')).toContainText('$999');
   await expect(page.locator('[data-bag-count]:visible')).toHaveText('1');
+});
+
+test('a tap in the very moment the page gets ready does not overtake the size that was chosen before', async ({ page }) => {
+  let release = () => {};
+  const slow = new Promise<void>((done) => { release = done; });
+  await page.route(/_astro\/(Buy|preact|client|hooks|jsx)[^/]*\.js/, async (route) => { await slow; await route.continue(); });
+  // The next thing the browser does after the buttons work is this tap. A message comes before every timer.
+  await page.addInitScript(() => document.addEventListener('astro:hydrate', (e) => {
+    const add = (e.target as Element).querySelector<HTMLElement>('.add');
+    if (!add) return;
+    const next = new MessageChannel();
+    next.port1.onmessage = () => add.click();
+    next.port2.postMessage('');
+  }, true));
+  await page.goto('/shop/iphone-15-pro', { waitUntil: 'commit' });
+  await expect(page.locator('astro-island[ssr]').filter({ has: page.locator('.add') })).toHaveCount(1);
+  await page.waitForTimeout(400);
+  await page.locator('.choice', { hasText: '512GB' }).click();
+  release();
+  await expect(page.locator('.add')).toHaveAttribute('data-added', 'true');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('iw-bag')!).map((l: { storage: string; price: number }) => [l.storage, l.price]))).toEqual([['512GB', 999]]);
 });
 
 test('a lost reply never makes a second order', async ({ page, request }) => {
@@ -193,20 +215,92 @@ test('a colour that is gone in one size says so, and shows what is there', async
   await expect(cards(page)).toHaveCount(2);
 });
 
-test('a bag with more than there is asks to take fewer before anything is ordered', async ({ page }) => {
+test('a bag with more than there is puts itself right, and says so', async ({ page }) => {
   await page.goto('/shop/iphone-15-pro');
   await page.locator('.swatch').nth(2).click();
   await page.locator('.add').click();
   await page.evaluate(() => {
     const bag = JSON.parse(localStorage.getItem('iw-bag')!);
     bag[0].qty = 3;
+    delete bag[0].most;
     localStorage.setItem('iw-bag', JSON.stringify(bag));
   });
   await page.goto('/checkout');
-  await expect(page.getByText('We have only 1 of iPhone 15 Pro, 256GB, Natural titanium. Take fewer to continue.')).toBeVisible();
-  for (let i = 0; i < 2; i++) await page.getByRole('button', { name: /^One less/ }).click();
-  await expect(page.getByText('We have only 1 of')).toHaveCount(0);
+  await expect(page.getByText('We have only 1 of iPhone 15 Pro, 256GB, Natural titanium, so that is what is in your bag now.')).toBeVisible();
+  await expect(page.locator('.lines .qty > span')).toHaveText('Quantity 1');
+  await expect(page.getByRole('button', { name: /^One more/ })).toBeDisabled();
   await expect(page.locator('.sum dd')).toHaveText('$799');
+  await expect(page.locator('[data-bag-count]:visible')).toHaveText('1');
+});
+
+test.describe('nobody can take more than there are', () => {
+  const taps = async (button: Locator, times: number) => { for (let i = 0; i < times; i++) await button.click(); };
+  const inBag = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('iw-bag') ?? '[]') as { qty: number }[]).map((l) => l.qty));
+  let one: Awaited<ReturnType<typeof newProduct>>, three: typeof one;
+  test.beforeEach(async ({ page }) => {
+    await asOwner(page.request);
+    one = await newProduct(page.request, { pieces: [{ quantity: 1 }], best_seller: true });
+    three = await newProduct(page.request, { pieces: [{ quantity: 3 }] });
+  });
+
+  test('on a card of the shop', async ({ page }) => {
+    await page.goto('/shop');
+    const button = (name: string) => page.locator('[data-grid] > li', { hasText: name }).getByRole('button');
+    await taps(button(one.name_en), 4);
+    await taps(button(three.name_en), 5);
+    expect(await inBag(page)).toEqual([1, 3]);
+    // It stays on "In your bag" when that is all there is, also on the next visit, and then it leads to the bag.
+    await page.waitForTimeout(2600);
+    await expect(button(one.name_en)).toContainText('In your bag');
+    await page.reload();
+    await expect(button(three.name_en)).toContainText('In your bag');
+    await button(one.name_en).click();
+    await expect(page).toHaveURL('/checkout');
+    await expect(page.locator('.lines > li')).toHaveCount(2);
+  });
+
+  test('on the page of a product', async ({ page }) => {
+    await page.goto(`/shop/${three.slug}`);
+    await page.getByRole('button', { name: 'One more' }).click();
+    await addToBag(page);
+    // Two of three are in the bag, so there is nothing left to count.
+    await expect(page.getByRole('group', { name: 'Quantity' })).toHaveCount(0);
+    await taps(page.locator('.add'), 3);
+    expect(await inBag(page)).toEqual([3]);
+    await expect(page.getByText('We have 3 of these, and all of them are in your bag.')).toBeVisible();
+    await page.goto(`/shop/${one.slug}`);
+    await taps(page.locator('.add'), 4);
+    await expect(page.getByText('This is the only one we have, and it is in your bag.')).toBeVisible();
+    expect(await inBag(page)).toEqual([3, 1]);
+  });
+
+  test('in the bag, also before the shop has answered', async ({ page }) => {
+    await page.goto(`/shop/${three.slug}`);
+    await addToBag(page);
+    await page.route('**/api/quote', () => {});
+    await page.goto('/checkout');
+    const more = page.getByRole('button', { name: /^One more/ });
+    await taps(more, 2);
+    await expect(more).toBeDisabled();
+    expect(await inBag(page)).toEqual([3]);
+  });
+
+  test('in an order staff write down', async ({ page }) => {
+    await page.goto('/admin#Orders');
+    await page.getByRole('button', { name: 'New order' }).click();
+    const box = page.locator('.dk-move');
+    for (let i = 0; i < 2; i++) {
+      await box.getByLabel('What do they want?').fill(one.name_en);
+      await box.locator('.dk-search li button').first().click();
+    }
+    // The same one twice is one line, and it says at once that there are not two.
+    await expect(box.locator('.dk-lines > li')).toHaveCount(1);
+    await expect(box.getByText('You have only 1 in stock.')).toBeVisible();
+    await box.getByRole('button', { name: 'Save the order' }).click();
+    await expect(box.getByText(`${one.name_en}: You have only 1 in stock.`)).toBeVisible();
+    await box.getByLabel(`How many ${one.name_en}?`).fill('1');
+    await expect(box.getByText('You have only 1 in stock.')).toHaveCount(0);
+  });
 });
 
 test('when the prices cannot be checked, the total is called an estimate, and one tap tries again', async ({ page }) => {

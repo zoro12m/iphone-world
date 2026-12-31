@@ -4,6 +4,7 @@ import { fitsList } from './fit';
 import { kindOf, onSale } from './kind';
 import { money, priceLabel } from './money';
 import { isCut, small, srcset } from './photos';
+import { listed } from './pieces';
 import { otherSpecs, proofValue } from './proof';
 import type { Product } from './types';
 
@@ -42,7 +43,7 @@ export function cardHtml(p: Product, { eager, level = 'h3', twin }: Card = {}): 
   const dots = there && !p.preorder ? p.colors.filter((c) => p.pieces.some((x) => x.color === c.name && x.stock > 0)) : p.colors;
   // One size and one colour at most: nothing to choose, so it can go straight into the bag. Without a price it is a question first.
   const direct = there && !p.price_on_request && p.storage_options.length <= 1 && p.colors.length <= 1;
-  const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_options[0] ? (p.storage_prices[p.storage_options[0]] ?? p.price) : p.price), priceOnRequest: false, image: p.images[0] ? small(p.images[0].url) : null, storage: p.storage_options[0] ?? null, color: p.colors[0]?.name ?? null, hex: p.colors[0]?.hex ?? null, qty: 1 };
+  const line = direct && { slug: p.slug, name: p.name_en, price: Number(p.storage_options[0] ? (p.storage_prices[p.storage_options[0]] ?? p.price) : p.price), priceOnRequest: false, image: p.images[0] ? small(p.images[0].url) : null, storage: p.storage_options[0] ?? null, color: p.colors[0]?.name ?? null, hex: p.colors[0]?.hex ?? null, qty: 1, most: p.preorder ? undefined : listed(p)[0].stock };
   const image = p.images[0], way = `/shop/${safe(p.slug)}`, name = safe(p.name_en);
   const button = line
     ? `<button class="btn small wide put" type="button" data-add="${safe(JSON.stringify(line))}">${drawn.check}<span>Add to bag</span><span class="sr">: ${name}</span></button>`

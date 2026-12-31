@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { addToBag } from '~/client/bag';
+import { addToBag, inBag, LIMIT, onBag } from '~/client/bag';
 import { whatsappLink } from '~/config/shop';
 import { send } from '~/client/send';
 import { choiceQuery } from '~/lib/choice';
@@ -37,6 +37,9 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
   const [storage, setStorage] = useState(() => (p.preorder ? p.storageOptions[0] : first.storage) || null);
   const [wanted, setQty] = useState(1);
   const [added, setAdded] = useState(false);
+  const [, look] = useState(0);
+  /** The server does not know the bag. It counts from the first moment in the browser. */
+  const [ready, setReady] = useState(false);
   const [away, setAway] = useState(false);
   const timer = useRef(0);
   const go = useRef<HTMLDivElement>(null);
@@ -46,8 +49,12 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
   const left = (size: string | null, name: string | undefined) => (p.preorder ? 10 : p.pieces.find((x) => x.storage === (size ?? '') && x.color === (name ?? ''))?.stock ?? 0);
   const here = left(storage, color?.name);
   const available = here > 0;
-  const most = Math.min(10, here);
-  const qty = Math.max(1, Math.min(wanted, most));
+  const most = Math.min(LIMIT, here);
+  const taken = ready ? inBag({ slug: p.slug, storage, color: color?.name ?? null }) : 0;
+  /** How many more can go into the bag. */
+  const room = Math.max(0, most - taken);
+  const full = available && !room;
+  const qty = Math.max(1, Math.min(wanted, room));
   const others = p.pieces.filter((x) => x.stock > 0);
   // When this one is gone: the same colour in another size first, then the same size in another colour.
   const near = (x: Piece) => (x.color === (color?.name ?? '') ? 0 : x.storage === (storage ?? '') ? 1 : 2);
@@ -65,6 +72,7 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
     }
     history.replaceState(history.state, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
   };
+  useLayoutEffect(() => { setReady(true); return onBag(() => look((n) => n + 1)); }, []);
   useLayoutEffect(() => {
     const asked = new URLSearchParams(location.search);
     const found = colorNamed(asked.get('colour') ?? '');
@@ -87,7 +95,9 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
   }, [available]);
 
   const add = (once = false) => {
-    addToBag({ slug: p.slug, name: p.name, price, priceOnRequest: p.priceOnRequest, image: p.images.find((i) => i.color === color?.name)?.url ?? p.images[0]?.url ?? null, storage, color: color?.name ?? null, hex: color?.hex ?? null, qty }, { most, once });
+    // Everything there is lies in the bag already, so the bag is where it goes on. Not on a second tap by accident.
+    if (full && !once) { if (!added) location.assign('/checkout'); return; }
+    addToBag({ slug: p.slug, name: p.name, price, priceOnRequest: p.priceOnRequest, image: p.images.find((i) => i.color === color?.name)?.url ?? p.images[0]?.url ?? null, storage, color: color?.name ?? null, hex: color?.hex ?? null, qty, most: p.preorder ? undefined : here }, { once });
     setAdded(true);
     clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setAdded(false), 2600);
@@ -135,18 +145,19 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
       )}
       {available ? (
         <div class="buy-go" ref={go}>
-          {most > 1 && (
+          {room > 1 && (
             <div class="buy-qty" role="group" aria-label="Quantity">
               <button type="button" aria-label="One less" disabled={qty <= 1} onClick={() => setQty(qty - 1)}><svg viewBox="0 0 24 24"><path d="M6 12h12" /></svg></button>
               <span class="num" aria-live="polite">{qty}</span>
-              <button type="button" aria-label="One more" disabled={qty >= most} onClick={() => setQty(qty + 1)}><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
+              <button type="button" aria-label="One more" disabled={qty >= room} onClick={() => setQty(qty + 1)}><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
             </div>
           )}
-          <button class="btn add" type="button" onClick={() => add()} data-added={added}>
-            <span class="a">{p.preorder ? 'Pre-order' : 'Add to bag'}</span>
-            <span class="b" aria-hidden={!added}><svg viewBox="0 0 24 24" width="22" height="22"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>In your bag</span>
+          <button class="btn add" type="button" onClick={() => add()} data-added={added || full}>
+            <span class="a" aria-hidden={full}>{p.preorder ? 'Pre-order' : 'Add to bag'}</span>
+            <span class="b" aria-hidden={!added && !full}><svg viewBox="0 0 24 24" width="22" height="22"><path d="m5 12.500 4.500 4.500L19 7.500" /></svg>In your bag</span>
           </button>
           <a class="btn lime now" href="/checkout" onClick={() => add(true)}>Buy now</a>
+          {full && <p class="soft">{here > LIMIT || p.preorder ? `One order takes ${LIMIT} at most.` : here === 1 ? 'This is the only one we have, and it is in your bag.' : `We have ${here} of these, and all of them are in your bag.`}</p>}
           {p.preorder && <p class="soft">{p.arrives ? `Expected ${p.arrives}. ` : 'It is not here yet. We call you with the day it arrives. '}You pay nothing now, only when you get it.</p>}
           {p.priceOnRequest && <p class="soft">We call you with the price first. Nothing is final until you say yes.</p>}
         </div>
@@ -167,7 +178,7 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
       {available && (
         <div class="buy-bar" data-on={away} inert={!away}>
           <span><b>{p.name}</b><small class="num">{[label, storage].filter(Boolean).join(', ')}</small></span>
-          <button class="btn small" type="button" onClick={() => add()}>{added ? 'In your bag' : 'Add to bag'}</button>
+          <button class="btn small" type="button" onClick={() => add()}>{added || full ? 'In your bag' : 'Add to bag'}</button>
         </div>
       )}
       <p class="sr" role="status">{added ? `${p.name} is in your bag` : ''}</p>

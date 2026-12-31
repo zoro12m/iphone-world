@@ -29,6 +29,9 @@ export default function NewOrder({ data, save, go, onClose }: Part & { go: Go; o
   const zones = data.zones.filter((z) => z.active);
   const add = (p: DeskProduct, piece?: Pick<Piece, 'storage' | 'color'>) => {
     const choices = choicesOf(p), one = choices.length === 1 ? choices[0] : piece && choices.find((x) => same(x, piece));
+    // The same one again is one more of it, on the line that is there.
+    const there = one && lines.find((l) => l.product.id === p.id && l.piece === keyOf(one));
+    if (there) return change(there.id, { qty: String((Number(there.qty) || 0) + 1) });
     setLines([...lines, { id: Math.max(0, ...lines.map((l) => l.id)) + 1, product: p, piece: one ? keyOf(one) : '', qty: '1' }]);
   };
   const change = (id: number, patch: Partial<Line>) => setLines(lines.map((l) => (l.id === id ? { ...l, ...patch } : l)));
@@ -37,7 +40,13 @@ export default function NewOrder({ data, save, go, onClose }: Part & { go: Go; o
     const piece = choicesOf(l.product).find((x) => keyOf(x) === l.piece), qty = Number(l.qty);
     return piece && Number.isInteger(qty) && qty > 0 ? [{ slug: l.product.slug, qty, storage: piece.storage || null, color: piece.color || null }] : [];
   });
-  const complete = lines.length > 0 && items.length === lines.length;
+  /** What stands in the way of a line: more than there are of it, all lines about the same piece together. Said while it is typed, not only at the end. */
+  const tooMany = (l: Line) => {
+    const piece = l.product.preorder ? undefined : choicesOf(l.product).find((x) => keyOf(x) === l.piece);
+    const all = lines.reduce((n, x) => n + (x.product.id === l.product.id && x.piece === l.piece ? Number(x.qty) || 0 : 0), 0);
+    return piece && all > piece.stock ? `You have only ${piece.stock} in stock.` : all > 10 ? 'One order takes 10 of a kind at most.' : '';
+  };
+  const complete = lines.length > 0 && items.length === lines.length && !lines.some(tooMany);
   const asked = JSON.stringify({ items, payment_method: way, zone_id: way === 'cod' ? zone : null });
   useEffect(() => {
     if (!complete) { setQuote(null); setProblem(null); return; }
@@ -52,6 +61,8 @@ export default function NewOrder({ data, save, go, onClose }: Part & { go: Go; o
     void run(async () => {
       const wrong = (field: string, text: string) => new SendError(text, 'check_fields', { [field]: text });
       if (!lines.length) throw wrong('find', 'Add what they want first.');
+      const much = lines.map((l) => tooMany(l) && `${nameOf(l.product)}: ${tooMany(l)}`).find(Boolean);
+      if (much) throw wrong('piece', much);
       if (!complete) throw wrong('piece', 'Choose the colour, the size and how many.');
       if (way === 'cod' && zones.length && !zone) throw wrong('zone_id', 'Choose a delivery area.');
       if (!quote) throw new SendError(problem ?? 'The total is not there yet. Try again.', 'quote');
@@ -79,12 +90,13 @@ export default function NewOrder({ data, save, go, onClose }: Part & { go: Go; o
               <li key={l.id}><b>{nameOf(l.product)}</b>
                 <button class="link" type="button" aria-label={`Remove ${l.product.name_en}`} onClick={() => setLines(lines.filter((x) => x.id !== l.id))}>Remove</button>
                 {choices.length > 1 && <label class="field"><span class="sr">Which {l.product.name_en}?</span><select name="piece" value={l.piece} aria-invalid={fields.piece && !l.piece ? 'true' : undefined} onChange={(e) => change(l.id, { piece: (e.target as HTMLSelectElement).value })}><option value="">Choose which one</option>{choices.map((x) => <option value={keyOf(x)} key={keyOf(x)}>{pieceName(x)}{l.product.preorder ? '' : `, ${x.stock} in stock`}</option>)}</select></label>}
-                <label class="field dk-qty"><span class="sr">How many {l.product.name_en}?</span><input type="number" min="1" max="10" step="1" inputMode="numeric" value={l.qty} onInput={(e) => change(l.id, { qty: (e.target as HTMLInputElement).value })} /></label>
-                <span class="num">{at ? at.price_on_request ? 'To agree' : money(Number(at.unit_price) * at.qty) : ''}</span></li>
+                <label class="field dk-qty"><span class="sr">How many {l.product.name_en}?</span><input type="number" min="1" max="10" step="1" inputMode="numeric" value={l.qty} aria-invalid={tooMany(l) ? 'true' : undefined} onInput={(e) => change(l.id, { qty: (e.target as HTMLInputElement).value })} /></label>
+                <span class="num">{at ? at.price_on_request ? 'To agree' : money(Number(at.unit_price) * at.qty) : ''}</span>
+                {tooMany(l) && <p class="error" role="status">{tooMany(l)}</p>}</li>
             );
           })}</ul>
         )}
-        {fields.piece && <p class="error">{fields.piece}</p>}
+        {fields.piece && !complete && <p class="error">{fields.piece}</p>}
 
         <fieldset><legend class="label">How do they get it?</legend><div class="choices">{([['cod', 'We deliver it'], ['pickup', 'They pick it up']] as const).map(([w, label]) => <label class="choice" key={w}><input type="radio" name="way" checked={way === w} onChange={() => setWay(w)} /><span>{label}</span></label>)}</div></fieldset>
         {way === 'cod' && zones.length > 0 && (

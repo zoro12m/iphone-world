@@ -296,6 +296,8 @@ test('colours are counted when a product is added, and keep their pieces under a
   };
   expect(await pieces()).toMatchObject({ stock: 5, blue: 3, navy: 0 });
 
+  // The list shows its first 60, and other tests add products too.
+  await page.getByLabel('Find a product').fill(name);
   const row = page.locator('.dk-good', { hasText: name });
   await row.click();
   await edit.getByLabel('Colour name').nth(1).fill('Navy');
@@ -470,6 +472,7 @@ test('a new iPhone: choose the model, tap what is there, and type only price and
   expect(made.colors.map((c: { name: string }) => c.name)).toEqual(['Night sky', 'Star white']);
 
   // Opened again, the same buttons are on. Off and on again changes nothing.
+  await page.getByLabel('Find a product').fill(name);
   await page.locator('.dk-good', { hasText: name }).click();
   await expect(edit.getByLabel('Colour name')).toHaveCount(0);
   for (const what of ['256GB', 'Night sky']) { await tap(what).uncheck(); await tap(what).check(); }

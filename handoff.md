@@ -3,7 +3,7 @@
 Written anew on 28 December 2026 for whoever continues, with no memory of the work before. The state below was looked up on 29 December, on the live systems, without
 changing anything there. The file before this one is in Git: `git show 5b76604:handoff.md`.
 
-**Brought up to date on 31 December 2026**, a day with two releases: in the morning the look of the third test page, the video, the corrections of the desk and "Not mjamrak", and at 08:46 UTC the simpler desk with Website. Section 4 begins with the newest.
+**Brought up to date on 31 December 2026**, a day with two releases: in the morning the look of the third test page, the video, the corrections of the desk and "Not mjamrak", and at 08:46 UTC the simpler desk with Website. A third round waits for a yes: the bag that never holds more than there are, and the planets that break. Section 4 begins with the newest.
 
 **Read this first.** While work waits for a yes, the newest version of this file is on the branch `claude/next-version`. The branch that is
 live holds an older one. Rules are in [CLAUDE.md](CLAUDE.md), everything that is done in [docs/roadmap.md](docs/roadmap.md), how it works in
@@ -41,8 +41,9 @@ What the owner decided, and what stays true:
 | Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon, since the evening the menu, filters and cards that move like Mobile Zone's, and since the night the new letters and words: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
 | Second test page | **"TEST 2: iPhone World"**, a page of its own in the same account, private to the owner. A second look for the same views, made on 30 December, late: see section 4. The first one was not touched. Its source is `design-test-2/`, also **not in Git**. The owner judged it on 30 December: see the third one |
 | Third test page | **"TEST 3: iPhone World"**, a page of its own, private to the owner. **Its look is the look of the site since 31 December.** Its source is `design-test-3/`, not in Git, and nothing needs it any more |
-| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the same as the live site since 31 December, with a first step for the banner |
-| Tests, run on 31 December, for the version that is live | 247 for the database and the rules and 236 in the browser pass, 1 is skipped on purpose, no type errors. The big check (`tests/big/`, 560 products, more than 33,000 comparisons, 49 screens of the desk on a phone and on a computer) finds nothing wrong. All walks of the trial copy pass |
+| **Waits for a yes** | On `claude/next-version` and in the trial copy: the bag never holds more than there are, and the planets break with three taps. No change of the database |
+| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the version that waits, with a first step for the banner |
+| Tests, run on 31 December, for the version that waits | 250 for the database and the rules and 256 in the browser pass, 1 is skipped on purpose, no type errors. All walks of the trial copy pass, with a new one for the planets and the bag. The big check (`tests/big/`, 560 products, more than 33,000 comparisons, 49 screens of the desk on a phone and on a computer) ran for the version that is live and found nothing wrong |
 
 The branches of this repository, which everybody can read:
 
@@ -69,6 +70,8 @@ What the newest work touches:
 | `src/styles/shop.css`, `src/layouts/Page.astro` | **The look of the shop**, for pages with the class `site` on `<html>`. The desk is not one of them |
 | `src/lib/card.ts`, `src/components/CardLook.astro` | The card of a product, written once for every list |
 | `src/components/Planets.astro`, `src/config/marks.ts`, `LitLogo.astro`, `Arrivals.astro`, `Brands.astro` | What moves on the home page and in the header. `src/client/still.ts` stops all of it |
+| `src/client/planets.ts`, `src/lib/shatter.ts` | The planets that break: what is drawn, and the numbers behind it |
+| `src/client/bag.ts` | The bag, and how many of a piece can be in it |
 | `src/lib/reviews.ts`, `src/components/Reviews.astro`, `src/islands/DeskSettings.tsx` | Reviews: read, shown, typed |
 | `src/components/RepairMessage.astro`, `src/pages/repair.astro` | A repair as one message |
 | `src/data/cuts.ts`, `public/cut/` | The shop's own photos without their wall |
@@ -120,6 +123,16 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 `design-test-3/` too. New there: `src/repair-message.tsx` (a repair as one message), `cut/` (the shop's own photos without their coloured walls, and the two scripts that make them), a new `src/style.css` from the first line on, and in `check.mjs` a part that measures whether the cards of a row have one height and their prices and buttons one line.
 
 ## 4. What changed
+
+**31 December, evening: the bag and the planets. Waits for a yes.** The owner found that the bag took as many as somebody tapped, also of a phone that is there once, and asked for planets that crack with each tap and burst with
+the third, "professional to the highest degree". Things to know:
+
+1. The bag had the mistake in two places: the button on the cards, and "+" in the bag before the answer of the shop. The database always refused such an order, so nothing was sold that was not there
+2. A bag that holds too much, also one from before, puts itself right and says so. It used to ask the customer to take fewer
+3. Whether somebody is signed in makes no difference: it is the same bag
+4. The browser tests found something older: whoever chose 512GB while the page was still loading, and tapped "Add to bag" in the very moment it was ready, got 256GB. `src/client/early.ts` repeats taps without a timer now.
+   The test for it failed four times out of four before that
+5. The planets break also for whoever sees them on a slow phone: the pictures depend on the time, not on how many of them there are. Seen only in Chromium so far, on a phone and on a computer. **Not seen in Safari**
 
 **31 December, later: a simpler desk, and the home page in the hands of the owner. Live since 08:46 UTC, with the owner's yes.** Every public page was opened on a phone and a computer afterwards: nothing missing, nothing too wide. Signed in, the desk was looked at only on the local copy and in the trial, because nobody but the owner has the password. The owner sent a photo of the banner "New arrivals" on their screen and asked how to change its picture and what shows there. They want a list for it in the
 desk, and a desk that is easier: "not many things that complicate it, simple and professional, with everything it needs". What it is: [docs/roadmap.md](docs/roadmap.md), under Done, and [docs/how-it-works.md](docs/how-it-works.md), "Staff desk". Things to know:
@@ -354,6 +367,7 @@ Do not try these again in the same way.
 | **FAILED** | A narrow `<select>` with a long first choice, in Safari | The hidden words made the page 47 px wider than the phone | `overflow: hidden` on `.field select` |
 | **FAILED** | Reading a number box with `value` alone | When somebody types a sign that is no number, a browser gives back an empty text, and an empty box means "no price" | `validity.badInput`: `useSubmit` in `src/islands/ui.tsx`, and `Box` in `src/islands/DeskPrices.tsx` |
 | **FAILED** | One window for all questions of the desk ("Close without saving?") | A browser says a frame later that a window closed. That late word answered the next question with no | Every question has a window of its own: `Asker` in `src/islands/desk-parts.tsx` |
+| **FAILED** | Repeating the taps of a loading page with `setTimeout`, one after the other | A real tap can land before the timer, and then the bag gets the size from before | `await Promise.resolve()`: nothing the browser does can get in between |
 
 ### Database
 
@@ -368,6 +382,7 @@ Do not try these again in the same way.
 | --- | --- | --- | --- |
 | **FAILED** | Measuring sideways scroll with `scrollWidth - innerWidth` on a phone | A phone widens its own window when something does not fit, so the answer was always 0 | Compare with the width of the screen |
 | **FAILED** | Stopping the browser tests with `timeout`, then starting them again | Only the outer command stopped. The tests went on behind it, used the same database, and took the stand-in server along when they ended, so 20 tests of the next run failed | Let them run in the background to the end. After stopping them, look with `pgrep -af playwright` that nothing is left |
+| **FAILED** | Looking for a new product in the list of the desk without a search | The list shows 60 at first. With more tests there were more products, and the new one was behind "Show more" | Type its name under "Find a product" first |
 | **FAILED** | Leaving a page in a test right after a tap | On a cold start the page had not taken the tap yet | `addToBag` in `tests/e2e/helpers.ts`, which waits for it |
 | **FAILED** | Database tests and browser tests at the same time | They share one database, and one deletes the other's orders | One after the other |
 | **FAILED** | The tests of the whole shop and of the alerts with two workers and `--no-deps` | One adds a product while the other counts them | One worker, or a database for each |
@@ -400,7 +415,7 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**First: hear how the owner gets on with the simpler desk.** They have it since 31 December. The photo of the iPhone 17 Pro Max in the banner is small (600 px): a larger one goes in under Website, New arrivals.
+**First: the owner's yes for the bag and the planets.** Then the code goes live as written below, without a migration. After that: hear how the owner gets on with the simpler desk. They have it since 31 December. The photo of the iPhone 17 Pro Max in the banner is small (600 px): a larger one goes in under Website, New arrivals.
 
 These questions are open, asked and not answered:
 

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { accessToken, type AuthConfig } from '~/client/auth';
-import { addToBag, bagLines, clearBag, lineKey, onBag, setQty } from '~/client/bag';
+import { addToBag, bagLines, clearBag, heed, lineKey, mostOf, onBag, setQty } from '~/client/bag';
 import { myPhone } from '~/client/phone';
 import { linkCard } from '~/client/card';
 import { countOnce } from '~/client/count';
@@ -24,6 +24,8 @@ interface Props { zones: Zone[]; freeOver: number; auth: AuthConfig | null; shop
 const key = submissionKey('order');
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const nameOf = (l: { name: string; storage: string | null; color: string | null }) => [l.name, l.storage, l.color].filter(Boolean).join(', ');
+/** The answer about this line of the bag. */
+const isThis = (x: Quote['lines'][number], l: BagLine) => x.slug === l.slug && (x.storage ?? '') === (l.storage ?? '') && (x.color ?? '') === (l.color ?? '');
 const linkOf = (l: BagLine) => { const q = choiceQuery({ storage: l.storage ?? '', color: l.color ?? '' }); return `/shop/${l.slug}${q && `?${q}`}`; };
 
 const Thumb = ({ line }: { line: BagLine }) => (line.image ? <img class="thumb" src={line.image} alt="" /> : <span class="thumb" aria-hidden="true"><svg viewBox="0 0 24 24" dangerouslySetInnerHTML={{ __html: icons.bag }} /></span>);
@@ -48,6 +50,8 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
   const [failed, setFailed] = useState<SendError | null>(null);
   const [asking, setAsking] = useState(false);
   const [bagNote, setBagNote] = useState<string | null>(null);
+  /** What the shop had to take out of the bag again, because there are fewer. */
+  const [fewer, setFewer] = useState<string | null>(null);
   const [phase, setPhase] = useState<TruckPhase>('ready');
   const [receipt, setReceipt] = useState<{ order: Receipt; priced: boolean } | null>(null);
   const thanks = useRef<HTMLHeadingElement>(null);
@@ -76,8 +80,11 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
       if (id !== latest.current) return q;
       setQuote({ q, to: JSON.stringify(asked) });
       setFailed(null);
-      const short = q.lines.find((l) => !l.available);
-      setBagNote(short ? (short.left ? `We have only ${short.left} of ${nameOf(short)}. Take fewer to continue.` : `${nameOf(short)} is sold out. Remove it to continue.`) : null);
+      const gone = q.lines.find((l) => !l.available && !l.left);
+      setBagNote(gone ? `${nameOf(gone)} is sold out. Remove it to continue.` : null);
+      // Never more in the bag than there are. It is put right by itself, and says so.
+      const less = heed((l) => q.lines.find((x) => isThis(x, l))?.left);
+      if (less.length) setFewer(less.map((l) => `We have only ${l.qty} of ${nameOf(l)}, so that is what is in your bag now.`).join(' '));
       return q;
     } catch (e) {
       const err = e as SendError;
@@ -112,7 +119,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
 
   /** The checked answer for exactly what is on the screen, or nothing while a new one is on its way. */
   const now = quote?.to === signature ? quote.q : null;
-  const answerFor = (l: BagLine) => quote?.q.lines.find((x) => x.slug === l.slug && (x.storage ?? '') === (l.storage ?? '') && (x.color ?? '') === (l.color ?? '')) ?? null;
+  const answerFor = (l: BagLine) => quote?.q.lines.find((x) => isThis(x, l)) ?? null;
   const unitOf = (l: BagLine) => Number(answerFor(l)?.unit_price ?? l.price);
   const isAsked = (l: BagLine) => answerFor(l)?.price_on_request ?? l.priceOnRequest;
   const asked = lines.filter(isAsked);
@@ -170,7 +177,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
       if (checked instanceof SendError || !checked) {
         throw checked && !['offline', 'server_error', 'unreachable'].includes(checked.code) ? checked : new SendError('We could not check the prices just now, so nothing was ordered. Try again in a moment.', checked?.code ?? 'offline');
       }
-      if (checked.lines.some((l) => !l.available)) throw new SendError('There is not enough of something in your bag. Change it, then place the order.', 'out_of_stock');
+      if (checked.lines.some((l) => !l.available)) throw new SendError('There were not enough of something in your bag. Look at it again, then place the order.', 'out_of_stock');
       if (Number(checked.total) !== total) throw new SendError(`The total is now ${money(Number(checked.total))}. Look at your bag, then place the order again.`, 'price_changed');
       setPhase('loading');
       try {
@@ -262,11 +269,11 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
                   {moved && <span class="moved">Now {money(unit)}. It was {money(l.price)} when you added it.</span>}
                   {q?.preorder && <span class="soft">Pre-order{q.arrives ? `, expected ${q.arrives}` : ''}</span>}</div>
                 <div class="qty">
-                  <button type="button" aria-label={l.qty === 1 ? `Remove ${l.name}` : `One less ${l.name}`} onClick={() => setQty(k, l.qty - 1)}>
+                  <button type="button" aria-label={l.qty === 1 ? `Remove ${l.name}` : `One less ${l.name}`} onClick={() => { setFewer(null); setQty(k, l.qty - 1); }}>
                     <svg viewBox="0 0 24 24"><path d={l.qty === 1 ? 'M7 7l10 10M17 7 7 17' : 'M6 12h12'} /></svg>
                   </button>
                   <span class="num" aria-live="polite"><span class="sr">Quantity </span>{l.qty}</span>
-                  <button type="button" aria-label={`One more ${l.name}`} disabled={l.qty >= Math.min(10, q?.left ?? 10)} onClick={() => setQty(k, l.qty + 1)}><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
+                  <button type="button" aria-label={`One more ${l.name}`} disabled={l.qty >= mostOf(l)} onClick={() => { setFewer(null); setQty(k, l.qty + 1); }}><svg viewBox="0 0 24 24"><path d="M6 12h12M12 6v12" /></svg></button>
                 </div>
                 <strong class="num">{open ? 'We tell you' : money(unit * l.qty)}</strong>
               </li>
@@ -274,6 +281,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
           })}
         </ul>
         {bagNote && <Note>{bagNote}</Note>}
+        {fewer && <p class="notice" role="status">{fewer}</p>}
         {goes.length > 0 && <Goes model={model} items={goes} />}
         </section>
 

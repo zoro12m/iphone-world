@@ -204,6 +204,11 @@ Updated 31 December 2026. Change this file in the same commit as the work it des
   on a card, a page of its own for what costs less (`/sale`), filters that unfold in the page, a product page with its details behind four words, three questions one after the other, a repair as one message, and reviews as small
   squares that pass by. The large iPhone in the light at the top of the shop page is gone. The desk looks as before
 - Reviews in the desk, 31 December 2026: Website, Reviews. The home page shows what the owner types there, and nothing else
+- The bag never holds more than there are, and the planets break, both on 31 December 2026 at the wish of the owner. On the branch `claude/next-version` and in the trial copy, waits for a yes. No change of the database:
+  - "Add to bag" on a card did not know how many there are, and "+" in the bag did not know it before the shop had answered. Both went up to ten of one phone. No order went through that way, because the database always refused it
+  - Now every place knows it: the card, the page of the product, the bag, and "New order" in the desk, which says at once "You have only 1 in stock"
+  - A size that is chosen while the page is still loading always counts, also for a tap in the very moment the page is ready
+  - A tap on a planet cracks it, the third one bursts it into pieces, the rings of Saturn too, and it comes back out of its dust
 - **A simpler desk, and the home page in the hands of the owner, 31 December 2026.** Asked for by the owner with a photo of the banner "New arrivals". Live since the same day, 08:46 UTC. No change of the database:
   - Website is a new place in the desk. The banner stands there as customers see it: up and down for the order, take out, add a product, and for each one another picture, small words on top, a name and a line under it.
     A new photo loses its background by itself and stands with its wall, on its own, or three in a row. "Let the shop choose" gives it back

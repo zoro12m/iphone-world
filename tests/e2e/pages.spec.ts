@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
 import { expect, test } from './helpers';
 
 const pages = ['/', '/shop', '/sale', '/shop/iphone-15-pro', '/shop/iphone-12-pro-pre-owned', '/shop/airpods-pro', '/choose', '/choose?for=iPhone+15+Pro&need=phone&max=700', '/contact', '/credits', '/privacy', '/repair', '/trade-in', '/track', '/account', '/checkout', '/admin', '/not-a-page'];
@@ -156,6 +157,72 @@ test('the home page stays easy: little to choose from on the first screen, and n
   const links = await main.locator('a').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
   // The way to a part of the shop is there as a word and next to its row. Nothing is there more often.
   for (const href of new Set(links)) expect(links.filter((x) => x === href).length, href!).toBeLessThanOrEqual(3);
+});
+
+test.describe('the planets of the first screen', () => {
+  const names = { saturn: '.saturn', huawei: '.p1', samsung: '.p2' };
+  const tap = async (page: Page, isMobile: boolean, which: string, dx = 0, dy = 0) => {
+    const box = (await page.locator(which).boundingBox())!, x = box.x + box.width / 2 + dx, y = box.y + box.height / 2 + dy;
+    await (isMobile ? page.touchscreen.tap(x, y) : page.mouse.click(x, y));
+  };
+  const ready = async (page: Page) => { await page.goto('/'); await expect(page.locator('[data-hero]')).toHaveAttribute('style', /touch-action: manipulation/); };
+  /** How much is drawn over the planet. */
+  const drawn = (page: Page, which: string) => page.locator(`${which} canvas`).evaluate((c: HTMLCanvasElement) => { const d = c.getContext('2d')!.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 40) n++; return n / (c.width * c.height); });
+  const whole = async (page: Page, which: string) => {
+    await expect(page.locator('.sky canvas, body > div > canvas')).toHaveCount(0);
+    await expect(page.locator('[data-hit], [data-gone]')).toHaveCount(0);
+    for (const svg of await page.locator(`${which} svg`).all()) await expect(svg).toHaveCSS('opacity', '1');
+  };
+
+  for (const [name, which] of Object.entries(names)) test(`${name} cracks with each tap, bursts with the third and comes back`, async ({ page, isMobile }) => {
+    await ready(page);
+    await tap(page, isMobile, which, -4, -3);
+    await page.waitForTimeout(900);
+    const first = await drawn(page, which);
+    expect(first).toBeGreaterThan(0);
+    await tap(page, isMobile, which, 5, 4);
+    await page.waitForTimeout(900);
+    expect(await drawn(page, which)).toBeGreaterThan(first);
+    await expect(page.locator(which)).not.toHaveAttribute('data-gone');
+    await tap(page, isMobile, which);
+    // It flies over the words, makes the page no wider and takes no tap away from what lies under it.
+    const sky = page.locator('body > div:has(> canvas)');
+    await expect(sky).toHaveCSS('pointer-events', 'none');
+    await expect(page.locator(which)).toHaveAttribute('data-gone', '');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    // More taps while it bursts change nothing.
+    await tap(page, isMobile, which);
+    await expect(sky).toHaveCount(0, { timeout: 8000 });
+    await whole(page, which);
+    // And again.
+    await tap(page, isMobile, which);
+    await expect(page.locator(which)).toHaveAttribute('data-hit', '');
+  });
+
+  test('only a planet breaks, and one that is left alone gets whole again', async ({ page, isMobile }) => {
+    await page.clock.install();
+    await ready(page);
+    const word = (await page.locator('h1 .word').last().boundingBox())!;
+    await page.mouse.click(word.x + 20, word.y + word.height / 2);
+    await expect(page.locator('[data-hit]')).toHaveCount(0);
+    await tap(page, isMobile, '.saturn');
+    await expect(page.locator('[data-hit]')).toHaveCount(1);
+    await page.clock.runFor(11_000);
+    await expect(page.locator('[data-hit]')).toHaveCount(1);
+    await page.clock.runFor(1500);
+    await whole(page, '.saturn');
+    await page.locator('[data-hero]').getByRole('link', { name: /Browse the/ }).click();
+    await expect(page).toHaveURL('/shop');
+  });
+
+  test('with less motion nothing flies: it fades out and comes back', async ({ page, isMobile }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await ready(page);
+    for (let i = 0; i < 3; i++) await tap(page, isMobile, '.p2', i * 3 - 3);
+    await expect(page.locator('.p2')).toHaveAttribute('data-gone', 'soft');
+    await expect(page.locator('body > div > canvas')).toHaveCount(0);
+    await whole(page, '.p2');
+  });
 });
 
 test('the names of the brands pass by without an end, and one tap stops them', async ({ page, browser, baseURL }) => {

@@ -53,8 +53,9 @@ async function repeat(part: Element) {
     field.dispatchEvent(new Event(field.matches('select') ? 'change' : 'input', { bubbles: true }));
   }
   for (const [control, on] of taps ?? []) {
-    // One at a time, so a chosen size counts before "Add to bag" is repeated.
-    if (part !== page) await new Promise((next) => setTimeout(next));
+    // One at a time, so a chosen size counts before "Add to bag" is repeated. What was drawn anew after the last one is there by the next step
+    // of the same moment. A timer would be too late: a real tap can land before it, and "Add to bag" would take the size from before.
+    if (part !== page) await Promise.resolve();
     if (!control.isConnected) continue;
     if (!isTick(control)) { control.click(); continue; }
     // Ticked and taken away again: nothing to tell.
