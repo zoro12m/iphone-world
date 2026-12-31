@@ -1,0 +1,61 @@
+---
+import Head from './Head.astro';
+import Icon from './Icon.astro';
+import { type Shop, whatsappLink } from '~/config/shop';
+
+/**
+ * What customers really wrote, as the owner typed it under Settings, with their yes. A review nobody wrote never stands here: without one the part only asks for the first.
+ * Small white squares that pass by slowly and never stop, because the owner wants it so. The first letter of the name stands on a small planet, like those of the first
+ * screen. Only a style moves them, so it costs a phone next to nothing. With few of them, or for whoever wants less motion, every review stands there once.
+ */
+const { shop } = Astro.props as { shop: Shop };
+const { reviews } = shop;
+const write = whatsappLink(shop, 'Hello iPhone World, this is my review: ');
+const star = 'M12 2.6l2.83 5.96 6.42.86-4.7 4.52 1.2 6.46L12 17.24 6.25 20.4l1.2-6.46-4.7-4.52 6.42-.86z';
+const passes = reviews.length >= 4;
+// Each half has to be wider than the widest screen. Then the second one can take the place of the first without anybody seeing it.
+const rounds = Math.ceil(16 / Math.max(1, reviews.length));
+---
+{(reviews.length > 0 || write) && (
+  <section class="part" aria-labelledby="said">
+    <div class="wrap"><Head eyebrow="Reviews" title={reviews.length ? 'What our customers say' : 'How was it with us?'} text={reviews.length ? undefined : 'Write a few words about what you bought or what we repaired. If you say yes, others can read it here.'} id="said" /></div>
+    {reviews.length > 0 && (
+      <div class:list={['said-belt', { passes, wrap: !passes }]} role="group" aria-labelledby="said" data-said>
+        <div class="said-move" style={`--n:${rounds * reviews.length}`}>
+          {Array.from({ length: passes ? rounds * 2 : 1 }, (_, n) => (
+            <ul class="said" aria-hidden={n ? 'true' : undefined}>
+              {reviews.map((r, i) => (
+                <li><figure>
+                  <span class="stars" role="img" aria-label={`${r.stars} of 5 stars`}>{[1, 2, 3, 4, 5].map((s) => <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d={star} fill={s <= r.stars ? 'currentColor' : '#d3d6cb'} /></svg>)}</span>
+                  <blockquote><p>{r.words}</p></blockquote>
+                  <figcaption><i class:list={{ light: i % 2 }} aria-hidden="true">{[...r.name][0]?.toUpperCase()}</i><b>{r.name}</b>{r.about && <small>{r.about}</small>}</figcaption>
+                </figure></li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+    )}
+    {write && <div class="wrap"><a class:list={reviews.length ? 'link more' : 'btn'} href={write} target="_blank" rel="noopener">Write a review{reviews.length > 0 && <Icon name="right" size={18} />}</a></div>}
+  </section>
+)}
+<style>
+  .said-belt { --size: 172px; --room: 12px; margin-bottom: -8px; padding-block: 4px 32px; } .said { display: flex; }
+  .said li { flex: none; width: var(--size); } figure { display: grid; grid-template-rows: auto 1fr auto; gap: 12px; height: 100%; min-height: var(--size); padding: 18px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px rgb(20 21 18 / 0.06), 0 12px 24px -20px rgb(20 21 18 / 0.3); } .stars { display: flex; gap: 2px; color: #7d9a17; }
+  blockquote { margin: 0; color: var(--ink); font-size: 0.8125rem; line-height: 19px; overflow-wrap: anywhere; } figcaption { display: grid; grid-template-columns: 32px 1fr; gap: 0 8px; align-items: center; font-size: 0.8125rem; line-height: 16px; } figcaption b { color: var(--ink); font-weight: 600; } small { color: var(--text-soft); font-size: 0.75rem; }
+  i { display: grid; grid-row: span 2; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #6a6e60, #34372f 40%, #141512 82%); color: #fff; font: 600 0.8125rem/1 var(--head); } i.light { background: radial-gradient(circle at 34% 28%, #e6f6a2, #b9dc3c 44%, #83a01a); color: var(--ink); }
+  /* Those that pass come and go softly at the edges of the screen. */
+  .passes { overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 16px calc(100% - 16px), transparent); } .passes .said-move { display: flex; width: max-content; } .passes .said { gap: var(--room); padding-right: var(--room); }
+  .said-belt:not(.passes) .said { flex-wrap: wrap; gap: var(--room); } .said-belt:not(.passes) li { flex: 1 1 260px; max-width: 420px; }
+  @media (min-width: 700px) { .said-belt { --size: 224px; --room: 16px; } .passes { mask-image: linear-gradient(90deg, transparent, #000 96px calc(100% - 96px), transparent); } figure { gap: 16px; padding: 24px; } blockquote { font-size: 0.9375rem; line-height: 22px; } }
+  /* About twelve seconds for the way of one card. */
+  @media (prefers-reduced-motion: no-preference) { .passes .said-move { animation: said-pass calc(var(--n) * 12s) linear infinite; } } @keyframes said-pass { to { transform: translateX(-50%); } }
+  @media (prefers-reduced-motion: reduce) { .passes { overflow-x: auto; mask-image: none; scrollbar-width: none; } .passes .said { padding-inline: var(--gutter); } .passes .said[aria-hidden] { display: none; } }
+</style>
+<script>
+  // Without the motion the row is one to pull through, so the keyboard has to reach it.
+  const belt = document.querySelector<HTMLElement>('[data-said].passes'), calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const reach = () => { if (calm.matches) belt?.setAttribute('tabindex', '0'); else belt?.removeAttribute('tabindex'); };
+  reach();
+  calm.addEventListener('change', reach);
+</script>

@@ -13,6 +13,7 @@ import { deliverNotifications } from '~/lib/notify';
 import { fullNumber } from '~/lib/phone';
 import { photosFor, small } from '~/lib/photos';
 import type { Product } from '~/lib/types';
+import { MOST_REVIEWS, WORDS } from '~/lib/reviews';
 import { readSettings, type SettingRow } from '~/lib/shop';
 import { backupsOn, lastCopy } from '~/lib/backup';
 import { requireOwner, requireStaff } from '~/lib/staff';
@@ -167,6 +168,13 @@ const change = z.discriminatedUnion('type', [
     // Not from a desk that was open since before this box existed: then the names stay as they are.
     brands: z.string().trim().transform((v) => brandsFrom(v)).refine((v) => v.length <= 30, 'Keep it to 30 names.').refine((v) => v.every((n) => n.length <= 30), 'Write one name on each line, or put commas between them.').transform((v) => v.join('\n')).optional(),
     warrantyNew: field.text(400), warrantyUsed: field.text(400), warrantyRepair: field.text(400), returns: field.text(400), accountsOn: z.boolean(),
+  }),
+  // Only what a customer really wrote, and only with their yes. The desk says so next to the form.
+  z.object({
+    type: z.literal('reviews'),
+    reviews: z.array(z.object({
+      name: z.string().trim().min(1, 'Write the name of the customer.').max(60), stars: z.number().int().min(1).max(5), words: z.string().trim().min(3, 'Write what they said.').max(WORDS, `Keep it to ${WORDS} letters.`), about: field.text(40),
+    })).max(MOST_REVIEWS, `The home page shows ${MOST_REVIEWS} reviews at most.`),
   }),
   z.object({
     type: z.literal('account'), id: id.nullable(), email: z.email('Check the email address.').max(200), name: field.text(80), role: z.enum(['owner', 'staff']), active: z.boolean(),
@@ -338,6 +346,9 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       break;
     case 'gift_undo':
       if (!(await remove(`gifts?id=eq.${c.id}`)).length) throw new DbError('not_found', '', 404);
+      break;
+    case 'reviews':
+      await saveSettings({ reviews: c.reviews });
       break;
     case 'settings': {
       const { type: _type, ...settings } = c;

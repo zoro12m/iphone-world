@@ -4,13 +4,14 @@ import Icon from './Icon.astro';
 
 /**
  * The names of the brands in the shop, passing by without an end. Names only: a logo belongs to its brand, and showing one looks like
- * an official partner. Only styles move it, so it runs without scripts, and one tap stops it.
+ * an official partner. Only styles move it, so it runs without scripts. The owner wants no button here and nothing that stops. Whoever moves through the page with
+ * the keyboard still finds one, for everything that moves by itself: it shows only then.
  */
 interface Props { names: string[] }
 const { names } = Astro.props;
 const wide = rounds(names, 3840, 22, 88), small = rounds(names, 760, 17, 58);
 /** The seconds one round takes, so that a long list is not faster than a short one. */
-const pace = `--wide:${Math.round(wide.width / 48)}s;--small:${Math.round(small.width / 34)}s`;
+const pace = `--wide:${Math.round(wide.width / 26)}s;--small:${Math.round(small.width / 19)}s`;
 const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => ({ name, first: n === 0, far: n >= small.times }))).flat();
 ---
 <section class="brands" aria-label="Brands at iPhone World" data-brands>
@@ -22,26 +23,23 @@ const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => (
       </div>
     ))}
   </div>
-  <label class="stop"><input class="sr" type="checkbox" autocomplete="off" /><span class="sr">Stop the moving names</span><span class="go"><Icon name="play" size={18} /></span><span class="hold"><Icon name="pause" size={18} /></span></label>
+  <label class="stop"><input class="sr" type="checkbox" autocomplete="off" data-stop /><span class="sr">Stop everything that moves</span><span class="go"><Icon name="play" size={18} /></span><span class="hold"><Icon name="pause" size={18} /></span></label>
 </section>
 
 <style>
   .brands { position: relative; overflow: clip; background: var(--ink); color: #fff; --focus: var(--lime); }
   .belt { display: flex; width: max-content; animation: pass var(--wide) linear infinite; }
   .belt > div { display: flex; }
-  /* The letters of the menu. The owner chose them from four. */
-  .belt span { display: flex; align-items: center; font-size: 22px; font-weight: 500; line-height: 1; white-space: nowrap; padding-block: 15px 17px; }
+  .belt span { display: flex; align-items: center; font: 600 22px/1 var(--head); letter-spacing: -0.02em; white-space: nowrap; padding-block: 15px 17px; }
   /* A short green dash between two names. */
   .belt span::after { content: ''; flex: none; width: 28px; height: 2px; margin-inline: 30px; background: var(--lime); }
   @keyframes pass { to { transform: translateX(-50%); } }
 
-  /* The names fade out below the button that stops them. */
   .stop { position: absolute; inset: 0 0 0 auto; display: grid; align-items: center; justify-items: end; width: 150px; padding-right: 10px; background: linear-gradient(90deg, transparent, var(--ink) 62%); color: #b9bfbc; cursor: pointer; }
   .stop > :is(.go, .hold) { grid-area: 1 / 1; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
   .stop > .go, .stop:has(:checked) > .hold { visibility: hidden; } .stop:has(:checked) > .go { visibility: visible; }
   .stop:has(:focus-visible) > :is(.go, .hold) { outline: 2px solid var(--lime); outline-offset: -4px; }
-  .brands:has(:checked) .belt { animation-play-state: paused; }
-  @media (hover: hover) { .stop:hover { color: #fff; } .brands:hover .belt { animation-play-state: paused; } }
+  .stop:not(:has(:focus-visible)) { opacity: 0; pointer-events: none; }
 
   @media (max-width: 760px) {
     .belt { animation-duration: var(--small); } .belt .far { display: none; }
@@ -54,3 +52,10 @@ const round = Array.from({ length: wide.times }, (_, n) => names.map((name) => (
     .belt span { padding-block: 7px; } .belt :is(.again, .more), .belt span::after, .stop { display: none; }
   }
 </style>
+
+<script>
+  import { isStill, setStill } from '~/client/still';
+  const stop = document.querySelector<HTMLInputElement>('[data-stop]')!;
+  stop.checked = isStill();
+  stop.addEventListener('change', () => setStill(stop.checked));
+</script>

@@ -1,4 +1,5 @@
 ---
+import Head from '~/components/Head.astro';
 import Icon from '~/components/Icon.astro';
 import Photo from '~/components/Photo.astro';
 import ProductCard from '~/components/ProductCard.astro';
@@ -6,11 +7,12 @@ import Buy from '~/islands/Buy';
 import GiftCard from '~/islands/GiftCard';
 import Page from '~/layouts/Page.astro';
 import { conditionLabel, getCatalog, isAvailable, isGone, isPreOwned, pageCache } from '~/lib/catalog';
+import { held } from '~/lib/card';
 import { choiceQuery } from '~/lib/choice';
 import { bestFor, fitsList, fitsText, modelOf } from '~/lib/fit';
 import { fitUnknown, groupName, groupOf, isAccessory, isPhone } from '~/lib/kind';
 import { lowestPrice, money } from '~/lib/money';
-import { small } from '~/lib/photos';
+import { isCut, small } from '~/lib/photos';
 import { isWide, shapeOf, stillOf } from '~/lib/video';
 import { sizeWord } from '~/lib/pieces';
 import { otherSpecs, proofOf } from '~/lib/proof';
@@ -34,10 +36,12 @@ const goesWith = model ? bestFor(accessories, model) : [];
 // Next to an accessory: other accessories for the same iPhones, never a case for another one. Next to a tablet or a watch: more of those.
 const fits = fitsList(product);
 const alike = (p: Product) => product.fits_all || fitUnknown(product) || p.fits_all || p.compatible_models.some((m) => product.compatible_models.includes(m));
-const related = (phone ? others.filter(isPhone) : accessory ? accessories.filter(alike) : others.filter((p) => groupOf(p) === group.slug)).sort((a, b) => Number(groupOf(b) === group.slug) - Number(groupOf(a) === group.slug)).slice(0, 4);
+const kin = (phone ? others.filter(isPhone) : accessory ? accessories.filter(alike) : others.filter((p) => groupOf(p) === group.slug)).sort((a, b) => Number(groupOf(b) === group.slug) - Number(groupOf(a) === group.slug));
+// Little of the same kind: what else is there today, but never something made for another iPhone.
+const related = [...kin, ...others.filter((p) => !kin.includes(p) && !goesWith.includes(p) && (!isAccessory(p) || (!phone && alike(p)) || fitUnknown(p) || p.fits_all))].slice(0, 4);
 const rows = [
-  { title: `Goes with your ${model}`, href: `/shop?${new URLSearchParams({ fits: model ?? '' })}`, all: 'See all that fits', items: goesWith },
-  { title: phone ? 'Other iPhones' : 'You may also like', ...(phone || accessory ? { href: '/shop', all: 'See the whole shop' } : { href: `/shop?show=${group.slug}`, all: 'See them all' }), items: related },
+  { eyebrow: 'Accessories', title: `Goes with your ${model}`, href: `/shop?${new URLSearchParams({ fits: model ?? '' })}`, all: 'See all that fits', items: goesWith },
+  { eyebrow: 'More from the shop', title: 'Also in stock today', href: '/shop', all: 'See all', items: related },
 ].filter((r) => r.items.length);
 const used = isPreOwned(product), gone = isGone(product);
 const proof = used ? proofOf(product) : [];
@@ -56,7 +60,7 @@ const facts = [
 // For search engines: every size in every colour with its own price, stock and link, so a result never promises a price that belongs to another one.
 const base = Astro.site ?? Astro.url.origin;
 const page = new URL(Astro.url.pathname, base).href;
-const pictures = (color?: string) => { const own = photos.filter((i) => i.color === color); return (own.length ? own : photos).map((i) => new URL(i.url, base).href); };
+const pictures = (color?: string) => { const own = photos.filter((i) => i.color === color); return (own.length ? own : photos).map((i) => new URL(i.wall ?? i.url, base).href); };
 const about = {
   name: product.name_en, ...(product.description_en && { description: product.description_en }), ...(product.brand && { brand: { '@type': 'Brand', name: product.brand } }),
 };
@@ -86,17 +90,24 @@ const forIsland = {
   gone: gone ? (others.some((p) => groupOf(p) === group.slug) ? `/shop?show=${group.slug}` : '/shop') : null,
   storagePrices: asks ? {} : product.storage_prices, colors: product.colors, images: photos.map((i) => ({ url: small(i.url), color: i.color })),
 };
+/** What there is to know, one thing at a time. A part without anything in it is left out. */
+const delivery = [
+  ['Payment', 'Cash, when you get it. No card and no account needed.'],
+  ...(zones.length > 0 ? [['Delivery', `${zones.map((z) => `${z.name_en}: ${z.eta_en.toLowerCase()}, ${Number(z.fee) ? money(Number(z.fee)) : 'free'}`).join('. ')}${shop.freeDeliveryOver > 0 ? `. Free from ${money(shop.freeDeliveryOver)}` : ''}`]]
+    : [['Delivery', `${shop.announcement ? `${shop.announcement}. ` : ''}${shop.freeDeliveryOver > 0 ? `Free from ${money(shop.freeDeliveryOver)}. ` : ''}We tell you the price when we call.`]]),
+  ['Pick up', `Free at the shop${shop.address ? `, ${shop.address.join(', ')}` : ''}. Wait for our call before you come.`],
+];
+const tabs = [...(product.description_en ? [['story', 'Description']] : []), ['facts', 'Specifications'], ['delivery', 'Delivery'], ...(terms.length ? [['terms', terms.some((t) => t.name === 'Warranty') ? 'Warranty' : 'Returns']] : [])];
 const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
 ---
-<Page title={named} description={product.description_en ? `${used ? `${named}. ` : ''}${product.description_en}` : `${named} at iPhone World.`} schema={isSample ? undefined : schema} image={photos[0]?.url}>
-  <div class="wrap">
-    <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/">Home</a></li><li><a href="/shop">Shop</a></li><li><a href={`/shop?show=${group.slug}`}>{group.name}</a></li></ol></nav>
+<Page title={named} description={product.description_en ? `${used ? `${named}. ` : ''}${product.description_en}` : `${named} at iPhone World.`} schema={isSample ? undefined : schema} image={photos[0]?.wall ?? photos[0]?.url}>
+  <div class="wrap page">
     <div class="product">
       <div class="gallery" data-gallery>
         <div class="view" style={film ? `--film: ${shapeOf(film)}` : undefined}>
           {photos.length ? photos.map((img, i) => (
-            <figure data-photo data-color={img.color ?? ''} data-on={String(i === 0)} data-photo-of={i === 0 ? product.slug : undefined}>
-              <Photo product={product} index={i} eager={i === 0} sizes="(max-width: 900px) 100vw, 640px" />
+            <figure class:list={{ cut: isCut(img.url) }} data-photo data-color={img.color ?? ''} data-on={String(i === 0)} data-photo-of={i === 0 ? product.slug : undefined}>
+              <Photo product={product} index={i} eager={i === 0} sizes="(max-width: 900px) 100vw, 700px" />
             </figure>
           )) : !film && <figure data-on="true"><Photo product={product} /></figure>}
           {film && (
@@ -107,20 +118,18 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
         </div>
         {photos.length + (film ? 1 : 0) > 1 && (
           <div class="thumbs" role="group" aria-label={film ? 'Photos and video' : 'Photos'}>
-            {photos.map((img, i) => <button type="button" data-thumb aria-label={`Photo ${i + 1}${img.color ? `, ${img.color}` : ''}`} aria-pressed={i === 0 ? 'true' : 'false'}><img src={small(img.url)} alt="" width="84" height="84" loading="lazy" /></button>)}
-            {film && <button type="button" class="play" data-thumb aria-label="Video" aria-pressed="false"><img src={stillOf(film)} alt="" width="84" height="84" loading="lazy" /><Icon name="play" size={22} /></button>}
+            {photos.map((img, i) => <button type="button" class:list={{ cut: isCut(img.url) }} data-thumb aria-label={`Photo ${i + 1}${img.color ? `, ${img.color}` : ''}`} aria-pressed={i === 0 ? 'true' : 'false'}><img src={small(img.url)} alt="" width="80" height="80" loading="lazy" /></button>)}
+            {film && <button type="button" class="play" data-thumb aria-label="Video" aria-pressed="false"><img src={stillOf(film)} alt="" width="80" height="80" loading="lazy" /><Icon name="play" size={22} /></button>}
           </div>
         )}
         {(photos.some((i) => i.library) || credits.length > 0) && <p class="photo-note">{photos.some((i) => i.library) && `Photo of the same model${product.colors.length ? ' and colour' : ''}, not of the exact item.`} {credits.length > 0 && `Photo: ${credits.join('; ')}.`}</p>}
       </div>
-      <div class="side">
-        <div>
-          <h1>{product.name_en}</h1>
-          {used && <p class="state">{conditionLabel(product.condition)}</p>}
-          {product.description_en && <p class="about">{product.description_en}</p>}
-          {fits === '?' && <p class="fit" data-no><span>We have not checked which iPhones this fits.</span><a class="link" href="/contact">Ask us first</a></p>}
-          {fits?.startsWith('|') && <p class="fit" data-fit={fits} hidden><Icon name="check" size={20} /><span></span><a class="link" href="/shop" data-what-fits>See what fits</a></p>}
-        </div>
+      <div class="buy-side">
+        <nav aria-label="Breadcrumb"><ol class="crumbs"><li><a href="/shop">Shop</a></li><li><a href={`/shop?show=${group.slug}`}>{group.name}</a></li></ol></nav>
+        <h1>{held(product.name_en)}</h1>
+        {used && <p class="condition">{conditionLabel(product.condition)}</p>}
+        {fits === '?' && <p class="fit" data-no><span>We have not checked which iPhones this fits.</span><a class="link" href="/contact">Ask us first</a></p>}
+        {fits?.startsWith('|') && <p class="fit" data-fit={fits} hidden><Icon name="check" size={20} /><span></span><a class="link" href="/shop" data-what-fits>See what fits</a></p>}
         <Buy client:load product={forIsland} whatsapp={shop.whatsapp} url={page} />
         {shop.giftCard && !gone && <GiftCard client:idle as="row" rules={shop.giftCard} shop={{ whatsapp: shop.whatsapp }} tooSmall={!product.price_on_request && lowestPrice(product) < shop.giftCard.smallest} />}
         {used && !gone && (phone || proof.length > 0) && (
@@ -130,105 +139,68 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
             {phone && !proof.some((f) => f.label === 'Battery health') && <p>We have not written down the battery reading yet. <a class="link" href="/contact">Ask us for it</a> before you buy.</p>}
           </section>
         )}
-        <ul class="sure">
-          <li><Icon name="cash" /><span>Pay in cash when you get it</span></li>
-          <li><Icon name="pin" /><span>Pick up at the shop, free{shop.address && `: ${shop.address.join(', ')}`}</span></li>
-          {terms.length > 0 && <li><Icon name="check" /><span><a class="link" href="#terms">{terms.map((t) => t.name === 'Warranty' ? 'Warranty' : 'giving it back').join(' and ')}</a></span></li>}
-          {zones.length > 0 && <li><Icon name="track" /><span>{zones.map((z) => `${z.name_en}: ${z.eta_en.toLowerCase()}, ${Number(z.fee) ? money(Number(z.fee)) : 'free'}`).join('. ')}{shop.freeDeliveryOver > 0 && `. Free from ${money(shop.freeDeliveryOver)}`}</span></li>}
-          {phone && tradeInValues.length > 0 && <li><Icon name="trade" /><span><a class="link" href="/trade-in">Trade in your old iPhone</a> and pay less</span></li>}
-          {!shop.whatsapp && <li><Icon name="chat" /><span><a class="link" href="/contact">Ask us about this</a></span></li>}
-        </ul>
+        <dl class="sure">
+          <div><dt>Payment</dt><dd>Cash, when you get it</dd></div>
+          <div><dt>Pick up</dt><dd>Free at the shop{shop.address && `, ${shop.address.join(', ')}`}</dd></div>
+          {(zones.length > 0 || shop.announcement) && <div><dt>Delivery</dt><dd>{zones.length ? `${zones.map((z) => `${z.name_en}: ${Number(z.fee) ? money(Number(z.fee)) : 'free'}`).join(', ')}${shop.freeDeliveryOver > 0 ? `. Free from ${money(shop.freeDeliveryOver)}` : ''}` : shop.announcement}</dd></div>}
+          {terms.length > 0 && <div><dt>We promise</dt><dd><a class="link" href="#terms">{terms.map((t) => t.name === 'Warranty' ? 'Warranty' : 'giving it back').join(' and ')}</a></dd></div>}
+          {phone && tradeInValues.length > 0 && <div><dt>Trade in</dt><dd><a class="link" href="/trade-in">Pay part with your old iPhone</a></dd></div>}
+          {!shop.whatsapp && <div><dt>Questions</dt><dd><a class="link" href="/contact">Ask us about this</a></dd></div>}
+        </dl>
       </div>
     </div>
-    <section class="details">
-      <h2>Details</h2>
-      <dl>{facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>
+
+    <section class="tabs" aria-label="About this product" data-tabs>
+      <div class="tab-row" role="tablist" aria-label="About this product">{tabs.map(([id, name], i) => <button type="button" role="tab" id={`tab-${id}`} aria-controls={id} aria-selected={i === 0 ? 'true' : 'false'} tabindex={i === 0 ? 0 : -1}>{name}</button>)}</div>
+      {product.description_en && <div role="tabpanel" id="story" aria-labelledby="tab-story" tabindex="0"><p class="story">{product.description_en}</p></div>}
+      <div role="tabpanel" id="facts" aria-labelledby="tab-facts" tabindex="0" hidden={tabs[0][0] !== 'facts'}><dl class="facts">{facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl></div>
+      <div role="tabpanel" id="delivery" aria-labelledby="tab-delivery" tabindex="0" hidden><dl class="facts">{delivery.map(([label, value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div>
+      {terms.length > 0 && <div role="tabpanel" id="terms" aria-labelledby="tab-terms" tabindex="0" hidden><div class="terms">{terms.map((t) => <div><h3>{t.name}</h3>{t.text.map((line) => <p>{line}</p>)}</div>)}</div></div>}
     </section>
-    {terms.length > 0 && (
-      <section class="details terms" id="terms">
-        <h2>What we promise</h2>
-        <div>{terms.map((t) => <div><h3>{t.name}</h3>{t.text.map((line) => <p>{line}</p>)}</div>)}</div>
+
+    {rows.map((r) => (
+      <section class="part">
+        <Head eyebrow={r.eyebrow} title={r.title} href={r.href} all={r.all} />
+        <ul class="shelf swipe of-4">{r.items.map((p) => <li><ProductCard product={p} /></li>)}</ul>
       </section>
-    )}
+    ))}
   </div>
-  {rows.map((r) => (
-    <section class="related">
-      <div class="wrap">
-        <div class="head"><h2>{r.title}</h2><a class="link" href={r.href}>{r.all}</a></div>
-        <div class="cards swipe">{r.items.map((p) => <ProductCard product={p} />)}</div>
-      </div>
-    </section>
-  ))}
 </Page>
 
 <style>
-  .crumbs { padding-top: 14px; }
-  .product { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: clamp(28px, 5vw, 80px); padding-block: 10px clamp(40px, 5vw, 72px); align-items: start; }
-  .gallery { position: sticky; top: calc(var(--header) + 20px); display: grid; gap: 12px; }
-  .view { position: relative; aspect-ratio: 1; max-height: 80svh; width: 100%; border-radius: 40px; overflow: hidden; background: var(--mist); }
+  .page { padding-top: 16px; }
+  .product { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+  .gallery { display: grid; gap: 8px; }
+  .view { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border-radius: var(--r4); background: radial-gradient(70% 70% at 50% 46%, #fff, #e8eae1); box-shadow: var(--low); }
   figure { position: absolute; inset: 0; }
-  /* The next photo sweeps in along the curve of the logo. */
-  figure { clip-path: circle(0% at 0% 118%); transition: clip-path 0s 280ms; }
+  /* The next photo sweeps in along the curve of the logo. One without its wall has to hide the one below it. */
+  figure { background: radial-gradient(70% 70% at 50% 46%, #fff, #e8eae1); clip-path: circle(0% at 0% 118%); transition: clip-path 0s 280ms; }
   figure[data-on='true'] { z-index: 1; clip-path: circle(165% at 0% 118%); transition: clip-path 280ms var(--in-out); }
+  .cut :global(.photo) { padding: 9%; object-fit: contain; filter: drop-shadow(0 16px 18px rgb(20 21 18 / 0.22)); }
   /* The whole film shows, never a part of it. */
   .film video { display: block; width: 100%; height: 100%; object-fit: contain; }
-  .thumbs { display: flex; flex-wrap: wrap; gap: 10px; }
-  .play { position: relative; }
-  .play :global(svg) { position: absolute; inset: 0; margin: auto; box-sizing: content-box; padding: 9px; border-radius: 50%; background: var(--paper); color: var(--ink); fill: currentColor; }
-  .thumbs button { width: 76px; height: 76px; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--mist); box-shadow: 0 0 0 1px var(--line); transition: box-shadow 160ms, transform 140ms var(--out); }
-  .thumbs button:active { transform: scale(0.95); }
-  .thumbs button[aria-pressed='true'] { box-shadow: 0 0 0 2.5px var(--ink); }
-  .thumbs img { width: 100%; height: 100%; object-fit: cover; }
+  .thumbs { display: flex; gap: 8px; margin: -3px; padding: 3px; overflow-x: auto; scrollbar-width: none; } .thumbs::-webkit-scrollbar { display: none; }
+  .thumbs button { position: relative; flex: none; width: 80px; height: 80px; padding: 0; border: 0; border-radius: var(--r2); overflow: hidden; background: var(--tile); box-shadow: 0 0 0 1px var(--line); transition: box-shadow 160ms, transform 140ms var(--out); } .thumbs button:active { transform: scale(0.96); } .thumbs button[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--ink); }
+  .thumbs img { width: 100%; height: 100%; object-fit: cover; } .thumbs .cut img { padding: 10%; object-fit: contain; }
+  .play :global(svg) { position: absolute; inset: 0; margin: auto; box-sizing: content-box; padding: 9px; border-radius: 50%; background: #fff; color: var(--ink); fill: currentColor; }
   .photo-note { color: var(--text-soft); font-size: 0.875rem; }
-  .side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 6px; }
-  .side h1 { font-size: clamp(2rem, 3.8vw, 3.5rem); font-weight: var(--show); line-height: 1.03; letter-spacing: -0.042em; }
-  .state { width: fit-content; margin-top: 12px; padding: 4px 13px; border-radius: 15px; background: var(--mist); font-size: 0.9375rem; font-weight: 600; }
-  .about { margin-top: 12px; color: var(--text-soft); font-size: 1.0625rem; }
-  .sure { display: grid; padding-top: 6px; }
-  .sure li { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; min-height: 50px; padding-block: 8px; border-top: 1px solid var(--line); line-height: 1.4; }
-  .sure :global(svg) { color: #55700c; }
-  .details { display: grid; grid-template-columns: 1fr 2fr; gap: 16px 40px; padding-block: clamp(28px, 3.4vw, 48px) var(--section); border-top: 1px solid var(--line); }
-  dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 48px; }
-  dl > div { display: grid; grid-template-columns: 118px minmax(0, 1fr); gap: 16px; padding-block: 13px; border-bottom: 1px solid var(--line); }
-  dt { color: var(--text-soft); }
-  dd { font-weight: 560; }
-  .fit { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; width: fit-content; margin-top: 14px; padding: 7px 16px 7px 11px; border-radius: 19px; background: var(--lime-wash); color: #3c4d0a; font-weight: 580; }
-  .fit :global(svg) { stroke-width: 2.6; }
-  .fit[data-no] { padding-inline-start: 16px; background: #fff1dc; color: #7c4400; }
-  .fit[data-no] :global(svg), .fit:not([data-no]) a { display: none; }
-  .proof { display: grid; gap: 6px; padding: 22px 24px; border-radius: 26px; background: var(--mist); }
-  .proof h2 { font-size: 1.1875rem; }
-  .proof dl { grid-template-columns: minmax(0, 1fr); }
-  .proof dl > div { grid-template-columns: 134px minmax(0, 1fr); padding-block: 9px; border-color: #d5d9d6; }
-  .proof dl > div:last-child { border-bottom: 0; }
-  .proof p { color: var(--text-soft); }
-  .terms > div { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 48px; } .terms h3 { font-size: 1.0625rem; } .terms p { margin-top: 4px; }
-  .related { background: var(--mist); padding-block: var(--section) calc(var(--section) + 30px); }
-  .related:has(+ .related) { padding-bottom: 0; }
-  .related :global(.pic) { background: #fff; }
-  .related :global(.quick:not([data-in], :hover)) { background: #fff; }
-  @media (max-width: 900px) {
-    .product { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-    .gallery { position: static; }
-    .view { max-height: none; border-radius: 18px; }
-    .thumbs { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--gutter) * -1); padding: 3px var(--gutter); scrollbar-width: none; }
-    .thumbs button { flex: none; width: 68px; height: 68px; }
-    .details { grid-template-columns: 1fr; }
-    dl, .terms > div { grid-template-columns: minmax(0, 1fr); }
-  }
-  /* On a phone the photo goes from edge to edge, and what there is to say comes up over it as a sheet. */
-  @media (max-width: 760px) {
-    .crumbs { display: none; }
-    .product { gap: 0; padding-top: 0; }
-    /* A little taller than the photo is, so the sheet never lies on the product. */
-    .view { width: auto; aspect-ratio: 1 / 1.085; margin-inline: calc(var(--gutter) * -1); border-radius: 0; }
+  .buy-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px 24px 32px; border-radius: var(--r4); background: #fff; box-shadow: var(--low); } h1 { margin-top: -16px; font-size: clamp(2rem, 1.5rem + 1.9vw, 3rem); overflow-wrap: anywhere; }
+  .condition { width: fit-content; margin-block: -12px; padding: 4px 12px; border-radius: var(--r1); background: var(--mist); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-size: 0.9375rem; font-weight: 600; }
+  .fit { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; max-width: none; margin-block: -12px; color: var(--deep); font-weight: 600; } .fit :global(svg) { margin-right: -4px; stroke-width: 2.6; } .fit .link { display: grid; align-items: center; min-height: 44px; }
+  .fit[data-no] { color: #7c4400; } .fit[data-no] :global(svg), .fit:not([data-no]) a { display: none; }
+  .proof { display: grid; gap: 8px; padding: 24px; border-radius: var(--r3); background: var(--mist); } .proof h2 { font-size: 1.25rem; letter-spacing: -0.03em; } .proof p { color: var(--text-soft); }
+  dl > div { display: grid; grid-template-columns: minmax(88px, 120px) minmax(0, 1fr); gap: 4px 16px; padding-block: 12px; border-top: 1px solid var(--line); } dt { color: var(--text-soft); } dd { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; } .proof dl > div:first-child { border-top: 0; }
+  .tabs { margin-top: 24px; padding: 16px 24px 32px; border-radius: var(--r4); background: #fff; box-shadow: var(--low); scroll-margin-top: calc(var(--header) + 16px); }
+  .tab-row { display: flex; gap: 8px; margin-inline: -8px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); } .tab-row::-webkit-scrollbar { display: none; }
+  .tab-row button { position: relative; flex: none; min-height: 56px; padding: 0 8px; border: 0; background: none; color: var(--text-soft); font-size: min(1.0625rem, 4.2vw); font-weight: 600; } .tab-row button[aria-selected='true'] { color: var(--ink); } .tab-row button[aria-selected='true']::after { content: ''; position: absolute; inset: auto 8px 0; height: 3px; border-radius: 3px 3px 0 0; background: var(--lime); } .tab-row button:focus-visible { outline-offset: -4px; }
+  [role='tabpanel'] { padding-top: 24px; } .story { max-width: 64ch; font-size: var(--f-lead); white-space: pre-line; } .facts > div { grid-template-columns: clamp(112px, 22vw, 240px) minmax(0, 1fr); } .facts > div:first-child { border-top: 0; padding-top: 0; }
+  .terms { display: grid; gap: 24px 48px; } .terms h3 { font-size: 1.125rem; } .terms p { margin-top: 4px; }
+  @media (max-width: 899px) {
     /* One that was filmed upright gets more height, and the small pictures stay on the screen. */
-    .view:has(.film[data-on='true']:not([data-wide])) { justify-self: stretch; aspect-ratio: var(--film); max-height: 72svh; }
-    .side { position: relative; z-index: 1; gap: 20px; margin-inline: calc(var(--gutter) * -1); padding: 26px var(--gutter) 0; border-radius: 32px 32px 0 0; background: var(--paper); view-transition-name: sheet; }
-    .gallery:not(:has(.thumbs, .photo-note)) + .side { margin-top: -30px; }
-    .side h1 { font-size: clamp(1.875rem, 8.6vw, 2.25rem); }
-    .related :global(.cards.swipe > *) { flex-basis: min(60vw, 260px); }
+    .view:has(.film[data-on='true']:not([data-wide])) { aspect-ratio: var(--film); max-height: 72svh; }
   }
+  @media (min-width: 700px) { .terms { grid-template-columns: 1fr 1fr; } }
+  @media (min-width: 900px) { .page { padding-top: 24px; } .product { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 24px; } .gallery { position: sticky; top: calc(var(--header) + 24px); } .view { max-height: calc(100svh - var(--header) - 144px); } .buy-side { padding: 32px 48px 48px; } .tabs { padding: 24px 48px 48px; } .tab-row { gap: 24px; } }
   @media (prefers-reduced-motion: reduce) { figure, figure[data-on='true'] { transition: none; } }
 </style>
 
@@ -248,6 +220,30 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
     show();
     onPhone(show);
   }
+
+  // The parts of the page about the product. The arrow keys go from one to the next, as people who use a keyboard know them.
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[data-tabs] [role=tab]')];
+  const turn = (i: number) => tabs.forEach((t, n) => {
+    t.setAttribute('aria-selected', String(n === i));
+    t.tabIndex = n === i ? 0 : -1;
+    document.getElementById(t.getAttribute('aria-controls')!)!.hidden = n !== i;
+  });
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => turn(i));
+    t.addEventListener('keydown', (e) => {
+      const to = ({ ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 } as Record<string, number>)[e.key];
+      if (to === undefined) return;
+      e.preventDefault();
+      const n = (to + tabs.length) % tabs.length;
+      turn(n);
+      tabs[n].focus();
+    });
+  });
+  // A link to one of them opens it.
+  const opened = () => { const i = tabs.findIndex((t) => `#${t.getAttribute('aria-controls')}` === location.hash); if (i >= 0) { turn(i); document.querySelector('[data-tabs]')!.scrollIntoView({ block: 'start' }); } };
+  document.querySelectorAll('a[href="#terms"]').forEach((a) => a.addEventListener('click', () => setTimeout(opened)));
+  addEventListener('hashchange', opened);
+  opened();
 
   const gallery = document.querySelector<HTMLElement>('[data-gallery]');
   if (gallery) {

@@ -213,8 +213,8 @@ button.link { background: none; border: 0; padding: 4px 0; text-decoration-line:
 /* The next page comes in softly, and the bars stay where they are. Kept short: the browser counts no tap until it is over. */
 @view-transition { navigation: auto; }
 ::view-transition-group(*) { animation-duration: 280ms; animation-timing-function: var(--out); }
-::view-transition-old(root), ::view-transition-old(sheet):only-child { animation: page-out 160ms var(--out) both; }
-::view-transition-new(root), ::view-transition-new(sheet):only-child { animation: page-in 280ms var(--out) both; }
+::view-transition-old(root) { animation: page-out 160ms var(--out) both; }
+::view-transition-new(root) { animation: page-in 280ms var(--out) both; }
 @keyframes page-out { to { opacity: 0; } }
 @keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
 /* The photo somebody touched goes to its place on the other page, under the bars. */

@@ -18,6 +18,10 @@ export interface ProductImage {
   credit?: string | null;
   /** True for a licensed photo of the model, shown until the shop adds its own. */
   library?: boolean;
+  /** The photo with its wall, when `url` is the copy without one: for a link that is shared, where nobody knows what lies behind it. src/data/cuts.ts */
+  wall?: string;
+  /** How many of it stand behind each other on the large card of the home page. */
+  row?: number;
   /** Its background was taken away in the desk. */
   cut?: boolean;
 }

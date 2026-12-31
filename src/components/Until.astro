@@ -1,0 +1,62 @@
+---
+import type { Shop } from '~/config/shop';
+
+/** The last day of a sale. Only there when staff set one, and after that day the database really puts the old prices back. */
+interface Props { sale: NonNullable<Shop['sale']> }
+const { sale } = Astro.props;
+const lastDay = new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Beirut' }).format(new Date(sale.ends));
+const units = [['days', 'days'], ['hours', 'hours'], ['minutes', 'min'], ['seconds', 'sec']] as const;
+---
+<div class="until" data-until>
+  <p>The last day is <time datetime={sale.ends}>{lastDay}</time>. After that, the old prices are back.</p>
+  <div class="clock" data-ends={sale.ends} aria-hidden="true">
+    {units.map(([unit, label]) => <span class="unit"><span class="digits" data-unit={unit}><i><b>0</b></i><i><b>0</b></i></span><small>{label}</small></span>)}
+  </div>
+</div>
+<style>
+  .until { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-bottom: 24px; padding: 24px; border-radius: var(--r3); background: var(--ink); color: #d3d6cb; }
+  .until p { max-width: 44ch; font-size: 1.0625rem; } time { color: #fff; font-weight: 600; }
+  .clock { display: flex; gap: clamp(12px, 1.4vw, 24px); color: #fff; } .unit { display: grid; gap: 4px; } .unit small { color: #c2c5ba; font-size: 0.8125rem; }
+  .digits { display: flex; font: 700 clamp(1.75rem, 2.9vw, 2.5rem)/1.1 var(--head); font-variant-numeric: lining-nums tabular-nums; letter-spacing: -0.03em; }
+  /* Every digit has the same room, so nothing moves sideways when it changes. */
+  .digits i { position: relative; display: block; width: 0.7em; overflow: hidden; font-style: normal; text-align: center; } .digits b { display: block; font-weight: inherit; } .digits :global(b + b) { position: absolute; inset: 0; }
+</style>
+<script>
+  const strip = document.querySelector<HTMLElement>('[data-until]');
+  if (strip) {
+    const clock = strip.querySelector<HTMLElement>('[data-ends]')!;
+    const ends = Date.parse(clock.dataset.ends!);
+    const still = matchMedia('(prefers-reduced-motion: reduce)');
+    const digits = [...clock.querySelectorAll<HTMLElement>('[data-unit]')].map((u) => [...u.children] as HTMLElement[]);
+    let timer = 0, first = true;
+
+    /** The new digit comes down from above and pushes the old one out. */
+    function turn(slot: HTMLElement, to: string) {
+      const old = slot.lastElementChild as HTMLElement;
+      if (old.textContent === to) return;
+      if (first || still.matches) { old.textContent = to; return; }
+      const next = document.createElement('b');
+      next.textContent = to;
+      slot.appendChild(next);
+      const how = { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' };
+      old.animate({ transform: ['none', 'translateY(100%)'] }, how);
+      next.animate({ transform: ['translateY(-100%)', 'none'] }, how).onfinish = () => { while (slot.children.length > 1) slot.firstElementChild!.remove(); };
+    }
+    function tick() {
+      const left = Math.ceil((ends - Date.now()) / 1000);
+      if (left <= 0) { clearInterval(timer); (strip!.closest('[data-sale]') ?? strip!).remove(); return; }
+      const parts = [Math.min(99, Math.floor(left / 86400)), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60];
+      parts.forEach((n, i) => [...String(n).padStart(2, '0')].forEach((d, j) => turn(digits[i][j], d)));
+      first = false;
+    }
+    tick();
+    // Only while someone can see it.
+    new IntersectionObserver(([e]) => {
+      clearInterval(timer);
+      if (!e.isIntersecting) return;
+      first = true;
+      tick();
+      timer = window.setInterval(tick, 1000);
+    }).observe(clock);
+  }
+</script>

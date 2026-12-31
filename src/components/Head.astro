@@ -1,0 +1,7 @@
+---
+import Icon from './Icon.astro';
+/** The heading of a part: a small label, one line, and the way onwards. */
+interface Props { eyebrow: string; title: string; text?: string; href?: string; all?: string; id?: string }
+const { eyebrow, title, text, href, all = 'See all', id } = Astro.props;
+---
+<div class="head"><div><p class="eyebrow">{eyebrow}</p><h2 id={id}>{title}</h2>{text && <p class="lead">{text}</p>}</div>{href && <a class="link more" href={href}>{all}<Icon name="right" size={18} /></a>}</div>

@@ -1,0 +1,102 @@
+---
+import Icon from './Icon.astro';
+import { isAvailable } from '~/lib/catalog';
+import { held } from '~/lib/card';
+import { priceLabel } from '~/lib/money';
+import { isCut, small, srcset } from '~/lib/photos';
+import type { Product } from '~/lib/types';
+
+/**
+ * The new iPhones, one after the other, on one large card. The words stand next to the phone, never on it. It moves on by itself while somebody can see it.
+ * After a swipe or an arrow it stays twice as long, then goes on: the owner wants no button that stops it. It is a list to pull through, so it works without scripts too.
+ */
+interface Props { items: Product[] }
+const { items } = Astro.props;
+const about = (p: Product) => (p.storage_options.length > 1 ? `${p.storage_options[0]} to ${p.storage_options.at(-1)}` : [p.colors.length === 1 && p.colors[0].name, p.storage_options[0]].filter(Boolean).join(', '));
+---
+{items.length > 0 && (
+  <section class="wrap arrivals-part" aria-label="New arrivals" data-arrivals>
+    <h2 class="sr">New arrivals</h2>
+    <div class="arrivals" data-stage>
+      <ul data-line>
+        {items.map((p, i) => {
+          const image = p.images[0], there = isAvailable(p), row = image.row ?? 1;
+          return (
+            <li data-here={i === 0 ? '' : undefined}>
+              {isCut(image.url)
+                ? <div class:list={['line-up', `of-${row}`]} aria-hidden="true">{Array.from({ length: row }, (_, k) => <img src={image.url} alt="" width="600" height="600" style={`--k:${row - 1 - k}`} loading={i ? 'lazy' : 'eager'} decoding="async" />)}</div>
+                : <div class="line-up wall" aria-hidden="true"><img src={small(image.url)} srcset={srcset(image.url)} sizes="(max-width: 760px) 100vw, 60vw" width="1000" height="1000" alt="" loading={i ? 'lazy' : 'eager'} decoding="async" /></div>}
+              <div class="new-say">
+                <p class="eyebrow">New arrivals</p>
+                <h3>{held(p.name_en)}</h3>
+                <p class="new-about">{about(p)}</p>
+                <p class="new-price num"><b>{priceLabel(p)}</b>{!there && <span>Sold out for now</span>}</p>
+                <a class="btn" href={`/shop/${p.slug}`}><span>{p.preorder ? 'Order before it arrives' : there ? 'Order now' : 'Tell me when it is back'}</span><span class="sr">: {p.name_en}</span></a>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {items.length > 1 && (
+        <div class="new-move">
+          <button type="button" aria-label="Previous iPhone" data-turn="-1"><Icon name="left" size={20} /></button>
+          <span class="new-dots" aria-hidden="true">{items.map((_, i) => <i data-here={i === 0 ? '' : undefined}></i>)}</span>
+          <button type="button" aria-label="Next iPhone" data-turn="1"><Icon name="right" size={20} /></button>
+        </div>
+      )}
+    </div>
+  </section>
+)}
+<style>
+  .arrivals-part { padding-top: clamp(32px, 4vw, 64px); }
+  .arrivals { position: relative; overflow: hidden; border-radius: var(--r4); background: radial-gradient(60% 90% at 78% 46%, #fff, transparent 70%), linear-gradient(115deg, #f3f4ef 10%, #dfe3d3 100%); box-shadow: var(--low); }
+  ul { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; } ul::-webkit-scrollbar { display: none; }
+  li { position: relative; flex: 0 0 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; display: grid; align-items: center; height: clamp(448px, 42vw, 560px); }
+  .line-up { position: absolute; inset: 0; } .line-up img { position: absolute; top: 12%; right: calc(var(--side) + var(--k) * var(--step)); height: 76%; width: auto; max-width: none; filter: brightness(calc(1 - var(--k) * 0.06)) drop-shadow(0 24px 24px rgb(20 21 18 / 0.28)); transition: transform 280ms var(--out); transition-delay: calc(var(--k) * 30ms); }
+  .of-3 { --side: 7%; --step: 11%; } .of-1 { --side: 9%; --step: 0%; }
+  /* A photo with its wall ends softly before the words begin. */
+  .line-up.wall { left: auto; aspect-ratio: 1; } .line-up.wall img { inset: 0; width: 100%; height: 100%; object-fit: cover; filter: none; mask-image: linear-gradient(90deg, transparent, #000 34%); }
+  @media (prefers-reduced-motion: no-preference) { li:not([data-here]) > .line-up:not(.wall) img { transform: translateX(calc(10% + var(--k) * 30%)); } }
+  .new-say { position: relative; display: grid; justify-items: start; width: min(48%, 560px); padding: 0 0 32px clamp(32px, 5vw, 80px); } h3 { font-size: clamp(2.25rem, 1rem + 3.4vw, 4rem); font-weight: 800; letter-spacing: -0.042em; line-height: 1.04; overflow-wrap: anywhere; }
+  .new-about { margin-top: 16px; color: var(--text-soft); font-size: var(--f-lead); } .new-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin-block: 8px 32px; } .new-price b { color: var(--ink); font: 700 1.75rem/40px var(--head); letter-spacing: -0.035em; } .new-price span { color: var(--text-soft); }
+  .new-move { position: absolute; inset: auto auto 24px clamp(24px, 4.4vw, 72px); display: flex; align-items: center; gap: 8px; } button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--r2); background: none; color: var(--ink); transition: background-color 160ms; }
+  .new-dots { display: flex; gap: 8px; } .new-dots i { width: 8px; height: 8px; border-radius: 4px; background: rgb(20 21 18 / 0.24); transition: width 240ms var(--out), background-color 240ms; } .new-dots i[data-here] { width: 24px; background: var(--ink); }
+  @media (hover: hover) { button:hover { background: #fff; } }
+  @media (max-width: 760px) {
+    li { height: auto; grid-template-rows: 296px auto; gap: 32px; align-items: start; padding-block: 32px 88px; } .new-say { width: auto; padding: 0 24px; } .new-price { margin-bottom: 24px; } .new-price b { font-size: 1.5rem; }
+    .line-up { position: relative; inset: auto; height: 296px; } .line-up img { top: 0; height: 100%; } .of-3 { --side: calc(50% - 120px); --step: 48px; } .of-1 { display: grid; justify-items: center; } .of-1 img { position: static; height: 296px; }
+    li:has(.wall) { grid-template-rows: auto auto; gap: 0; padding-top: 0; } .line-up.wall { height: auto; max-height: 420px; } .line-up.wall img { position: absolute; mask-image: linear-gradient(0deg, transparent, #000 24%); }
+    .new-move { inset: auto 0 16px; justify-content: center; }
+  }
+</style>
+<script>
+  import { isStill } from '~/client/still';
+  const part = document.querySelector<HTMLElement>('[data-arrivals]');
+  const list = part?.querySelector<HTMLElement>('[data-line]');
+  if (part && list && list.children.length > 1) {
+    const slides = [...list.children], dots = [...part.querySelectorAll('.new-dots i')], n = slides.length, calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const STAY = 8000;
+    let at = 0, seen = false, held = false, next = 0;
+    const show = (i: number) => list.scrollTo({ left: ((i + n) % n) * list.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' });
+    /** Waits, then moves on. While nobody can see it, or somebody has a finger or the cursor on it, it looks again a second later. */
+    const wait = (ms: number) => { clearTimeout(next); next = window.setTimeout(() => { if (calm.matches || isStill() || !seen || held || document.hidden) wait(1000); else show(at + 1); }, ms); };
+    list.addEventListener('scroll', () => {
+      const now = Math.round(list.scrollLeft / list.clientWidth);
+      if (now === at) return;
+      at = now;
+      [slides, dots].forEach((all) => all.forEach((x, i) => x.toggleAttribute('data-here', i === at)));
+      wait(STAY);
+    }, { passive: true });
+    const touched = () => wait(STAY * 2);
+    list.addEventListener('touchstart', touched, { passive: true });
+    list.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) touched(); }, { passive: true });
+    part.querySelectorAll<HTMLElement>('[data-turn]').forEach((b) => b.addEventListener('click', () => { show(at + Number(b.dataset.turn)); touched(); }));
+    const stage = part.querySelector<HTMLElement>('[data-stage]')!;
+    stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') held = true; });
+    stage.addEventListener('pointerleave', () => { held = false; });
+    stage.addEventListener('focusin', (e) => { held = (e.target as Element).matches(':focus-visible'); });
+    stage.addEventListener('focusout', () => { held = false; });
+    new IntersectionObserver(([e]) => { seen = e.isIntersecting; }, { threshold: 0.6 }).observe(stage);
+    wait(STAY);
+  }
+</script>

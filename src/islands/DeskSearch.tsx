@@ -17,7 +17,7 @@ const places: [string, IconName, Area, string?][] = [
   ['Dashboard', 'chart', 'Dashboard'], ['Orders', 'bag', 'Orders'], ['Repairs', 'repair', 'Repairs'], ['Trade-ins', 'trade', 'Trade-ins'], ['Messages', 'chat', 'Messages'],
   ['Stock', 'box', 'Stock'], ['Running low', 'box', 'Stock', 'low'], ['Everything that came in and went out', 'box', 'Stock', 'book'], ['Buying', 'cash', 'Buying'], ['What to buy', 'cash', 'Buying', 'buy'], ['What stands still', 'cash', 'Buying', 'still'], ['Suppliers', 'cash', 'Buying', 'suppliers'], ['Check your ledger', 'approve', 'Ledger'], ['Products', 'shop', 'Products'], ['Categories', 'shop', 'Products', 'categories'],
   ['Repair prices', 'tag', 'Prices'], ['Trade-in values', 'tag', 'Prices', 'trade-in'], ['Delivery areas', 'tag', 'Prices', 'delivery'], ['Sale', 'tag', 'Prices', 'sale'], ['Promo codes', 'tag', 'Prices', 'codes'],
-  ['Customers', 'people', 'Customers'], ['Shop details, warranty and opening hours', 'settings', 'Settings'], ['Your password', 'settings', 'Settings', 'password'], ['Who works here', 'settings', 'Settings', 'team'],
+  ['Customers', 'people', 'Customers'], ['Shop details, warranty and opening hours', 'settings', 'Settings'], ['Reviews of customers', 'settings', 'Settings', 'reviews'], ['Your password', 'settings', 'Settings', 'password'], ['Who works here', 'settings', 'Settings', 'team'],
 ];
 
 /** One box that finds everything: an order by its reference, a customer by phone, a product by name, or a part of the desk. */

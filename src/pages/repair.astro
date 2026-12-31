@@ -1,5 +1,7 @@
 ---
-import CurvedPhoto from '~/components/CurvedPhoto.astro';
+import RepairMessage from '~/components/RepairMessage.astro';
+import Steps from '~/components/Steps.astro';
+import Top from '~/components/Top.astro';
 import Repair from '~/islands/Repair';
 import Page from '~/layouts/Page.astro';
 import { getCatalog, pageCache } from '~/lib/catalog';
@@ -8,41 +10,40 @@ import { getShop } from '~/lib/shop';
 import { repairTerms } from '~/lib/terms';
 const [{ repairPrices, tradeInValues }, shop] = await Promise.all([getCatalog(), getShop()]);
 Astro.cache.set(pageCache);
-const steps = [
+// With WhatsApp a repair is one message, and the shop answers with the price. As long as the shop has typed no number, the form that books a day stands here instead.
+const chat = Boolean(shop.whatsapp);
+const terms = repairTerms(shop);
+const steps: [string, string][] = chat ? [
+  ['Send the message', 'Say what is wrong. A photo in the chat helps us too.'],
+  ['Get your price', 'We tell you what it may be and what it costs.'],
+  ['Bring it in', `Come to the shop${shop.address ? ` in ${shop.address.join(', ')}` : ''}. Back it up first, if it still turns on.`],
+] : [
   ['Ask for a day here', 'Pick the problem and the day that suits you. We call you to confirm it.'],
   ['Bring the phone in', 'Back it up first, if it still turns on.'],
-  ['Say yes to the price', 'We check it and tell you the price before we open it.'],
-  ['Follow it online', 'See when it is ready with your reference.'],
+  ['Say yes to the price', 'We check it and tell you the price before we open it. Then you follow it online with your reference.'],
 ];
 ---
-<Page title="Book a repair" description="Book an iPhone repair: screen, battery, camera, charging port, back glass and more.">
-  <section class="top">
-    <div class="pic"><CurvedPhoto file="site-repair" alt="Hands repairing an open iPhone on a workbench" eager /></div>
-    <div class="wrap"><h1>Tell us what broke</h1><p>Pick the problem, choose a day, and bring it in. You approve the price before we open the phone.</p></div>
-  </section>
-  <section class="wrap book"><Repair client:load prices={repairPrices} values={tradeInValues} terms={repairTerms(shop)} auth={publicAuth(shop)} /></section>
-  <section class="how">
-    <div class="wrap">
-      <h2>How a repair goes</h2>
-      <ol>{steps.map(([title, text], i) => <li><span class="num" aria-hidden="true">{i + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ol>
-    </div>
-  </section>
+<Page title={chat ? 'iPhone repairs' : 'Book a repair'} description={chat ? 'Tell iPhone World in one message what is wrong with your iPhone, and get a price for the repair.' : 'Book an iPhone repair: screen, battery, camera, charging port, back glass and more.'}>
+  <div class="wrap page">
+    {chat ? (
+      <>
+        <div class="fixit">
+          <Top eyebrow="Repairs" title="Send one message, get a price" text="Write what is wrong with your iPhone. We answer with what it may be and what it costs." />
+          <RepairMessage shop={shop} id="problem" />
+        </div>
+        {terms.map((t) => <section class="promise"><h2>{t.name}</h2>{t.text.map((line) => <p>{line}</p>)}</section>)}
+      </>
+    ) : (
+      <>
+        <Top eyebrow="Repairs" title="Tell us what broke" text="Pick the problem, choose a day, and bring it in. You approve the price before we open the phone." />
+        <Repair client:load prices={repairPrices} values={tradeInValues} terms={terms} auth={publicAuth(shop)} />
+      </>
+    )}
+    <Steps eyebrow="Step by step" title="How a repair goes" steps={steps} />
+  </div>
 </Page>
 <style>
-  .top { position: relative; overflow: clip; background: var(--ink); color: #fff; }
-  .top .wrap { display: grid; align-content: center; min-height: clamp(250px, 25vw, 360px); padding-block: 40px; }
-  .top p { max-width: 38ch; margin-top: 14px; color: #d3d8d5; font-size: 1.125rem; }
-  .pic { position: absolute; inset: 0 0 0 50%; }
-  .book { padding-block: clamp(32px, 4vw, 60px) var(--section); }
-  .how { background: var(--mist); padding-block: var(--section); }
-  ol { display: grid; grid-template-columns: repeat(4, 1fr); gap: 24px clamp(20px, 3vw, 44px); margin-top: 28px; }
-  li p { margin-top: 5px; color: var(--text-soft); }
-  li > span { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 14px; border-radius: 50%; background: var(--lime); color: var(--moss); font-weight: 700; }
-  h3 { font-size: 1.0625rem; }
-  @media (max-width: 900px) {
-    .top .wrap { min-height: 0; padding-block: 20px 30px; }
-    .pic { position: static; }
-    .pic :global(.curved) { height: 40vw; min-height: 0; }
-    ol { grid-template-columns: 1fr 1fr; }
-  }
+  .fixit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 32px 24px; border-radius: var(--r4); background: #fff; box-shadow: var(--low); } .fixit :global(.top) { margin: 0; }
+  .promise { display: grid; gap: 8px; margin-top: 16px; padding: 24px; border-radius: var(--r3); background: #fff; box-shadow: var(--low); } .promise h2 { font-size: 1.25rem; letter-spacing: -0.03em; }
+  @media (min-width: 900px) { .fixit { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 64px; padding: 56px; } .promise { margin-top: 24px; padding: 32px 56px; } }
 </style>

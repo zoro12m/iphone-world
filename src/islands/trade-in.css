@@ -1,24 +1,25 @@
-.ti { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: clamp(20px, 3vw, 40px); align-items: start; }
-.ti-ask { display: grid; gap: 24px; }
+.ti { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(300px, 1fr); gap: 24px; align-items: start; }
+.ti-ask { display: grid; gap: 32px; padding: 32px 24px; border-radius: var(--r4); background: #fff; box-shadow: var(--low); }
 .ti fieldset { display: grid; gap: 10px; }
 .ti legend { margin-bottom: 8px; }
 .ti .hint { font-size: 0.9375rem; color: var(--text-soft); margin-top: -6px; }
-.ti .choices.two { display: grid; grid-template-columns: 1fr 1fr; }
+.ti .choices.two { display: grid; grid-template-columns: 1fr 1fr; } .ti .choices.two .choice, .ti .choices.two .choice > span { height: 100%; align-content: start; }
 .ti-pair { display: grid; grid-template-columns: 1.6fr 1fr; gap: 14px; }
-.ti-offer { position: sticky; top: calc(var(--header) + 24px); display: grid; gap: 16px; padding: clamp(22px, 2.6vw, 34px); border-radius: 24px; background: var(--ink); color: #fff; --focus: var(--lime); }
-.ti-offer .field input { color: var(--text); }
+.ti-offer { position: sticky; top: calc(var(--header) + 24px); display: grid; gap: 24px; padding: 32px 24px; border-radius: var(--r4); background: radial-gradient(80% 60% at 90% 0, #30332b, transparent 70%), var(--ink); color: #fff; --focus: var(--lime); }
+.ti-offer .field input { color: var(--text); } .ti-offer .field > span:first-child { color: #fff; }
 .ti-offer .field .error { color: #ffb4ab; }
-.ti-label { font-weight: 560; }
-.ti-price { font-variant-numeric: normal; font-size: clamp(2.25rem, 3.8vw, 3.25rem); font-weight: var(--bold); letter-spacing: -0.04em; line-height: 0.95; color: var(--lime-bright); }
+.ti-label { font-weight: 600; }
+.ti-price { color: #fff; font: 700 clamp(2.25rem, 3.8vw, 3.25rem)/1 var(--head); font-variant-numeric: normal; letter-spacing: -0.045em; }
 .ti-price.words { font-size: 1.875rem; letter-spacing: -0.03em; }
-.ti-price span { font-size: 0.42em; font-weight: 560; letter-spacing: 0; color: #fff; }
-.ti-next { display: grid; gap: 8px; padding-block: 16px; border-block: 1.5px solid var(--graphite-line); } .ti-next p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; } .ti-next b { font-size: 1.25rem; color: var(--lime-bright); } .ti-next .link { justify-self: start; color: #fff; }
-.ti-small { color: #c4c9c6; font-size: 0.9688rem; }
+.ti-price span { font: 500 0.42em/1 var(--font); letter-spacing: 0; color: #c4c7bc; }
+.ti-next { display: grid; gap: 8px; padding-block: 16px; border-block: 1px solid var(--graphite-line); } .ti-next p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; } .ti-next b { font: 700 1.25rem/1.4 var(--head); color: var(--lime-bright); } .ti-next .link { justify-self: start; color: #fff; }
+.ti-small { color: #c4c7bc; font-size: 0.9375rem; }
 .ti-offer .btn { --bg: var(--lime); --fg: var(--moss); --sweep: #fff; --sweep-fg: var(--ink); }
-.ti-done { display: grid; gap: 18px; justify-items: start; max-width: 640px; animation: ti-in 420ms var(--out); }
+.ti-done { display: grid; gap: 24px; justify-items: start; max-width: 800px; padding: clamp(24px, 4vw, 48px); border-radius: var(--r4); background: #fff; box-shadow: var(--low); font-size: var(--f-lead); animation: ti-in 420ms var(--out); }
 @keyframes ti-in { from { opacity: 0; transform: translateY(14px); } }
-@media (max-width: 860px) {
-  .ti { grid-template-columns: 1fr; }
+@media (min-width: 900px) { .ti-ask, .ti-offer { padding: 48px; } }
+@media (max-width: 899px) {
+  .ti { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .ti-offer { position: static; }
 }
 @media (max-width: 430px) { .ti .choices.two { gap: 6px; } .ti .choices.two .choice > span { height: 100%; padding: 10px 13px; } .ti .choices.two .choice { height: 100%; } }

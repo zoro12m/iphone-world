@@ -21,7 +21,7 @@ import { curves } from '~/config/logo';
   /* On a narrow screen they run behind the small text. */
   @media (max-width: 900px) { .curves { opacity: 0.55; } }
   .light { display: none; }
-  .tip { stroke: #55700c; }
+  .tip { stroke: var(--deep, #55700c); }
   @media (prefers-reduced-motion: no-preference) {
     .curve { stroke-dasharray: 1000; animation: curve-draw 1300ms var(--in-out) calc(var(--i) * 160ms) both; }
     .curves[data-light] .light { display: block; }

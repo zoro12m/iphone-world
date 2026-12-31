@@ -1,6 +1,7 @@
 import { shop as start, type Shop } from '~/config/shop';
 import { brandsFrom } from './brands';
 import { offerOf, readGiftCard, type GiftRules } from './gift';
+import { readReviews, type Review } from './reviews';
 import { isConfigured, select } from './supabase';
 
 /**
@@ -20,6 +21,7 @@ export interface ShopSettings {
   announcementEn: string;
   /** One brand on each line. */
   brands: string;
+  reviews: Review[];
   freeDeliveryOver: number;
   saleTitle: string;
   warrantyNew: string;
@@ -47,6 +49,7 @@ export function readSettings(rows: SettingRow[]): ShopSettings {
     instagram: text('instagram'), facebook: text('facebook'), tiktok: text('tiktok'), announcementEnabled: saved.get('announcementEnabled') === true, announcementEn: text('announcementEn'),
     // Until somebody saves this box the names the site starts with count. An empty box means no strip.
     brands: saved.has('brands') ? text('brands') : start.brands.join('\n'),
+    reviews: readReviews(saved.get('reviews')),
     freeDeliveryOver: Number(saved.get('freeDeliveryOver')) || 0, saleTitle: text('saleTitle'),
     warrantyNew: text('warrantyNew'), warrantyUsed: text('warrantyUsed'), warrantyRepair: text('warrantyRepair'), returns: text('returns'), accountsOn: saved.get('accountsOn') === true, giftCard: readGiftCard(saved.get('giftCard')),
     saleEnds: Number.isNaN(Date.parse(text('saleEnds'))) ? '' : text('saleEnds'),
@@ -56,12 +59,14 @@ export function readSettings(rows: SettingRow[]): ShopSettings {
 function toShop(s: ShopSettings): Shop {
   const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean);
   const orNothing = (text: string) => (text ? lines(text) : null);
+  /** A place begins with a capital letter, however somebody typed it: "Tripoli-maarad" is Tripoli, Maarad. */
+  const place = (line: string) => line.replace(/(\p{L})-(?=\p{L})/gu, '$1, ').replace(/(^|, )(\p{Ll})/gu, (_, before, letter) => before + letter.toUpperCase());
   return {
     ...start,
     whatsapp: s.whatsapp || start.whatsapp, phone: s.phoneDisplay || start.phone, email: s.email || start.email, mapUrl: s.mapsUrl || start.mapUrl,
-    address: s.addressEn ? lines(s.addressEn) : start.address, hours: s.hoursEn ? lines(s.hoursEn) : start.hours,
+    address: s.addressEn ? lines(s.addressEn).map(place) : start.address, hours: s.hoursEn ? lines(s.hoursEn) : start.hours,
     instagram: s.instagram || start.instagram, facebook: s.facebook || start.facebook, tiktok: s.tiktok || start.tiktok,
-    announcement: (s.announcementEnabled && s.announcementEn) || start.announcement, brands: brandsFrom(s.brands), freeDeliveryOver: s.freeDeliveryOver || start.freeDeliveryOver,
+    announcement: (s.announcementEnabled && s.announcementEn) || start.announcement, brands: brandsFrom(s.brands), reviews: s.reviews, freeDeliveryOver: s.freeDeliveryOver || start.freeDeliveryOver,
     terms: { warrantyNew: orNothing(s.warrantyNew), warrantyUsed: orNothing(s.warrantyUsed), warrantyRepair: orNothing(s.warrantyRepair), returns: orNothing(s.returns) },
     accounts: s.accountsOn,
     // Without a gift there is nothing to promise.

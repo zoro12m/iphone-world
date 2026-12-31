@@ -26,13 +26,12 @@ const [promise, button] = {
 </form>
 
 <style>
-  .picker { position: relative; padding: clamp(20px, 2.6vw, 38px); border-radius: 30px; background: #fff; box-shadow: 0 0 0 1px var(--line), 0 30px 60px -42px rgb(28 28 28 / 0.5); }
-  h2 { font-size: clamp(1.3125rem, 1.8vw, 1.625rem); }
+  .picker { position: relative; padding: clamp(20px, 2.6vw, 38px); border-radius: var(--r3); background: #fff; box-shadow: var(--high); }
+  h2 { font-size: var(--f-sub); letter-spacing: -0.03em; }
   p { margin-top: 6px; color: var(--text-soft); }
-  .answer { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-  .answer select { flex: 1 1 220px; width: auto; min-height: 54px; font-weight: 580; }
-  .answer .btn { flex: 1 0 auto; min-height: 54px; border-radius: 27px; }
-  @media (max-width: 760px) { .picker { border-radius: 24px; } }
+  .answer { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+  .answer select { flex: 1 1 220px; width: auto; font-weight: 580; }
+  .answer .btn { flex: 1 0 auto; }
 </style>
 
 <script>

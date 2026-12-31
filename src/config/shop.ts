@@ -1,4 +1,5 @@
 import type { GiftOffer } from '~/lib/gift';
+import type { Review } from '~/lib/reviews';
 
 /** What the site knows about the shop. Anything `null` is not known, and the site leaves it out instead of inventing it. */
 export interface Shop {
@@ -22,6 +23,8 @@ export interface Shop {
   announcement: string | null;
   /** The brands the shop deals with, as names passing by on the home page. Empty: no strip. */
   brands: string[];
+  /** What customers really wrote, with their yes. The owner types them. */
+  reviews: Review[];
   /** Delivery is free from this amount. 0 means never. The database applies it to the order. */
   freeDeliveryOver: number;
   /** A sale with a last day. When `ends` has passed, the database puts the old prices back: see src/middleware.ts. */
@@ -50,6 +53,7 @@ export const shop: Shop = {
   announcement: null,
   // The owner named these three on 27 December 2026.
   brands: ['Apple', 'Samsung', 'Tecno'],
+  reviews: [],
   freeDeliveryOver: 0,
   sale: null,
   terms: { warrantyNew: null, warrantyUsed: null, warrantyRepair: null, returns: null },

@@ -1,61 +1,44 @@
 ---
-import Icon from './Icon.astro';
-import { phoneLink, whatsappLink, type Shop } from '~/config/shop';
+import Logo from './Logo.astro';
+import Reach from './Reach.astro';
+import { whatsappLink, type Shop } from '~/config/shop';
 
+/** The end of every page: how to reach the shop, then where everything is. On black, in the same letters and corners as the rest. */
 const { shop } = Astro.props as { shop: Shop };
-const whatsapp = whatsappLink(shop, 'Hello iPhone World');
-const socials = [['Instagram', shop.instagram], ['Facebook', shop.facebook], ['TikTok', shop.tiktok]].filter((s): s is [string, string] => Boolean(s[1]));
-const reach = Boolean(shop.address || shop.phone || whatsapp || shop.email || shop.hours);
-const columns = [
-  ['Help', [['/choose', 'Help me choose'], ['/track', 'Track an order'], ['/contact', 'Contact us']]],
-  ['More', [...(shop.accounts ? [['/account', 'Your account']] : []), ['/privacy', 'Your privacy'], ['/credits', 'Photo credits']]],
-] as const;
+const known = Boolean(shop.address || shop.phone || whatsappLink(shop, '') || shop.email || shop.hours || shop.instagram || shop.facebook || shop.tiktok);
+// The page to contact the shop has all of this already.
+const reach = known && !/^\/contact\/?$/.test(Astro.url.pathname);
+const ends: [string, [string, string][]][] = [
+  ['Shop', [['/shop', 'All products'], ['/sale', 'On sale'], ['/repair', 'Repairs'], ['/trade-in', 'Trade in']]],
+  ['Help', [['/choose', 'Help me choose'], ['/track', 'Track an order'], ...(shop.accounts ? [['/account', 'Your account'] as [string, string]] : []), ['/contact', 'Contact'], ['/privacy', 'Your privacy'], ['/credits', 'Photo credits']]],
+];
 ---
 <footer class="footer">
-  <div class="wrap in">
-    {reach && <h2>Come by, call or write.</h2>}
-    {reach && <address>
-      {shop.address && <a class="big" href={shop.mapUrl ?? '/contact'}><Icon name="pin" size={22} /><span>{shop.address.join(', ')}</span></a>}
-      {shop.phone && <a class="big num" href={phoneLink(shop.phone)}><Icon name="call" size={22} /><span>{shop.phone}</span></a>}
-      {whatsapp && <a class="big" href={whatsapp} data-chat-waits><Icon name="whatsapp" size={22} /><span>WhatsApp</span></a>}
-      {(socials.length > 0 || shop.email) && <p class="also">{socials.map(([name, url]) => <a href={url} rel="noopener">{name}</a>)}{shop.email && <a href={`mailto:${shop.email}`}><Icon name="mail" size={19} /><span>{shop.email.split('@')[0]}<wbr />@{shop.email.split('@')[1]}</span></a>}</p>}
-      {shop.hours && <p class="hours">{shop.hours.join('\n')}</p>}
-    </address>}
-    <div class="links">
-      {columns.map(([title, links]) => (
-        <nav aria-label={title}>{links.map(([href, label]) => <a href={href}>{label}</a>)}</nav>
-      ))}
+  <div class="wrap">
+    {reach && (
+      <div class="end-top" data-chat-waits>
+        <div class="end-say"><p class="eyebrow">Contact</p><h2>Questions? Ask the shop.</h2></div>
+        <address><Reach at="end" /></address>
+      </div>
+    )}
+    <div class="end-links">
+      <a class="end-logo" href="/" aria-label={`${shop.name}, home`}><Logo /></a>
+      {ends.map(([title, links]) => <nav aria-label={title}><h3>{title}</h3><ul>{links.map(([href, name]) => <li><a href={href}>{name}</a></li>)}</ul></nav>)}
     </div>
-    <p class="legal">{shop.name} is an independent shop. It is not affiliated with, sponsored by or approved by Apple Inc. iPhone, AirPods and MagSafe are trademarks of Apple Inc. Other brand names belong to their owners.</p>
+    <p class="legal">{shop.name} is an independent shop. It is not affiliated with, sponsored by or approved by Apple Inc., and it is not an official dealer of Samsung or Huawei. iPhone, AirPods and MagSafe are trademarks of Apple Inc. Other brand names and marks belong to their owners.</p>
   </div>
 </footer>
 
 <style>
-  /* Lime from edge to edge. The page above ends in its curve. */
-  .footer { overflow: clip; margin-top: -60px; background: var(--lime); color: #1d2208; --focus: var(--ink); }
-  .in { padding-block: 96px calc(24px + var(--dock)); }
-  h2 { max-width: 12ch; margin-bottom: 20px; font-size: clamp(1.875rem, 8.6vw, 2.375rem); font-weight: var(--show); line-height: 1.02; letter-spacing: -0.04em; }
-  address { display: grid; justify-items: start; font-style: normal; }
-  .big { display: flex; align-items: center; gap: 13px; width: 100%; min-height: 56px; border-top: 1px solid rgb(28 28 28 / 0.2); font-size: 1.125rem; font-weight: 560; letter-spacing: -0.015em; text-decoration: none; }
-  .big :global(svg) { flex: none; }
-  .also { display: flex; flex-wrap: wrap; gap: 0 22px; width: 100%; max-width: none; padding-block: 8px; border-top: 1px solid rgb(28 28 28 / 0.2); }
-  .also a { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 44px; text-decoration: none; overflow-wrap: anywhere; }
-  .also :global(svg) { flex: none; }
-  .hours { white-space: pre-line; padding-block: 14px; }
-  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 20px; margin-top: 0; padding-top: 16px; border-top: 1px solid rgb(28 28 28 / 0.2); }
-  .links a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
-  .legal { max-width: none; margin-top: 22px; font-size: 0.8125rem; line-height: 1.5; }
-  /* On a computer the words stand left, the ways to reach the shop right, and the links in one line. */
-  @media (min-width: 761px) {
-    .footer { margin-top: -110px; }
-    .in { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 0 clamp(32px, 6vw, 96px); padding-block: 178px 32px; }
-    h2 { margin: 0; font-size: clamp(2.5rem, 4.4vw, 4rem); }
-    address { grid-column: 2; }
-    .big { min-height: 62px; font-size: 1.25rem; }
-    .links, .legal { grid-column: 1 / -1; }
-    .links { display: flex; flex-wrap: wrap; justify-content: space-between; margin-top: 44px; padding-top: 12px; }
-    .links nav { display: flex; flex-wrap: wrap; gap: 0 clamp(20px, 2.6vw, 38px); }
-    .legal { margin-top: 18px; font-size: 0.875rem; }
-  }
-  @media (hover: hover) { .links a:hover, .also a:hover, .big:hover { text-decoration: underline; text-underline-offset: 0.25em; } }
+  .footer { position: relative; overflow: clip; padding-block: clamp(56px, 6vw, 96px) calc(24px + var(--dock)); border-radius: var(--r4) var(--r4) 0 0; background: radial-gradient(70% 60% at 88% 0, #30332b, transparent 70%), var(--ink); color: #c4c7bc; --focus: var(--lime); }
+  .eyebrow { color: var(--lime); } h2 { color: #fff; } h3 { color: #fff; font: 600 0.75rem/16px var(--font); letter-spacing: 0.14em; text-transform: uppercase; }
+  address { font-style: normal; }
+  .end-say { margin-bottom: 32px; }
+  .end-links { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 16px; } .end-top + .end-links { margin-top: 48px; padding-top: 40px; border-top: 1px solid rgb(255 255 255 / 0.12); }
+  .end-logo { grid-column: 1 / -1; justify-self: start; padding-block: 4px; color: #fff; } .end-logo :global(.logo) { width: auto; height: 48px; }
+  ul { margin-top: 8px; } li a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
+  .legal { max-width: none; margin-top: 32px; padding-top: 24px; border-top: 1px solid rgb(255 255 255 / 0.12); color: #a3a69b; font-size: 0.8125rem; line-height: 20px; }
+  @media (hover: hover) { li a:hover { color: #fff; text-decoration: underline; text-decoration-color: var(--lime); text-decoration-thickness: 2px; text-underline-offset: 0.3em; } }
+  @media (min-width: 700px) { .end-links { grid-template-columns: 1.4fr 1fr 1fr; } .end-logo { grid-column: auto; } }
+  @media (min-width: 1000px) { .end-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 64px; } .end-say { margin: 0; } }
 </style>

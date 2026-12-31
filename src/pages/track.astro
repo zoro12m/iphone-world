@@ -1,32 +1,27 @@
 ---
-import Icon from '~/components/Icon.astro';
+import Head from '~/components/Head.astro';
+import QuickHelp from '~/components/QuickHelp.astro';
+import Top from '~/components/Top.astro';
 import Track from '~/islands/Track';
 import Page from '~/layouts/Page.astro';
 import { getShop } from '~/lib/shop';
 const shop = await getShop();
+const refs = [['IW', 'An order. You saw it right after ordering.'], ['RP', 'A repair. It is on your repair ticket.'], ['TI', 'A trade-in. You saw it after asking for an offer.']];
 ---
 <Page title="Track an order or repair" description="See where your order, repair or trade-in is, with your reference and phone number.">
   <div class="wrap page">
-    <div class="main"><h1>Track your order or repair</h1><p>Enter the reference we gave you and the phone number you used.</p><Track client:load giftCard={Boolean(shop.giftCard)} /></div>
-    <aside>
-      <h2>Where is my reference?</h2>
-      <ul>
-        <li><Icon name="bag" /><span><b>Orders start with IW</b>You saw it right after ordering.</span></li>
-        <li><Icon name="repair" /><span><b>Repairs start with RP</b>It is on your repair ticket.</span></li>
-        <li><Icon name="trade" /><span><b>Trade-ins start with TI</b>You saw it after asking for an offer.</span></li>
-      </ul>
-      <p>Lost it? {shop.accounts && <><a class="link" href="/account">Sign in to your account</a>, or </>}<a class="link" href="/contact">{shop.accounts ? 'ask us' : 'Ask us'}</a>{!shop.accounts && ' and we look it up with your phone number'}.</p>
-    </aside>
+    <Top eyebrow="Track" title="Where is my order or repair?" text="Type the reference we gave you and the phone number you used." />
+    <div class="sheet-card"><Track client:load giftCard={Boolean(shop.giftCard)} /></div>
+    <section class="part">
+      <Head eyebrow="Your reference" title="Where do I find it?" />
+      <dl class="sheet-card">{refs.map(([start, text]) => <div><dt>{start}</dt><dd>{text}</dd></div>)}</dl>
+      <p class="lost">Lost it? {shop.accounts && <><a class="link" href="/account">Sign in to your account</a>, or </>}<a class="link" href="/contact">{shop.accounts ? 'ask us' : 'Ask us'}</a>{!shop.accounts && ' and we look it up with your phone number'}.</p>
+    </section>
+    <section class="part"><Head eyebrow="Help" title="Something else?" /><QuickHelp but="/track" /></section>
   </div>
 </Page>
 <style>
-  .page { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); gap: clamp(32px, 6vw, 96px); align-items: start; padding-block: clamp(28px, 4vw, 56px) var(--section); min-height: 56svh; }
-  .main > p { margin: 12px 0 28px; color: var(--text-soft); font-size: 1.125rem; }
-  aside { display: grid; gap: 14px; padding: clamp(20px, 2.4vw, 30px); border-radius: 24px; background: var(--mist); }
-  h2 { font-size: 1.25rem; }
-  li { display: grid; grid-template-columns: auto 1fr; gap: 14px; padding-block: 10px; line-height: 1.4; }
-  li :global(svg) { margin-top: 2px; color: #55700c; }
-  b { display: block; font-weight: 620; }
-  li span { color: var(--text-soft); } li b { color: var(--text); }
-  @media (max-width: 900px) { .page { grid-template-columns: 1fr; } }
+  dl { padding-block: 8px; } dl > div { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 16px; align-items: baseline; padding-block: 16px; } dl > div + div { border-top: 1px solid var(--line); }
+  dt { color: var(--ink); font: 700 1.25rem/1.3 var(--head); letter-spacing: -0.02em; } dd { color: var(--text-soft); }
+  .lost { margin-top: 24px; color: var(--text-soft); }
 </style>

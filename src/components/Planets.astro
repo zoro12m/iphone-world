@@ -1,0 +1,77 @@
+---
+import { logo } from '~/config/logo';
+import { huawei, samsung } from '~/config/marks';
+
+/**
+ * The world of iPhone World: Saturn with the apple of the shop's own logo, and two smaller planets around the words of the first screen, where the owner drew them.
+ * Those two carry the marks of Samsung and Huawei, as the owner asked: src/config/marks.ts.
+ * Only a picture, so nobody hears about it. Everything is measured in the size of the heading, so it stands in the same place on every screen and never on a word.
+ */
+const half = (r: number, front: boolean) => `M${front ? r : -r} 0A${r} ${r} 0 0 1 ${front ? -r : r} 0`;
+/** Planets that carry the mark of a brand. The mark lies flat on it and keeps its shape. `wide` is the mark in hundredths of the planet. */
+const worlds = [{ as: 'p1', mark: huawei, wide: 56, light: true }, { as: 'p2', mark: samsung, wide: 84, light: false }];
+---
+<div class="sky" aria-hidden="true">
+  <svg width="0" height="0"><defs>
+    <linearGradient id="ring-light" gradientUnits="userSpaceOnUse" x1="-107" y1="0" x2="107" y2="0"><stop stop-color="#d9f07a" /><stop offset="0.45" stop-color="#a7ca28" /><stop offset="1" stop-color="#7d9a17" /></linearGradient>
+    <radialGradient id="ball" cx="0.34" cy="0.28" r="0.82"><stop stop-color="#6a6e60" /><stop offset="0.36" stop-color="#34372f" /><stop offset="0.8" stop-color="#141512" /></radialGradient>
+    <radialGradient id="ball-edge" cx="0.6" cy="0.62" r="0.66"><stop offset="0.8" stop-color="#a7ca28" stop-opacity="0" /><stop offset="1" stop-color="#c9e65a" stop-opacity="0.95" /></radialGradient>
+    <radialGradient id="ball-edge-small" cx="0.6" cy="0.62" r="0.66"><stop offset="0.82" stop-color="#a7ca28" stop-opacity="0" /><stop offset="1" stop-color="#c9e65a" stop-opacity="0.8" /></radialGradient>
+    <radialGradient id="ball-light" cx="0.34" cy="0.28" r="0.86"><stop stop-color="#e6f6a2" /><stop offset="0.42" stop-color="#b9dc3c" /><stop offset="1" stop-color="#83a01a" /></radialGradient>
+    <radialGradient id="edge-dark" cx="0.42" cy="0.4" r="0.66"><stop offset="0.78" stop-color="#4f6a08" stop-opacity="0" /><stop offset="1" stop-color="#4f6a08" stop-opacity="0.55" /></radialGradient>
+    <clipPath id="ball-shape"><circle r="62" /></clipPath><clipPath id="ball-small"><circle r="50" /></clipPath>
+  </defs></svg>
+  <i class="star s1"></i><i class="star s2"></i><i class="star s3"></i>
+  {worlds.map(({ as, mark, wide, light }) => (
+    <svg class={`planet ${as}`} viewBox="-50 -50 100 100">
+      <circle r="50" fill={light ? 'url(#ball-light)' : 'url(#ball)'} />
+      <g clip-path="url(#ball-small)" fill="none" stroke="#fff" stroke-opacity={light ? 0.22 : 0.08}><path d="M-52 -30Q0 -14 52 -30" stroke-width="7" /><path d="M-52 30Q0 50 52 30" stroke-width="8" /></g>
+      <circle r="50" fill={light ? 'url(#edge-dark)' : 'url(#ball-edge-small)'} />
+      <path d={mark} fill={light ? '#141512' : '#fff'} transform={`scale(${wide / 24}) translate(-12 -12)`} />
+    </svg>
+  ))}
+  <div class="saturn">
+    <div class="tilt">
+      {/* The rings are circles seen from the side. Half of them lies behind the planet, half in front of it. */}
+      {[false, true].map((front) => (
+        <>
+          {front && (
+            <svg class="ball" viewBox="-120 -120 240 240">
+              <circle r="62" fill="url(#ball)" />
+              <g clip-path="url(#ball-shape)" fill="none"><g stroke="#fff" stroke-opacity="0.07"><path d="M-70 -34Q0 -14 70 -34" stroke-width="9" /><path d="M-70 44Q0 66 70 44" stroke-width="7" /></g><path d="M-70 8Q0 60 70 8" stroke="#000" stroke-opacity="0.35" stroke-width="9" /></g>
+              <circle r="62" fill="url(#ball-edge)" />
+            </svg>
+          )}
+          <svg class={front ? 'front' : 'back'} viewBox="-120 -120 240 240">
+            <g fill="none" transform="scale(1 0.27)">
+              <path d={half(87, front)} stroke="#d5ea7c" stroke-width="8" /><path d={half(100, front)} stroke="url(#ring-light)" stroke-width="13" /><path d={half(113, front)} stroke="#141512" stroke-opacity="0.8" stroke-width="3" />
+            </g>
+          </svg>
+        </>
+      ))}
+      {/* One moon lies behind the planet all the time. The other is the same one in front of it, and shows only on that half of the way. */}
+      <i class="moon far"><i></i></i><i class="moon near"><i></i></i>
+    </div>
+    <svg class="apple" viewBox="376 10 172 204"><path fill="#fff" d={logo.body} /><path fill="#a7ca28" d={logo.crescent} /><path fill="#a7ca28" d={logo.leaf} /></svg>
+  </div>
+</div>
+
+<style>
+  /* One em here is the size of the heading. */
+  .sky { position: absolute; inset: 0; font-size: clamp(2.25rem, 11vw, 4rem); pointer-events: none; } .sky > * { position: absolute; }
+  .saturn { top: -1.46em; right: -17px; width: 3.7em; height: 3.7em; } .saturn .tilt, .saturn .tilt > svg { position: absolute; inset: 0; } .saturn .tilt { font-size: 1.07em; transform: rotate(20deg); } .saturn svg { overflow: visible; }
+  .saturn .back { z-index: 1; } .saturn .ball { z-index: 2; filter: drop-shadow(0 0.16em 0.14em rgb(20 21 18 / 0.28)); } .saturn .front { z-index: 3; } .saturn .apple { position: absolute; left: 50%; top: 50%; z-index: 4; width: 25%; height: auto; transform: translate(-50%, -68%); }
+  /* The moon goes from side to side on one element and up and down on the one inside it. Together that is its way around the planet, and half of it lies behind. */
+  .moon { position: absolute; z-index: 0; left: 50%; top: 50%; } .moon i { position: absolute; width: 0.26em; height: 0.26em; margin: -0.13em; border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff, #d3d6cb 45%, #85887d); transform: translate(-1.2em, 0.38em); } .moon.near { z-index: 4; }
+  .planet { overflow: visible; } .p1 { left: 1.2em; top: -0.88em; width: 0.92em; height: 0.92em; filter: drop-shadow(0 0.1em 0.1em rgb(79 106 8 / 0.3)); } .p2 { left: 6em; top: 1.96em; width: 1.1em; height: 1.1em; filter: drop-shadow(0 0.12em 0.12em rgb(20 21 18 / 0.3)); }
+  .star { width: 4px; height: 4px; border-radius: 50%; background: var(--lime); } .s1 { left: 3.5em; top: -0.5em; } .s2 { left: 4.6em; top: 2.72em; background: var(--ink); } .s3 { left: 0.3em; top: -0.5em; background: var(--ink); width: 3px; height: 3px; }
+  @media (max-width: 359px) { .saturn { width: 3.3em; height: 3.3em; top: -1.34em; right: -12px; } .saturn .tilt { font-size: 0.95em; } }
+  @media (min-width: 901px) { .sky { font-size: clamp(2.45rem, 4.9vw, 4.5rem); } .saturn { left: 5.6em; right: auto; top: -1.56em; width: 4.2em; height: 4.2em; } .saturn .tilt { font-size: 1.2em; } }
+  @media (prefers-reduced-motion: no-preference) {
+    .moon { animation: moon-side 6s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate; } .moon.near { animation: moon-side 6s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate, moon-near 12s step-end infinite; } .moon i { transform: none; animation: moon-up 6s cubic-bezier(0.37, 0, 0.63, 1) -3s infinite alternate; }
+    .saturn { animation: drift 11s ease-in-out infinite alternate; } .p1 { animation: drift 7s ease-in-out -2s infinite alternate-reverse; } .p2 { animation: drift 9s ease-in-out -4s infinite alternate; }
+  }
+  @keyframes moon-side { from { transform: translateX(-2.1em); } to { transform: translateX(2.1em); } } @keyframes moon-near { 0% { opacity: 1; } 50% { opacity: 0; } }
+  @keyframes moon-up { from { transform: translateY(-0.57em); } to { transform: translateY(0.57em); } }
+  @keyframes drift { from { transform: translate(-2px, 3px); } to { transform: translate(3px, -4px); } }
+</style>

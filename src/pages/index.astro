@@ -1,15 +1,19 @@
 ---
+import Arrivals from '~/components/Arrivals.astro';
 import Brands from '~/components/Brands.astro';
-import FitsRow from '~/components/FitsRow.astro';
+import Head from '~/components/Head.astro';
 import Hero from '~/components/Hero.astro';
 import ProductCard from '~/components/ProductCard.astro';
+import RepairMessage from '~/components/RepairMessage.astro';
+import Reviews from '~/components/Reviews.astro';
 import Sale from '~/components/Sale.astro';
-import Trust from '~/components/Trust.astro';
+import Today from '~/components/Today.astro';
 import Page from '~/layouts/Page.astro';
+import { whatsappLink } from '~/config/shop';
 import { getCatalog, isAvailable, isGone, pageCache } from '~/lib/catalog';
 import { getShop } from '~/lib/shop';
 import { groupOf, groups, isAccessory, isPhone, onSale, ownCategories } from '~/lib/kind';
-import { small } from '~/lib/photos';
+import { isCut, small } from '~/lib/photos';
 import type { Product } from '~/lib/types';
 
 Astro.cache.set(pageCache);
@@ -18,34 +22,31 @@ const goods = found.products.filter((p) => !isGone(p));
 const saved = (p: Product) => (onSale(p) ? 1 - Number(p.price) / Number(p.compare_at_price) : 0);
 const rank = (p: Product) => Number(isAvailable(p)) * 8 + Number(p.featured) * 2 + Number(p.best_seller) + saved(p);
 const best = (list: Product[]) => [...list].sort((a, b) => rank(b) - rank(a));
-// A sale with a last day has a part of its own, with the clock. Without one, what costs less stands on the shelf with the rest.
-const deals = shop.sale ? best(goods.filter((p) => onSale(p) && isAvailable(p))).slice(0, 4) : [];
-const shown = new Set(deals);
-/** The first shelf: iPhones that can be bought today, then what else is there. What is sold out only comes when little is left. */
-const there = best(goods.filter((p) => !shown.has(p) && isAvailable(p)));
-const phones = there.filter(isPhone).slice(0, 5), others = there.filter((p) => !isPhone(p)).slice(0, Math.max(3, 8 - phones.length));
-const shelf = [...phones, ...others];
-if (shelf.length < 3) shelf.push(...best(goods.filter((p) => !shown.has(p) && !isAvailable(p))).slice(0, 4 - shelf.length));
-shelf.forEach((p) => shown.add(p));
-// More rows only when there is enough for one, so the page never gets long and empty. Every product is on it once at most.
-const row = (title: string, href: string, all: string, test: (p: Product) => boolean) => ({ title, href, all, items: best(goods.filter((p) => !shown.has(p) && test(p))).slice(0, 4) });
-const own = ownCategories(goods);
-const mine = own.map((c) => row(c.name, `/shop?show=${c.slug}`, 'See all', (p) => groupOf(p) === c.slug && !isAccessory(p)));
-const few = mine.filter((r) => r.items.length < 3);
-const rows = [
-  row('New iPhones', '/shop?show=new', 'See all', (p) => groupOf(p) === 'new'),
-  row('Pre-owned iPhones', '/shop?show=pre-owned', 'See all', (p) => groupOf(p) === 'pre-owned'),
-  ...mine,
-  // Small categories share one row. One of each comes first, so all of them are seen.
-  { title: 'Also in the shop', href: '/shop', all: 'See all', items: [0, 1].flatMap((i) => few.flatMap((r) => r.items[i] ?? [])).slice(0, 4) },
-].filter((r) => r.items.length > 2).slice(0, 4);
-/** The shop in words, each with a photo of something that is really in it. */
-const photo = (list: Product[]) => { const p = best(list).find((x) => x.images.length); return p ? small(p.images[0].url) : null; };
+// No product is on this page twice: the new iPhones are at the top, what costs less has its own part, and the rest follows.
+const arrivals = [...goods.filter((p) => isPhone(p) && p.condition === 'new' && p.images.length)]
+  .sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a)) || Number(isCut(b.images[0].url)) - Number(isCut(a.images[0].url)) || rank(b) - rank(a) || a.sort_order - b.sort_order).slice(0, 3);
+const shown = new Set(arrivals);
+const take = (most: number, test: (p: Product) => boolean) => { const items = best(goods.filter((p) => !shown.has(p) && test(p))).slice(0, most); items.forEach((p) => shown.add(p)); return items; };
+const deals = take(3, (p) => onSale(p) && isAvailable(p));
+const today = take(4, (p) => !isPhone(p) && isAvailable(p));
+const phones = take(4, isPhone), some = phones.some(isAvailable);
+
+/** Everything the shop does, on cards of the same size. Each photo is one that stands nowhere else on this page, as long as there are enough of them. */
+const used = new Set<Product>(), first = new Set([...arrivals.slice(0, 1), ...deals]);
+const count = (n: number) => (n === 1 ? '1 product' : `${n} products`);
+const photo = (list: Product[]) => { const all = best(list).filter((p) => p.images.length), p = all.find((x) => !used.has(x) && !first.has(x)) ?? all.find((x) => !used.has(x)) ?? all[0]; if (p) used.add(p); return p ? small(p.images[0].url) : null; };
 const parts = [
-  ...groups.filter((g) => g.tile).map((g) => ({ name: g.name, href: `/shop?show=${g.slug}`, list: goods.filter((p) => groupOf(p) === g.slug) })),
-  ...own.map((c) => ({ name: c.name, href: `/shop?show=${c.slug}`, list: goods.filter((p) => groupOf(p) === c.slug && !isAccessory(p)) })),
-  { name: 'On sale', href: '/shop?show=deals', list: goods.filter((p) => onSale(p) && isAvailable(p)) },
-].filter((p) => p.list.length).map(({ list, ...p }) => ({ ...p, photo: photo(list) }));
+  ...groups.filter((g) => g.tile).map((g) => ({ name: g.name as string, href: `/shop?show=${g.slug}`, list: goods.filter((p) => groupOf(p) === g.slug) })),
+  ...ownCategories(goods).map((c) => ({ name: c.name, href: `/shop?show=${c.slug}`, list: goods.filter((p) => groupOf(p) === c.slug && !isAccessory(p)) })),
+  { name: 'Everything else', href: '/shop?show=other', list: goods.filter((p) => groupOf(p) === 'other') },
+  { name: 'On sale', href: '/sale', list: goods.filter((p) => onSale(p) && isAvailable(p)) },
+].filter((p) => p.list.length).map(({ list, ...p }) => ({ ...p, text: count(list.length), photo: photo(list) }));
+const chat = Boolean(whatsappLink(shop, ''));
+const ways = [
+  ...parts,
+  { name: 'Repairs', href: '/repair', text: chat || !found.repairPrices.length ? 'Ask for a price' : 'See the price first', photo: '/photos/tile-repair-500.webp' },
+  { name: 'Trade in', href: '/trade-in', text: found.tradeInValues.length ? 'Get an estimate' : 'Ask for an offer', photo: '/photos/tile-owned-500.webp' },
+];
 
 const schema = {
   '@context': 'https://schema.org',
@@ -58,83 +59,42 @@ const schema = {
   ...(shop.email && { email: shop.email }),
 };
 ---
-<Page title={shop.name} description="Buy new and pre-owned iPhones, book a repair or trade in your old iPhone at iPhone World." schema={schema}>
+<Page title={shop.name} description="Buy new and pre-owned iPhones, send us your repair or trade in your old iPhone at iPhone World." schema={schema}>
   <Hero next={goods.some(isAccessory) ? 'fits' : found.repairPrices.length ? 'prices' : 'repair'} />
   {shop.brands.length > 0 && <Brands names={shop.brands} />}
+  <Arrivals items={arrivals} />
 
-  {shelf.length > 0 && <section class="wrap row">
-    <div class="head"><h2>In the shop today</h2><a class="link" href="/shop">See all</a></div>
-    <ul class="cards swipe big">{shelf.map((p) => <li><ProductCard product={p} /></li>)}</ul>
-  </section>}
+  <section class="wrap part">
+    <Head eyebrow="Browse" title="What do you need?" />
+    <ul class:list={['ways', { four: ways.length % 3 && ways.length % 4 !== 1 && ways.length % 4 !== 2 }]}>{ways.map((w) => <li><a href={w.href}><span class:list={['shot', { full: !w.photo || !isCut(w.photo) }]}>{w.photo && <img class="photo" src={w.photo} alt="" width="500" height="500" loading="lazy" decoding="async" />}</span><b>{w.name}</b><small>{w.text}</small></a></li>)}</ul>
+  </section>
 
   <Sale items={deals} sale={shop.sale} />
-  <FitsRow products={goods} shown={shown} />
+  <Today products={goods} items={today} shown={shown} />
 
-  {parts.length > 1 && <nav class="wrap parts" aria-label="Browse the shop">
-    <ul>{parts.map((p) => <li><a href={p.href}><span>{p.name}</span>{p.photo && <img src={p.photo} alt="" width="120" height="120" loading="lazy" decoding="async" />}</a></li>)}</ul>
-  </nav>}
+  {phones.length > 0 && <section class="wrap part">
+    <Head eyebrow="iPhones" title={some ? 'Choose your next iPhone' : 'Sold out for now'} text={some ? undefined : 'Leave your number on one, and we will message you when it is back.'} href="/shop" all="See all iPhones" />
+    <ul class="shelf swipe of-4">{phones.map((p) => <li><ProductCard product={p} /></li>)}</ul>
+  </section>}
 
-  {rows.map((r) => (
-    <section class="wrap row">
-      <div class="head"><h2>{r.title}</h2><a class="link" href={r.href}>{r.all}</a></div>
-      <div class="cards swipe">{r.items.map((p) => <ProductCard product={p} />)}</div>
-    </section>
-  ))}
-
-  <div class="promises"><div class="wrap"><Trust /></div></div>
-
-  {/* What else the shop does: a picture, a sentence and one button each. Nothing lies on a picture and nothing moves over anything. */}
-  <section class="wrap does">
-    <img src="/photos/site-repair.webp" srcset="/photos/site-repair-500.webp 500w, /photos/site-repair.webp 1600w" sizes="(max-width: 760px) 100vw, 50vw" width="1600" height="1067" alt="Hands repairing an open iPhone on a workbench" loading="lazy" decoding="async" />
-    <div>
-      <h2>Broken iPhone?</h2>
-      <p>Tell us what broke and choose a day. You approve the price before we open the phone.</p>
-      <a class="btn" href="/repair">Book a repair</a>
+  <section class="wrap part">
+    <div class="fixit">
+      <div class="say"><p class="eyebrow">Repairs</p><h2>Tell us the problem. We tell you the price.</h2><p class="lead">{chat ? 'One message is enough. We answer with what it may be and what it costs.' : 'Say what broke and choose a day. You approve the price before we open the phone.'}</p></div>
+      {chat ? <RepairMessage shop={shop} id="home-problem" /> : <a class="btn" href="/repair">Book a repair</a>}
     </div>
   </section>
-  <section class="wrap does turned">
-    <img src="/photos/site-trade.webp" srcset="/photos/site-trade-500.webp 500w, /photos/site-trade.webp 1400w" sizes="(max-width: 760px) 100vw, 50vw" width="1400" height="934" alt="" loading="lazy" decoding="async" />
-    <div>
-      <h2>Trade in your old iPhone</h2>
-      <p>It pays part of the new one. We check it in front of you and agree the price.</p>
-      <a class="btn" href="/trade-in">{found.tradeInValues.length ? 'Get an estimate' : 'Trade in yours'}</a>
-    </div>
-  </section>
-  <section class="wrap help">
-    {goods.length > 0
-      ? <><h2>Not sure what to choose?</h2><p>Answer three questions and see what suits you.</p><a class="btn" href="/choose">Help me choose</a></>
-      : <><h2>Do you have a question?</h2><p>Write to us, and we answer on the number you leave.</p><a class="btn" href="/contact">Ask us</a></>}
-  </section>
+  <Reviews shop={shop} />
+  <div class="last"></div>
 </Page>
 
 <style>
-  .row, .parts { padding-block: var(--section) 0; }
-  .parts li { border-top: 1px solid var(--line); }
-  .parts li:last-child { border-bottom: 1px solid var(--line); }
-  .parts a { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; font-size: 1.1875rem; font-weight: 580; letter-spacing: -0.02em; line-height: 1.2; text-decoration: none; }
-  .parts img { flex: none; width: 52px; height: 52px; border-radius: 14px; object-fit: cover; }
-
-  .promises { margin-top: var(--section); background: var(--mist); }
-
-  .does { display: grid; gap: 22px; padding-block: var(--section) 0; }
-  .does img { width: 100%; height: auto; aspect-ratio: 3 / 2; border-radius: 24px; object-fit: cover; }
-  .does h2, .help h2 { font-size: clamp(1.625rem, 3.4vw, 2.75rem); letter-spacing: -0.032em; line-height: 1.1; }
-  .does p, .help p { max-width: 40ch; margin-top: 10px; color: var(--text-soft); font-size: 1.0625rem; }
-  .does .btn, .help .btn { margin-top: 20px; }
-  /* The room below is for the curve at the end of the page. */
-  .help { padding-block: var(--section) calc(var(--section) + 56px); }
-
-  @media (min-width: 761px) {
-    .parts ul { display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(32px, 5vw, 80px); }
-    .parts li:nth-last-child(2) { border-bottom: 1px solid var(--line); }
-    .parts a { min-height: 96px; font-size: 1.4375rem; }
-    .parts img { width: 68px; height: 68px; border-radius: 18px; }
-    .does { grid-template-columns: 1fr 1fr; align-items: center; gap: clamp(32px, 6vw, 96px); }
-    .does img { border-radius: 32px; }
-    .turned img { order: 1; }
-    .does p, .help p { margin-top: 16px; font-size: 1.1875rem; }
-    .does .btn, .help .btn { margin-top: 28px; }
-    .help { display: grid; justify-items: center; padding-block: calc(var(--section) * 1.4) calc(var(--section) + 96px); text-align: center; }
-  }
-  @media (hover: hover) { .parts a:hover > span { text-decoration: underline; text-underline-offset: 0.25em; } }
+  .last { height: var(--part); }
+  .ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .ways a { display: grid; align-content: start; height: 100%; padding: 8px 8px 16px; border-radius: var(--r3); background: #fff; box-shadow: var(--low); text-decoration: none; transition: transform 240ms var(--out), box-shadow 240ms var(--out); }
+  .ways .shot { aspect-ratio: 1.25; } .ways .shot:not(.full) .photo { padding: 8%; } .ways b { margin-top: 16px; padding-inline: 8px; color: var(--ink); font: 600 1rem/24px var(--head); letter-spacing: -0.02em; } .ways small { padding-inline: 8px; color: var(--text-soft); font-size: 0.875rem; line-height: 20px; }
+  .fixit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 32px 24px; border-radius: var(--r4); background: #fff; box-shadow: var(--low); } .fixit > .btn { justify-self: start; align-self: center; }
+  @media (min-width: 700px) { .ways { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .ways b { font-size: 1.125rem; padding-inline: 16px; } .ways small { padding-inline: 16px; } .ways a { padding-bottom: 24px; } }
+  @media (min-width: 1100px) { .four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  @media (min-width: 900px) { .fixit { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 64px; padding: 56px; } }
+  @media (hover: hover) and (pointer: fine) { .ways a:hover { transform: translateY(-4px); box-shadow: var(--high); } .ways a:hover .photo { transform: scale(1.04); } }
 </style>

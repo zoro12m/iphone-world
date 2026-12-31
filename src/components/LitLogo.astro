@@ -1,0 +1,18 @@
+---
+import { logo } from '~/config/logo';
+import Logo from './Logo.astro';
+
+/**
+ * The logo in the header. A light passes over it without an end, as the owner asked for. It only colours the letters, so they can be read all the time.
+ * The light is one strip that slides behind a cut-out of the logo, which costs a phone next to nothing.
+ */
+const shape = `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${logo.viewBox}"><path fill-rule="evenodd" d="${logo.letters}"/><path d="${logo.body}${logo.crescent}${logo.leaf}"/><path fill="none" stroke="#000" stroke-width="8.6" stroke-linejoin="round" d="${logo.world}"/></svg>`)}")`;
+---
+<span class="lit"><Logo /><span class="shine" aria-hidden="true" style={`-webkit-mask-image:${shape};mask-image:${shape}`}><i></i></span></span>
+<style>
+  .lit { position: relative; display: block; }
+  .shine { position: absolute; inset: 0; overflow: hidden; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; }
+  i { position: absolute; inset: -10% auto -10% 0; width: 46%; background: linear-gradient(100deg, transparent, #a7ca28 32%, #f3fbd3 50%, #a7ca28 68%, transparent); transform: translateX(-110%); }
+  @media (prefers-reduced-motion: no-preference) { i { animation: shine 2400ms linear infinite; } }
+  @keyframes shine { to { transform: translateX(240%); } }
+</style>

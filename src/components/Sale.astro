@@ -1,94 +1,18 @@
 ---
+import Head from './Head.astro';
 import ProductCard from './ProductCard.astro';
+import Until from './Until.astro';
 import type { Shop } from '~/config/shop';
 import type { Product } from '~/lib/types';
 
-/**
- * Products with an old price. The countdown is only there when staff set a last day, and after that day the
- * database really puts the old prices back.
- */
+/** Products with an old price. When the last day is over, this part leaves the page. */
 interface Props { items: Product[]; sale: Shop['sale'] }
 const { items, sale } = Astro.props;
-const lastDay = sale && new Intl.DateTimeFormat('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Asia/Beirut' }).format(new Date(sale.ends));
-const units = [['days', 'days'], ['hours', 'hours'], ['minutes', 'min'], ['seconds', 'sec']] as const;
 ---
 {items.length > 0 && (
-  <section class="sale" data-sale>
-    <div class="wrap grid">
-      <div class:list={['say', { short: !sale }]}>
-        <h2>{sale?.title || 'On sale now'}</h2>
-        {sale && (
-          <p>The last day is <time datetime={sale.ends}>{lastDay}</time>. After that, the old prices are back.</p>
-          <div class="clock" data-ends={sale.ends} aria-hidden="true">
-            {units.map(([unit, label]) => <span class="unit"><span class="digits" data-unit={unit}><i><b>0</b></i><i><b>0</b></i></span><small>{label}</small></span>)}
-          </div>
-        )}
-        <a class="btn lime" href="/shop?show=deals">See all on sale</a>
-      </div>
-      <ul class="cards swipe" style={`--n:${items.length}`}>{items.map((p) => <li><ProductCard product={p} twin /></li>)}</ul>
-    </div>
+  <section class="wrap part" data-sale>
+    <Head eyebrow="On sale" title={sale?.title || 'Pay less today'} href="/sale" />
+    {sale && <Until sale={sale} />}
+    <ul class="shelf swipe">{items.map((p) => <li><ProductCard product={p} /></li>)}</ul>
   </section>
 )}
-<style>
-  .sale { position: relative; overflow: clip; margin-top: var(--section); background: var(--lime-wash); padding-block: clamp(40px, 5vw, 76px); }
-  .grid { display: grid; grid-template-columns: minmax(280px, 1fr) auto; gap: clamp(28px, 4vw, 64px); align-items: center; }
-  .say { display: grid; justify-items: start; gap: 16px; }
-  h2 { font-size: clamp(2rem, 3.6vw, 3.25rem); font-weight: var(--show); line-height: 1.04; letter-spacing: -0.04em; }
-  .say p { color: #454c30; font-size: 1.0625rem; }
-  time { color: var(--ink); font-weight: 580; }
-  .clock { display: flex; gap: clamp(12px, 1.4vw, 20px); margin-block: 2px 6px; }
-  .unit { display: grid; gap: 4px; }
-  .unit small { color: #454c30; font-size: 0.875rem; }
-  .digits { display: flex; font-size: clamp(2rem, 2.9vw, 2.7rem); font-weight: var(--bold); font-variant-numeric: lining-nums; line-height: 1.1; letter-spacing: -0.03em; }
-  /* Every digit has the same room, so nothing moves sideways when it changes. */
-  .digits i { position: relative; display: block; width: 0.74em; overflow: hidden; font-style: normal; text-align: center; }
-  .digits b { display: block; font-weight: inherit; }
-  .digits :global(b + b) { position: absolute; inset: 0; }
-  .sale .cards { grid-template-columns: repeat(var(--n), clamp(180px, calc(21vw - var(--n) * 1.5vw), 250px)); gap: 20px; }
-  .sale :global(.quick:not([data-in], :hover)) { background: #fff; }
-  @media (max-width: 1180px) {
-    .grid { grid-template-columns: minmax(0, 1fr); } .sale .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    /* One line, like the other headings. */
-    .short { grid-template-columns: 1fr auto; align-items: center; }
-  }
-  @media (max-width: 760px) { .grid { gap: 22px; } .sale .cards { gap: 12px; } .short h2 { font-size: 1.625rem; } .short .btn { min-height: 44px; padding-inline: 18px; } }
-</style>
-<script>
-  const section = document.querySelector<HTMLElement>('[data-sale]');
-  const clock = section?.querySelector<HTMLElement>('[data-ends]');
-  if (section && clock) {
-    const ends = Date.parse(clock.dataset.ends!);
-    const still = matchMedia('(prefers-reduced-motion: reduce)');
-    const digits = [...clock.querySelectorAll<HTMLElement>('[data-unit]')].map((u) => [...u.children] as HTMLElement[]);
-    let timer = 0, first = true;
-
-    /** The new digit comes down from above and pushes the old one out. */
-    function turn(slot: HTMLElement, to: string) {
-      const old = slot.lastElementChild as HTMLElement;
-      if (old.textContent === to) return;
-      if (first || still.matches) { old.textContent = to; return; }
-      const next = document.createElement('b');
-      next.textContent = to;
-      slot.appendChild(next);
-      const how = { duration: 280, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' };
-      old.animate({ transform: ['none', 'translateY(100%)'] }, how);
-      next.animate({ transform: ['translateY(-100%)', 'none'] }, how).onfinish = () => { while (slot.children.length > 1) slot.firstElementChild!.remove(); };
-    }
-    function tick() {
-      const left = Math.ceil((ends - Date.now()) / 1000);
-      if (left <= 0) { clearInterval(timer); section!.remove(); return; }
-      const parts = [Math.min(99, Math.floor(left / 86400)), Math.floor(left / 3600) % 24, Math.floor(left / 60) % 60, left % 60];
-      parts.forEach((n, i) => [...String(n).padStart(2, '0')].forEach((d, j) => turn(digits[i][j], d)));
-      first = false;
-    }
-    tick();
-    // Only while someone can see it.
-    new IntersectionObserver(([e]) => {
-      clearInterval(timer);
-      if (!e.isIntersecting) return;
-      first = true;
-      tick();
-      timer = window.setInterval(tick, 1000);
-    }).observe(clock);
-  }
-</script>

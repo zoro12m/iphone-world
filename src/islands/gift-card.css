@@ -5,7 +5,7 @@
 .gc-mini i:is([data-is='coming'], [data-is='next']) { background: none; box-shadow: inset 0 0 0 1.5px var(--lime); }
 .gc-open { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: var(--text); text-align: start; -webkit-tap-highlight-color: transparent; }
 .gc-words, .gc-line > span { display: grid; min-width: 0; line-height: 1.3; }
-.gc-words b, .gc-line b { font-weight: 640; }
+.gc-words b, .gc-line b { color: var(--ink); font-weight: 600; }
 .gc small { color: var(--text-soft); font-size: 0.875rem; }
 
 /* In a corner, next to WhatsApp and as high as it is. */
@@ -30,7 +30,7 @@ body:has(.wa) .gc.float { right: calc(max(16px, env(safe-area-inset-right)) + 68
 @media print { .gc { display: none; } }
 
 /* In the page, below the button that buys. */
-.gc.row .gc-open { width: 100%; padding: 13px 14px; border-radius: 16px; background: var(--mist); transition: background-color 140ms, transform 140ms var(--out); }
+.gc.row .gc-open { width: 100%; padding: 16px; border-radius: 16px; background: var(--mist); transition: background-color 140ms, transform 140ms var(--out); }
 .gc.row .gc-open:active { transform: scale(0.985); }
 .gc.row .gc-words { flex: 1; }
 .gc.row .gc-open > svg { flex: none; color: var(--text-soft); }

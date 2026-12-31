@@ -1,4 +1,5 @@
 ---
+import Top from '~/components/Top.astro';
 import Page from '~/layouts/Page.astro';
 import { backupsOn } from '~/lib/backup';
 import { env } from '~/lib/env';
@@ -17,6 +18,7 @@ const parts: [string, string[]][] = [
     'When you book a repair or ask for a trade-in: your name, phone number, what you tell us about the phone, and which one you would like for it.',
     'When you write to us: your name, phone number and message. When you ask to hear that a product is back: your phone number, for that product.',
     ...(shop.giftCard ? ['For the gift card: how many orders reached your phone number and what they cost together, and which gift you got.'] : []),
+    ...(shop.reviews.length ? ['If you write a review and say yes to it: your name and your words stand on the home page until you ask us to take them off.'] : []),
     ...(shop.accounts ? ['If you make an account: your email. Your password is stored so that nobody can read it, not even us.'] : []),
     'Small counts for each day: how often people search, go to their bag and open WhatsApp, and the words of a search that found nothing. They do not say who it was. Words that look like a phone number, an email or a reference are not kept, and all of it is deleted after about half a year.',
   ]],
@@ -32,19 +34,25 @@ const parts: [string, string[]][] = [
 ---
 <Page title="Your privacy" description="What iPhone World keeps when you order, book a repair or write to us, and how to have it corrected or deleted.">
   <div class="wrap page">
-    <h1>Your privacy</h1>
-    {parts.map(([title, lines]) => <section><h2>{title}</h2>{lines.length > 1 ? <ul>{lines.map((l) => <li>{l}</li>)}</ul> : <p>{lines[0]}</p>}</section>)}
-    <section>
-      <h2>Your choice</h2>
-      <p>To see, correct or delete what we have about you, <a class="link" href="/contact">write to us</a>{whatsapp && <> or <a class="link" href={whatsapp}>send a WhatsApp message</a></>} from the phone number you used.</p>
-    </section>
+    <Top eyebrow="Information" title="Your privacy" />
+    <div class="read">
+      <nav aria-label="On this page"><ul>{[...parts.map(([title]) => title), 'Your choice'].map((title, i) => <li><a href={`#part-${i}`}>{title}</a></li>)}</ul></nav>
+      <div class="sheet-card">
+        {parts.map(([title, lines], i) => <section id={`part-${i}`}><h2>{title}</h2>{lines.length > 1 ? <ul class="bullets">{lines.map((l) => <li>{l}</li>)}</ul> : <p>{lines[0]}</p>}</section>)}
+        <section id={`part-${parts.length}`}>
+          <h2>Your choice</h2>
+          <p>To see, correct or delete what we have about you, <a class="link" href="/contact">write to us</a>{whatsapp && <> or <a class="link" href={whatsapp}>send a WhatsApp message</a></>} from the phone number you used.</p>
+        </section>
+      </div>
+    </div>
   </div>
 </Page>
 <style>
-  .page { display: grid; gap: clamp(26px, 3vw, 38px); padding-block: clamp(28px, 4vw, 56px) var(--section); }
-  section { display: grid; gap: 10px; max-width: 68ch; }
-  h2 { font-size: 1.375rem; }
-  ul { display: grid; gap: 8px; }
-  li { padding-inline-start: 20px; position: relative; }
-  li::before { content: ''; position: absolute; inset-inline-start: 0; top: 0.62em; width: 8px; height: 8px; border-radius: 50%; background: var(--lime); }
+  .read { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; } nav { display: none; } .sheet-card { display: grid; gap: 40px; }
+  section { display: grid; gap: 16px; max-width: 64ch; scroll-margin-top: calc(var(--header) + 24px); } h2 { font-size: var(--f-sub); letter-spacing: -0.035em; }
+  @media (min-width: 900px) {
+    .read { grid-template-columns: 272px minmax(0, 1fr); } nav { display: block; position: sticky; top: calc(var(--header) + 24px); padding: 16px 24px; border-radius: var(--r3); background: #fff; box-shadow: var(--low); }
+    nav a { display: flex; align-items: center; min-height: 44px; color: var(--text-soft); text-decoration: none; }
+  }
+  @media (hover: hover) { nav a:hover { color: var(--ink); } }
 </style>

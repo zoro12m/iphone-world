@@ -1,0 +1,56 @@
+---
+import Icon from './Icon.astro';
+import { type Shop, whatsappLink } from '~/config/shop';
+
+/**
+ * A repair is one message. The customer writes what is wrong and sends it to the shop on WhatsApp, where the shop answers with what it may be and what it costs.
+ * One field and one button: the owner wants no words to touch and no example here, only what the customer writes. Nothing of it is kept on the site.
+ */
+interface Props { shop: Shop; id: string }
+const { shop, id } = Astro.props;
+const to = whatsappLink(shop, '')!.split('?')[0];
+---
+<form class="tell" action={to} method="get" target="_blank" novalidate data-tell>
+  <div class="field">
+    <label for={id}>What is wrong with your iPhone?</label>
+    <textarea id={id} name="text" rows="5" maxlength="1500" aria-describedby={`${id}-hint`}></textarea>
+    <p class="hint" id={`${id}-hint`} data-hint>Write the model too, if you know it.</p>
+    <p class="error" id={`${id}-wrong`} role="alert" data-wrong></p>
+  </div>
+  <button class="btn lime wide"><Icon name="whatsapp" size={22} />Send on WhatsApp</button>
+</form>
+<style>
+  .tell { display: grid; gap: 24px; align-content: start; } .error:empty { display: none; }
+</style>
+<script>
+  import { repairs } from '~/config/services';
+  import { countOnce } from '~/client/count';
+  import { myPhone } from '~/client/phone';
+
+  /** What each problem sounds like when somebody says it, for whoever comes here from the search with one. */
+  const says: Record<string, string> = {
+    screen: 'The screen is broken.', battery: 'The battery runs down too fast.', camera: 'The camera does not work.', port: 'It does not charge.',
+    speaker: 'The sound or the microphone does not work.', back: 'The glass on the back is broken.', water: 'It got wet.', software: 'I need help with the software or my data.',
+  };
+  document.querySelectorAll<HTMLFormElement>('[data-tell]').forEach((form) => {
+    const box = form.querySelector('textarea')!, hint = form.querySelector<HTMLElement>('[data-hint]')!, wrong = form.querySelector<HTMLElement>('[data-wrong]')!;
+    const say = (problem: string) => {
+      wrong.textContent = problem;
+      hint.hidden = Boolean(problem);
+      box.setAttribute('aria-describedby', problem ? wrong.id : hint.id);
+      if (problem) box.setAttribute('aria-invalid', 'true'); else box.removeAttribute('aria-invalid');
+    };
+    // What somebody typed always wins: the remembered iPhone and the problem from the link only fill a box that is empty.
+    const fix = repairs.find((r) => r.slug === new URLSearchParams(location.search).get('fix')), phone = myPhone();
+    if (!box.value) box.value = [phone && `I have an ${phone}.`, fix && says[fix.slug]].filter(Boolean).join(' ');
+    box.addEventListener('input', () => { if (box.value.trim()) say(''); });
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const words = box.value.trim();
+      // Which iPhone it is alone says nothing about what is wrong.
+      if (words.replace(/^I have an iPhone[\w ]*\.\s*/, '').length < 5) { say('Write in a few words what is wrong.'); box.focus(); return; }
+      countOnce('chat');
+      window.open(`${form.action}?text=${encodeURIComponent(`Hello iPhone World, I need a repair. ${words}`)}`, '_blank', 'noopener');
+    });
+  });
+</script>

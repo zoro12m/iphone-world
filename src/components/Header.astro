@@ -1,6 +1,6 @@
 ---
 import Icon from './Icon.astro';
-import Logo from './Logo.astro';
+import LitLogo from './LitLogo.astro';
 import Finder from '~/islands/Finder';
 import { getShop } from '~/lib/shop';
 
@@ -18,22 +18,28 @@ const nav = [
   ['/trade-in', 'Trade in'],
   ['/contact', 'Contact'],
 ];
+/** Everything a phone has no room for in the bar at its foot. A computer shows it in the header. */
+const pages = [['/', 'Home'], ['/shop', 'Shop'], ['/sale', 'On sale'], ['/choose', 'Help me choose'], ['/repair', 'Repairs'], ['/trade-in', 'Trade in'], ['/track', 'Track an order'], ...(shop.accounts ? [['/account', 'Your account']] : []), ['/contact', 'Contact']];
 ---
-<header class="site-header">
+{/* On a phone the search of the shop page stays at the top instead of the header. */}
+<header class:list={['site-header', { goes: path === '/shop' }]} data-header>
   <div class="wrap bar">
-    <a class="brand" href="/" aria-label={`${shop.name}, home`}><Logo /></a>
+    <a class="brand" href="/" aria-label={`${shop.name}, home`}><LitLogo /></a>
     <nav class="main-nav" aria-label="Main">
       {nav.map(([href, label]) => <a href={href} aria-current={at(href)}>{label}</a>)}
     </nav>
     <a class="mine" href="/shop" data-my-phone hidden><Icon name="shop" size={18} /><span class="sr">What fits your </span><span data-name></span></a>
     <div class="look"><Finder client:media="(min-width: 761px)" /></div>
     <div class="tools">
-      <button class="tool find" type="button" aria-label="Search" data-find hidden={path === '/'}><Icon name="search" /></button>
+      <button class="tool find" type="button" aria-label="Search" data-find hidden={path === '/' || path === '/shop'}><Icon name="search" /></button>
       <a class:list={['tool track', { alone: !shop.accounts }]} href="/track" aria-label="Track an order or repair" aria-current={at('/track')}><Icon name="track" /><span>Track</span></a>
       {shop.accounts && <a class="tool" href="/account" aria-label="Your account" aria-current={at('/account')}><Icon name="user" /></a>}
       <a class="tool wide-only" href="/checkout" aria-label="Your bag" data-bag-link><Icon name="bag" /><span class="count" data-bag-count hidden></span></a>
+      {/* The first screen of the home page stays as the owner wants it, so there the button comes with the scroll, like the one for the search. */}
+      <button class="tool menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu" data-menu-button hidden={path === '/'}><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span></button>
     </div>
   </div>
+  <div class="unfold" id="menu" inert><div><nav class="wrap menu" aria-label="All pages">{pages.map(([href, label]) => <a href={href} aria-current={at(href)}>{label}</a>)}</nav></div></div>
 </header>
 {path !== '/shop' && <div class:list={['look-row wrap', { home: path === '/' }]} data-look-row><div><Finder client:media="(max-width: 760px)" /></div></div>}
 
@@ -46,19 +52,20 @@ const nav = [
 </nav>
 
 <style>
-  .site-header { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--mist) 96%, transparent); backdrop-filter: blur(16px) saturate(1.5); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
+  .site-header { position: sticky; top: 0; z-index: 40; background: rgb(255 255 255 / 0.96); backdrop-filter: blur(16px) saturate(1.5); color: var(--ink); box-shadow: 0 1px 0 var(--line); }
+  .site-header[data-menu] { background: #fff; }
   .bar { height: var(--header); display: flex; align-items: center; gap: clamp(14px, 2.4vw, 36px); }
   .brand { display: block; flex: none; padding: 6px 0; }
   .brand :global(.logo) { height: 44px; width: auto; }
   .brand :global(.logo-leaf) { transform-origin: 53% 20%; transition: transform 420ms var(--out); }
   .main-nav { display: flex; }
-  .main-nav a { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 clamp(8px, 1.1vw, 15px); font-weight: 560; text-decoration: none; white-space: nowrap; }
+  .main-nav a { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 clamp(8px, 1.1vw, 15px); font-weight: 500; text-decoration: none; white-space: nowrap; }
   .main-nav a::after { content: ''; position: absolute; inset: auto 14px 4px; height: 6px; border-bottom: 2.5px solid var(--lime); border-radius: 0 0 50% 50% / 0 0 100% 100%; clip-path: inset(0 100% 0 0); transition: clip-path 260ms var(--out); }
   .main-nav a[aria-current]::after { clip-path: inset(0); }
   .look { flex: 1; max-width: 420px; margin-inline-start: auto; }
   /* The iPhone they told us about. Opens what fits it. */
-  .mine { display: flex; align-items: center; gap: 7px; flex: none; min-height: 40px; margin-inline: auto -8px; padding: 0 15px 0 11px; border-radius: 20px; background: #fff; box-shadow: inset 0 0 0 1px #c9cec7; font-size: 0.9375rem; font-weight: 580; text-decoration: none; white-space: nowrap; transition: box-shadow 140ms; }
-  .mine :global(svg) { color: #55700c; }
+  .mine { display: flex; align-items: center; gap: 7px; flex: none; min-height: 40px; margin-inline: auto -8px; padding: 0 15px 0 11px; border-radius: var(--r2); background: #fff; box-shadow: inset 0 0 0 1px #d3d6cb; font-size: 0.9375rem; font-weight: 500; text-decoration: none; white-space: nowrap; transition: box-shadow 140ms; }
+  .mine :global(svg) { color: var(--deep); }
   .mine + .look { margin-inline-start: 0; }
   .mine[hidden] + .look { margin-inline-start: auto; }
   .mine:global(.pop) { animation: pop-in 260ms var(--out); }
@@ -66,13 +73,13 @@ const nav = [
   .look-row { display: none; }
   @media (hover: hover) and (pointer: fine) {
     .main-nav a:hover::after { clip-path: inset(0); }
-    .tool:hover { background: #fff; } .mine:hover { box-shadow: inset 0 0 0 1.5px var(--ink); }
+    .tool:hover { background: var(--mist); } .mine:hover { box-shadow: inset 0 0 0 1.5px var(--lime); }
     .brand:hover :global(.logo-leaf) { transform: rotate(-16deg); }
   }
   .tools { display: flex; gap: 2px; margin-inline-end: -10px; }
-  .tool { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; transition: transform 140ms var(--out), background-color 140ms; }
+  .tool { position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: var(--r2); transition: transform 140ms var(--out), background-color 140ms; }
   /* The word next to the truck, wherever there is room for it. */
-  .track { display: flex; align-items: center; justify-content: center; gap: 7px; width: auto; min-width: 46px; padding: 0 13px 0 11px; border-radius: 23px; font-size: 0.9375rem; font-weight: 580; text-decoration: none; }
+  .track { display: flex; align-items: center; justify-content: center; gap: 7px; width: auto; min-width: 46px; padding: 0 13px 0 11px; font-size: 0.9375rem; font-weight: 500; text-decoration: none; }
   .tool:active { transform: scale(0.92); }
   .tool[aria-current] { background: var(--lime-wash); }
   .count { position: absolute; display: grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--lime); color: var(--moss); font-size: 0.75rem; font-weight: 720; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -80,7 +87,7 @@ const nav = [
   .count:global(.pop) { animation: pop 340ms var(--out); }
   @keyframes row-in { from { opacity: 0; transform: translateY(-10px); } }
   @keyframes pop { 40% { transform: scale(1.4); } }
-  .dock, .find { display: none; }
+  .dock, .find, .menu-btn, .unfold { display: none; }
   @media (max-width: 1120px) { .track:not(.alone) > span { display: none; } .track:not(.alone) { width: 46px; padding: 0; } }
   @media (min-width: 761px) and (max-width: 920px), (max-width: 350px) { .track > span { display: none; } .track { width: 46px; padding: 0; } }
   @media (max-width: 1180px) { .mine { display: none; } .mine + .look { margin-inline-start: auto; } }
@@ -91,12 +98,20 @@ const nav = [
     .brand { margin-inline-end: auto; }
     .brand :global(.logo) { height: 38px; }
     /* On the home page the search box is there from the start. Every other page starts with its own words, and the button opens the box. */
-    .look-row.home { display: block; position: relative; z-index: 30; min-height: 54px; padding-block: 10px 0; background: var(--mist); }
+    .look-row.home { display: block; position: relative; z-index: 30; min-height: 54px; padding-block: 10px 0; background: transparent; }
     /* Asked for from further down the page: the same box, under the header. */
-    .look-row[data-here] > div { position: fixed; inset: var(--header) 0 auto; padding: 8px var(--gutter) 12px; background: var(--mist); box-shadow: 0 1px 0 var(--line), 0 18px 30px -22px rgb(28 28 28 / 0.6); animation: row-in 200ms var(--out); }
+    .look-row[data-here] > div { position: fixed; inset: var(--header) 0 auto; padding: 8px var(--gutter) 12px; background: #fff; box-shadow: 0 1px 0 var(--line), 0 18px 30px -22px rgb(20 21 18 / 0.6); animation: row-in 200ms var(--out); }
     .look-row[data-here]:not(.home) { display: block; position: sticky; z-index: 39; top: var(--header); height: 0; }
     .look-row[data-here]:not(.home) > div { position: absolute; inset: 0 0 auto; }
-    .find { display: grid; padding: 0; border: 0; background: none; }
+    :is(.find, .menu-btn) { display: grid; padding: 0; border: 0; background: none; }
+    .track:has(+ * + .menu-btn:not([hidden])) { padding-inline: 9px 8px; }
+    .site-header.goes:not([data-menu]) { position: relative; }
+    .unfold { display: grid; }
+    .menu { display: grid; max-height: calc(100dvh - var(--header) - var(--dock)); padding-block: 8px 24px; overflow-y: auto; overscroll-behavior: contain; }
+    .menu a { display: flex; align-items: center; min-height: 56px; color: var(--ink); font: 700 1.375rem/1.2 var(--head); letter-spacing: -0.03em; word-spacing: 0.07em; text-decoration: none; } .menu a[aria-current] { color: var(--deep); }
+    .bars { position: relative; width: 20px; height: 14px; } .bars i { position: absolute; inset: 6px 0 auto; height: 2px; border-radius: 1px; background: currentColor; transition: transform 240ms var(--drawer), opacity 120ms; }
+    .bars i:first-child { transform: translateY(-6px); } .bars i:last-child { transform: translateY(6px); }
+    [aria-expanded='true'] > .bars i { opacity: 0; } [aria-expanded='true'] > .bars i:first-child { opacity: 1; transform: rotate(45deg); } [aria-expanded='true'] > .bars i:last-child { opacity: 1; transform: rotate(-45deg); }
     .dock {
       position: fixed; z-index: 41; inset: auto 0 0; display: grid; grid-template-columns: repeat(5, 1fr);
       height: var(--dock); padding: 4px 6px env(safe-area-inset-bottom);
@@ -105,7 +120,7 @@ const nav = [
     .dock a { position: relative; display: grid; justify-items: center; align-content: center; gap: 3px; border-radius: 12px; color: var(--text-soft); font-size: 0.75rem; font-weight: 580; text-decoration: none; transition: transform 140ms var(--out); -webkit-tap-highlight-color: transparent; }
     .dock a:active { transform: scale(0.93); }
     .dock a[aria-current] { color: var(--ink); }
-    .dock a[aria-current]::before { content: ''; position: absolute; z-index: -1; top: 5px; width: 50px; height: 32px; border-radius: 16px; background: var(--lime); }
+    .dock a[aria-current]::before { content: ''; position: absolute; z-index: -1; top: 5px; width: 50px; height: 32px; border-radius: 12px; background: var(--lime); }
     .dock .count { top: 3px; left: calc(50% + 5px); box-shadow: 0 0 0 2px #fff; background: var(--ink); color: #fff; }
   }
 </style>
@@ -113,6 +128,7 @@ const nav = [
 <script>
   import { bagCount, onBag } from '~/client/bag';
   import { linkFor, myPhone, onPhone } from '~/client/phone';
+  import '~/client/still';
 
   const counts = document.querySelectorAll<HTMLElement>('[data-bag-count]');
   const links = document.querySelectorAll<HTMLElement>('[data-bag-link]');
@@ -136,13 +152,26 @@ const nav = [
 
   // On a phone the search box scrolls away with the page. This button brings it back without losing the place.
   const find = document.querySelector<HTMLButtonElement>('[data-find]')!, row = document.querySelector<HTMLElement>('[data-look-row]');
+  const header = document.querySelector<HTMLElement>('[data-header]')!, opener = document.querySelector<HTMLButtonElement>('[data-menu-button]')!, menu = document.querySelector<HTMLElement>('#menu')!;
+  const turn = (open: boolean) => {
+    header.toggleAttribute('data-menu', open);
+    menu.toggleAttribute('data-open', open);
+    menu.inert = !open;
+    opener.setAttribute('aria-expanded', String(open));
+  };
+  opener.addEventListener('click', () => { row?.removeAttribute('data-here'); turn(!menu.hasAttribute('data-open')); });
+  header.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.hasAttribute('data-open')) { turn(false); opener.focus(); } });
+  // The page is still there when somebody comes back to it. Its menu is not open any more then.
+  addEventListener('pagehide', () => turn(false));
+  matchMedia('(min-width: 761px)').addEventListener('change', () => turn(false));
   if (row) {
     const close = () => row.removeAttribute('data-here');
-    if (row.classList.contains('home')) new IntersectionObserver(([e]) => { find.hidden = e.isIntersecting; if (e.isIntersecting) close(); }, { rootMargin: '-58px 0px 0px' }).observe(row);
+    if (row.classList.contains('home')) new IntersectionObserver(([e]) => { find.hidden = e.isIntersecting; opener.hidden = e.isIntersecting && !menu.hasAttribute('data-open'); if (e.isIntersecting) close(); }, { rootMargin: '-58px 0px 0px' }).observe(row);
     row.addEventListener('focusout', (e) => { if (!row.contains(e.relatedTarget as Node)) close(); });
     row.addEventListener('keydown', (e) => { if (e.key === 'Escape') { close(); find.focus(); } });
   }
   find.addEventListener('click', () => {
+    turn(false);
     row?.setAttribute('data-here', '');
     (row ?? document).querySelector<HTMLInputElement>('input[type=search]')?.focus({ preventScroll: Boolean(row) });
   });

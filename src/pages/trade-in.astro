@@ -1,4 +1,6 @@
 ---
+import Steps from '~/components/Steps.astro';
+import Top from '~/components/Top.astro';
 import TradeIn from '~/islands/TradeIn';
 import Page from '~/layouts/Page.astro';
 import { getCatalog, isAvailable, isPreOwned, pageCache } from '~/lib/catalog';
@@ -17,34 +19,21 @@ const phones = products.filter((p) => isPhone(p) && isAvailable(p) && !p.price_o
 Astro.cache.set(pageCache);
 ---
 <Page title="Trade in your iPhone" description="See what your old iPhone is worth and ask for an offer.">
-  <section class="top">
-    <div class="wrap">
-      <img src="/photos/site-trade.webp" srcset="/photos/site-trade-500.webp 500w, /photos/site-trade.webp 1400w" sizes="(max-width: 900px) 100vw, 520px" width="1400" height="933" alt="Four iPhones in different colours held like a fan" fetchpriority="high" />
-      <div><h1>What is your iPhone worth?</h1><p>Answer four questions, then bring the phone in. We check it in front of you and agree the price.</p></div>
+  <div class="wrap page">
+    <div class="intro">
+      <Top eyebrow="Trade in" title="What is your iPhone worth?" text="Answer four questions, then bring the phone in. We check it in front of you and agree the price." />
+      <img src="/photos/site-trade.webp" srcset="/photos/site-trade-500.webp 500w, /photos/site-trade.webp 1400w" sizes="(max-width: 900px) 100vw, 600px" width="1400" height="933" alt="Four iPhones in different colours held like a fan" fetchpriority="high" />
     </div>
-  </section>
-  <section class="wrap form"><TradeIn client:load prices={tradeInValues} phones={phones} /></section>
-  <section class="before">
-    <div class="wrap">
-      <h2>Before you hand it over</h2>
-      <ul>
-        <li><h3>Back it up</h3><p>In Settings, tap your name, then iCloud, then iCloud Backup.</p></li>
-        <li><h3>Turn off Find My</h3><p>In Settings, tap your name, then Find My. We cannot take a phone that is still locked to an account.</p></li>
-        <li><h3>Erase it last</h3><p>In Settings, General, Transfer or Reset iPhone. If you want help moving your data, bring both phones.</p></li>
-      </ul>
-    </div>
-  </section>
+    <TradeIn client:load prices={tradeInValues} phones={phones} />
+    <Steps eyebrow="Get it ready" title="Before you hand it over" steps={[
+      ['Back it up', 'In Settings, tap your name, then iCloud, then iCloud Backup.'],
+      ['Turn off Find My', 'In Settings, tap your name, then Find My. We cannot take a phone that is still locked to an account.'],
+      ['Erase it last', 'In Settings, tap General, then Transfer or Reset iPhone. If you want help moving your data, bring both phones.'],
+    ]} />
+  </div>
 </Page>
 <style>
-  .top { padding-top: clamp(20px, 2.6vw, 36px); }
-  .top .wrap { display: grid; grid-template-columns: 1.2fr 1fr; gap: clamp(24px, 5vw, 80px); align-items: center; }
-  .top p { max-width: 42ch; margin-top: 14px; color: var(--text-soft); font-size: 1.125rem; }
-  /* First in the page, because it is on top on a small screen, and next to the words on a large one. */
-  .top img { grid-area: 1 / 2; width: 100%; aspect-ratio: 1.9; object-fit: cover; border-radius: 24px; }
-  .form { padding-block: clamp(28px, 3.4vw, 48px) var(--section); }
-  .before { background: var(--mist); padding-block: var(--section); }
-  ul { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px clamp(24px, 4vw, 56px); margin-top: 24px; }
-  li { display: grid; gap: 6px; align-content: start; }
-  li p { color: var(--text-soft); }
-  @media (max-width: 900px) { .top .wrap { grid-template-columns: 1fr; } .top img { grid-area: auto; aspect-ratio: 2.1; border-radius: 18px; } ul { grid-template-columns: 1fr; } }
+  .intro { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; margin-bottom: 40px; } .intro :global(.top) { margin: 0; }
+  img { width: 100%; height: 56vw; object-fit: cover; border-radius: var(--r4); }
+  @media (min-width: 900px) { .intro { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 48px; margin-bottom: 64px; } img { height: 400px; } }
 </style>

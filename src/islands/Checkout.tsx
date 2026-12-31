@@ -212,7 +212,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
     thanks.current?.focus({ preventScroll: true });
   }, [phase]);
 
-  if (!ready) return <div class="co" aria-busy="true"><h1>Your bag</h1></div>;
+  if (!ready) return <div class="co" aria-busy="true"><header class="top"><p class="eyebrow">Checkout</p><h1>Your bag</h1></header></div>;
   if (!lines.length && phase !== 'gone') {
     return (
       <div class="co empty">
@@ -245,8 +245,9 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
   const busy = phase !== 'ready';
   return (
     <form method="post" class="co" onSubmit={submit} ref={form} noValidate>
+      <header class="top"><p class="eyebrow">Checkout</p><h1>Your bag</h1></header>
       <div class="co-main" inert={busy}>
-        <h1>Your bag</h1>
+        <section aria-labelledby="co-what"><h2 id="co-what" class="sr">What is in it</h2>
         <ul class="lines">
           {lines.map((l) => {
             const k = lineKey(l);
@@ -274,8 +275,9 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         </ul>
         {bagNote && <Note>{bagNote}</Note>}
         {goes.length > 0 && <Goes model={model} items={goes} />}
+        </section>
 
-        <h2>How do you want it?</h2>
+        <section aria-labelledby="co-how"><h2 id="co-how">How do you want it?</h2>
         <div class="choices half">
           <label class="choice"><input type="radio" name="how" checked={how === 'cod'} onChange={() => setHow('cod')} /><span>Deliver it<small>Pay cash at your door</small></span></label>
           <label class="choice"><input type="radio" name="how" checked={how === 'pickup'} onChange={() => setHow('pickup')} /><span>I will pick it up<small>Pay at the shop</small></span></label>
@@ -296,14 +298,16 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
             <Field label="Street, building and floor" name="address" autocomplete="street-address" error={fields.address} required />
           </div>
         )}
+        </section>
 
-        <h2>Who is it for?</h2>
+        <section aria-labelledby="co-who"><h2 id="co-who">Who is it for?</h2>
         <div class="co-fields">
           <Field label="Full name" name="name" autocomplete="name" error={fields.name} required />
           <Field label="Phone number" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} hint="We call this number to confirm." required />
           <Field label="Email (optional)" name="email" type="email" autocomplete="email" error={fields.email} />
           <Field label="Note for us (optional)" name="notes" error={fields.notes} />
         </div>
+        </section>
       </div>
 
       <aside class="co-sum">

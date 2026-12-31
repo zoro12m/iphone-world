@@ -1,0 +1,110 @@
+/* The look of the shop: every page but the staff desk. The owner chose it on 30 December 2026, from the third of three trials.
+   1. Poppins says what something is (headings, names, prices), Inter says the rest. A small label in capitals stands above the heading of a part and nowhere else.
+   2. Every distance is a multiple of 8, and 4 only inside a control. Corners: 8 small, 16 what is pressed or typed in, 24 a card, 32 a large panel.
+   3. The page is a soft neutral, what belongs together lies on a white card. The colours are those of the logo: black for words and the main button, its green for the one
+      thing that comes next and for what is chosen.
+   4. Cards next to each other have the same height, and their prices and buttons stand on one line.
+   Only what several pages share is here. The rest stands with its part. The desk has the same base (global.css) and none of this: its page has no class "site".
+   `:where()` adds no weight, so a part can still say something else about itself. */
+@font-face { font-family: 'Poppins'; src: url('../fonts/poppins-600.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'Poppins'; src: url('../fonts/poppins-700.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+@font-face { font-family: 'Poppins'; src: url('../fonts/poppins-800.woff2') format('woff2'); font-weight: 800; font-display: swap; }
+@font-face { font-family: 'Inter'; src: url('../fonts/inter.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
+
+:root.site {
+  --ink: #141512;           /* black: headings, the main button, the end of the page */
+  --text: #2a2c27;
+  --text-soft: #5b5e55;     /* what comes second */
+  --lime: #a7ca28;          /* the green of the logo: the one thing that comes next, and what is chosen */
+  --lime-bright: #c9e65a; --lime-wash: #f2f7df; --moss: #141512;
+  --deep: #4f6a08;          /* the same green, dark enough to be read on white */
+  --mist: #f6f7f3; --line: #e4e6de; --rim: #85887d; --graphite: #262824; --graphite-line: #41443c;
+  --tile: linear-gradient(180deg, #f8f9f5, #ebede5);
+  --font: 'Inter', system-ui, sans-serif; --head: 'Poppins', 'Inter', system-ui, sans-serif; --bold: 700; --show: 800;
+  --gutter: 16px; --part: 72px; --section: var(--part);
+  --r1: 8px; --r2: 16px; --r3: 24px; --r4: 32px;
+  --low: 0 0 0 1px rgb(20 21 18 / 0.05), 0 1px 2px rgb(20 21 18 / 0.05), 0 8px 24px -16px rgb(20 21 18 / 0.18);
+  --high: 0 0 0 1px rgb(20 21 18 / 0.05), 0 4px 8px -4px rgb(20 21 18 / 0.08), 0 24px 48px -24px rgb(20 21 18 / 0.32);
+  --f-page: clamp(2.25rem, 1.55rem + 2.9vw, 4rem);       /* 36 to 64 */
+  --f-part: clamp(1.75rem, 1.35rem + 1.7vw, 2.75rem);    /* 28 to 44 */
+  --f-sub: clamp(1.25rem, 1.15rem + 0.45vw, 1.5rem);     /* 20 to 24 */
+  --f-lead: clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem);  /* 17 to 19 */
+}
+@media (min-width: 600px) { :root.site { --gutter: 24px; --part: 96px; } }
+@media (min-width: 1000px) { :root.site { --gutter: 40px; --part: 128px; } }
+@media (min-width: 1300px) { :root.site { --gutter: 56px; } }
+
+:where(.site) {
+  body { line-height: 1.5; }
+
+  /* ---------------------------------------------------------------- letters */
+  h1, h2, h3 { color: var(--ink); font-family: var(--head); }
+  /* Letters stand close, words do not: what the tight tracking takes from the gap between two words, this gives back. */
+  h1, h2 { font-weight: 800; letter-spacing: -0.038em; word-spacing: 0.07em; line-height: 1.08; }
+  h1 { font-size: var(--f-page); letter-spacing: -0.042em; line-height: 1.05; } h2 { font-size: var(--f-part); }
+  h3 { font-weight: 700; letter-spacing: -0.02em; word-spacing: 0.03em; line-height: 1.3; }
+  .eyebrow { margin-bottom: 8px; color: var(--deep); font: 600 0.75rem/16px var(--font); letter-spacing: 0.14em; text-transform: uppercase; }
+  .lead { max-width: 48ch; margin-top: 16px; color: var(--text-soft); font-size: var(--f-lead); line-height: 1.5; }
+  .link { color: var(--ink); font-weight: 600; text-decoration-color: var(--lime); text-decoration-thickness: 2px; }
+  .link.more { display: inline-flex; align-items: center; gap: 4px; min-height: 48px; text-decoration: none; } .link.more svg { transition: transform 200ms var(--out); }
+  .bullets { display: grid; gap: 8px; } .bullets li { position: relative; padding-inline-start: 24px; }
+  .bullets li::before { content: ''; position: absolute; inset-inline-start: 4px; top: 0.58em; width: 8px; height: 8px; border-radius: 50%; background: var(--lime); }
+  /* A name of a product breaks where somebody would pause. */
+  .crumbs { font-size: 0.875rem; } .crumbs a { display: flex; align-items: center; min-height: 48px; padding-block: 0; }
+
+  /* ---------------------------------------------------------------- what is pressed and typed in */
+  .btn { min-height: 56px; padding-inline: 24px; border-radius: var(--r2); letter-spacing: -0.01em; }
+  .btn.small { min-height: 48px; padding-inline: 16px; border-radius: var(--r2); font-size: 0.9375rem; }
+  .btn.line { --fg: var(--ink); box-shadow: inset 0 0 0 1.5px #bcbfb4; } .btn.quiet { --bg: #ebede5; --sweep: #dee1d5; }
+  .field { gap: 8px; }
+  .field > span:first-child, .field > label, .label { color: var(--ink); font-size: 1rem; }
+  .field :is(input, select, textarea) { min-height: 56px; border-color: var(--rim); border-radius: var(--r2); background-color: #fff; }
+  .field textarea { min-height: 128px; padding: 16px; line-height: 1.5; }
+  .field :is(input, select, textarea)::placeholder { color: #686b61; opacity: 1; }
+  .field :is(input, select, textarea):focus { border-color: var(--ink); } .field [aria-invalid='true'] { border-color: var(--red); }
+  .field .hint { font-size: 0.875rem; }
+  .choice > span { min-height: 56px; border-radius: var(--r2); box-shadow: inset 0 0 0 1px #b3b6aa; font-weight: 600; }
+  .choice input:checked + span { box-shadow: inset 0 0 0 2px var(--lime); background: var(--lime-wash); color: var(--ink); }
+  .notice { border-radius: var(--r2); }
+  /* A sum of money, or one of a few things to pick. */
+  .amount { display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 48px; padding: 0 16px; border: 0; border-radius: var(--r2); background: #fff; box-shadow: inset 0 0 0 1px #d3d6cb; color: var(--ink); font-size: 0.9375rem; font-weight: 500; white-space: nowrap; transition: background-color 160ms, box-shadow 160ms, transform 140ms var(--out); }
+  .amount:active { transform: scale(0.97); } .amount[aria-pressed='true'] { background: var(--lime-wash); box-shadow: inset 0 0 0 2px var(--lime); }
+  @media (hover: hover) { .btn.line:hover { box-shadow: inset 0 0 0 1.5px var(--lime); } .amount:not([aria-pressed='true']):hover { box-shadow: inset 0 0 0 1.5px var(--lime); } .link.more:hover svg { transform: translateX(4px); } }
+
+  /* Something that unfolds in the page and pushes the rest down, instead of lying on top of it. */
+  .unfold { display: grid; grid-template-rows: 0fr; visibility: hidden; opacity: 0; transition: grid-template-rows 280ms var(--drawer), opacity 200ms, visibility 0s 280ms; } .unfold > div { min-height: 0; overflow: hidden; }
+  .unfold[data-open] { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition: grid-template-rows 280ms var(--drawer), opacity 160ms, visibility 0s; }
+
+  /* ---------------------------------------------------------------- pages and their parts */
+  .page { padding-block: clamp(32px, 4vw, 64px) var(--part); }
+  .part { padding-top: var(--part); }
+  .top { margin-bottom: clamp(32px, 3.4vw, 48px); } .top h1 { max-width: 20ch; }
+  .head { display: flex; align-items: end; justify-content: space-between; gap: 16px 24px; margin-bottom: clamp(24px, 2.6vw, 40px); } .head .link { flex: none; margin-bottom: -10px; } .head .eyebrow { max-width: none; color: var(--deep); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  /* What belongs together lies on white. */
+  .sheet-card { padding: 24px; border-radius: var(--r4); background: #fff; box-shadow: var(--low); }
+  .none { display: grid; justify-items: start; gap: 16px; padding: clamp(24px, 4vw, 48px); border-radius: var(--r4); background: #fff; box-shadow: var(--low); }
+  .none h1 { max-width: 20ch; } .none h2 { font-size: var(--f-sub); } .none p { color: var(--text-soft); font-size: var(--f-lead); }
+
+  /* The parts of the shop, in one row to pull through. The one that is open is filled. A row that goes on past the edge fades out there. */
+  .kinds { display: flex; gap: 8px; margin-inline: calc(var(--gutter) * -1); padding: 4px var(--gutter); overflow-x: auto; scrollbar-width: none; } .kinds::-webkit-scrollbar { display: none; }
+  .kinds[data-edge='after'] { mask: linear-gradient(90deg, #000 calc(100% - 56px), transparent); } .kinds[data-edge='before'] { mask: linear-gradient(270deg, #000 calc(100% - 56px), transparent); } .kinds[data-edge='before after'] { mask: linear-gradient(90deg, transparent, #000 56px calc(100% - 56px), transparent); }
+  .kind { position: relative; display: inline-flex; align-items: center; gap: 8px; flex: none; min-height: 48px; padding: 0 16px; border-radius: var(--r2); background: #fff; box-shadow: inset 0 0 0 1px #d3d6cb; color: var(--ink); font-size: 0.9375rem; font-weight: 500; white-space: nowrap; cursor: pointer; transition: background-color 160ms, color 160ms, box-shadow 160ms, transform 140ms var(--out); }
+  .kind input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } .kind:active { transform: scale(0.97); }
+  .kind small { color: var(--text-soft); font-size: 0.8125rem; } .kind.on { background: var(--ink); box-shadow: none; color: #fff; } .kind.on small { color: #c2c5ba; }
+  .kind:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+  @media (hover: hover) { .kind:not(.on):hover { box-shadow: inset 0 0 0 1.5px var(--lime); } }
+
+  /* How many there are, and in which order. */
+  .state { display: flex; align-items: center; gap: 4px 16px; min-height: 48px; margin-block: 16px; } .state > p { color: var(--text-soft); white-space: nowrap; } .state-end { display: flex; align-items: center; gap: 16px; min-width: 0; margin-inline-start: auto; }
+  .pick { width: 100%; min-width: 0; min-height: 48px; padding: 0 40px 0 16px; appearance: none; overflow: hidden; border: 1px solid #d3d6cb; border-radius: var(--r2); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23141512' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1.5 1.5 5.500 5.500 5.500-5.500'/%3E%3C/svg%3E") no-repeat right 16px center / 12px auto; font-size: 0.9375rem; font-weight: 500; text-overflow: ellipsis; }
+
+  /* A real order of things, so the numbers mean something. */
+  .order-of { display: grid; gap: 16px; } .order-of li { display: grid; align-content: start; gap: 8px; padding: 24px; border-radius: var(--r3); background: #fff; box-shadow: var(--low); }
+  .order-of li > span { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 8px; border-radius: 12px; background: var(--lime-wash); color: var(--deep); font: 700 1.25rem/1 var(--head); } .order-of h3 { font-size: 1.25rem; } .order-of p { color: var(--text-soft); }
+  @media (min-width: 700px) { .sheet-card { padding: 48px; } }
+  @media (min-width: 900px) { .order-of { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .order-of li { padding: 32px; } }
+
+  /* One switch for everything that moves by itself: src/client/still.ts. */
+  &[data-still] :is(.shine *, .sky *, .said-move, .belt) { animation-play-state: paused; }
+}

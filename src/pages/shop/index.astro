@@ -2,7 +2,7 @@
 import Icon from '~/components/Icon.astro';
 import CardLook from '~/components/CardLook.astro';
 import ShopParts from '~/components/ShopParts.astro';
-import ShopTop from '~/components/ShopTop.astro';
+import Top from '~/components/Top.astro';
 import GiftCard from '~/islands/GiftCard';
 import Page from '~/layouts/Page.astro';
 import { cardHtml, safe } from '~/lib/card';
@@ -15,7 +15,6 @@ import { money } from '~/lib/money';
 import { oldShopLink } from '~/lib/old-links';
 import { storageOnly } from '~/lib/pieces';
 import { getShop } from '~/lib/shop';
-import { starOf } from '~/lib/star';
 import type { Product } from '~/lib/types';
 
 const [{ products: every }, { giftCard, whatsapp }] = await Promise.all([getCatalog(), getShop()]);
@@ -24,32 +23,30 @@ if (moved) return Astro.redirect(moved, 308);
 Astro.cache.set(pageCache);
 const products = every.filter((p) => !isGone(p));
 
-/** The iPhone at the top is for people who come to look around. A link to something in particular opens on the products. */
-const looking = !['show', 'q', 'size', 'colour', 'max', 'stock', 'sort', 'fits'].some((k) => Astro.url.searchParams.has(k));
 const accessories = products.some(isAccessory);
 
 /** Every address that opens a part of the shop. Those without products are left out. */
 const tabs = [
-  { slug: 'all', name: 'Everything', test: () => true },
+  { slug: 'all', name: 'All', test: () => true },
   ...groups.map((g) => ({ slug: g.slug as string, name: g.name as string, test: (p: Product) => groupOf(p) === g.slug })),
   ...ownCategories(products).map((c) => ({ ...c, test: (p: Product) => groupOf(p) === c.slug })),
   { slug: 'accessories', name: 'Accessories', test: isAccessory },
-  { slug: 'deals', name: 'Deals', test: onSale },
+  { slug: 'deals', name: 'On sale', test: onSale },
 ].map((t) => ({ ...t, n: products.filter(t.test).length })).filter((t) => t.slug === 'all' || t.n > 0);
 const sizes = [...new Set(products.filter((p) => !isAccessory(p)).flatMap((p) => storageOnly(p.storage_options)))].sort((a, b) => Number.parseFloat(a) * (a.endsWith('TB') ? 1024 : 1) - Number.parseFloat(b) * (b.endsWith('TB') ? 1024 : 1));
 const choices = new Map(products.map((p) => [p, choicesOf(p)]));
-// Up to the dearest size of the dearest product, so a budget can reach every one of them.
-const top = Math.ceil(Math.max(0, ...[...choices.values()].flat().map((c) => c.price ?? 0)) / 50) * 50;
+/** The prices somebody can set as the highest: round ones, between the cheapest and the dearest piece in the shop. The one a link came with is always there. */
+const costs = [...choices.values()].flat().flatMap((c) => c.price ?? []), cheapest = Math.min(...costs), dearest = Math.max(0, ...costs);
+const wished = Number(/^\d{1,5}$/.exec(Astro.url.searchParams.get('max') ?? '')?.[0] ?? 0);
+const steps = [...new Set([20, 50, 100, 200, 300, 500, 700, 1000, 1200, 1500, 2000, wished])].filter((n) => n && (n === wished || (n >= cheapest && n < dearest))).sort((a, b) => a - b);
 const tones = colourFamilies.filter((f) => products.some((p) => p.colors.some((c) => colourFamily(c.name, c.hex) === f.name)));
 /** What a link asked for. The page opens on it by itself, so nothing jumps when the script takes over, and it is right without one. */
 const asked = Astro.url.searchParams;
 const tab = tabs.find((t) => t.slug === asked.get('show')) ?? tabs[0];
 const phone = accessories ? (iphones.find((m) => m === asked.get('fits')) ?? '') : '';
-const heading = phone && tab.slug === 'all' ? `What fits your ${phone}` : tab.slug === 'all' ? 'Shop' : tab.name;
+const heading = phone && tab.slug === 'all' ? `What fits your ${phone}` : tab.slug === 'all' ? 'iPhones and accessories' : tab.name;
 const here = products.filter((p) => tab.test(p) && suits(fitsList(p), { phone, show: tab.slug }));
 const shown = new Set(here), first = new Set(here.slice(0, 3));
-/** What only accessories are divided into. It shows once somebody is there. */
-const kinds = tabs.filter((t) => ['audio', 'power', 'case'].includes(t.slug)), parts = tabs.filter((t) => !kinds.includes(t));
 /** A size or a colour is only offered where something comes in it: nobody looks for a charger with 256GB. */
 const has = (test: (c: Choice) => boolean) => products.some((p) => tab.test(p) && choices.get(p)!.some(test));
 /** With a handful of products, filters and a search line are only in the way. Unless a link came with one of them. */
@@ -62,168 +59,134 @@ const row = (p: Product, i: number) => {
   };
   return `<li${Object.entries(marks).map(([k, v]) => (v || v === 0 ? ` data-${k}="${safe(String(v))}"` : '')).join('')}${shown.has(p) ? '' : ' hidden'}>${cardHtml(p, { eager: first.has(p), level: 'h2' })}</li>`;
 };
+/** What somebody can sort by. */
+const sorts = [['', 'In stock first'], ['low', 'Lowest price'], ['high', 'Highest price'], ...(products.some(onSale) ? [['saving', 'Biggest saving']] : []), ['name', 'Name']];
 const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned(p) ? 'used' : '', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' ').toLowerCase();
 ---
 <Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases.">
-  {looking && products.length > 0 && <ShopTop star={starOf(products)} />}
-  <div data-shop>
-  <div data-bar data-chat-waits hidden={parts.length < 3}><ShopParts parts={parts} kinds={kinds} now={tab.slug} /></div>
-  <div class="wrap shop">
-    <div class:list={['title', { quiet: looking && products.length > 0 }]} data-title-row><h1>{heading}</h1><p class="soft" aria-live="polite" data-count hidden={!products.length}>{here.length === 1 ? '1 product' : `${here.length} products`}</p>{accessories && <button class="link" type="button" data-only-mine hidden={!phone}>{phone && 'Show the whole shop'}</button>}</div>
+  <div class="wrap page" data-shop>
+    <Top eyebrow="Shop" title={heading}>
+      <p class="lead" data-lead hidden={Boolean(phone) || !products.length}>Pay cash when you get your order.</p>
+      {accessories && <button class="link only" type="button" data-only-mine hidden={!phone}>{phone && 'Show the whole shop'}</button>}
+    </Top>
+    <div data-bar hidden={tabs.length < 3}><ShopParts parts={tabs.map(({ slug, name, n }) => ({ slug, name, n }))} now={tab.slug} /></div>
     <p class="gift" data-gift hidden><span></span> <button class="link" type="button" data-make-mine>This is my iPhone now</button></p>
-    <div class:list={['grid', { bare }]}>
-      {/* A column on a wide screen. On a phone the button opens it as a sheet from the bottom. */}
-      <div class="side" id="filters" popover data-side>
-        <div class="filters">
-          {sizes.length > 1 && (
-            <fieldset hidden={!sizes.some((s) => has((c) => c.storage === s))}>
-              <legend>Storage</legend>
-              <div class="choices">{sizes.map((s) => <label class="choice" hidden={!has((c) => c.storage === s)}><input type="checkbox" name="size" value={s} /><span>{s}</span></label>)}</div>
-            </fieldset>
-          )}
-          {tones.length > 1 && (
-            <fieldset hidden={!tones.some((f) => has((c) => c.family === f.name))}>
-              <legend>Colour</legend>
-              <div class="tones">{tones.map((f) => <label class="tone" hidden={!has((c) => c.family === f.name)}><input type="checkbox" name="colour" value={f.name} /><span><i style={`background:${f.hex}`}></i>{f.name}</span></label>)}</div>
-            </fieldset>
-          )}
-          {top > 100 && (
-            <label class="range"><span>Up to <b class="num" data-max-text>{money(top)}</b></span><input type="range" name="max" min="50" max={top} step="50" value={top} data-max /></label>
-          )}
-          <label class="tick"><input type="checkbox" name="stock" data-instock /><span>In stock only</span></label>
-          <button class="link" type="button" data-reset hidden>Clear filters</button>
-        </div>
-        <p class="see"><button class="btn lime wide" type="button" popovertarget="filters" popovertargetaction="hide" data-see>Show {products.length} products</button></p>
+    <div class:list={['shop', { bare }]}>
+      <div class="start" data-start aria-hidden="true"></div>
+      <div class="tools-row" data-stays>
+        <label class="search"><Icon name="search" size={20} /><span class="sr">Search products</span><input type="search" placeholder="Search" data-search /></label>
+        <button class="tool-btn" type="button" aria-expanded="false" aria-controls="filters" data-opener><Icon name="filter" size={20} />Filters<b class="n num" data-on hidden></b></button>
       </div>
-      <div class="main">
-        <div class="tools" data-stays>
-          <label class="search"><span class="sr">Search products</span><Icon name="search" size={20} /><input type="search" placeholder="Search in this list" data-search /></label>
-          {accessories && (
-            <label class="mine field" data-mine hidden={!products.some((p) => tab.test(p) && isAccessory(p))}><span class="sr">Fits my iPhone</span><Icon name="shop" size={20} />
-              <select data-fits><option value="">Any iPhone</option>{families.map((f) => f.models.length > 1 ? <optgroup label={`iPhone ${f.name}`}>{f.models.map((m) => <option selected={m === phone}>{m}</option>)}</optgroup> : <option selected={f.models[0] === phone}>{f.models[0]}</option>)}</select>
-            </label>
-          )}
-          <button class="open" type="button" popovertarget="filters" data-open><Icon name="filter" size={20} />Filters<span class="n num" data-on hidden></span></button>
-          <label class="sort field"><span class="sr">Sort by</span>
-            <select data-sort><option value="">Recommended</option><option value="low">Lowest price</option><option value="high">Highest price</option></select>
-          </label>
+      {/* A column on a wide screen. On a phone it unfolds above the list and pushes it down, so nothing lies on top of something else. */}
+      <div class="side unfold" id="filters" data-side role="group" aria-label="Filters"><div>
+        <div class="panel">
+          <h2>Filters</h2>
+          <div class="sift">
+            <div class="whole"><label class="tick"><input type="checkbox" name="stock" data-instock /><span class="tick-name">In stock only</span><small class="num" aria-hidden="true" data-n></small></label></div>
+            {tones.length > 1 && (
+              <fieldset hidden={!tones.some((f) => has((c) => c.family === f.name))}>
+                <legend>Colour</legend>
+                {tones.map((f) => <label class="tick" hidden={!has((c) => c.family === f.name)}><input type="checkbox" name="colour" value={f.name} /><span class="tick-name"><i style={`background:${f.hex}`} aria-hidden="true"></i>{f.name}</span><small class="num" aria-hidden="true" data-n></small></label>)}
+              </fieldset>
+            )}
+            {sizes.length > 1 && (
+              <fieldset hidden={!sizes.some((s) => has((c) => c.storage === s))}>
+                <legend>Storage</legend>
+                {sizes.map((s) => <label class="tick" hidden={!has((c) => c.storage === s)}><input type="checkbox" name="size" value={s} /><span class="tick-name">{s}</span><small class="num" aria-hidden="true" data-n></small></label>)}
+              </fieldset>
+            )}
+            <div class="sift-more whole">
+              {accessories && (
+                <label data-mine hidden={!products.some((p) => tab.test(p) && isAccessory(p))}><span class="sr">Fits my iPhone</span>
+                  <select class="pick" data-fits><option value="">Any iPhone</option>{families.map((f) => f.models.length > 1 ? <optgroup label={`iPhone ${f.name}`}>{f.models.map((m) => <option selected={m === phone}>{m}</option>)}</optgroup> : <option selected={f.models[0] === phone}>{f.models[0]}</option>)}</select>
+                </label>
+              )}
+              {steps.length > 0 && <label><span class="sr">Highest price</span><select class="pick" data-max><option value="">Any price</option>{steps.map((n) => <option value={n}>Up to {money(n)}</option>)}</select></label>}
+            </div>
+            <button class="btn small whole see" type="button" data-see>Show {products.length} products</button>
+          </div>
         </div>
-        <ul class="cards" data-grid>
+      </div></div>
+      <div class="found">
+        <div class="state">
+          <p role="status" data-count hidden={!products.length}>{here.length === 1 ? '1 product' : `${here.length} products`}</p>
+          <button class="link clear" type="button" data-reset hidden>Clear filters</button>
+          <div class="state-end" hidden={bare}>
+            <label class="sort"><span class="sr">Sort by</span><select class="pick" data-sort>{sorts.map(([value, name]) => <option value={value}>{name}</option>)}</select></label>
+            <div class="views" role="group" aria-label="Show as">
+              <button type="button" aria-label="Grid" aria-pressed="true" data-as="grid"><Icon name="grid" size={20} /></button>
+              <button type="button" aria-label="List" aria-pressed="false" data-as="list"><Icon name="list" size={20} /></button>
+            </div>
+          </div>
+        </div>
+        <ul class="shelf" data-grid>
           <Fragment set:html={products.map(row).join('')} />
-          <li class="gone" data-gone hidden><h2>Sold out for now</h2><p>Open one and leave your number, and we tell you when it is back.</p></li>
+          <li class="gone-line" data-gone hidden><h2>Sold out for now</h2><p>Open one and leave your number, and we tell you when it is back.</p></li>
         </ul>
         <p class="unsure" data-unsure hidden><span></span> <a class="link" href="/contact">Ask us</a></p>
         <div class="none" data-none hidden={here.length > 0}>
           {products.length ? (
             <h2>Nothing matches that</h2>
             <p data-why>Try a shorter word or fewer filters, or ask us to find it for you.</p>
-            <div data-ways></div>
-            <div><button class="btn" type="button" data-everything>Show everything</button><a class="btn quiet" href="/choose">Help me choose</a><a class="btn quiet" href="/contact">Ask us</a></div>
+            <div class="row" data-ways></div>
+            <div class="row"><button class="btn" type="button" data-everything>Show everything</button><a class="btn quiet" href="/choose">Help me choose</a><a class="btn quiet" href="/contact">Ask us</a></div>
           ) : (
             <h2>No products here yet</h2>
             <p>Tell us which phone or accessory you are looking for, and we will answer on the number you leave.</p>
-            <div><a class="btn" href="/contact">Ask us</a><a class="btn quiet" href="/repair">Book a repair</a></div>
+            <div class="row"><a class="btn" href="/contact">Ask us</a><a class="btn quiet" href="/repair">Book a repair</a></div>
           )}
         </div>
       </div>
     </div>
-  </div>
   </div>
   <CardLook />
   {giftCard && products.length > 0 && <GiftCard client:idle as="float" rules={giftCard} shop={{ whatsapp }} />}
 </Page>
 
 <style>
-  .shop { padding-block: 14px calc(var(--section) + 40px); }
-  .title { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-block: 14px 24px; }
-  /* Below the large iPhone the parts say enough. The title is there for whoever listens to the page. */
-  .title.quiet { margin-block: 0; } .title.quiet button { margin-bottom: 10px; }
-  .title.quiet :is(h1, p) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .grid { display: grid; grid-template-columns: 232px minmax(0, 1fr); gap: clamp(28px, 3.4vw, 52px); align-items: start; }
-  .side { position: sticky; inset: calc(var(--header) + 14px) auto auto; display: block; width: auto; height: auto; max-height: calc(100svh - var(--header) - 28px); margin: 0; padding: 0 8px 0 0; border: 0; overflow: hidden auto; scrollbar-width: thin; background: none; color: inherit; }
-  .see, .open { display: none; }
-  .filters { display: grid; gap: 24px; justify-items: stretch; }
-  .filters fieldset { display: grid; }
-  .filters legend { margin-bottom: 6px; font-weight: 640; }
-  .tick { display: grid; grid-template-columns: auto 1fr auto; gap: 11px; align-items: center; min-height: 40px; cursor: pointer; line-height: 1.3; }
-  .tick input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); cursor: pointer; }
-  .tick small { color: var(--text-soft); font-size: 0.9063rem; }
-  .tick:has(input:checked) { font-weight: 620; }
-  .filters .choices { gap: 6px; }
-  .filters .choice > span { min-height: 42px; padding: 6px 13px; font-size: 0.9375rem; }
-  .tones { display: flex; flex-wrap: wrap; gap: 6px; }
-  .tone { position: relative; }
-  .tone input { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-  .tone span { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 13px 0 9px; border-radius: 21px; box-shadow: inset 0 0 0 1.5px #a5aaa7; font-size: 0.9375rem; font-weight: 520; transition: box-shadow 140ms, background-color 140ms; }
-  .tone i { width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); }
-  .tone input:checked + span { background: var(--lime-wash); box-shadow: inset 0 0 0 2.5px var(--ink); }
-  .tone input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
-  @media (hover: hover) { .tone input:not(:checked):hover + span { box-shadow: inset 0 0 0 1.5px var(--ink); } }
-  .range { display: grid; gap: 8px; }
-  .range input { width: 100%; height: 28px; margin: 0; accent-color: var(--ink); cursor: pointer; }
-  .filters .link { justify-self: start; }
-  /* Stays under the header while the products scroll past. */
-  .tools { position: sticky; z-index: 20; top: var(--header); display: flex; gap: 10px; margin: -14px -8px 8px; padding: 14px 8px; background: #fff; }
-  .search { position: relative; flex: 1 1 200px; max-width: 420px; }
-  .tools :global(svg) { pointer-events: none; }
-  .search :global(svg), .mine :global(svg) { position: absolute; z-index: 1; left: 17px; top: 14px; color: var(--text-soft); stroke-width: 2; }
-  .search input { width: 100%; min-height: 48px; padding: 0 18px 0 46px; border: 1.5px solid transparent; border-radius: 24px; background: var(--mist); }
-  .search input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px var(--lime); }
-  .mine { position: relative; order: -1; }
-  .mine :global(svg) { left: 15px; color: #55700c; }
-  .tools select { min-height: 48px; padding-block: 8px; border-color: transparent; border-radius: 24px; background-color: var(--mist); font-size: 1rem; }
-  .mine select { padding-inline-start: 43px; font-weight: 580; }
-  .mine:has(option:checked:not([value=''])) select { border-color: var(--lime); background-color: var(--lime-wash); }
-  .sort { margin-inline-start: auto; }
-  .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .grid.bare { grid-template-columns: minmax(0, 1fr); } .bare .side, .bare .tools { display: none; }
-  .none { display: grid; gap: 12px; justify-items: start; padding-block: 40px; }
-  .none > div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
-  .none > div:empty { display: none; }
-  .gift { margin: -14px 0 20px; padding: 10px 16px; border-radius: 14px; background: var(--mist); width: fit-content; max-width: none; }
-  .gone { grid-column: 1 / -1; display: grid; gap: 4px; margin-top: 8px; padding-top: 24px; border-top: 1px solid var(--line); }
-  .gone h2 { font-size: 1.25rem; }
-  .gone p, .unsure { color: var(--text-soft); }
-  .unsure { margin-top: 32px; }
-  @media (max-width: 1320px) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 1040px) { .grid { grid-template-columns: 200px minmax(0, 1fr); gap: 28px; } .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 760px) {
-    .grid { display: block; }
-    .title { margin-block: 6px 8px; } .gift { margin: 0 0 6px; }
-    /* One line: the iPhone, the filters and the order. The search box comes with the button in the header, and stays while there is a word in it. */
-    .tools { flex-wrap: wrap; gap: 10px 8px; margin: 0 calc(var(--gutter) * -1) 10px; padding: 8px var(--gutter) 10px; }
-    .search { display: none; order: -2; flex: 1 0 100%; max-width: none; }
-    .tools[data-look] .search, .search:has(input:not(:placeholder-shown)) { display: block; }
-    .mine { flex: 1 1 0; min-width: 0; }
-    .tools select { width: 100%; padding-inline-end: 32px; background-position: right 12px center; text-overflow: ellipsis; font-size: 0.9688rem; }
-    /* Only its sign, so the name of the iPhone has room. */
-    .sort { flex: none; width: 48px; margin: 0; }
-    .sort select { padding: 0; color: transparent; background: var(--mist) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22' viewBox='0 0 24 24' fill='none' stroke='%231c1c1c' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 4.500v15M4.500 16 8 19.500 11.500 16M16 19.500v-15M12.500 8 16 4.500 19.500 8'/%3E%3C/svg%3E") no-repeat center; }
-    .sort:has(option:checked:not([value=''])) select { border-color: var(--lime); background-color: var(--lime-wash); }
-    .sort option { color: var(--ink); }
-    .open { display: inline-flex; align-items: center; gap: 7px; min-height: 48px; padding: 0 16px; border: 0; border-radius: 24px; background: var(--mist); font-size: 0.9688rem; font-weight: 580; }
-    .open .n { display: grid; place-items: center; min-width: 20px; height: 20px; border-radius: 10px; background: var(--ink); color: #fff; font-size: 0.75rem; }
-    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .filters { gap: 18px; }
-    .tick { min-height: 44px; }
-    /* Older iPhones do not know sheets. There the filters open in the page, below the button. */
-    .side { display: none; position: static; max-height: none; padding: 16px; margin-bottom: 14px; border-radius: 16px; background: var(--mist); }
-    .side[data-shown] { display: block; }
-    @supports selector(:popover-open) {
-      .side { position: fixed; inset: auto 0 0; width: 100%; max-width: none; max-height: 84svh; margin: 0; padding: 22px var(--gutter) 0; border-radius: 24px 24px 0 0; overflow: hidden auto; overscroll-behavior: contain; background: #fff; transform: translateY(100%); transition: transform 280ms var(--drawer), display 280ms allow-discrete, overlay 280ms allow-discrete; }
-      .side:popover-open { display: block; transform: none; }
-      @starting-style { .side:popover-open { transform: translateY(100%); } }
-      .side::backdrop { background: rgb(28 28 28 / 0.5); opacity: 0; transition: opacity 280ms, display 280ms allow-discrete, overlay 280ms allow-discrete; }
-      .side:popover-open::backdrop { opacity: 1; }
-      @starting-style { .side:popover-open::backdrop { opacity: 0; } }
-      .see { position: sticky; bottom: 0; display: block; margin: 16px calc(var(--gutter) * -1) 0; padding: 12px var(--gutter) calc(14px + env(safe-area-inset-bottom)); max-width: none; background: #fff; box-shadow: 0 -1px 0 var(--line); }
-    }
+  .only { min-height: 48px; padding: 0; border: 0; background: none; text-align: start; }
+  .gift { width: fit-content; max-width: none; margin-top: 16px; padding: 12px 16px; border-radius: var(--r2); background: #fff; box-shadow: var(--low); }
+  .shop { margin-top: 8px; } .bare :is(.side, .tools-row) { display: none; }
+  .tools-row { display: flex; gap: 8px; }
+  .search { position: relative; flex: 1; min-width: 0; } .search :global(svg) { position: absolute; left: 16px; top: 18px; color: var(--text-soft); pointer-events: none; }
+  .search input { width: 100%; min-height: 56px; padding: 0 16px 0 48px; border: 1.5px solid var(--rim); border-radius: var(--r2); background: #fff; } .search input::placeholder { color: var(--text-soft); opacity: 1; } .search input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px var(--lime); }
+  .tool-btn { display: flex; align-items: center; gap: 8px; flex: none; min-height: 56px; padding: 0 16px; border: 0; border-radius: var(--r2); background: var(--ink); color: #fff; font-weight: 600; transition: transform 140ms var(--out); } .tool-btn:active { transform: scale(0.97); } .n { display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: var(--r1); background: var(--lime); color: var(--ink); font-size: 0.8125rem; font-weight: 700; }
+  .panel { padding: 16px; border-radius: var(--r3); background: #fff; box-shadow: var(--low); } .panel h2 { margin-bottom: 16px; font-size: var(--f-sub); }
+  .sift { display: grid; gap: 24px; } .sift fieldset { display: grid; } .sift legend { margin-bottom: 4px; color: var(--ink); font-weight: 600; }
+  .tick { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; } .tick:has(:disabled) { cursor: default; } .tick:has(:disabled) :is(input, i) { opacity: 0.45; } .tick:has(:disabled) .tick-name { color: #6b6e64; }
+  .tick input { appearance: none; display: grid; width: 24px; height: 24px; margin: 0; border: 1.5px solid var(--rim); border-radius: var(--r1); background: #fff; cursor: inherit; transition: background-color 140ms, border-color 140ms; }
+  .tick input:checked { border-color: var(--ink); background: var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a7ca28' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5.500 12.500 4.200 4.200 9-9.400'/%3E%3C/svg%3E") center / 18px no-repeat; }
+  .tick small { color: var(--text-soft); font-size: 0.8125rem; } .tick-name { display: flex; align-items: center; gap: 8px; } .tick-name i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); }
+  .sift-more { display: grid; gap: 8px; } .sift-more :has(> :global(option:checked:not([value='']))) { border-color: var(--lime); box-shadow: inset 0 0 0 1px var(--lime); }
+  .clear { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; } .sort { min-width: 0; }
+  .views { display: none; gap: 4px; padding: 4px; border-radius: var(--r2); background: #fff; box-shadow: inset 0 0 0 1px #d3d6cb; } .views button { display: grid; place-items: center; width: 44px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: none; color: #63665c; } .views button[aria-pressed='true'] { background: var(--ink); color: #fff; }
+  .none { gap: 16px; } .none .row:empty { display: none; }
+  .gone-line { grid-column: 1 / -1; grid-row: auto; display: block; padding-top: 16px; } .gone-line h2 { font-size: var(--f-sub); }
+  .gone-line p, .unsure { color: var(--text-soft); } .unsure { margin-top: 48px; }
+  @media (max-width: 999px) {
+    /* What somebody is looking for stays at hand while the products go by. */
+    .tools-row { position: sticky; z-index: 30; top: var(--header); margin-inline: calc(var(--gutter) * -1); padding: 8px var(--gutter); background: var(--mist); } .tools-row[data-stuck] { background: #fff; box-shadow: 0 1px 0 var(--line), 0 16px 24px -24px rgb(20 21 18 / 0.5); }
+    .side > div { margin-inline: -4px; } .panel { margin: 0 4px 24px; } .panel h2 { display: none; }
+    .sift { grid-template-columns: 1fr 1fr; gap: 16px 24px; align-items: start; } .whole { grid-column: 1 / -1; }
+    @media (scripting: none) { .side { grid-template-rows: 1fr; visibility: visible; opacity: 1; } }
   }
-  @media (max-width: 350px) { .open :global(svg), .mine :global(svg) { display: none; } .mine select { padding-inline-start: 12px; } }
-  @media (max-width: 760px) and (prefers-reduced-motion: reduce) { .side, .side::backdrop { transition: none; } }
+  @media (max-width: 760px) { .tools-row { top: 0; } .state { margin-block: 8px 16px; } }
+  @media (max-width: 359px) { .sift { grid-template-columns: 1fr; } .tool-btn { padding-inline: 12px; } }
+  @media (min-width: 1000px) {
+    .shop { display: grid; grid-template: 'side tools' auto 'side found' 1fr / 272px minmax(0, 1fr); gap: 0 32px; align-items: start; margin-top: 32px; } .shop.bare { display: block; }
+    .start, .tool-btn, .see { display: none; } .tools-row { grid-area: tools; } .found { grid-area: found; } .views { display: flex; }
+    .side { grid-area: side; position: sticky; top: calc(var(--header) + 24px); max-height: calc(100svh - var(--header) - 48px); margin: -4px; padding: 4px; overflow: hidden auto; scrollbar-width: thin; grid-template-rows: 1fr; visibility: visible; opacity: 1; } .side > div { overflow: visible; } .panel { padding: 24px; }
+    /* One under the other, with everything on one line. */
+    .shelf.lines { display: block; margin: 0; } .lines > :global(li) { display: block; padding-bottom: 16px; } .lines > :global(li:not(:last-child)[hidden]) { display: none; }
+    .lines :global(.p-card) { grid-template: 'photo text foot act' auto / 120px minmax(0, 1fr) 160px 176px; align-items: center; gap: 24px; padding: 8px 24px 8px 8px; } .lines :global(.p-card > :is(.text, .foot, .act)) { padding: 0; align-self: center; }
+    /* The room for "Fits iPhone 15 Pro" is too small on a small photo, so it says so only with a check. */
+    .lines :global(.p-card .fits span) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  @media (min-width: 1300px) { .shelf:not(.lines) { --n: 4; } }
 </style>
 
 <script>
+  import { edges } from '~/client/edges';
   import { countSearch } from '~/client/count';
   import { markFits } from '~/client/fits';
   import { myPhone, onPhone, setPhone } from '~/client/phone';
@@ -239,12 +202,12 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   const shows = all<HTMLInputElement>('[name=show]'), sizes = all<HTMLInputElement>('[name=size]'), tones = all<HTMLInputElement>('[name=colour]');
   const search = $<HTMLInputElement>('[data-search]');
   const sort = $('[data-sort]') as unknown as HTMLSelectElement;
-  const max = root.querySelector<HTMLInputElement>('[data-max]');
+  const max = root.querySelector('[data-max]') as unknown as HTMLSelectElement | null;
   const fits = root.querySelector('[data-fits]') as unknown as HTMLSelectElement | null;
   const mine = root.querySelector<HTMLElement>('[data-mine]');
   const onlyMine = root.querySelector<HTMLButtonElement>('[data-only-mine]');
   const inStock = $<HTMLInputElement>('[data-instock]');
-  const top = document.querySelector('[data-top]'), bar = root.querySelector<HTMLElement>('[data-bar]'), kinds = root.querySelector<HTMLElement>('[data-kinds]');
+  const bar = $('[data-bar]'), start = $('[data-start]'), tools = $('[data-stays]');
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const plural = (n: number) => (n === 1 ? '1 product' : `${n} products`);
 
@@ -266,32 +229,40 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
   for (const s of sizes) s.checked = params.getAll('size').includes(s.value);
   for (const t of tones) t.checked = params.getAll('colour').includes(t.value);
   search.value = params.get('q') ?? '';
-  sort.value = params.get('sort') ?? '';
+  if ([...sort.options].some((o) => o.value === params.get('sort'))) sort.value = params.get('sort')!;
   inStock.checked = params.has('stock');
   // An iPhone we do not know leaves the list as it is.
   const asked = params.get('fits');
   if (fits && asked && [...fits.options].some((o) => o.value === asked)) fits.value = asked;
-  if (max && params.has('max')) max.value = params.get('max')!;
-  const open = $('[data-open]'), side = $('[data-side]');
-  if (!('popover' in HTMLElement.prototype)) open.addEventListener('click', () => side.toggleAttribute('data-shown'));
-  // On a phone the button in the header opens the search box, right under it.
-  document.querySelector('[data-find]')?.addEventListener('click', () => {
-    $('[data-stays]').setAttribute('data-look', '');
-    // To the start of the list, where what somebody types will show, and above the keyboard.
-    scrollTo({ top: root.querySelector('[data-count]')!.getBoundingClientRect().top + scrollY - 90, behavior: 'instant' });
-    search.focus({ preventScroll: true });
+  if (max && [...max.options].some((o) => o.value === params.get('max'))) max.value = params.get('max')!;
+  const opener = $('[data-opener]'), side = $('[data-side]');
+  const calm = still ? 'instant' : 'smooth';
+  /** The bars that stay at the top of the screen. */
+  const bars = () => { const h = document.querySelector<HTMLElement>('.site-header')!; return getComputedStyle(h).position === 'sticky' ? h.clientHeight : 0; };
+  let stuck = false;
+  new IntersectionObserver(([e]) => { stuck = !e.isIntersecting && e.boundingClientRect.top < bars(); tools.toggleAttribute('data-stuck', stuck); }, { rootMargin: `-${bars() + 1}px 0px 0px` }).observe(start);
+  const unfold = (to: boolean) => { side.toggleAttribute('data-open', to); opener.setAttribute('aria-expanded', String(to)); };
+  opener.addEventListener('click', () => {
+    // Asked for from further down the list: the filters unfold where the list begins, so the page goes there.
+    const far = stuck;
+    unfold(!side.hasAttribute('data-open') || far);
+    if (far) scrollTo({ top: start.getBoundingClientRect().top + scrollY - bars(), behavior: calm });
   });
-  // The search line may be under the header. Whoever goes there gets it back in view.
-  search.addEventListener('focus', () => {
-    const hidden = search.getBoundingClientRect().top < document.querySelector('.site-header')!.getBoundingClientRect().bottom;
-    if (hidden) scrollTo({ top: root.querySelector('[data-count]')!.getBoundingClientRect().top + scrollY - 90 });
-  });
+  $('[data-see]').addEventListener('click', () => { unfold(false); opener.focus({ preventScroll: true }); arrive(); });
+  for (const place of [tools, side]) place.addEventListener('keydown', (e) => { if (e.key === 'Escape' && side.hasAttribute('data-open')) { unfold(false); opener.focus(); } });
+
+  // Side by side, or one under the other. Only a computer has the room to choose.
+  const views = all<HTMLButtonElement>('[data-as]');
+  let as = params.get('as') === 'list' ? 'list' : 'grid';
+  const view = () => { grid.classList.toggle('lines', as === 'list'); views.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.as === as))); };
+  views.forEach((b) => b.addEventListener('click', () => { as = b.dataset.as!; view(); write(); }));
+  view();
 
   /** What is asked for now. */
   const read = () => ({
     words: search.value.toLowerCase().split(/\s+/).filter(Boolean), show: shows.find((s) => s.checked)!.value, phone: fits?.value ?? '',
     sizes: sizes.filter((s) => s.checked).map((s) => s.value), families: tones.filter((t) => t.checked).map((t) => t.value),
-    max: max && max.value !== max.max ? Number(max.value) : anything.max, inStock: inStock.checked,
+    max: max?.value ? Number(max.value) : anything.max, inStock: inStock.checked,
   });
   type Asked = ReturnType<typeof read>;
   const looks = (x: Item, a: Asked) => x.parts.includes(a.show) && a.words.every((w) => x.text.includes(w));
@@ -326,8 +297,8 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     if (a.max !== anything.max) {
       const costs = items.flatMap((x) => { const m = has(x, { ...a, max: anything.max }); return m && m.best.price !== null ? [m.best.price] : []; });
       if (costs.length) {
-        const next = Math.min(Number(max!.max), Math.ceil(Math.min(...costs) / 50) * 50);
-        list.push([`Up to ${money(next)}`, () => { max!.value = String(next); }, { ...a, max: next === Number(max!.max) ? anything.max : next }]);
+        const next = [...max!.options].map((o) => Number(o.value)).find((n) => n >= Math.min(...costs));
+        list.push([next ? `Up to ${money(next)}` : 'Any price', () => { max!.value = next ? String(next) : ''; }, { ...a, max: next ?? anything.max }]);
       }
     }
     if (a.sizes.length) list.push(['Any storage', () => sizes.forEach((s) => { s.checked = false; }), { ...a, sizes: [] }]);
@@ -346,18 +317,32 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     $('[data-why]').textContent = buttons.length ? 'Change one thing and there is something:' : 'Try a shorter word or fewer filters, or ask us to find it for you.';
   }
 
-  /** The line under the chosen part. On a phone the row is longer than the screen, so it moves until that part is in view. */
+  /** The part that is open is filled. The row is longer than a phone is wide, so it moves until that part is in view, and fades out where it goes on. */
   let marked = '', opened = false;
+  const row = $('[data-parts]');
+  const edge = edges(row);
   function mark(show: string) {
     if (show === marked) return;
     marked = show;
-    const kind = Boolean(kinds?.querySelector(`[value='${show}']`)), part = kind ? 'accessories' : show;
-    if (kinds) kinds.hidden = Number(kinds.dataset.kinds) < 2 || part !== 'accessories';
     for (const label of all('[data-part]')) {
-      label.classList.toggle('on', label.dataset.part === part);
-      const row = label.parentElement!;
-      if (label.dataset.part === part && row.scrollWidth > row.clientWidth) row.scrollTo({ left: label.offsetLeft - (row.clientWidth - label.offsetWidth) / 2, behavior: still || !opened ? 'instant' : 'smooth' });
+      const on = label.dataset.part === show;
+      label.classList.toggle('on', on);
+      // "Accessories" is all kinds of them together. It is only here for whoever came with a link to it.
+      if (label.dataset.part === 'accessories') label.hidden = !on;
+      if (on && row.scrollWidth > row.clientWidth) row.scrollTo({ left: label.offsetLeft - (row.clientWidth - label.offsetWidth) / 2, behavior: opened ? calm : 'instant' });
     }
+    edge();
+  }
+  /** How many there are with one more box ticked. A box that leads nowhere is pale, so nobody ends up in an empty shop. */
+  function numbers(a: Asked) {
+    const say = (box: HTMLInputElement, then: Asked) => {
+      const n = total(then);
+      box.parentElement!.querySelector('[data-n]')!.textContent = String(n);
+      box.disabled = !n && !box.checked;
+    };
+    say(inStock, { ...a, inStock: true });
+    for (const box of sizes) if (!box.parentElement!.hidden) say(box, { ...a, sizes: [box.value] });
+    for (const box of tones) if (!box.parentElement!.hidden) say(box, { ...a, families: [box.value] });
   }
 
   function apply() {
@@ -369,10 +354,12 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     }
     const here = found.filter((f): f is { x: Item; m: Match } => f.m !== null);
     const by = ({ low: 1, high: -1 } as Record<string, number>)[sort.value];
+    const less = (f: { x: Item; m: Match }) => (f.x.before && f.m.best.price !== null ? Math.max(0, f.x.before - f.m.best.price) : 0);
+    const other = (p: { x: Item; m: Match }, q: { x: Item; m: Match }) => (sort.value === 'saving' ? less(q) - less(p) : sort.value === 'name' ? p.x.link.textContent!.localeCompare(q.x.link.textContent!, 'en', { numeric: true }) : 0);
     // A price nobody gave has no place between the others, so it comes last.
     const cost = (m: Match) => m.best.price ?? Number.POSITIVE_INFINITY * by;
     here.sort((p, q) => Number(q.m.left > 0) - Number(p.m.left > 0)
-      || (by && cost(p.m) !== cost(q.m) ? by * (cost(p.m) - cost(q.m)) : 0) || (by ? 0 : Number(madeFor(q.x.fit, a.phone)) - Number(madeFor(p.x.fit, a.phone))) || p.x.order - q.x.order);
+      || (by && cost(p.m) !== cost(q.m) ? by * (cost(p.m) - cost(q.m)) : 0) || other(p, q) || (sort.value ? 0 : Number(madeFor(q.x.fit, a.phone)) - Number(madeFor(p.x.fit, a.phone))) || p.x.order - q.x.order);
     const sold = here.findIndex((f) => f.m.left === 0);
     gone.hidden = sold < 1;
     grid.replaceChildren(...here.flatMap((f, i) => (i === sold ? [gone, f.x.li] : [f.x.li])), ...found.filter((f) => !f.m).map((f) => f.x.li), ...(gone.hidden ? [gone] : []));
@@ -386,8 +373,9 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
       const group = boxes[0]?.closest('fieldset');
       if (group) group.hidden = boxes.every((box) => box.parentElement!.hidden);
     }
-    const title = a.phone && a.show === 'all' ? (a.phone === myPhone() || !myPhone() ? `What fits your ${a.phone}` : `What fits an ${a.phone}`) : show.dataset.name!;
+    const title = a.phone && a.show === 'all' ? (a.phone === myPhone() || !myPhone() ? `What fits your ${a.phone}` : `What fits an ${a.phone}`) : a.show === 'all' ? 'iPhones and accessories' : show.dataset.name!;
     $('h1').textContent = title;
+    $('[data-lead]').hidden = Boolean(a.phone);
     // Nobody has to say which iPhone they have to look at a Samsung or a watch.
     if (mine) mine.hidden = !items.some((x) => x.fit && x.parts.includes(a.show));
     if (onlyMine) {
@@ -400,17 +388,22 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     const unsure = a.phone ? items.filter((x) => x.fit === '?' && looks(x, a) && match(x.choices, a)).length : 0;
     $('[data-unsure]').hidden = !unsure;
     $('span', $('[data-unsure]')).textContent = unsure === 1 ? 'We left out 1 accessory, because we have not checked which iPhones it fits.' : `We left out ${unsure} accessories, because we have not checked which iPhones they fit.`;
-    if (max) $('[data-max-text]').textContent = money(Number(max.value));
+    numbers(a);
     const n = here.length;
     $('[data-none]').hidden = n > 0;
     if (!n && items.length) ways(a);
-    $('[data-count]').textContent = plural(n) + (n > 1 && sort.value ? `, ${sort.selectedOptions[0].text.toLowerCase()} first` : '');
+    $('[data-count]').textContent = plural(n);
     $('[data-see]').textContent = n ? `Show ${plural(n)}` : 'Nothing matches';
-    const chosen = a.sizes.length + a.families.length + Number(a.max !== anything.max) + Number(a.inStock);
+    const chosen = Number(Boolean(a.phone)) + a.sizes.length + a.families.length + Number(a.max !== anything.max) + Number(a.inStock);
     $('[data-on]').hidden = !chosen;
     $('[data-on]').textContent = String(chosen);
-    $('[data-reset]').hidden = !chosen && !a.phone;
-    $('[data-title-row]').classList.toggle('quiet', Boolean(top) && a.show === 'all' && !a.phone && !a.words.length);
+    $('[data-reset]').hidden = !chosen;
+    write();
+  }
+
+  /** Everything somebody asked for is in the address, so a link and the back button open the same list again. */
+  function write() {
+    const a = read();
     const next = new URLSearchParams();
     if (a.show !== 'all') next.set('show', a.show);
     if (search.value) next.set('q', search.value);
@@ -420,27 +413,34 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     if (a.max !== anything.max) next.set('max', String(a.max));
     if (a.inStock) next.set('stock', '1');
     if (sort.value) next.set('sort', sort.value);
+    if (as === 'list') next.set('as', as);
     const query = next.toString();
     history.replaceState(history.state, '', location.pathname + (query ? `?${query}` : ''));
   }
 
-  /** After a choice the first products are in view, with the parts right under the header. Not while the sheet lies over them. */
+  /** After a choice the first products are in view, with the search right under the bars. Not while the filters are open above them. */
   function arrive() {
-    if ('popover' in side && side.matches(':popover-open')) return;
-    const first = grid.getBoundingClientRect().top, tools = $('[data-stays]').getBoundingClientRect().bottom;
-    const to = bar && !bar.hidden ? bar : $('[data-title-row]');
-    if (first < tools - 40 || first > innerHeight * 0.6) scrollTo({ top: to.getBoundingClientRect().top + scrollY - document.querySelector('.site-header')!.clientHeight, behavior: 'instant' });
+    if (side.hasAttribute('data-open')) return;
+    const first = grid.getBoundingClientRect().top, under = tools.getBoundingClientRect().bottom;
+    if (first < Math.min(under, bars() + tools.clientHeight) - 40 || first > innerHeight * 0.8) scrollTo({ top: (bar.hidden ? start : bar).getBoundingClientRect().top + scrollY - bars() - 8, behavior: 'instant' });
   }
+  /** What stays in the list goes to its new place instead of jumping there. Only what is on the screen moves, so a shop with hundreds of products stays quick. */
   function animate() {
     const change = () => { apply(); arrive(); };
     if (!('startViewTransition' in document) || still) return change();
+    const seen = () => items.filter(({ li }) => { const r = li.getBoundingClientRect(); return !li.hidden && r.bottom > 0 && r.top < innerHeight; }).slice(0, 24);
+    const name = (list: Item[], on: boolean) => list.forEach((x) => { x.li.style.viewTransitionName = on ? `item-${x.order}` : ''; });
+    let now = seen();
+    name(now, true);
+    const move = document.startViewTransition(() => { change(); name(now, false); now = seen(); name(now, true); });
     // A second choice during the first one skips its animation. That is fine, and not an error.
-    document.startViewTransition(change).ready.catch(() => {});
+    move.ready.catch(() => {});
+    move.finished.catch(() => {}).then(() => name(items, false));
   }
   /** Without the part of the shop: that is a place, and not a filter. */
   const clear = () => {
     for (const box of [...sizes, ...tones, inStock]) box.checked = false;
-    if (max) max.value = max.max;
+    if (max) max.value = '';
     if (fits) fits.value = '';
   };
   root.addEventListener('change', (e) => {
@@ -449,7 +449,6 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     if (e.target === fits && fits!.value && !myPhone()) setPhone(fits!.value);
     animate();
   });
-  side.addEventListener('toggle', (e) => { if ((e as ToggleEvent).newState === 'closed') arrive(); });
   root.querySelector('[data-make-mine]')?.addEventListener('click', () => { setPhone(fits!.value); apply(); });
   // The list on this page has its own iPhone, which the cards follow.
   onPhone(() => markFits(grid, fits?.value || myPhone()));
@@ -465,7 +464,6 @@ const searchText = (p: Product) => [p.name_en, p.brand, groupName(p), isPreOwned
     const a = read();
     countSearch(search.value, items.some((x) => looks(x, { ...a, show: 'all' })));
   });
-  max?.addEventListener('input', apply);
   $('[data-reset]').addEventListener('click', () => { clear(); animate(); });
   root.querySelector('[data-everything]')?.addEventListener('click', () => { clear(); shows[0].checked = true; search.value = ''; animate(); });
   apply();

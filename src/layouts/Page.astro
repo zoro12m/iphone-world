@@ -1,6 +1,9 @@
 ---
 import '~/styles/global.css';
-import fontUrl from '@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2?url';
+import '~/styles/shop.css';
+import deskFont from '@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2?url';
+import textFont from '~/fonts/inter.woff2?url';
+import headFont from '~/fonts/poppins-800.woff2?url';
 import move from '~/client/move.js?raw';
 import Footer from '~/components/Footer.astro';
 import Header from '~/components/Header.astro';
@@ -16,6 +19,7 @@ interface Props {
   noindex?: boolean;
   image?: string;
   schema?: Record<string, unknown>;
+  /** The staff desk: without the header, the end and the look of the shop. */
   bare?: boolean;
   /** What the site becomes when somebody puts it on their Home Screen. */
   manifest?: string;
@@ -32,7 +36,7 @@ const canonical = new URL(Astro.url.pathname, site);
 const share = new URL(image ?? '/share.png', site);
 ---
 <!doctype html>
-<html lang="en">
+<html lang="en" class={bare ? undefined : 'site'}>
   <head>
     <meta charset="utf-8" />
     {/* First of all scripts, and small enough to be part of the page: from here on no tap is lost. */}
@@ -42,11 +46,11 @@ const share = new URL(image ?? '/share.png', site);
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
-    <meta name="theme-color" content="#1c1c1c" />
+    <meta name="theme-color" content={bare ? '#1c1c1c' : '#ffffff'} />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href={manifest} />
-    <link rel="preload" href={fontUrl} as="font" type="font/woff2" crossorigin />
+    {(bare ? [deskFont] : [textFont, headFont]).map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:type" content="website" />
@@ -63,9 +67,9 @@ const share = new URL(image ?? '/share.png', site);
       {!bare && shop.announcement && <p class="bar" data-announcement>{shop.announcement}</p>}
     </div>
     {!bare && <Header />}
-    <main id="main" class:list={[{ sheet: !bare }]}><slot /></main>
+    <main id="main"><slot /></main>
     {!bare && <Footer shop={shop} />}
-    {chat && <aside aria-label="Chat" data-chat data-away><a class="wa" href={chat} target="_blank" rel="noopener" aria-label="Message us on WhatsApp"><Icon name="whatsapp" size={28} /></a></aside>}
+    {chat && <aside aria-label="Chat" data-chat data-away><a class="wa" href={chat} target="_blank" rel="noopener" aria-label="Message us on WhatsApp"><Icon name="whatsapp" size={26} /></a></aside>}
     <script>
       import { watchChat } from '~/client/count';
       watchChat();
@@ -86,16 +90,13 @@ const share = new URL(image ?? '/share.png', site);
 </html>
 
 <style>
-  /* The page is a sheet that ends in the curve of the logo. The end of the site lies under it and shows as the sheet goes up. */
-  .sheet { display: flow-root; position: relative; z-index: 1; overflow: clip; background: var(--paper); border-radius: 0 0 62% 38% / 0 0 58px 44px; }
-  @media (min-width: 761px) { .sheet { border-radius: 0 0 62% 38% / 0 0 96px 72px; } }
   .bar { max-width: none; padding: 8px var(--gutter); background: var(--ink); color: #fff; font-size: 0.9375rem; font-weight: 520; text-align: center; }
   .bar + .bar { padding-top: 0; }
-  .wa { position: fixed; z-index: 38; inset: auto max(16px, env(safe-area-inset-right)) calc(var(--dock) + 16px) auto; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: rgb(255 255 255 / 0.78); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); color: #128040; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 12px 28px -12px rgb(28 28 28 / 0.55); transition: transform 200ms var(--out), opacity 160ms, background-color 140ms; }
+  /* Only where there is room for it next to the page. On a phone nothing floats but the bar with the quick links: WhatsApp is on the first screen, in the menu, on every product and at the end of every page. */
+  .wa { position: fixed; z-index: 38; inset: auto max(24px, env(safe-area-inset-right)) 24px auto; display: grid; place-items: center; width: 56px; height: 56px; border-radius: var(--r2); background: var(--ink); color: #fff; box-shadow: var(--high); transition: transform 200ms var(--out), opacity 160ms, background-color 160ms, color 160ms; }
   [data-away] .wa { visibility: hidden; opacity: 0; transform: scale(0.7); transition: transform 200ms var(--out), opacity 160ms, visibility 0s 200ms; }
   .wa:active { transform: scale(0.94); }
-  @media (hover: hover) { .wa:hover { background: #fff; } }
-  /* A product page on a phone has its price bar there, and its own WhatsApp link. */
-  @media (max-width: 900px) { :global(body:has(.buy-bar)) .wa { display: none; } }
+  @media (hover: hover) { .wa:hover { background: var(--lime); color: var(--ink); } }
+  @media (max-width: 1399px) { .wa { display: none; } }
   @media print { .wa { display: none; } }
 </style>

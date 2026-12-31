@@ -1,0 +1,6 @@
+---
+/** The top of a page: where somebody is, then what they can do here, in one line and one sentence. */
+interface Props { eyebrow: string; title: string; text?: string }
+const { eyebrow, title, text } = Astro.props;
+---
+<header class="top"><p class="eyebrow">{eyebrow}</p><h1>{title}</h1>{text && <p class="lead">{text}</p>}<slot /></header>

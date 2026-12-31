@@ -28,12 +28,12 @@ let reading: Promise<Catalog> | null = null;
 /** Every page that shows the catalogue is kept by Cloudflare for a minute, under one name, so staff changes can clear them all. */
 export const pageCache = { maxAge: 60, swr: 600, tags: ['shop'] };
 
-/** Gives each product its photos, its category and what can be sold of it, so a page never has to look them up. */
+/** Gives each product its photos, its category and what can be sold of it, so a page never has to look them up. Apple's own word has its capital in the right place, however somebody typed it. */
 const complete = (products: Product[], categories: Category[]) => {
   const byId = new Map(categories.map((c) => [c.id, c]));
   return products.map((p): Product => {
     const pieces = listed(p);
-    return { ...p, pieces, stock: count(pieces), images: photosFor(p), category: byId.get(p.category_id!) ?? null };
+    return { ...p, name_en: p.name_en.replace(/\biphone\b/gi, 'iPhone'), pieces, stock: count(pieces), images: photosFor(p), category: byId.get(p.category_id!) ?? null };
   });
 };
 const example: Catalog = { ...(sample as unknown as Omit<Catalog, 'isSample'>), products: complete(sample.products as unknown as Product[], sample.categories), isSample: true };

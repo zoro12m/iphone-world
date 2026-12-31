@@ -32,7 +32,7 @@ export const groups = [
   { slug: 'audio', name: 'AirPods and audio', tile: 'tile-audio' },
   { slug: 'power', name: 'Chargers and cables', tile: 'tile-power' },
   { slug: 'case', name: 'Cases and protection', tile: 'tile-cases' },
-  { slug: 'other', name: 'More', tile: null },
+  { slug: 'other', name: 'Everything else', tile: null },
 ] as const;
 /** Addresses of the shop page that already mean something else. */
 const taken = new Set<string>([...groups.map((g) => g.slug), 'all', 'accessories', 'deals']);

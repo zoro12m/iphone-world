@@ -1,0 +1,67 @@
+---
+import CardLook from '~/components/CardLook.astro';
+import ShopParts from '~/components/ShopParts.astro';
+import Top from '~/components/Top.astro';
+import Until from '~/components/Until.astro';
+import Page from '~/layouts/Page.astro';
+import { cardHtml } from '~/lib/card';
+import { getCatalog, isAvailable, isGone, pageCache } from '~/lib/catalog';
+import { groupName, groupOf, onSale } from '~/lib/kind';
+import { lowestPrice } from '~/lib/money';
+import { getShop } from '~/lib/shop';
+import type { Product } from '~/lib/types';
+
+/** Everything that costs less than before. What can be bought today comes first. */
+const [{ products }, shop] = await Promise.all([getCatalog(), getShop()]);
+Astro.cache.set(pageCache);
+const less = products.filter((p) => onSale(p) && !isGone(p)).sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a)));
+const saved = (p: Product) => Number(p.compare_at_price) - Number(p.price);
+// Rounded down, and only of what is here today: nobody comes for a price they cannot get.
+const most = Math.max(0, ...less.filter(isAvailable).map((p) => Math.floor((saved(p) / Number(p.compare_at_price)) * 100)));
+const groups = [...new Map(less.map((p) => [groupOf(p), groupName(p)]))].map(([slug, name]) => ({ slug, name, n: less.filter((p) => groupOf(p) === slug).length }));
+const parts = [{ slug: 'all', name: 'All', n: less.length }, ...groups];
+const title = !less.length ? 'Nothing on sale today' : most ? (shop.sale?.title || `Save up to ${most}%`) : 'Sold out for now';
+const text = !less.length ? 'All our prices are in the shop.' : !most ? 'Leave your number on one, and we will message you when it is back.' : shop.sale?.title ? `Up to ${most}% less on what is in the shop today.` : 'On what is in the shop today.';
+---
+<Page title="On sale" description={most ? `Save up to ${most}% on what is in the shop today.` : 'What costs less at iPhone World.'}>
+  <div class="wrap page">
+    <Top eyebrow="On sale" title={title} text={text} />
+    {less.length > 0 ? (
+      <>
+        {shop.sale && most > 0 && <Until sale={shop.sale} />}
+        {groups.length > 1 && <ShopParts parts={parts} now="all" />}
+        <div class="state">
+          <p role="status" data-count>{less.length === 1 ? '1 product' : `${less.length} products`}</p>
+          {less.length > 1 && <div class="state-end"><label><span class="sr">Sort by</span><select class="pick" data-order><option value="">In stock first</option><option value="saving">Biggest saving</option><option value="low">Lowest price</option></select></label></div>}
+        </div>
+        <ul class="shelf" data-less><Fragment set:html={less.map((p, i) => `<li data-in="${groupOf(p)}" data-order-no="${i}" data-low="${lowestPrice(p)}" data-saving="${saved(p)}"${isAvailable(p) ? '' : ' data-out'}>${cardHtml(p, { eager: i < 3, level: 'h2' })}</li>`).join('')} /></ul>
+      </>
+    ) : <a class="btn" href="/shop">Go to the shop</a>}
+  </div>
+</Page>
+<CardLook />
+<script>
+  import { edges } from '~/client/edges';
+
+  const list = document.querySelector<HTMLElement>('[data-less]');
+  if (list) {
+    const items = [...list.querySelectorAll<HTMLElement>(':scope > li')], kinds = document.querySelector<HTMLElement>('[data-parts]');
+    const order = document.querySelector<HTMLInputElement>('[data-order]'), count = document.querySelector<HTMLElement>('[data-count]')!;
+    const n = (li: HTMLElement, by: string) => Number(li.dataset[by]);
+    const show = () => {
+      const now = kinds?.querySelector<HTMLInputElement>('input:checked')?.value ?? 'all', by = order?.value ?? '';
+      kinds?.querySelectorAll('.kind').forEach((k) => k.classList.toggle('on', k.querySelector('input')!.checked));
+      // What is sold out stays at the end, however somebody sorts.
+      items.sort((a, b) => (by ? Number('out' in a.dataset) - Number('out' in b.dataset) || (by === 'low' ? n(a, 'low') - n(b, 'low') : n(b, 'saving') - n(a, 'saving')) : 0) || n(a, 'orderNo') - n(b, 'orderNo'));
+      for (const li of items) li.hidden = now !== 'all' && li.dataset.in !== now;
+      items.forEach((li) => list.appendChild(li));
+      const left = items.filter((li) => !li.hidden).length;
+      count.textContent = left === 1 ? '1 product' : `${left} products`;
+    };
+    kinds?.addEventListener('change', show);
+    order?.addEventListener('change', show);
+    if (kinds) edges(kinds);
+    // A browser that comes back remembers what was chosen, the list has to follow.
+    if (order?.value || kinds?.querySelector<HTMLInputElement>('input:checked')?.value !== 'all') show();
+  }
+</script>

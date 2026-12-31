@@ -1,4 +1,5 @@
 ---
+import Head from '~/components/Head.astro';
 import ProductCard from '~/components/ProductCard.astro';
 import Checkout, { type Extra } from '~/islands/Checkout';
 import Page from '~/layouts/Page.astro';
@@ -19,18 +20,14 @@ const extras = products.filter((p) => isAccessory(p) && isAvailable(p) && !p.pre
   <div class="wrap page">
     <Checkout client:load zones={zones} freeOver={shop.freeDeliveryOver} auth={publicAuth(shop)} shop={{ whatsapp: shop.whatsapp, address: shop.address, hours: shop.hours, mapUrl: shop.mapUrl, terms: shop.terms }} site={(Astro.site ?? Astro.url).origin} extras={extras} giftCard={Boolean(shop.giftCard)} />
     {ideas.length > 0 && (
-      <section class="ideas">
-        <div class="head"><h2>Have a look at these</h2><a class="link" href="/shop">See the whole shop</a></div>
-        <div class="cards">{ideas.map((p) => <ProductCard product={p} />)}</div>
+      <section class="part ideas">
+        <Head eyebrow="In stock" title="In the shop today" href="/shop" />
+        <ul class="shelf swipe of-4">{ideas.map((p) => <li><ProductCard product={p} /></li>)}</ul>
       </section>
     )}
   </div>
 </Page>
 <style>
-  .page { padding-block: clamp(24px, 3.4vw, 48px) var(--section); }
   /* Only when the bag is empty. While paying, nothing should lead away. */
-  .ideas { display: none; margin-top: clamp(36px, 5vw, 64px); }
-  .page:has(:global(.co.empty)) .ideas { display: block; }
-  /* A shop without products has nothing to show below an empty bag. The bag keeps the same room before and after it has loaded, so the footer stays put. */
-  .page:not(:has(.ideas)) :global(.co:is([aria-busy='true'], .empty)) { min-height: 48svh; }
+  .ideas { display: none; } .page:has(:global(.co.empty)) .ideas { display: block; }
 </style>

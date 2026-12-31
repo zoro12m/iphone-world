@@ -1,41 +1,37 @@
 ---
-/** How the card of src/lib/card.ts looks, and its button for the bag. A page needs it once, however many cards it has. */
+/** How the card of src/lib/card.ts and a list of them look, and its button for the bag. A page needs it once, however many cards it has. */
 ---
 <style is:global>
-  .p-card { position: relative; display: flex; flex-direction: column; height: 100%; }
-  .p-card .pic { position: relative; aspect-ratio: 1; margin-bottom: 14px; transition: transform 200ms var(--out); border-radius: 26px; overflow: hidden; background: var(--mist); }
-  .p-card .pic .photo { transition: transform 420ms var(--out); }
-  .p-card.gone .pic .photo { opacity: 0.55; }
+  /* The photo of a product. One without its wall stands on the quiet ground with room around it, every other one fills its place. */
+  .shot { position: relative; display: block; aspect-ratio: 1; overflow: hidden; border-radius: var(--r2); background: var(--tile); }
+  .shot .photo { width: 100%; height: 100%; padding: 12%; object-fit: contain; filter: drop-shadow(0 10px 12px rgb(20 21 18 / 0.2)); transition: transform 280ms var(--out); } .shot.full .photo { padding: 0; object-fit: cover; filter: none; }
+
+  .shelf { --n: 2; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 16px; margin-bottom: -16px; } .shelf > li { display: grid; grid-row: span 4; grid-template-rows: subgrid; padding-bottom: 16px; }
+  .p-card { position: relative; display: grid; grid-row: span 4; grid-template-rows: subgrid; padding: 8px 8px 16px; border-radius: var(--r3); background: #fff; box-shadow: var(--low); transition: transform 240ms var(--out), box-shadow 240ms var(--out); }
+  .p-card > :not(.shot) { min-width: 0; padding-inline: 8px; }
+  .p-card.gone .photo { opacity: 0.55; }
   /* Shown when it is made for the iPhone the visitor told us about. */
-  .p-card .fits { position: absolute; inset: auto auto 10px 10px; display: flex; align-items: center; gap: 5px; max-width: calc(100% - 20px); padding: 4px 11px 4px 8px; border-radius: 13px; background: var(--lime); color: var(--moss); font-size: 0.8125rem; font-weight: 620; line-height: 1.4; }
-  .p-card .fits svg { flex: none; stroke-width: 3; }
-  .p-card .name { font-size: 1.0625rem; font-weight: 600; line-height: 1.25; letter-spacing: -0.018em; }
-  .p-card .name a { text-decoration: none; }
-  .p-card .name a::after { content: ''; position: absolute; inset: 0; border-radius: 26px; }
-  .p-card .name a:focus-visible { outline: 0; }
-  .p-card .name a:focus-visible::after { outline: 3px solid var(--focus, var(--ink)); outline-offset: 4px; }
-  .p-card .about { margin-top: 3px; color: var(--text-soft); font-size: 0.9375rem; line-height: 1.4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-  .p-card .dots { display: flex; gap: 5px; margin-top: 9px; }
-  .p-card .dots i { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.22); }
-  .p-card .pay { display: flex; align-items: center; min-height: 52px; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 6px; }
-  .p-card .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 7px; }
-  .p-card .price strong { font-size: 1.125rem; font-weight: 600; letter-spacing: -0.02em; }
-  .p-card .price s { color: var(--text-soft); font-size: 0.9375rem; }
-  .p-card .note { color: var(--text-soft); font-size: 0.875rem; line-height: 1.4; }
-  .p-card .note:empty { display: none; }
-  .p-card .note.less { color: var(--red); font-weight: 560; }
-  .p-card .quick { position: relative; z-index: 1; flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -2px -2px -2px 0; padding: 0; border: 0; border-radius: 50%; background: var(--mist); color: var(--ink); transition: transform 140ms var(--out), background-color 180ms, color 180ms; -webkit-tap-highlight-color: transparent; }
-  .p-card .quick > svg { grid-area: 1 / 1; transition: transform 240ms var(--out), opacity 160ms; }
-  .p-card .quick > svg + svg, .p-card .quick[data-in] > svg:first-child { transform: rotate(-90deg) scale(0.4); opacity: 0; }
-  .p-card .quick[data-in] { background: var(--lime); color: var(--moss); }
-  .p-card .quick[data-in] > svg + svg { transform: none; opacity: 1; }
-  .p-card .quick:active { transform: scale(0.9); }
-  .p-card:has(.name a:active) .pic { transform: scale(0.98); }
-  @media (hover: hover) and (pointer: fine) {
-    .p-card:hover .pic .photo { transform: scale(1.035); }
-    .p-card .quick:hover { background: var(--ink); color: #fff; }
+  .p-card .fits { position: absolute; inset: auto auto 8px 8px; display: flex; align-items: center; gap: 4px; max-width: calc(100% - 16px); padding: 4px 10px 4px 8px; border-radius: var(--r1); background: var(--lime); color: var(--ink); font-size: 0.8125rem; font-weight: 600; line-height: 16px; } .p-card .fits svg { flex: none; stroke-width: 3; }
+  .p-card .text { padding-top: 16px; } .p-card .name { font-size: 1rem; font-weight: 600; letter-spacing: -0.02em; line-height: 24px; overflow-wrap: anywhere; }
+  .p-card .name a { text-decoration: none; } .p-card .name a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; } .p-card .name a:focus-visible { outline: 0; } .p-card:has(.name a:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .kept { display: flex; align-items: start; gap: 0 8px; } .kept.many { flex-wrap: wrap; } .hues { display: inline-flex; align-items: center; gap: 4px; flex: none; min-height: 20px; } .hues i { width: 12px; height: 12px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); } .hues small { color: var(--text-soft); font-size: 0.8125rem; }
+  .p-card .about { flex: 0 1 auto; min-width: 0; color: var(--text-soft); font-size: 0.875rem; line-height: 20px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .p-card .foot { display: grid; align-content: start; gap: 4px; padding-top: 16px; } .p-card .act { position: relative; z-index: 1; align-self: end; padding-top: 16px; }
+  .p-card .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; } .p-card .price strong { color: var(--ink); font: 700 1.25rem/24px var(--head); letter-spacing: -0.03em; } .p-card .price s { color: var(--text-soft); font-size: 0.875rem; }
+  .p-card .note { color: var(--text-soft); font-size: 0.8125rem; font-weight: 500; line-height: 16px; } .p-card .note:empty { display: none; } .p-card .note.less { color: var(--deep); } .p-card .note.few { color: #8a4b00; }
+  .p-card .act .btn { padding-inline: 8px; } .put > svg { display: none; } .put[data-in] { --bg: var(--lime); --fg: var(--ink); --sweep: var(--lime); } .put[data-in] > svg { display: block; } .put[data-in] > span:not(.sr) { animation: up 160ms var(--out); }
+  @keyframes up { from { opacity: 0; transform: translateY(4px); } }
+  @media (min-width: 700px) {
+    .shelf { --n: 3; gap: 0 24px; margin-bottom: -24px; } .shelf > li { padding-bottom: 24px; }
+    .p-card { padding: 8px 8px 24px; } .p-card > :not(.shot) { padding-inline: 16px; } .p-card .name { font-size: 1.125rem; } .p-card .price strong { font-size: 1.5rem; line-height: 32px; } .p-card .text { padding-top: 24px; }
   }
-  @media (max-width: 760px) { .p-card .pic { border-radius: 22px; margin-bottom: 12px; } .p-card .name a::after { border-radius: 22px; } }
+  @media (min-width: 1100px) { .shelf.of-4 { --n: 4; } }
+  @media (max-width: 699px) {
+    /* One row to pull through, and the next one looks in. */
+    .shelf.swipe { grid-auto-flow: column; grid-template: repeat(4, auto) / none; grid-auto-columns: min(68vw, 280px); margin: -16px calc(var(--gutter) * -1) -24px; padding: 16px var(--gutter) 24px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gutter); scrollbar-width: none; } .shelf.swipe::-webkit-scrollbar { display: none; } .shelf.swipe > li { padding: 0; scroll-snap-align: start; }
+    .shelf:not(.swipe) { gap: 0 8px; margin-bottom: -8px; } .shelf:not(.swipe) > li { padding-bottom: 8px; }
+  }
+  @media (hover: hover) and (pointer: fine) { .p-card:hover { transform: translateY(-4px); box-shadow: var(--high); } .p-card:hover .photo { transform: scale(1.04); } }
 </style>
 <script>
   import '~/client/fits';

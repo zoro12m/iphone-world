@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { myPhone, setPhone } from '~/client/phone';
-import { choiceQuery, unpack } from '~/lib/choice';
+import { anything, choiceQuery, match, unpack } from '~/lib/choice';
 import { families, iphones } from '~/lib/fit';
 import { advise, needs, type Need, type Option } from '~/lib/guide';
 import { money } from '~/lib/money';
@@ -11,82 +11,123 @@ import './guide.css';
 export type Packed = Omit<Option, 'choices'> & { choices: string };
 const amounts: Record<Need, number[]> = { case: [20, 40, 60], power: [25, 50, 100], audio: [50, 100, 250], phone: [300, 600, 1000] };
 
-/** Three questions, then up to three products with the reason for each. Without scripts it is a filter form for the shop. */
+/** "I do not have one yet" is an answer too. */
+const NONE = 'none';
+
+/** Three questions, one at a time, then up to three products with the reason for each. A link can bring the answers with it. Without scripts the first question opens the shop. */
 export default function Guide({ options: packed }: { options: Packed[] }) {
   const options = useMemo(() => packed.map((o): Option => ({ ...o, choices: unpack(o.choices) })), [packed]);
   const here = needs.filter((n) => options.some((o) => o.need === n.slug));
+  const [step, setStep] = useState(0);
   const [model, setModel] = useState('');
   const [need, setNeed] = useState<Need | ''>('');
   const [budget, setBudget] = useState('');
   const [ready, setReady] = useState(false);
+  const root = useRef<HTMLFormElement>(null), title = useRef<HTMLHeadingElement>(null), moved = useRef(false);
 
   // Read the link and the remembered iPhone after the first render, so it matches what the server sent. But before anybody can
   // choose something: `useEffect` comes after the next picture, and would put the remembered one over their choice.
   useLayoutEffect(() => {
     const asked = new URLSearchParams(location.search);
-    const phone = asked.get('for') ?? myPhone();
+    const phone = asked.get('for') ?? myPhone(), wish = here.find((n) => n.slug === asked.get('need'));
     if (iphones.includes(phone)) setModel(phone);
-    if (here.some((n) => n.slug === asked.get('need'))) setNeed(asked.get('need') as Need);
     if (/^\d{1,5}$/.test(asked.get('max') ?? '')) setBudget(asked.get('max')!);
+    // A link with an answer to the second question goes straight to the products.
+    if (wish) { setNeed(wish.slug); if (!iphones.includes(phone)) setModel(NONE); setStep(3); }
     setReady(true);
   }, []);
   useEffect(() => {
     if (!ready) return;
-    const q = new URLSearchParams({ ...(model && { for: model }), ...(need && { need }), ...(budget && { max: budget }) });
+    const q = new URLSearchParams({ ...(model && model !== NONE && { for: model }), ...(step === 3 && need && { need }), ...(step === 3 && budget && { max: budget }) });
     history.replaceState(history.state, '', `${location.pathname}${q.size ? `?${q}` : ''}`);
-  }, [model, need, budget, ready]);
+  }, [model, need, budget, step, ready]);
+  // Who listens to the page hears the next question, and on a phone its beginning is on the screen.
+  const go = (to: number) => { moved.current = true; setStep(to); };
+  useLayoutEffect(() => {
+    if (!moved.current) return;
+    title.current?.focus({ preventScroll: true });
+    if (root.current && root.current.getBoundingClientRect().top < 0) root.current.scrollIntoView({ block: 'start' });
+  }, [step]);
 
+  const phone = model === NONE ? '' : model;
   const most = Number(budget) > 0 ? Number(budget) : Number.POSITIVE_INFINITY;
-  const advice = useMemo(() => (need ? advise(options, { model, need, budget: most }, iphones) : null), [options, model, need, most]);
+  const advice = useMemo(() => (step === 3 && need ? advise(options, { model: phone, need, budget: most }, iphones) : null), [options, phone, need, most, step]);
   const wish = needs.find((n) => n.slug === need);
-  const list = `/shop?${new URLSearchParams({ show: need === 'phone' ? 'all' : need, ...(model && need !== 'phone' && { fits: model }), ...(budget && { max: budget }) })}`;
+  const next = () => {
+    // The first answer is remembered. After that it may be a present, so their own iPhone stays.
+    if (step === 0 && phone && !myPhone()) setPhone(phone);
+    go(step + 1);
+  };
+  const answered = [Boolean(model), Boolean(need), true][step];
 
-  return (
-    <form class="gd" action="/shop" onSubmit={(e) => e.preventDefault()}>
-      <div class="gd-ask">
-        <Field label="Which iPhone is it for?" name="fits" value={model} onChange={(e) => {
-          const next = (e.target as unknown as HTMLSelectElement).value;
-          setModel(next);
-          // The first answer is remembered. After that it may be a present, so their own iPhone stays.
-          if (next && !myPhone()) setPhone(next);
-        }}>
-          <option value="">There is none yet</option>
-          {families.map((f) => (f.models.length > 1 ? <optgroup key={f.name} label={`iPhone ${f.name}`}>{f.models.map((m) => <option key={m}>{m}</option>)}</optgroup> : <option key={f.name}>{f.models[0]}</option>))}
-        </Field>
-        <fieldset class="gd-needs">
-          <legend class="label">What should it do?</legend>
-          <div class="choices">{here.map((n) => <label class="choice" key={n.slug}><input type="radio" name="show" value={n.slug === 'phone' ? 'all' : n.slug} checked={need === n.slug} onChange={() => setNeed(n.slug)} /><span><img src={`/photos/${n.photo}-500.webp`} alt="" width="500" height="500" /><b>{n.name}</b><small>{n.what}</small></span></label>)}</div>
-        </fieldset>
-        <div class="gd-budget">
-          <Field label="Up to how much? (optional)" name="max" type="text" inputMode="numeric" placeholder="Any price" value={budget} hint="In dollars. We show nothing that costs more." onInput={(e) => setBudget((e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 5))} />
-          <div class="gd-sums">{amounts[need || 'power'].map((n) => <button class="btn small quiet" type="button" key={n} aria-pressed={budget === String(n)} onClick={() => setBudget(budget === String(n) ? '' : String(n))}>{money(n)}</button>)}</div>
+  if (step === 3 && need && wish && advice) {
+    const list = `/shop?${new URLSearchParams({ show: need === 'phone' ? 'all' : need, ...(phone && need !== 'phone' && { fits: phone }), ...(budget && { max: budget }) })}`;
+    // Things nobody has checked are never advice. They are named, so nobody thinks the shop is empty.
+    const open = advice.picks.length ? [] : options.flatMap((o) => {
+      const m = o.need === need && o.fit === '?' ? match(o.choices, { ...anything, inStock: true, max: most }) : null;
+      return m && m.best.price !== null ? [{ o, price: m.best.price }] : [];
+    }).slice(0, 3);
+    return (
+      <form class="gd" ref={root} onSubmit={(e) => e.preventDefault()}>
+        <Steps at={3} />
+        <div class="gd-head">
+          <h2 ref={title} tabIndex={-1}>{advice.picks.length > 1 ? 'We would look at these' : advice.picks.length ? 'We would take this one' : advice.from !== null ? 'Nothing for that much' : 'We do not have that today'}</h2>
+          <p class="soft">{[wish.name, phone && `for the ${phone}`, budget && `up to ${money(most)}`].filter(Boolean).join(', ')}</p>
         </div>
-        <noscript><button class="btn lime">Show me</button></noscript>
-      </div>
-      <div class="gd-out" aria-live="polite">
-        {!advice || !wish ? <p class="gd-wait">Choose what it should do, and what suits you shows here.</p> : advice.picks.length ? (
+        {advice.picks.length > 0 ? (
           <>
-            <h2>{advice.picks.length === 1 ? 'We would take this one' : 'We would look at these'}</h2>
-            <ul>{advice.picks.map(({ option: o, choice, reasons }) => {
+            <ul class="gd-picks">{advice.picks.map(({ option: o, choice, reasons }) => {
               const q = o.choices.length > 1 ? choiceQuery(choice) : '';
               return (
                 <li key={o.slug}>
-                  <a href={`/shop/${o.slug}${q && `?${q}`}`}>
-                    {o.image ? <img src={o.image} alt="" width="640" height="640" /> : <span class="gd-none" aria-hidden="true" />}
-                    <span><b>{o.name}</b><small>{[choice.storage, choice.color].filter(Boolean).join(', ')}</small><strong class="num">{money(choice.price)}</strong></span>
-                  </a>
+                  <a href={`/shop/${o.slug}${q && `?${q}`}`}><Shot image={o.image} /><span><b>{o.name}</b><small>{[choice.storage, choice.color].filter(Boolean).join(', ')}</small><strong class="num">{money(choice.price)}</strong></span></a>
                   <ul>{reasons.map((r) => <li key={r}>{r}</li>)}</ul>
                 </li>
               );
             })}</ul>
-            <a class="link" href={list}>See everything{need !== 'phone' && model ? ` that fits the ${model}` : ''}{budget ? ` up to ${money(most)}` : ''}</a>
+            <a class="link gd-all" href={list}>See everything{need !== 'phone' && phone ? ` that fits the ${phone}` : ''}{budget ? ` up to ${money(most)}` : ''}</a>
           </>
         ) : advice.from !== null ? (
-          <div class="gd-empty"><h2>Nothing for that much</h2><p>{need !== 'phone' && model ? `What fits the ${model}` : 'What we have'} starts at {money(advice.from)}.</p><button class="btn" type="button" onClick={() => setBudget(String(Math.ceil(advice.from!)))}>Show me up to {money(Math.ceil(advice.from))}</button></div>
-        ) : (
-          <div class="gd-empty"><h2>We do not have that today</h2><p>{model && need !== 'phone' ? `Nothing here to ${wish.name.toLowerCase().replace(' it', ' an')} ${model}. ` : ''}Tell us what you are looking for, and we see if we can get it.</p><a class="btn" href="/contact">Ask us</a></div>
-        )}
-      </div>
+          <><p>{need !== 'phone' && phone ? `What fits the ${phone}` : 'What we have'} starts at {money(advice.from)}.</p><button class="btn gd-more" type="button" onClick={() => setBudget(String(Math.ceil(advice.from!)))}>Show me up to {money(Math.ceil(advice.from))}</button></>
+        ) : <p>{phone && need !== 'phone' ? `Nothing of this kind here fits the ${phone}. ` : ''}Tell us what you are looking for, and we see if we can get it.</p>}
+        {open.length > 0 && <div class="gd-open"><h3>In the shop today, but nobody has checked yet if these fit</h3><ul class="gd-picks">{open.map(({ o, price }) => <li key={o.slug}><a href={`/shop/${o.slug}`}><Shot image={o.image} /><span><b>{o.name}</b><strong class="num">{money(price)}</strong></span></a></li>)}</ul></div>}
+        <div class="gd-go"><button class="btn quiet" type="button" onClick={() => go(0)}>Start again</button><a class="btn" href="/contact">Ask us</a></div>
+      </form>
+    );
+  }
+
+  return (
+    <form class="gd" action="/shop" ref={root} onSubmit={(e) => { e.preventDefault(); if (answered) next(); }}>
+      <Steps at={step} />
+      {step === 0 && (
+        <>
+          <div class="gd-head"><h2 ref={title} tabIndex={-1}>Which iPhone is it for?</h2><p class="soft">Then we show only what fits it.</p></div>
+          <Field label="iPhone" name="fits" value={model} onChange={(e) => setModel((e.target as unknown as HTMLSelectElement).value)}>
+            <option value="">Choose one</option>
+            <option value={NONE}>I do not have one yet</option>
+            {families.map((f) => (f.models.length > 1 ? <optgroup key={f.name} label={`iPhone ${f.name}`}>{f.models.map((m) => <option key={m}>{m}</option>)}</optgroup> : <option key={f.name}>{f.models[0]}</option>))}
+          </Field>
+        </>
+      )}
+      {step === 1 && (
+        <fieldset class="gd-needs">
+          <legend><h2 ref={title} tabIndex={-1}>What should it do?</h2></legend>
+          <div>{here.map((n) => <label class="choice" key={n.slug}><input type="radio" name="need" checked={need === n.slug} onChange={() => { setNeed(n.slug); if (n.slug !== need) setBudget(''); }} /><span><img src={`/photos/${n.photo}-500.webp`} alt="" width="500" height="500" /><b>{n.name}</b><small>{n.what}</small></span></label>)}</div>
+        </fieldset>
+      )}
+      {step === 2 && need && (
+        <>
+          <div class="gd-head"><h2 ref={title} tabIndex={-1}>What is your budget?</h2><p class="soft">We show nothing that costs more. Leave it empty to see every price.</p></div>
+          <Field label="In dollars" name="max" type="text" inputMode="numeric" placeholder="Any price" value={budget} onInput={(e) => setBudget((e.target as HTMLInputElement).value.replace(/\D/g, '').slice(0, 5))} />
+          <div class="row" role="group" aria-label="Or choose a sum">{amounts[need].map((n) => <button class="amount" type="button" key={n} aria-pressed={budget === String(n)} onClick={() => setBudget(budget === String(n) ? '' : String(n))}>{money(n)}</button>)}</div>
+        </>
+      )}
+      <div class="gd-go">{step > 0 ? <button class="btn quiet" type="button" onClick={() => go(step - 1)}>Back</button> : <span />}<button class="btn lime" disabled={ready && !answered}>{step === 2 ? 'Show me' : 'Next'}</button></div>
     </form>
   );
 }
+
+const Shot = ({ image }: { image: string | null }) => (image ? <img src={image} alt="" width="640" height="640" /> : <span class="gd-none" aria-hidden="true" />);
+const Steps = ({ at }: { at: number }) => (
+  <div class="gd-steps"><p>{at < 3 ? `Question ${at + 1} of 3` : 'Your answer'}</p><div role="progressbar" aria-label="Questions answered" aria-valuemin={0} aria-valuemax={3} aria-valuenow={at}>{[0, 1, 2].map((n) => <i key={n} data-done={n < at || undefined} data-now={n === at || undefined} />)}</div></div>
+);

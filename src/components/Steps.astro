@@ -1,0 +1,7 @@
+---
+import Head from './Head.astro';
+/** A real order of things, so the numbers mean something. */
+interface Props { eyebrow: string; title: string; steps: [string, string][] }
+const { eyebrow, title, steps } = Astro.props;
+---
+<section class="part"><Head eyebrow={eyebrow} title={title} /><ol class="order-of">{steps.map(([name, text], i) => <li><span class="num" aria-hidden="true">{i + 1}</span><h3>{name}</h3><p>{text}</p></li>)}</ol></section>
