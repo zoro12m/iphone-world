@@ -1,14 +1,14 @@
 import type { Page } from '@playwright/test';
-import { asOwner, expect, newProduct, rest, restHeaders, signIn, test } from './helpers';
+import { allOfIt, asOwner, deskAddress, expect, newProduct, rest, restHeaders, signIn, test } from './helpers';
 
 // What tests/big found in a shop with more than 500 products.
 
 interface Product { id: number; name_en: string; slug: string; code: string }
 /** The desk gets this many products more than there are, all of them like the first one. Nothing of it is in the database. */
 async function crowd(page: Page, many: number) {
-  await page.route('**/api/staff/desk', async (route) => {
+  await page.route(deskAddress, async (route) => {
     if (route.request().method() !== 'GET') return route.continue();
-    const answer = await route.fetch(), data = await answer.json() as { products: Product[] };
+    const answer = await allOfIt(route), data = await answer.json() as { products: Product[] };
     if (!answer.ok() || !data.products.length) return route.fulfill({ response: answer });
     data.products = Array.from({ length: many }, (_, i) => ({ ...data.products[0], id: 900_000 + i, name_en: `Case number ${String(i).padStart(3, '0')}`, code: `CN${i}` }));
     return route.fulfill({ response: answer, json: data });

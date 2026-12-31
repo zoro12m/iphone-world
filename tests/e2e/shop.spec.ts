@@ -23,6 +23,7 @@ test('size, budget and stock are asked of the same phone, and the link opens tha
   // Without the filters the card says what it said before.
   await page.goBack();
   await page.getByRole('button', { name: 'Clear filters' }).click();
+  await page.getByLabel('Search products').fill('15 pro');
   await expect(card.locator('.price')).toContainText('$799');
   await expect(card.locator('.name a')).toHaveAttribute('href', '/shop/iphone-15-pro');
 });

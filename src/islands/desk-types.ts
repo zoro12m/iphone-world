@@ -52,6 +52,8 @@ export interface GiftGiven extends GiftDue { id: number; given_by: string | null
 export interface Notice { id: number; kind: string; ref: string | null; body: string; attempts: number; last_error: string; created_at: string }
 export interface DeskData {
   staff: { id: number; name: string; role: string };
+  /** What the database had counted when this was read. The desk sends it along when it looks again, and gets only what changed. */
+  marks: string[] | null;
   orders: Order[]; repairs: Booking[]; tradeIns: Trade[]; messages: Message[]; products: DeskProduct[]; categories: DeskCategory[]; alerts: Alert[]; failed: Notice[];
   /** Whether anybody hears about new work, what a browser needs to turn that on, and where the person at this desk hears it. */
   alertsOn: boolean; pushKey: string | null; devices: { id: number; label: string; created_at: string }[];
@@ -65,6 +67,8 @@ export interface DeskData {
   /** When the newest copy of all this was made. For the owner, and only where copies can be made. */
   backup: { last: string | null } | null;
 }
+/** The answer to a desk that is open already: only what changed since `marks`. With nothing new it says how the link with the ledger is. */
+export type DeskNews = Pick<DeskData, 'staff' | 'marks'> & Partial<DeskData> & { link?: LedgerState | null };
 /** A copy this screen just made. The desk itself can take a minute to hear about it. */
 export const justMade = { at: '' };
 export interface Movement { id: number; product_id: number | null; product_name: string; storage: string | null; color: string | null; change: number; stock_after: number; reason: string; unit_price: number | null; note: string | null; ref: string | null; by_name: string | null; created_at: string }

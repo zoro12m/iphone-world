@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { readFilm } from '~/lib/films';
+import { cutOut, partOf, readFilm } from '~/lib/films';
 
 const YEAR = 31_536_000;
 
@@ -11,16 +11,19 @@ export const GET: APIRoute = async ({ params, request, cache }) => {
   try {
     const film = await readFilm(params.name ?? '');
     if (!film) return new Response(null, { status: 404 });
-    const headers = { 'Content-Type': film.type, 'Cache-Control': `public, max-age=${YEAR}, immutable`, 'Accept-Ranges': 'bytes' };
-    const part = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get('Range') ?? '');
-    if (!part || (!part[1] && !part[2])) {
+    const { body, size = 0 } = film, headers = { 'Content-Type': film.type, 'Cache-Control': `public, max-age=${YEAR}, immutable`, 'Accept-Ranges': 'bytes' };
+    const part = size ? partOf(request.headers.get('Range'), size) : null;
+    if (!part) {
       cache.set({ maxAge: YEAR });
-      return new Response(film.body, { headers });
+      return new Response(body, { headers });
     }
-    const all = new Uint8Array(await new Response(film.body).arrayBuffer()), size = all.byteLength;
-    const from = part[1] ? Number(part[1]) : Math.max(0, size - Number(part[2])), to = part[1] && part[2] ? Math.min(Number(part[2]), size - 1) : size - 1;
-    if (from > to) return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
-    return new Response(all.subarray(from, to + 1), { status: 206, headers: { ...headers, 'Content-Range': `bytes ${from}-${to}/${size}` } });
+    if (part === 'none') {
+      await body.cancel();
+      return new Response(null, { status: 416, headers: { 'Content-Range': `bytes */${size}` } });
+    }
+    const { from, to } = part, piece = cutOut(body, part);
+    // Says how long the part is, which a stream alone does not.
+    return new Response(typeof FixedLengthStream === 'undefined' ? piece : piece.pipeThrough(new FixedLengthStream(to - from + 1)), { status: 206, headers: { ...headers, 'Content-Range': `bytes ${from}-${to}/${size}` } });
   } catch (error) {
     console.error(JSON.stringify({ event: 'film_failed', error: String(error) }));
     return new Response(null, { status: 503 });

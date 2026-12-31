@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { alertsHere, turnOff, type Alerts } from '~/client/alerts';
 import { send, SendError } from '~/client/send';
 import { ask, Asker, Said, unsaved } from './desk-parts';
-import { areaAt, canOpen, fresh, isRef, linkTo, menu, type Area, type DeskData, type Go, type Place, type Save } from './desk-types';
+import { areaAt, canOpen, fresh, isRef, linkTo, menu, type Area, type DeskData, type DeskNews, type Go, type Place, type Save } from './desk-types';
 import { stopAndLeave } from './DeskAlerts';
 import Buying from './DeskBuying';
 import Check, { differencesOf } from './DeskCheck';
@@ -61,14 +61,22 @@ export default function Desk() {
   const who = useRef<number | null>(null);
   const asked = useRef(0);
   const shown = useRef(0);
+  /** What the desk on the screen was read with, and when all of it was. */
+  const seen = useRef<{ marks: string[] | null; at: number }>({ marks: null, at: 0 });
+  /** A change was made and the desk is being read again. */
+  const reading = useRef(0);
 
   /** `quiet` is a refresh nobody asked for: it never changes the screen under someone who is editing. */
   const load = async (quiet = false) => {
     const wait = () => quiet && (!signedIn.current || document.visibilityState !== 'visible' || Boolean(document.querySelector('dialog[open], form[data-dirty]')));
-    if (wait()) return;
-    const turn = ++asked.current;
+    // All of it is on its way already.
+    if (wait() || (quiet && reading.current)) return;
+    const turn = ++asked.current, { marks, at } = seen.current;
+    // Only what changed. All of it from time to time, because some of it changes with the clock: bills that are due, or phones sold long ago.
+    const news = quiet && marks && Date.now() - at < 15 * 60_000;
+    if (!quiet) reading.current += 1;
     try {
-      const next = await send<DeskData>('staff/desk');
+      const next = await send<DeskNews>(`staff/desk${news ? `?${new URLSearchParams(marks.map((m) => ['seen', m]))}` : ''}`);
       // A slow answer must not replace a newer one.
       if (wait() || turn < shown.current) return;
       shown.current = turn;
@@ -76,7 +84,12 @@ export default function Desk() {
       // Somebody else signed in: nothing of the one before stays on the screen.
       if (who.current !== null && who.current !== next.staff.id) { typed().forEach((x) => x.removeAttribute('data-dirty')); location.reload(); return; }
       who.current = next.staff.id;
-      setData(next);
+      seen.current = { marks: next.marks, at: next.products ? Date.now() : at };
+      const { link, ...rest } = next;
+      setData((old) => {
+        const now = { ...old, ...rest } as DeskData;
+        return link && now.ledger ? { ...now, ledger: { ...now.ledger, link } } : now;
+      });
       setState('in');
       setProblem(null);
     } catch (e) {
@@ -84,6 +97,8 @@ export default function Desk() {
       const err = e as SendError;
       if (err.code === 'sign_in') out();
       else if (!wait()) setProblem(err.message);
+    } finally {
+      if (!quiet) reading.current -= 1;
     }
   };
   const out = () => { signedIn.current = false; setState(who.current !== null && (typed().length || document.querySelector('.dk dialog[open]')) ? 'again' : 'out'); };
@@ -198,6 +213,7 @@ export default function Desk() {
     setData(null);
     setProblem(null);
     who.current = null;
+    seen.current = { marks: null, at: 0 };
     signedIn.current = false;
     setState('out');
   };

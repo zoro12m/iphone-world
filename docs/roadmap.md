@@ -216,9 +216,19 @@ Updated 31 December 2026. Change this file in the same commit as the work it des
   - Ten places in the menu are five. Products and Stock are one list with Sell and Receive on each line. Repairs, trade-ins, messages and customers stand with the orders. What customers see left Prices and Settings for Website
   - The dashboard says what matters today. Bars, best sellers and what visitors looked for are one tap further, under "All numbers"
   - Old addresses, bookmarks and alerts still lead to the right place
+- **Ready for 520 products and for a rush, 31 December 2026. Built and tested, not live yet: it waits for the owner's yes.** The owner sent a study of the speed of the site and asked to check it and put it right. It was made on
+  a local copy with 520 products. Its measurements hold. Put right, each measured with 520 products on the same machine, a phone four times slower than this computer and a line of 5 Mbit:
+  - The shop shows 24 products first and "Show more" brings the next. Search, filters, counts and sorting still look at all of them. The page went from 895 to 309 kB (81 to 46 kB on the way), from 12,187 parts to 1,052,
+    a search from 221 to 80 ms, taking filters away from 810 to 67 ms, the longest time the phone was busy from 878 to 159 ms, the work of the server from 23 to 9 ms
+  - The desk is sent only what changed. An open desk used 588 kB every minute, now 0.1 kB when nothing is new. **Needs the migration `desk_marks`**
+  - A video is sent in the part a phone asks for, without holding the whole film
+  - Files that pages share come together: 14 scripts in place of 21 on a first visit of the home page, and a page that was seen before costs one request in place of two
+  - A rush: 150 people at once, each with the home page, the shop, a product, the price and an order, 750 requests without an error, 95 of 100 within 0.81 s. The same 150 one after the other: within 0.05 s. 150 orders for one last piece: one was
+    accepted, 149 heard that it is sold out
+  - Left as they are, because the measurements were good: `/choose`, the search box, the home page, the sale, and for how long Cloudflare keeps a page
 - Found and put right on the way: the header was 8 px too wide for the smallest phones, a very long name of a colour pushed the page of a product wide, "See repair prices" led to a page without prices when there is a WhatsApp
   number, and an accessory said only behind a word which iPhones it fits
-- Tests: 233 for the database and the rules behind the shop, 233 in the browser on desktop and phone, including an accessibility
+- Tests: 260 for the database and the rules behind the shop, 258 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk, and the big check in `tests/big/`
 
 ## Before opening
@@ -317,8 +327,8 @@ The ten points from the owner's video, with the honest state of each.
 | Point | State |
 | --- | --- |
 | Two people buying the last one | Done. 60 orders at the same moment for one phone sell exactly one |
-| Slow repeated queries | Done. Five reads load the whole catalogue, whatever its size |
-| Error tracking | Partly. Errors are logged in Cloudflare in a searchable form, also when the database does not answer. Nobody is alerted about them yet |
+| Slow repeated queries | Done. Five reads load the whole catalogue, whatever its size. An open desk is sent only what changed |
+| Error tracking | Partly. Errors are logged in Cloudflare in a searchable form, also when the database does not answer. Nobody is alerted about them yet. Cloudflare can write an email about it, and about 70,000 requests in a day, with its Monitors (new since October 2026, a beta). By its documentation they are free. It needs the owner's yes, because it changes their account |
 | Rate limits | Done. 10 orders or bookings and 40 lookups a minute per visitor, 300 requests for the staff desk |
 | Background jobs | Done. Alerts to the staff are sent after the reply and tried again |
 | Spending alerts | Not needed on the free plans, which stop at their limit instead of charging |
@@ -340,7 +350,10 @@ the iPhone 17 and 18 are chosen but not downloaded yet: the library limits how o
 
 ## Free plan limits
 
-- Cloudflare Workers: 100,000 requests a day, 10 ms of processing each. Files do not count. Measured on 25 December 2026: the first
+- Cloudflare Workers: 100,000 requests a day, 10 ms of processing each. **Files count too**, because Cloudflare keeps our pages ("Caching bills requests that are normally free", in its
+  documentation of Workers Cache, read on 31 December 2026). This file said the opposite before. The live site had between 99 and 7,593 a day from 25 to 31 December, mostly our own tests. Somebody new who looks at four pages asks for about 65
+  files with photos, later pages take one each. So the free plan is enough for roughly 1,500 new visitors a day. When the shop comes near that, the files can go to a Worker of their own without that cache, where they are free
+- None of the requests of those days was refused, though many first ones take more than 10 ms. Measured on 25 December 2026: the first
   requests after an update take 20 to 47 ms, later ones 1 to 7 ms. None of about 480 requests was refused, and every version so far
   behaved the same. Look at it again when the shop has products and visitors: Workers, `new`, Metrics, CPU time
 - Cloudflare KV, for the weekly copies: 1 GB, and 1,000 writes, deletions and lists a day. It stops at the limit and does not charge. An order takes

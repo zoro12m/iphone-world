@@ -43,6 +43,9 @@ same commit as the work.
 - An accessory fits every iPhone only when `fits_all` says so. Without it and without a list, the site says nobody has checked. A Samsung, an iPad or a watch is no
   accessory (`isAccessory`), so nothing is said or asked about iPhones there
 - Size, colour, price and stock in a filter always have to be true of the same piece: `src/lib/choice.ts`
+- The shop shows 24 products first, but search, filters, counts and sorting always look at all of them. Its cards are drawn by `src/lib/look.ts` and `src/lib/shelf.ts`, on the server and in the
+  browser alike. A browser test that looks for one product searches for its name: it may not be among the first 24
+- The desk is sent only what changed since it looked last (`desk_marks`). What it reads from a new table counts as "the rest" by itself. Goods that somebody has to see at once also need `products.updated_at`
 - What somebody typed or chose always wins: a form reads the link and the remembered iPhone in `useLayoutEffect`, and the cursor never
   leaves a field somebody is typing in
 - The gift card belongs to a phone number. Anybody can order with the number of somebody else, so the whole card shows only for an order that was delivered. The gifts are what the owner typed.

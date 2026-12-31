@@ -17,17 +17,28 @@ import type { Product } from '~/lib/types';
 import { MOST_REVIEWS, WORDS } from '~/lib/reviews';
 import { readSettings, type SettingRow } from '~/lib/shop';
 import { backupsOn, lastCopy } from '~/lib/backup';
-import { requireOwner, requireStaff } from '~/lib/staff';
+import { readSession, requireOwner, requireStaff } from '~/lib/staff';
 import { DbError, insert, remove, rpc, select, selectAll, update, upsert } from '~/lib/supabase';
 import { filmAddress } from '~/lib/video';
 import { newPassword } from './password';
 
-/** Everything the staff screen shows, in one round trip. Order items are embedded, not fetched per order. */
+/**
+ * Everything the staff screen shows, in one round trip. Order items are embedded, not fetched per order.
+ *
+ * An open desk looks again every minute, and says with `seen` what it has. It gets only what changed: nothing at all, everything but the products, which
+ * are by far the largest part, or everything. The marks are read before anything else, so what changes in between counts as new the next time. A database
+ * that does not know them yet sends everything, as before.
+ */
 export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
-  const staff = await requireStaff(ctx);
+  await readSession(ctx);
+  const [staff, now] = await Promise.all([requireStaff(ctx), rpc<{ goods: string; rest: string }>('desk_marks', {}).catch(() => null)]);
   const owner = staff.role === 'owner';
+  // Somebody who became the owner, or is it no more, gets all of it anew: only the owner sees what goods cost.
+  const marks = now && [`${staff.role}-${now.goods}`, now.rest], seen = ctx.url.searchParams.getAll('seen');
+  const goods = !marks || seen[0] !== marks[0], some = goods || seen[1] !== marks[1];
   // While the desk opens, the site looks whether the ledger changed. What it finds is on the screen the next time the desk loads.
   lookSoon(ctx);
+  if (!some) return { staff, marks, link: ledgerOn() ? await ledgerState(owner) : null };
   const message = 'messages?select=id,name,phone,body,read,created_at&order=created_at.desc,id.desc';
   const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts] = await Promise.all([
     openAndRecent('orders'),
@@ -37,7 +48,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     selectAll(`${message}&read=is.false`),
     select(`${message}&read=is.true&limit=60`),
     // What the goods cost is the owner's business only, so for others it never leaves the database.
-    selectAll<Product>(`products?select=id,slug,code,name_en,description_en,brand,category_id,price,compare_at_price,${owner ? 'cost_price,' : ''}stock,low_stock_threshold,active,featured,best_seller,preorder,arrives,price_on_request,condition,storage_options,storage_prices,colors,images,video_url,specs,compatible_models,fits_all,pieces:product_stock(storage,color,stock${owner ? ',cost' : ''}),codes:product_codes(code,storage,color)&order=sort_order,id`),
+    !goods ? null : selectAll<Product>(`products?select=id,slug,code,name_en,description_en,brand,category_id,price,compare_at_price,${owner ? 'cost_price,' : ''}stock,low_stock_threshold,active,featured,best_seller,preorder,arrives,price_on_request,condition,storage_options,storage_prices,colors,images,video_url,specs,compatible_models,fits_all,pieces:product_stock(storage,color,stock${owner ? ',cost' : ''}),codes:product_codes(code,storage,color)&order=sort_order,id`),
     select('categories?select=id,slug,name_en,sort_order,active&order=sort_order,id'),
     selectAll('stock_alerts?select=id,product_id,phone,storage,color,created_at&notified=is.false&order=created_at,id'),
     // Alerts for the shop's own phone that did not arrive. The order itself is safe: it is in the lists above.
@@ -64,7 +75,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     rpc('staff_gifts', {}),
   ]);
   const fromLedger = new Set(phones.filter((f) => !f.gone_at).map((f) => f.product_id));
-  return { staff, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
+  return { staff, marks, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products?.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
     devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, gifts, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
 });
 

@@ -121,7 +121,7 @@ test('new orders are there as soon as staff look, and never disturb someone who 
   const address = page.getByLabel(/^Address/);
   await address.fill('Half a sentence');
   let asked = 0;
-  page.on('request', (r) => { if (r.url().endsWith('/api/staff/desk')) asked++; });
+  page.on('request', (r) => { if (r.url().includes('/api/staff/desk')) asked++; });
   await comeBack();
   await page.waitForTimeout(400);
   expect(asked).toBe(0);

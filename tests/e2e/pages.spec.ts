@@ -114,9 +114,13 @@ test('say which iPhone you have, and the shop shows what fits it', async ({ page
   // What is made for this phone comes before what fits every phone.
   await expect(page.locator('[data-grid] > li:visible').first()).toContainText('MagSafe charger');
   await page.getByRole('button', { name: 'Show the whole shop' }).click();
-  await expect(card('Snake-texture case')).toBeVisible();
   await expect(page).toHaveURL('/shop');
+  const find = page.getByRole('searchbox', { name: 'Search products' });
+  await find.fill('snake');
+  await expect(card('Snake-texture case')).toBeVisible();
+  await find.fill('');
   await page.getByRole('button', { name: 'Only what fits my iPhone 15 Pro' }).click();
+  await find.fill('snake');
   await expect(card('Snake-texture case')).toBeHidden();
 
   // Remembered on other pages, until they clear it.

@@ -47,9 +47,30 @@ async function room(now: number): Promise<number> {
   return all;
 }
 
-export async function readFilm(name: string): Promise<{ body: ReadableStream<Uint8Array>; type: string } | null> {
+export async function readFilm(name: string): Promise<{ body: ReadableStream<Uint8Array>; type: string; size?: number } | null> {
   const kind = kindOf(name);
   if (!kind || !env.FILMS) return null;
-  const body = await env.FILMS.get(place(name), { type: 'stream', cacheTtl: 86_400 });
-  return body && { body, type: kind === 'mp4' ? 'video/mp4' : 'image/jpeg' };
+  const { value: body, metadata } = await env.FILMS.getWithMetadata<{ bytes: number }>(place(name), { type: 'stream', cacheTtl: 86_400 });
+  return body && { body, type: kind === 'mp4' ? 'video/mp4' : 'image/jpeg', size: metadata?.bytes };
+}
+
+/** Which part of a film a player asks for: "bytes=0-1", "bytes=500-" or, for the end of it, "bytes=-500". Null when it asks for all of it. */
+export function partOf(range: string | null, size: number): { from: number; to: number } | 'none' | null {
+  const [, start, end] = /^bytes=(\d*)-(\d*)$/.exec(range ?? '') ?? [];
+  if (!start && !end) return null;
+  const from = start ? Number(start) : Math.max(0, size - Number(end)), to = start && end ? Math.min(Number(end), size - 1) : size - 1;
+  return from > to ? 'none' : { from, to };
+}
+
+/** Only that part, piece by piece as it comes from the store. The Worker never holds a whole film, and stops reading once the part is sent. */
+export function cutOut(film: ReadableStream<Uint8Array>, { from, to }: { from: number; to: number }): ReadableStream<Uint8Array> {
+  let at = 0;
+  return film.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(piece, out) {
+      const begin = at;
+      at += piece.byteLength;
+      if (at > from) out.enqueue(piece.subarray(Math.max(0, from - begin), to + 1 - begin));
+      if (at > to) out.terminate();
+    },
+  }));
 }

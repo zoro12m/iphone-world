@@ -23,7 +23,7 @@ test('a link to a part of the shop shows that part before any script has run', a
   await page.goto('/shop?fits=iPhone+15');
   await expect(page.locator('h1')).toHaveText('What fits your iPhone 15');
   // Something nobody has: the whole shop, not an empty page.
-  await page.goto('/shop?show=nothing&fits=Nokia');
+  await page.goto('/shop?show=nothing&fits=Nokia&q=magsafe');
   await expect(page.locator('h1')).toHaveText('iPhones and accessories');
   await expect(shown.filter({ hasText: 'MagSafe charger' })).toHaveCount(1);
   await page.context().close();

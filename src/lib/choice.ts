@@ -32,9 +32,11 @@ export const choicesOf = (p: Sold): Choice[] =>
   }));
 
 /** The same in short, because the page carries it for every product. */
-export const pack = (choices: Choice[]) => JSON.stringify(choices.map((c) => [c.storage, c.color, c.family, c.price, c.left]));
-export const unpack = (text: string): Choice[] =>
-  (JSON.parse(text) as [string, string, string, number | null, number][]).map(([storage, color, family, price, left]) => ({ storage, color, family, price, left }));
+export type Short = [storage: string, color: string, family: string, price: number | null, left: number];
+export const shorten = (choices: Choice[]) => choices.map((c): Short => [c.storage, c.color, c.family, c.price, c.left]);
+export const lengthen = (list: Short[]) => list.map(([storage, color, family, price, left]): Choice => ({ storage, color, family, price, left }));
+export const pack = (choices: Choice[]) => JSON.stringify(shorten(choices));
+export const unpack = (text: string) => lengthen(JSON.parse(text) as Short[]);
 
 export interface Match {
   /** The cheapest one that is everything they asked for. Its size and colour go into the link. */
@@ -45,12 +47,16 @@ export interface Match {
   left: number;
 }
 
+const meets = (c: Choice, wish: Wish) => (!wish.sizes.length || wish.sizes.includes(c.storage)) && (!wish.families.length || wish.families.includes(c.family))
+  && (wish.max === Number.POSITIVE_INFINITY || (c.price !== null && c.price <= wish.max));
+/** Whether there is anything for this wish. Asked for every box of the filters and every product, so it stops at the first one. */
+export const matches = (choices: Choice[], wish: Wish) => choices.some((c) => meets(c, wish) && (!wish.inStock || c.left > 0));
+
 /** What a product has for this wish, or nothing. One that is there today counts before one that is sold out. */
 export function match(choices: Choice[], wish: Wish): Match | null {
-  const meets = choices.filter((c) => (!wish.sizes.length || wish.sizes.includes(c.storage)) && (!wish.families.length || wish.families.includes(c.family))
-    && (wish.max === Number.POSITIVE_INFINITY || (c.price !== null && c.price <= wish.max)));
-  const now = meets.filter((c) => c.left > 0);
-  const from = now.length || wish.inStock ? now : meets;
+  const right = choices.filter((c) => meets(c, wish));
+  const now = right.filter((c) => c.left > 0);
+  const from = now.length || wish.inStock ? now : right;
   if (!from.length) return null;
   const best = from.reduce((a, b) => ((b.price ?? Number.POSITIVE_INFINITY) < (a.price ?? Number.POSITIVE_INFINITY) ? b : a));
   return { best, varies: from.some((c) => c.price !== best.price), sizes: [...new Set(from.map((c) => c.storage).filter(Boolean))], left: from.reduce((n, c) => n + c.left, 0) };

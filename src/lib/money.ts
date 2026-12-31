@@ -1,10 +1,8 @@
 import { sizesNow } from './pieces';
 import type { Piece } from './types';
 
-const whole = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
-const cents = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
-
-export const money = (value: number) => (Number.isInteger(value) ? whole : cents).format(value);
+/** "$1,250" or "$12.50". By hand, because making an `Intl.NumberFormat` is among the slowest things a page does right after the Worker starts. */
+export const money = (value: number) => `${value < 0 ? '-' : ''}$${Math.abs(value).toFixed(Number.isInteger(value) ? 0 : 2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}`;
 
 /** The lowest price somebody can pay now. A size that is sold out does not count while another one is there. */
 export function lowestPrice(p: { price: number; storage_options: string[]; storage_prices: Record<string, number>; pieces?: Piece[] }): number {

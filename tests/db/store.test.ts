@@ -63,6 +63,54 @@ afterEach(async () => {
 // The browser tests use the same database, so everything they may have left behind goes as well.
 beforeEach(() => pool.query("delete from ledger_link; delete from ledger_requests; delete from ledger_phones; delete from purchases; delete from suppliers; delete from orders; delete from gifts; delete from repair_bookings; delete from trade_in_requests; delete from notifications; delete from staff_login_attempts; delete from stock_movements; delete from settings where key = 'freeDeliveryOver'; update promo_codes set used_count = 0"));
 
+// First of all, because Postgres may count what other tests did up to ten seconds later.
+describe('what the desk has not seen yet', () => {
+  type Marks = { goods: string; rest: string };
+  const marks = async () => (await rpc('desk_marks', {})).data as Marks;
+  /** Every connection of this test says now what it changed, and not when it has time. */
+  async function counted() {
+    const all = await Promise.all(Array.from({ length: 5 }, () => pool.connect()));
+    for (const one of all) { await one.query('select pg_stat_force_next_flush()'); await one.query('select 1'); one.release(); }
+    return marks();
+  }
+
+  it('stays the same while nothing happens, and tells goods from everything else', async () => {
+    const start = await counted();
+    expect(await counted()).toEqual(start);
+    // What a customer sends is there at once.
+    await pool.query("insert into messages (name, phone, body) values ('Test buyer', '03 123 456', 'Hello there')");
+    const written = await marks();
+    expect(written.rest).not.toBe(start.rest);
+    // And so is the stock of what somebody ordered.
+    await setStock('usb-c-cable', 9);
+    const before = await counted();
+    expect((await rpc('place_order', { p: order({ payment_method: 'pickup', items: [{ slug: 'usb-c-cable', qty: 1 }] }) })).ok).toBe(true);
+    const ordered = await marks();
+    expect([ordered.goods !== before.goods, ordered.rest !== before.rest]).toEqual([true, true]);
+    await counted();
+    for (const [change, goods] of [
+      ["update products set price = price where slug = 'usb-c-cable'", true],
+      ["update product_stock set stock = stock where product_id = (select id from products where slug = 'usb-c-cable')", true],
+      ["update messages set read = true where body = 'Hello there'", false],
+      ["insert into settings (key, value) values ('testMark', '1')", false],
+      ["delete from settings where key = 'testMark'", false],
+      ["delete from messages where body = 'Hello there'", false],
+    ] as const) {
+      const before = await counted();
+      await pool.query(change);
+      const now = await counted();
+      expect([now.goods !== before.goods, now.rest !== before.rest], change).toEqual([goods, !goods]);
+    }
+  });
+
+  it('counts every table but three, and is closed to visitors', async () => {
+    // Whoever adds a table that the desk does not show can leave it out here and in the function.
+    const { rows: [{ body }] } = await pool.query("select pg_get_functiondef('public.desk_marks'::regproc) as body");
+    expect(/not in \(([^)]*)\)/.exec(body)![1]).toBe("'ledger_link', 'site_counts', 'staff_login_attempts'");
+    expect((await raw('rpc/desk_marks', {}, null)).ok).toBe(false);
+  });
+});
+
 describe('checkout', () => {
   it('sells the last phone once when 60 people order at the same moment', async () => {
     await setStock('iphone-15-pro', 1);

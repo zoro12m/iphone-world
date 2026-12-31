@@ -3,7 +3,7 @@
 Written anew on 28 December 2026 for whoever continues, with no memory of the work before. The state below was looked up on 29 December, on the live systems, without
 changing anything there. The file before this one is in Git: `git show 5b76604:handoff.md`.
 
-**Brought up to date on 31 December 2026**, a day with three releases: in the morning the look of the third test page, the video, the corrections of the desk and "Not mjamrak", and at 08:46 UTC the simpler desk with Website. At 09:32 UTC came the bag that never holds more than there are, and the planets that break. Nothing waits for a yes. Section 4 begins with the newest.
+**Brought up to date on 31 December 2026**, a day with three releases: in the morning the look of the third test page, the video, the corrections of the desk and "Not mjamrak", and at 08:46 UTC the simpler desk with Website. At 09:32 UTC came the bag that never holds more than there are, and the planets that break. **One thing waits for a yes: the faster shop and desk**, with one migration. Section 4 begins with the newest.
 
 **Read this first.** While work waits for a yes, the newest version of this file is on the branch `claude/next-version`. The branch that is
 live holds an older one. Rules are in [CLAUDE.md](CLAUDE.md), everything that is done in [docs/roadmap.md](docs/roadmap.md), how it works in
@@ -41,8 +41,8 @@ What the owner decided, and what stays true:
 | Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon, since the evening the menu, filters and cards that move like Mobile Zone's, and since the night the new letters and words: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
 | Second test page | **"TEST 2: iPhone World"**, a page of its own in the same account, private to the owner. A second look for the same views, made on 30 December, late: see section 4. The first one was not touched. Its source is `design-test-2/`, also **not in Git**. The owner judged it on 30 December: see the third one |
 | Third test page | **"TEST 3: iPhone World"**, a page of its own, private to the owner. **Its look is the look of the site since 31 December.** Its source is `design-test-3/`, not in Git, and nothing needs it any more |
-| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the same as the live site, with a first step for the banner |
-| Tests, run on 31 December, for the version that is live | 250 for the database and the rules and 256 in the browser pass, 1 is skipped on purpose, no type errors. All walks of the trial copy pass, with a new one for the planets and the bag. The big check (`tests/big/`, 560 products, more than 33,000 comparisons, 49 screens of the desk on a phone and on a computer) ran for the version before it and found nothing wrong |
+| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the work that waits for a yes: the faster shop and desk |
+| Tests, run on 31 December, for the version that is live | 250 for the database and the rules and 256 in the browser pass, 1 is skipped on purpose, no type errors. All walks of the trial copy pass, with a new one for the planets and the bag. The big check (`tests/big/`, 560 products, more than 33,000 comparisons, 49 screens of the desk on a phone and on a computer) ran for the version before it and found nothing wrong. **For the version that waits**: 260 and 258 pass, 1 is skipped on purpose, all 24 walks of the trial copy, the big check with nothing wrong, and a rush of 150 people at once without an error |
 
 The branches of this repository, which everybody can read:
 
@@ -58,6 +58,10 @@ What the newest work touches:
 
 | File | What it is for |
 | --- | --- |
+| `src/lib/shelf.ts`, `look.ts`, `goods.ts`, `src/pages/shop/index.astro` | **The list of the shop**: which products, in which order, how many, and how a card is drawn. The same on the server and in the browser |
+| `src/lib/staff.ts`, `src/pages/api/staff/desk.ts`, `src/islands/Desk.tsx`, `supabase/migrations/20261231120000_desk_marks.sql` | The desk that is sent only what changed |
+| `src/pages/video/[name].ts`, `src/lib/films.ts` | A film in parts |
+| `astro.config.mjs` (`codeSplitting`), `public/_headers` | Fewer files for each visit |
 | `src/lib/home.ts` | **What stands on the home page**: what the owner chose, what the shop adds, and why something does not show. The page and the desk use the same function |
 | `src/islands/DeskWebsite.tsx`, `DeskHome.tsx` | The place Website in the desk, and in it the banner and the rows |
 | `src/islands/desk-types.ts` (`menu`, `areaAt`), `Desk.tsx`, `desk-parts.tsx` (`Rooms`) | The five places, old addresses, the list of parts of Website and Settings |
@@ -122,6 +126,17 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 `design-test-3/` too. New there: `src/repair-message.tsx` (a repair as one message), `cut/` (the shop's own photos without their coloured walls, and the two scripts that make them), a new `src/style.css` from the first line on, and in `check.mjs` a part that measures whether the cards of a row have one height and their prices and buttons one line.
 
 ## 4. What changed
+
+**31 December, evening: ready for many products and a rush. NOT live, waits for the owner's yes.** The owner sent a PDF, a study of the speed of the site that somebody made on a local copy with 520 products, and asked to check it and put it
+right. What was done, with the numbers before and after: [docs/roadmap.md](docs/roadmap.md), under Done. How it works: [docs/how-it-works.md](docs/how-it-works.md), "Filters and links", "Staff desk" and "The video of a product". Things to know:
+
+1. **The migration goes first**: `supabase/migrations/20261231120000_desk_marks.sql`, one function that only reads. The new code also works without it: the desk is then sent everything, as before
+2. The study was right about the list of the shop, the desk and the video. It could not see the live site: 8 products, so nobody feels any of it yet
+3. The study, and our own notes, thought that files do not count towards the 100,000 free requests a day. They do. See "Free plan limits" in the roadmap
+4. Postgres counts changes a little late, up to ten seconds. The first version of `desk_marks` relied on that alone, and a product a colleague had just added stayed away for a minute. So goods and what customers send are asked for directly as well
+5. A browser test that looks for one product on `/shop` has to search for it: only 24 show at first
+6. One of 33,000 comparisons of the big check was wrong once. It was the check itself: five made-up products are called "iPhone 11", and it knew them by name only
+7. Not seen: a real rush on the live site, and how fast Cloudflare answers during one. Everything was measured on this machine
 
 **31 December, last: the bag and the planets. Live since 09:32 UTC, with the owner's yes.** On the live site, on a phone and on a computer, all three planets burst and came back, five taps on a card put one piece in the bag, and nothing is missing or too wide on any page. No order was sent. The owner found that the bag took as many as somebody tapped, also of a phone that is there once, and asked for planets that crack with each tap and burst with
 the third, "professional to the highest degree". Things to know:
@@ -414,7 +429,9 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**First: hear how the owner gets on with the simpler desk.** They have it since 31 December. The planets were never seen in Safari: ask whether somebody with an iPhone tried them. The photo of the iPhone 17 Pro Max in the banner is small (600 px): a larger one goes in under Website, New arrivals.
+**First: the yes for the faster shop and desk.** With it: the migration `desk_marks`, then the code, then the live site on a phone and a computer, and once `/shop?n=48` and the search. Then offer the email alerts of Cloudflare (Monitors, free by its documentation): at 70,000 requests in a day and when errors begin.
+
+**Then: hear how the owner gets on with the simpler desk.** They have it since 31 December. The planets were never seen in Safari: ask whether somebody with an iPhone tried them. The photo of the iPhone 17 Pro Max in the banner is small (600 px): a larger one goes in under Website, New arrivals.
 
 These questions are open, asked and not answered:
 

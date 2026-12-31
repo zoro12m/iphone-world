@@ -59,8 +59,8 @@ test('shop filters, search and shareable links', async ({ page }) => {
   // Six in the example data, and the yellow iPhone 11 is sold.
   await expect(own).toHaveCount(5);
   await page.goto('/shop?show=accessories');
-  await page.getByLabel('Search products').fill('case');
-  await expect(own).toHaveCount(2);
+  await page.getByLabel('Search products').fill('texture case');
+  await expect(own).toHaveCount(1);
   await page.getByLabel('Search products').fill('zzz');
   await expect(page.getByRole('heading', { name: 'Nothing matches that' })).toBeVisible();
   await page.getByRole('button', { name: 'Show everything' }).click();

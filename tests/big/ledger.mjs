@@ -108,11 +108,13 @@ await shelves('after some were cancelled');
 await look(); same((await made()).requests, {}, 'what the ledger heard in the first two minutes');
 
 say('sales at the counter, repairs, and goods for the shop');
-const mine = { income: [], expense: [], buy: [] }, quiet = [], counter = others.slice(-60);
+const mine = { income: [], expense: [], buy: [] }, quiet = new Set(), told = new Set(), counter = others.slice(-60);
 await all(counter, async (p, i) => {
   const x = p.pieces.find((y) => y.stock > 1), reason = i % 4 === 3 ? 'returned' : 'sold', price = round(between(200, 9000) / 7), ledger = i % 5 !== 4, body = { key: randomUUID(), product_id: p.id, reason, pieces: [{ storage: x.storage, color: x.color, quantity: 2 }], unit_price: price, unit_cost: null, note: '', ledger };
   const r = await owner('/api/staff/stock', body); if (!ok(r.status === 200, `${reason} ${p.name_en}: ${r.status} ${r.text.slice(0, 160)}`)) return; await owner('/api/staff/stock', body);
-  (ledger ? mine[reason === 'sold' ? 'income' : 'expense'] : quiet).push({ amount: cents(price) * 2, goods: x.cost === null ? 0 : cents(Math.round(Number(x.cost) * 100) / 100) * 2, name: p.name_en });
+  // Several products have the same name, like two phones that are "iPhone 11", so the whole line says which one it was.
+  (ledger ? told : quiet).add([p.name_en, x.storage, x.color].filter(Boolean).join(', '));
+  if (ledger) mine[reason === 'sold' ? 'income' : 'expense'].push({ amount: cents(price) * 2, goods: x.cost === null ? 0 : cents(Math.round(Number(x.cost) * 100) / 100) * 2 });
 }, 4);
 const nobody = `+96181${String(Date.now() % 1_000_000).padStart(6, '0')}`;
 await all(Array.from({ length: 14 }, (_, i) => i), async (i) => {
@@ -151,7 +153,7 @@ same(sorted(plainly.filter((r) => r.kind === 'income')), sorted(mine.income), 'm
 same(sorted(plainly.filter((r) => r.name === 'Buy stock')), sorted(mine.buy), 'goods for the shop, as Buy stock'); same(list().filter((r) => r.kind === 'correction').length, 0, 'notes to undo something');
 const costs = (l) => l.map((r) => (r.phoneId.startsWith('cost:') ? Number(r.phoneId.slice(5)) : 0)).sort((a, b) => a - b), near = (a, b, what) => ok(a.length === b.length && a.every((x, i) => Math.abs(x - b[i]) <= 2), `${what}: ${a.slice(0, 8)} is not ${b.slice(0, 8)}`);
 near(costs(plainly.filter((r) => r.kind === 'income')), mine.income.map((x) => x.goods).sort((a, b) => a - b), 'what the sold goods cost'); near(costs(plainly.filter((r) => r.kind === 'expense' && r.name !== 'Buy stock')), mine.expense.map((x) => x.goods).sort((a, b) => a - b), 'what came back had cost');
-for (const r of plainly) { ok(!/Repair \d|Buyer|\+961/.test((r.note + r.name).replace('+961 70 123 456', '')) && !r.buyerName && !r.buyerPhone, `a customer stands in "${r.note}"`); ok(!quiet.some((q) => r.note.includes(`x ${q.name},`)), `${r.note} was not ticked`); }
+for (const r of plainly) { ok(!/Repair \d|Buyer|\+961/.test((r.note + r.name).replace('+961 70 123 456', '')) && !r.buyerName && !r.buyerPhone, `a customer stands in "${r.note}"`); ok(![...quiet].some((q) => !told.has(q) && r.note.includes(`x ${q}, by`)), `${r.note} was not ticked`); }
 
 say('the owner decides');
 const fate = new Map(), all_ = list(); all_.forEach((r, i) => fate.set(r.id, i % 13 === 5 ? 'Declined' : i % 17 === 4 && r.kind !== 'phoneSale' ? 'other' : 'Approved'));

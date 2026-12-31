@@ -1,4 +1,4 @@
-import { expect, test as base, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test as base, type APIRequestContext, type Page, type Route } from '@playwright/test';
 
 /** Every test fails if the page logs an error or breaks the security policy, unless it expects one. */
 export const test = base.extend<{ problems: string[] }>({
@@ -32,6 +32,10 @@ export const cards = (page: Page) => page.locator('[data-grid] > li:not([data-go
 /** The local database, straight through its Data API. */
 export const rest = 'http://127.0.0.1:54420/rest/v1';
 export const restHeaders = { apikey: 'local', 'Content-Type': 'application/json', Prefer: 'return=representation' };
+
+/** The desk asks for all of it, or only for what is new. A test that makes up an answer always starts from all of it. */
+export const deskAddress = /\/api\/staff\/desk(\?|$)/;
+export const allOfIt = (route: Route) => route.fetch({ url: route.request().url().split('?')[0] });
 
 /** A product of its own, so tests that sell or change prices never touch each other. The request has to belong to staff. */
 export async function newProduct(request: APIRequestContext, over: object = {}) {

@@ -56,7 +56,7 @@ test('choosing a colour shows its photo, and the amount goes into the bag', asyn
   await expect(page.locator('[data-photo][data-on=true]')).toHaveAttribute('data-color', 'Black titanium');
   await page.getByRole('button', { name: 'One more' }).click();
   await addToBag(page);
-  await page.goto('/shop?show=accessories');
+  await page.goto('/shop?show=accessories&q=magsafe');
   const card = page.locator('[data-grid] > li', { hasText: 'MagSafe charger' });
   await card.getByRole('button').click();
   await expect(card.getByRole('button')).toContainText('In your bag');
@@ -236,15 +236,16 @@ test('a bag with more than there is puts itself right, and says so', async ({ pa
 test.describe('nobody can take more than there are', () => {
   const taps = async (button: Locator, times: number) => { for (let i = 0; i < times; i++) await button.click(); };
   const inBag = (page: Page) => page.evaluate(() => (JSON.parse(localStorage.getItem('iw-bag') ?? '[]') as { qty: number }[]).map((l) => l.qty));
-  let one: Awaited<ReturnType<typeof newProduct>>, three: typeof one;
+  let one: Awaited<ReturnType<typeof newProduct>>, three: typeof one, word = '';
   test.beforeEach(async ({ page }) => {
     await asOwner(page.request);
-    one = await newProduct(page.request, { pieces: [{ quantity: 1 }], best_seller: true });
-    three = await newProduct(page.request, { pieces: [{ quantity: 3 }] });
+    word = crypto.randomUUID().slice(0, 8);
+    one = await newProduct(page.request, { name_en: `Test case ${word} one`, pieces: [{ quantity: 1 }], best_seller: true });
+    three = await newProduct(page.request, { name_en: `Test case ${word} three`, pieces: [{ quantity: 3 }] });
   });
 
   test('on a card of the shop', async ({ page }) => {
-    await page.goto('/shop');
+    await page.goto(`/shop?q=${word}`);
     const button = (name: string) => page.locator('[data-grid] > li', { hasText: name }).getByRole('button');
     await taps(button(one.name_en), 4);
     await taps(button(three.name_en), 5);

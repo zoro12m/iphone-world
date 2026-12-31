@@ -101,7 +101,7 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
 
     await page.goto('/shop?show=new');
     await expect(page.getByRole('heading', { name: 'No products here yet' })).toBeVisible();
-    await expect(page.getByText('0 products')).toBeHidden();
+    await expect(page.getByText('0 products', { exact: true })).toBeHidden();
     await expect(page.locator('.side')).toBeHidden();
     await expect(page.getByLabel('Search products')).toBeHidden();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -406,6 +406,137 @@ test('what the shop promises shows wherever somebody decides, and accounts only 
   }
   await page.goto('/');
   await expect(page.locator('.site-header .tools a[href="/account"]')).toBeVisible();
+});
+
+test('a long list shows its first part, and somebody who comes back finds their place again', async ({ page, request, browser, baseURL }) => {
+  const word = `Yy ${crypto.randomUUID().slice(0, 8)}`, like = word.toLowerCase().replace(' ', '-');
+  const many = Array.from({ length: 60 }, (_, i) => ({ slug: `${like}-${i}`, name_en: `${word} number ${i}`, price: 5 + i, stock: 2, active: true, fits_all: true }));
+  const shown = page.locator('[data-grid] > li:not([data-gone])'), more = page.getByRole('link', { name: 'Show more' }), upTo = page.locator('[data-upto]');
+  const list = `/shop?q=${encodeURIComponent(word)}&sort=low`;
+  try {
+    const made: { id: number }[] = await (await request.post(table, { headers, data: many })).json();
+    expect((await request.post(`${rest}/product_stock`, { headers, data: made.map(({ id }) => ({ product_id: id, storage: '', color: '', stock: 2 })) })).ok()).toBe(true);
+    await signIn(page);
+    // Blue is sold out in the small size, and only there.
+    const colours = await newProduct(page.request, {
+      name_en: `${word} two colours`, price: 90, storage_options: ['128GB', '256GB'], storage_prices: { '128GB': 90, '256GB': 120 }, colors: [{ name: 'Blue', hex: '#2f5d8a' }, { name: 'Black', hex: '#101114' }],
+      pieces: [{ storage: '256GB', color: 'Blue', quantity: 1 }, { storage: '128GB', color: 'Black', quantity: 4 }],
+    });
+
+    await page.goto(list);
+    await expect(page.locator('[data-count]')).toHaveText('61 products');
+    await expect(shown).toHaveCount(24);
+    await expect(upTo).toHaveText('24 of 61 products');
+    await more.click();
+    await expect(shown).toHaveCount(48);
+    await expect(page).toHaveURL(/n=48/);
+    // In the order of the whole list, not of its first part.
+    expect(await shown.locator('.name').allInnerTexts()).toEqual(many.slice(0, 48).map((p) => p.name_en));
+    // The same place, with the same card on it.
+    const link = shown.nth(40).locator('.name a');
+    await link.scrollIntoViewIfNeeded();
+    const place = await page.evaluate(() => scrollY);
+    await link.click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(many[40].name_en);
+    await page.goBack();
+    await expect(shown).toHaveCount(48);
+    await expect(link).toBeInViewport();
+    expect(Math.abs(await page.evaluate(() => scrollY) - place)).toBeLessThan(5);
+    // With the keyboard, the first of the new ones comes next.
+    await more.press('Enter');
+    await expect(shown).toHaveCount(61);
+    await expect(shown.nth(48).locator('.name a')).toBeFocused();
+    await expect(more).toBeHidden();
+
+    // Search and filters look at all of them, whatever was on the page, and start at the top of the list again.
+    await page.goto(`/shop?q=${encodeURIComponent(word)}`);
+    await page.getByRole('searchbox', { name: 'Search products' }).fill(`${word} number 59`);
+    await expect(shown).toHaveCount(1);
+    await expect(more).toBeHidden();
+    await page.getByRole('searchbox', { name: 'Search products' }).fill(word);
+    await expect(shown).toHaveCount(24);
+    const box = (name: string) => page.locator('[data-side]').getByRole('checkbox', { name, exact: true });
+    await box('Blue').check();
+    await expect(shown).toHaveCount(1);
+    await expect(shown.locator('.price strong')).toHaveText('$120');
+    await box('128GB').check();
+    await expect(shown.locator('.note')).toHaveText('Sold out');
+    await expect(shown.locator('.name a')).toHaveAttribute('href', `/shop/${colours.slug}?storage=128GB&colour=Blue`);
+    // A box that would leave nothing cannot be chosen. A link can still ask for it.
+    await expect(box('In stock only')).toBeDisabled();
+    await page.goto(`/shop?q=${encodeURIComponent(word)}&colour=Blue&size=128GB&stock=1`);
+    await expect(shown).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Nothing matches that' })).toBeVisible();
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect(shown).toHaveCount(24);
+
+    // The server gives the same answer to whoever opens the link, also where no script runs.
+    const quiet = await browser.newContext({ javaScriptEnabled: false, baseURL }), plain = await quiet.newPage();
+    const there = plain.locator('[data-grid] > li:not([data-gone])');
+    await plain.goto(list);
+    await expect(there).toHaveCount(24);
+    await plain.getByRole('link', { name: 'Show more' }).click();
+    await expect(there).toHaveCount(48);
+    expect(await there.locator('.name').allInnerTexts()).toEqual(many.slice(0, 48).map((p) => p.name_en));
+    await plain.goto(`${list}&colour=Blue&size=128GB`);
+    await expect(there.locator('.note')).toHaveText('Sold out');
+    await quiet.close();
+  } finally {
+    await request.delete(`${table}?slug=like.${like}*`, { headers });
+    await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } });
+  }
+});
+
+test('an open desk is sent only what changed', async ({ page, request, browser, baseURL }) => {
+  // The database counts at times ten seconds after the other tests are done, so some of this is tried again until it is calm.
+  test.setTimeout(60_000);
+  interface Desk { marks: string[]; products?: { id: number; stock: number }[]; messages?: { phone: string }[] }
+  await signIn(page);
+  const p = await newProduct(page.request);
+  const look = async (who: APIRequestContext, marks: string[] = []) => { const text = await (await who.get(`/api/staff/desk?${new URLSearchParams(marks.map((m) => ['seen', m]))}`)).text(); return { text, ...(JSON.parse(text) as Desk) }; };
+  const write = async (name: string, phone: string) => expect((await request.post('/api/messages', { data: { key: crypto.randomUUID(), name, phone, body: 'Is this one there?' }, headers: { 'CF-Connecting-IP': `2001:db8::${crypto.randomUUID().slice(0, 4)}` } })).ok()).toBe(true);
+
+  await expect(async () => {
+    const { marks } = await look(page.request), same = await look(page.request, marks);
+    expect(Object.keys(JSON.parse(same.text)).sort()).toEqual(['link', 'marks', 'staff']);
+    expect(same.text.length).toBeLessThan(600);
+    // What a customer sends is there at once, without all products behind it.
+    const phone = phoneNumber();
+    await write('Somebody', phone);
+    const written = await look(page.request, marks);
+    expect(written.messages?.some((m) => m.phone.endsWith(phone.slice(-6)))).toBe(true);
+    expect(written.products).toBeUndefined();
+  }).toPass();
+
+  // A product and its stock are there at once too, whoever changed them.
+  const { marks } = await look(page.request);
+  expect((await page.request.post('/api/staff/stock', { data: { key: crypto.randomUUID(), product_id: p.id, reason: 'received', pieces: [{ quantity: 3 }] } })).ok()).toBe(true);
+  expect((await look(page.request, marks)).products?.find((x) => x.id === p.id)?.stock).toBe(p.stock + 3);
+
+  // Somebody else with the marks of the owner gets all of it, but never what goods cost.
+  const who = { email: `marks-${crypto.randomUUID().slice(0, 8)}@example.test`, password: 'long-enough-1' };
+  expect((await page.request.post('/api/staff/desk', { data: { type: 'account', id: null, name: 'Helper', role: 'staff', active: true, ...who } })).ok()).toBe(true);
+  const other = await browser.newContext({ baseURL, extraHTTPHeaders: { 'CF-Connecting-IP': '2001:db8::77' } });
+  expect((await other.request.post('/api/staff/login', { data: who })).ok()).toBe(true);
+  const theirs = await look(other.request, (await look(page.request)).marks);
+  expect(theirs.products?.length).toBeGreaterThan(0);
+  expect(theirs.text).not.toContain('"cost');
+  await other.close();
+
+  // A desk that is open shows what is new as soon as somebody looks at it again, and still has its products.
+  await expect(async () => {
+    await page.goto('/admin');
+    await page.reload();
+    await open(page, 'Messages');
+    const name = `Second ${crypto.randomUUID().slice(0, 8)}`;
+    await write(name, phoneNumber());
+    const answer = page.waitForResponse((r) => r.url().includes('/api/staff/desk?seen='));
+    await page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); });
+    expect(Object.keys(await (await answer).json())).not.toContain('products');
+    await expect(page.locator('.dk-msgs li', { hasText: name })).toBeVisible();
+  }).toPass();
+  await open(page, 'Products');
+  await expect(page.locator('.dk-goods > li').first()).toBeVisible();
 });
 
 test('the last of more than five hundred products is found everywhere', async ({ page, request }) => {

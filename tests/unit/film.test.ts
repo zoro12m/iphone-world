@@ -4,7 +4,7 @@ import { bitsFor, FILM, filmAddress, filmName, isWide, shapeOf, sizeFor, stillOf
 interface Kept { value: Uint8Array; metadata: { bytes: number; at: number } }
 const kept = new Map<string, Kept>();
 const store = {
-  get: async (key: string) => { const k = kept.get(key); return k ? new Response(k.value as Uint8Array<ArrayBuffer>).body : null; },
+  getWithMetadata: async (key: string) => { const k = kept.get(key); return { value: k ? new Response(k.value as Uint8Array<ArrayBuffer>).body : null, metadata: k?.metadata ?? null }; },
   put: async (key: string, value: Uint8Array, o: { metadata: Kept['metadata'] }) => { kept.set(key, { value, metadata: o.metadata }); },
   delete: async (key: string) => { kept.delete(key); },
   // Two at a time, so nothing counts on one answer holding everything.
@@ -17,7 +17,7 @@ const env = { FILMS: store as unknown };
 let used: string[] = [];
 vi.mock('../../src/lib/env', () => ({ env }));
 vi.mock('../../src/lib/supabase', () => ({ DbError: class extends Error {}, select: async () => used.map((video_url) => ({ video_url })) }));
-const { keepFilm, readFilm } = await import('../../src/lib/films');
+const { cutOut, keepFilm, partOf, readFilm } = await import('../../src/lib/films');
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}-720x1280`;
 const mp4 = () => new Uint8Array([0, 0, 0, 24, ...new TextEncoder().encode('ftypmp42'), 1, 2, 3]).buffer;
@@ -51,6 +51,26 @@ describe('films of products', () => {
     expect((await readFilm(`${id(1)}.mp4`))?.type).toBe('video/mp4');
     expect((await readFilm(`${id(1)}.jpg`))?.type).toBe('image/jpeg');
     expect([await readFilm(`${id(2)}.mp4`), await readFilm('last')]).toEqual([null, null]);
+  });
+
+  it('knows which part a player asks for', () => {
+    expect([partOf(null, 100), partOf('bytes=-', 100), partOf('bytes=0-10,20-30', 100), partOf('lines=1-2', 100)]).toEqual([null, null, null, null]);
+    expect([partOf('bytes=0-1', 100), partOf('bytes=40-', 100), partOf('bytes=-10', 100), partOf('bytes=90-500', 100), partOf('bytes=-500', 100)])
+      .toEqual([{ from: 0, to: 1 }, { from: 40, to: 99 }, { from: 90, to: 99 }, { from: 90, to: 99 }, { from: 0, to: 99 }]);
+    expect([partOf('bytes=100-', 100), partOf('bytes=9-3', 100)]).toEqual(['none', 'none']);
+  });
+
+  it('sends exactly that part, and reads no further than it has to', async () => {
+    const film = Uint8Array.from({ length: 1000 }, (_, i) => i % 251);
+    for (const [from, to] of [[0, 0], [0, 1], [0, 999], [99, 100], [100, 199], [250, 700], [999, 999]]) {
+      let read = 0, stopped = false;
+      const store = new ReadableStream<Uint8Array>({
+        pull(out) { if (read >= 1000) return out.close(); out.enqueue(film.slice(read, read + 100)); read += 100; },
+        cancel() { stopped = true; },
+      });
+      expect(new Uint8Array(await new Response(cutOut(store, { from, to }) as ReadableStream<Uint8Array<ArrayBuffer>>).arrayBuffer()), `${from} to ${to}`).toEqual(film.slice(from, to + 1));
+      if (to < 700) { expect(stopped, `${from} to ${to} stops`).toBe(true); expect(read).toBeLessThanOrEqual(to + 300); }
+    }
   });
 
   it('takes only what it says it is, and not too much of it', async () => {

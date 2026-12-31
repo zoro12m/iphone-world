@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { addToBag, choose, expect, newProduct, open, phoneNumber, room, rest, restHeaders, signIn, test } from './helpers';
+import { addToBag, allOfIt, choose, deskAddress, expect, newProduct, open, phoneNumber, room, rest, restHeaders, signIn, test } from './helpers';
 
 /** The order, repair or trade-in that is open next to the list. */
 const pane = (page: Page) => page.locator('.dk-pane');
@@ -303,8 +303,8 @@ test('what somebody typed in a product is never lost without asking', async ({ p
 
 test('a new shop hears what to do first, and every step leads there', async ({ page }) => {
   let ledger = true;
-  await page.route('**/api/staff/desk', async (route) => {
-    const response = await route.fetch();
+  await page.route(deskAddress, async (route) => {
+    const response = await allOfIt(route);
     if (!response.ok()) return route.fulfill({ response });
     const desk = await response.json();
     for (const list of ['orders', 'repairs', 'tradeIns', 'messages', 'products', 'categories', 'alerts', 'failed', 'zones', 'promos', 'repairPrices', 'tradeInValues']) desk[list] = [];
@@ -436,7 +436,7 @@ test('signing out is final: an answer that comes late does not open the desk aga
   // The desk looks for news after every tap. On a slow connection the answer is still on its way when somebody signs out.
   let answer = () => {}, asked = () => {};
   const held = new Promise<void>((go) => { answer = go; }), asking = new Promise<void>((go) => { asked = go; });
-  await page.route('**/api/staff/desk', async (route) => {
+  await page.route(deskAddress, async (route) => {
     if (route.request().method() !== 'GET') return route.continue();
     const response = await route.fetch();
     asked();
@@ -447,7 +447,7 @@ test('signing out is final: an answer that comes late does not open the desk aga
   await asking;
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
-  const late = page.waitForResponse((r) => r.url().endsWith('/api/staff/desk'));
+  const late = page.waitForResponse((r) => deskAddress.test(r.url()));
   answer();
   await late;
   await page.waitForTimeout(300);

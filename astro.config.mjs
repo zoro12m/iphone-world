@@ -22,5 +22,26 @@ export default defineConfig({
     csp: { scriptDirective: { hashes: [move] }, styleDirective: { resources: ["'self'", { resource: "'unsafe-inline'", kind: 'attribute' }] } },
   },
   build: { inlineStylesheets: 'auto' },
+  // What several pages share comes in a few files instead of twenty tiny ones. Every file a visitor fetches counts towards the 100,000 requests a day that are free, because Cloudflare keeps
+  // our pages, and a phone waits less. Only modules that do nothing by themselves belong here: a page then runs the whole file.
+  vite: {
+    environments: {
+      client: {
+        build: {
+          rolldownOptions: {
+            output: {
+              codeSplitting: {
+                groups: [
+                  { name: 'preact', test: /node_modules\/(preact\/|@astrojs\/preact\/dist\/client\.)|vite\/preload-helper/, priority: 3 },
+                  { name: 'base', test: /src\/(client\/(phone|still|bag|count|fits|edges|send)|lib\/(money|pieces|choice|photo-size|colour))\.ts$/, priority: 2 },
+                  { name: 'parts', test: /src\/(config\/(icons|logo|shop|services)|lib\/(shop|home|kind|fit|gift|brands|reviews))\.ts$/, priority: 1, minShareCount: 2 },
+                ],
+              },
+            },
+          },
+        },
+      },
+    },
+  },
   devToolbar: { enabled: false },
 });

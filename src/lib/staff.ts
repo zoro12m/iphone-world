@@ -42,9 +42,10 @@ export async function startSession(ctx: APIContext, staff: { id: number; session
 
 export const endSession = (ctx: APIContext) => ctx.cookies.delete(COOKIE, { path: '/' });
 
-/** Throws unless the cookie is genuine, still valid, and the person is still active in `admins`. */
-export async function requireStaff(ctx: APIContext): Promise<Staff> {
-  const refuse = () => new ApiError(401, 'sign_in', 'Sign in to continue.');
+const refuse = () => new ApiError(401, 'sign_in', 'Sign in to continue.');
+
+/** Throws unless the cookie is one of ours and still valid. The database is not asked yet: see `requireStaff`. */
+export async function readSession(ctx: APIContext): Promise<{ id: number; v: number }> {
   const [payload, signature] = (ctx.cookies.get(COOKIE)?.value ?? '').split('.');
   if (!payload || !signature) throw refuse();
   let data: { id: number; v: number; exp: number };
@@ -56,6 +57,12 @@ export async function requireStaff(ctx: APIContext): Promise<Staff> {
     throw error instanceof ApiError ? error : refuse();
   }
   if (data.exp < Date.now()) throw refuse();
+  return data;
+}
+
+/** Throws unless the cookie is genuine, still valid, and the person is still active in `admins`. */
+export async function requireStaff(ctx: APIContext): Promise<Staff> {
+  const data = await readSession(ctx);
   const [staff] = await select<Staff>(`admins?select=id,name,role&active=is.true&id=eq.${Number(data.id)}&session_version=eq.${Number(data.v)}`);
   if (!staff) throw refuse();
   return staff;

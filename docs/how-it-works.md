@@ -77,6 +77,11 @@ looks for one choice that is everything at once, so "512GB under $850" does not 
 then shows the price of that choice, and its link opens it: `/shop/iphone-15-pro?storage=512GB&colour=Blue+titanium`. The same links are
 in the data for Google. Real colours belong to a few families (`src/lib/colour.ts`), so "Blue" finds Sierra blue.
 
+The page shows 24 products first, and "Show more" brings 24 at a time; up to six that would be left over come along. The page carries every product in short (`Good` in `src/lib/shelf.ts`),
+so search, filters, counts and sorting always look at all of them, at once and without a request. A card is drawn only when somebody gets to it, by `drawCard` in `src/lib/look.ts`. The server and the
+browser use the same two files, so the first part, what comes after it and what a link opens can never disagree. How far somebody went stands in the address (`n=48`), so the back button finds the same
+place, and "Show more" is a real link that works without scripts. The colour, price and stock on a card are always those of one piece.
+
 The parts of the shop stand in one row under the heading, each with how much is in it (`src/components/ShopParts.astro`): one of them is always chosen, so they are
 radio buttons. On a phone the filters unfold in the page and push the list down, on a computer they stand at its side. The filters next to the list only ask what makes sense in that part: no
 storage for a charger. Below five products there are no filters at all.
@@ -173,6 +178,12 @@ The desk asks for new work when a part is opened, when someone comes back to the
 something is being edited. Everything it reads or changes goes through `/api/staff/*`, with a limit
 of 300 requests a minute, because everybody in the shop shares one internet address.
 
+It gets only what changed. `desk_marks` in the database makes two short marks: one for goods (products, stock, barcodes, phones of the ledger) and one for the rest. The desk sends back
+the ones it has (`?seen=`), and `src/pages/api/staff/desk.ts` answers with nothing, with everything but the products, or with everything. With 520 products that is 0.1 kB, about 6 kB or
+588 kB. The marks come from the counters Postgres keeps anyway, which can be ten seconds late, so products, orders, repairs, trade-ins, messages and reminders are asked for directly as well. After a
+change of their own, and every 15 minutes, staff get all of it. A table that is added later counts as "the rest" by itself. The mark for goods holds the role, so somebody who is no owner never keeps what
+only the owner sees.
+
 Long lists show their first 60 lines, and more while somebody scrolls (`useMore` in `desk-parts.tsx`). Search, filters and sums always count everything. A name in Arabic goes through `own` (`src/lib/bidi.ts`),
 so the numbers next to it stay on their side.
 
@@ -182,7 +193,7 @@ Under Video in the form of a product, staff choose a film from their phone. Ever
 fetched only then): at most one minute, 1280 px on its longer side, H.264 with AAC, so every phone plays it, about 2 Mbit a second, never more than 10 MB. The film does not say any more where and when it was made. A still picture goes
 along with it.
 
-Both lie in Cloudflare KV, in the store `FILMS` (`src/lib/films.ts`), and show from `/video/<name>` (`src/pages/video/[name].ts`), in parts, as iPhones want it. Not in Supabase: its free plan counts what it sends, and films would use that up.
+Both lie in Cloudflare KV, in the store `FILMS` (`src/lib/films.ts`), and show from `/video/<name>` (`src/pages/video/[name].ts`), in parts, as iPhones want it. A part is cut out while the film comes from the store, so the Worker never holds a whole film. Not in Supabase: its free plan counts what it sends, and films would use that up.
 The name holds the size, so the page keeps the right room. `products.video_url` was there from the start. A film that no product has shown for a day goes away when the next one is added, and all together may take 500 MB: after that the desk says so.
 
 On the page of the product the film is the last of the photos. It loads when somebody opens it, starts by itself without sound, stops when it leaves the screen, and waits for a tap with less motion.
@@ -446,5 +457,7 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
 - "Frame the item" (`DeskFrame.tsx`) is for a photo with other things in it: only what lies in the frame is sent. The original stays when the answer is a haze, when nothing stands out, or
   when the service does not answer twice, and the desk says why. "Use original" and "Clear background" change between both until the product is saved. After that only the photo that was
   chosen exists. Photos from before have "Clear background" and "Frame the item" too
+- Every file a visitor fetches counts towards the 100,000 requests a day, because Cloudflare keeps our pages. So what pages share is joined into three files (`codeSplitting` in `astro.config.mjs`): `preact`, `base` for the bag, prices and
+  photos, `parts` for icons and what the shop knows. Only modules that do nothing by themselves belong in there, because a page runs the whole file. `public/_headers` says how long a browser keeps the rest
 - Cloudflare keeps an answer only when the page or endpoint calls `cache.set`. A plain `Cache-Control` header is not enough: the Astro adapter tells
   Cloudflare not to keep anything else

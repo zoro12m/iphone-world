@@ -8,7 +8,7 @@ interface RateLimiter {
 interface Store {
   get<T>(key: string, type: 'json'): Promise<T | null>;
   get(key: string, type: 'stream' | { type: 'stream'; cacheTtl: number }): Promise<ReadableStream<Uint8Array> | null>;
-  getWithMetadata<M>(key: string, type: 'stream'): Promise<{ value: ReadableStream<Uint8Array> | null; metadata: M | null }>;
+  getWithMetadata<M>(key: string, type: 'stream' | { type: 'stream'; cacheTtl: number }): Promise<{ value: ReadableStream<Uint8Array> | null; metadata: M | null }>;
   put(key: string, value: ArrayBufferView | string, options?: { metadata?: unknown }): Promise<void>;
   delete(key: string): Promise<void>;
   list<T>(options: { prefix: string; cursor?: string }): Promise<{ keys: { name: string; metadata?: T }[]; list_complete?: boolean; cursor?: string }>;

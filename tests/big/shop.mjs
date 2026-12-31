@@ -106,11 +106,19 @@ if (process.argv[1]?.endsWith('shop.mjs')) {
   });
 
   say('the list of the shop');
-  const t1 = Date.now(), list = await guest('/shop'), listed = [...list.text.matchAll(/<li data-in="([^"]*)" data-order="(\d+)"/g)].length;
+  const t1 = Date.now(), list = await guest('/shop'), took = Date.now() - t1, { goods: listed } = JSON.parse(/data-goods>([\s\S]*?)<\/script>/.exec(list.text)[1]);
   const gone = (p) => p.condition !== 'new' && p.stock === 0 && !p.preorder, open = start.products.filter((p) => p.active && !gone(p));
-  same(listed, open.length, 'every product stands in the list once');
-  for (const p of open) ok(list.text.includes(`/shop/${p.slug}"`) || list.text.includes(`/shop/${p.slug}?`), `/shop/${p.slug} is not in the list`);
-  console.log(`the list: ${Date.now() - t1} ms, ${(list.text.length / 1024).toFixed(0)} KB. Slowest page of a product: ${slowest} ms, heaviest ${(heaviest / 1024).toFixed(0)} KB. The desk: ${(JSON.stringify(start).length / 1024).toFixed(0)} KB`);
+  same(listed.map((x) => x.slug).sort(), open.map((p) => p.slug).sort(), 'every product stands in the list once');
+  ok([...list.text.matchAll(/<li data-i=/g)].length === Math.min(24, open.length), 'the first 24 are drawn');
+  // Without scripts too, somebody gets to every product: with "Show more", one part after the other.
+  const seen = new Set();
+  for (let part = 1, at = '/shop'; at && part <= 10; part += 1) {
+    const { text: html } = await guest(at);
+    for (const [, slug] of html.matchAll(/class="name"><a href="\/shop\/([^"?]+)/g)) seen.add(slug);
+    at = /data-more hidden/.test(html) ? '' : /href="(\/shop\?[^"]*)" data-next/.exec(html)?.[1].replaceAll('&#38;', '&').replaceAll('&amp;', '&');
+  }
+  ok(seen.size >= Math.min(240, open.length), `only ${seen.size} can be reached without scripts`);
+  console.log(`the list: ${took} ms, ${(list.text.length / 1024).toFixed(0)} KB. Slowest page of a product: ${slowest} ms, heaviest ${(heaviest / 1024).toFixed(0)} KB. The desk: ${(JSON.stringify(start).length / 1024).toFixed(0)} KB`);
 
   if (report('The goods')) process.exitCode = 1;
 }
