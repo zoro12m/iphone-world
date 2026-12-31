@@ -349,6 +349,21 @@ address. What staff write down themselves makes no alert.
 - On an iPhone, Apple allows alerts only for a site on the Home Screen, from iOS 16.4 on. The desk shows the steps, and `public/desk.webmanifest`
   makes it an app of its own there, apart from the shop
 
+### Emails when the site itself needs help
+
+Two alerts in the owner's Cloudflare account, made on 31 December 2026 (Observability, Alerts, Monitors: a beta, free by its documentation). They are not in this repository. Both look every ten minutes.
+
+| Name | Writes when | At most |
+| --- | --- | --- |
+| Close to the free daily limit | 70,000 requests came in the last 24 hours. The free plan allows 100,000 from midnight to midnight, UTC, and then the site stops until midnight | once a day |
+| Errors on the site | the Worker wrote down an error, answered with 500 or more, or was stopped by Cloudflare in the last hour. A ledger that does not answer counts too | every 6 hours |
+
+- The first counts `events.workersCacheRequests`, where every request passes, files and answers from the cache too. `events.workersInvocations` holds only runs of the Worker, about a tenth of them. The number
+  "requests" in Cloudflare's own overview is the sum of both, so it is a little higher
+- The second reads `logs.workersLogs`. An attribute there can be compared, but not with `IN`
+- They do not see a site that nobody can reach at all, an error in the browser of a customer, or Supabase near its limits. Supabase writes to the owner by itself when a free limit is passed
+- In the API they are notification policies of the type `custom_analytics` with the source `sql_api`. The query belongs in `selectors`, and `PUT` wants the whole policy
+
 ## Backups
 
 The free database plan makes no copies, so the site does. `src/lib/backup.ts` looks every 15 minutes whether the newest copy is a week old and

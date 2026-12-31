@@ -35,6 +35,7 @@ What the owner decided, and what stays true:
 | Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 17 migrations. The newest is `desk_marks`, put in on 31 December, a minute before the code, with the owner's yes. Its function is the same, letter for letter, as the tested one. Nothing in it is open to the public |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Since 31 December the site knows "Not mjamrak", the word the ledger got on 30 December. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
+| Emails when the site needs help | On since 31 December, with the owner's yes: two alerts in their Cloudflare account, near the free daily limit and when errors begin. A third one made only for a test went off by itself with the true number of requests, nine minutes after it was made, and Cloudflare noted the email as sent. It was deleted again. Whether the emails reached the inbox only the owner can say. What they count and what they cannot see is in how-it-works, under Alerts |
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
 | Weekly copy of the data | The newest is of 25 December and holds no products and no orders yet. The next one is due on 1 January: see that it comes by itself. The owner can make one before that, under Settings, Backups |
 | Old shop, https://shop.iphoneworld.workers.dev | Still online on the Worker `shop`, with its own database `iPhone-world-store` (`lofgqytusxvlsazknhgp`) |
@@ -429,11 +430,9 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**First: the email alerts of Cloudflare**, when the owner says yes: Monitors, free by its documentation, at 70,000 requests in a day and when errors begin. It changes their Cloudflare account.
-
 On 31 December no iPhone was in stock on the live shop, only the camera lens and the power bank. The owner was told.
 
-**Then: hear how the owner gets on with the simpler desk.** They have it since 31 December. The planets were never seen in Safari: ask whether somebody with an iPhone tried them. The photo of the iPhone 17 Pro Max in the banner is small (600 px): a larger one goes in under Website, New arrivals.
+**First: hear how the owner gets on with the simpler desk.** They have it since 31 December. The planets were never seen in Safari: ask whether somebody with an iPhone tried them. The photo of the iPhone 17 Pro Max in the banner is small (600 px): a larger one goes in under Website, New arrivals.
 
 These questions are open, asked and not answered:
 

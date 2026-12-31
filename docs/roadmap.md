@@ -328,10 +328,10 @@ The ten points from the owner's video, with the honest state of each.
 | --- | --- |
 | Two people buying the last one | Done. 60 orders at the same moment for one phone sell exactly one |
 | Slow repeated queries | Done. Five reads load the whole catalogue, whatever its size. An open desk is sent only what changed |
-| Error tracking | Partly. Errors are logged in Cloudflare in a searchable form, also when the database does not answer. Nobody is alerted about them yet. Cloudflare can write an email about it, and about 70,000 requests in a day, with its Monitors (new since October 2026, a beta). By its documentation they are free. It needs the owner's yes, because it changes their account |
+| Error tracking | Done on 31 December 2026. Errors are logged in Cloudflare in a searchable form, also when the database does not answer, and Cloudflare writes the owner an email when one happens. See "Alerts" in how-it-works |
 | Rate limits | Done. 10 orders or bookings and 40 lookups a minute per visitor, 300 requests for the staff desk |
 | Background jobs | Done. Alerts to the staff are sent after the reply and tried again |
-| Spending alerts | Not needed on the free plans, which stop at their limit instead of charging |
+| Spending alerts | Not needed on the free plans, which stop at their limit instead of charging. An email comes at 70,000 of the 100,000 free requests, before the site stops |
 | Rollback | Cloudflare keeps earlier versions. Database changes only add things, so an older site version still works |
 | Not testing on the live database | Done. Tests use a local copy |
 | Webhooks | None yet. Needed when card payments arrive |
