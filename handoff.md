@@ -3,7 +3,7 @@
 Written anew on 28 December 2026 for whoever continues, with no memory of the work before. The state below was looked up on 29 December, on the live systems, without
 changing anything there. The file before this one is in Git: `git show 5b76604:handoff.md`.
 
-**Brought up to date on 31 December 2026**, a day with three releases: in the morning the look of the third test page, the video, the corrections of the desk and "Not mjamrak", and at 08:46 UTC the simpler desk with Website. At 09:32 UTC came the bag that never holds more than there are, and the planets that break. **One thing waits for a yes: the faster shop and desk**, with one migration. Section 4 begins with the newest.
+**Brought up to date on 31 December 2026**, a day with four releases: in the morning the look of the third test page, the video, the corrections of the desk and "Not mjamrak", and at 08:46 UTC the simpler desk with Website. At 09:32 UTC came the bag that never holds more than there are, and the planets that break. At 14:09 UTC came the faster shop and desk, with one migration. Nothing waits for a yes. Section 4 begins with the newest.
 
 **Read this first.** While work waits for a yes, the newest version of this file is on the branch `claude/next-version`. The branch that is
 live holds an older one. Rules are in [CLAUDE.md](CLAUDE.md), everything that is done in [docs/roadmap.md](docs/roadmap.md), how it works in
@@ -30,9 +30,9 @@ What the owner decided, and what stays true:
 
 | What | State on 31 December 2026 |
 | --- | --- |
-| Live site, https://new.iphoneworld.workers.dev | Live since 31 December, 09:32 UTC: commit `6f9fd2e`, Cloudflare version `65af8de7`. The bag never holds more than there are, and the planets of the home page break. The desk has five places, and under Website the owner chooses what stands on the home page. Until they choose something, the home page is the same as before. **It has the look of the third test page on every page of the shop**, a video for each product, reviews typed in the desk, the corrections of the desk and "Not mjamrak". Every page was opened on a phone and a computer afterwards: nothing missing, nothing too wide. The version before was `15e5dc47`, commit `8df71dc` |
+| Live site, https://new.iphoneworld.workers.dev | Live since 31 December, 14:09 UTC: commit `a7bdac2`, Cloudflare version `2c3d293f`. The shop shows 24 products first, and the desk is sent only what changed. The bag never holds more than there are, and the planets of the home page break. The desk has five places, and under Website the owner chooses what stands on the home page. Until they choose something, the home page is the same as before. **It has the look of the third test page on every page of the shop**, a video for each product, reviews typed in the desk, the corrections of the desk and "Not mjamrak". Every page was opened on a phone and a computer afterwards: nothing missing, nothing too wide. The version before was `15e5dc47`, commit `8df71dc` |
 | Gift card | Online but switched off: the owner types the gifts first, more than one, or the card does not say that the gift grows |
-| Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 16 migrations. The newest is `not_mjamrak`, put in on 31 December, two minutes before the code, with the owner's yes. Its two functions are the same, letter for letter, as the tested ones. Nothing in it is open to the public |
+| Database, Supabase `iphone-world` (`liwflkbcewmiqbkusrqt`) | Live, with all 17 migrations. The newest is `desk_marks`, put in on 31 December, a minute before the code, with the owner's yes. Its function is the same, letter for letter, as the tested one. Nothing in it is open to the public |
 | Link with the ledger | Works, looked at every few minutes, no problem reported, all three permissions ticked. Since 31 December the site knows "Not mjamrak", the word the ledger got on 30 December. Of its phones, two are in the shop. The others are in the desk and wait for a price |
 | Still empty in the desk | Opening hours, delivery areas, warranty and returns, trade-in values, and nearly all repair prices |
 | Alerts for new orders | On for one Windows computer since 25 December. **Not on for the owner's phone yet** |
@@ -41,8 +41,8 @@ What the owner decided, and what stays true:
 | Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon, since the evening the menu, filters and cards that move like Mobile Zone's, and since the night the new letters and words: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
 | Second test page | **"TEST 2: iPhone World"**, a page of its own in the same account, private to the owner. A second look for the same views, made on 30 December, late: see section 4. The first one was not touched. Its source is `design-test-2/`, also **not in Git**. The owner judged it on 30 December: see the third one |
 | Third test page | **"TEST 3: iPhone World"**, a page of its own, private to the owner. **Its look is the look of the site since 31 December.** Its source is `design-test-3/`, not in Git, and nothing needs it any more |
-| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the work that waits for a yes: the faster shop and desk |
-| Tests, run on 31 December, for the version that is live | 250 for the database and the rules and 256 in the browser pass, 1 is skipped on purpose, no type errors. All walks of the trial copy pass, with a new one for the planets and the bag. The big check (`tests/big/`, 560 products, more than 33,000 comparisons, 49 screens of the desk on a phone and on a computer) ran for the version before it and found nothing wrong. **For the version that waits**: 260 and 258 pass, 1 is skipped on purpose, all 24 walks of the trial copy, the big check with nothing wrong, and a rush of 150 people at once without an error |
+| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the same as the live site |
+| Tests, run on 31 December, for the version that is live | 250 for the database and the rules and 256 in the browser pass, 1 is skipped on purpose, no type errors. All walks of the trial copy pass, with a new one for the planets and the bag. The big check (`tests/big/`, 560 products, more than 33,000 comparisons, 49 screens of the desk on a phone and on a computer) ran for the version before it and found nothing wrong. **For the version that is live since 14:09 UTC**: 260 and 258 pass, 1 is skipped on purpose, all 24 walks of the trial copy, the big check with nothing wrong, and a rush of 150 people at once without an error |
 
 The branches of this repository, which everybody can read:
 
@@ -127,10 +127,10 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 
 ## 4. What changed
 
-**31 December, evening: ready for many products and a rush. NOT live, waits for the owner's yes.** The owner sent a PDF, a study of the speed of the site that somebody made on a local copy with 520 products, and asked to check it and put it
+**31 December, last: ready for many products and a rush. Live since 14:09 UTC, with the owner's yes.** Afterwards every public page was opened on the live site, on a phone and on a computer: nothing missing, nothing too wide. Search, filters, the way back and the bag work there, and no order was sent. The desk was not looked at signed in, because nobody but the owner has the password. The owner sent a PDF, a study of the speed of the site that somebody made on a local copy with 520 products, and asked to check it and put it
 right. What was done, with the numbers before and after: [docs/roadmap.md](docs/roadmap.md), under Done. How it works: [docs/how-it-works.md](docs/how-it-works.md), "Filters and links", "Staff desk" and "The video of a product". Things to know:
 
-1. **The migration goes first**: `supabase/migrations/20261231140820_desk_marks.sql`, one function that only reads. The new code also works without it: the desk is then sent everything, as before
+1. The migration `supabase/migrations/20261231140820_desk_marks.sql` is one function that only reads. On the live database it is the same, letter for letter, as the tested one, and closed to visitors. The code also works without it: the desk is then sent everything, as before
 2. The study was right about the list of the shop, the desk and the video. It could not see the live site: 8 products, so nobody feels any of it yet
 3. The study, and our own notes, thought that files do not count towards the 100,000 free requests a day. They do. See "Free plan limits" in the roadmap
 4. Postgres counts changes a little late, up to ten seconds. The first version of `desk_marks` relied on that alone, and a product a colleague had just added stayed away for a minute. So goods and what customers send are asked for directly as well
@@ -138,7 +138,7 @@ right. What was done, with the numbers before and after: [docs/roadmap.md](docs/
 6. One of 33,000 comparisons of the big check was wrong once. It was the check itself: five made-up products are called "iPhone 11", and it knew them by name only
 7. Not seen: a real rush on the live site, and how fast Cloudflare answers during one. Everything was measured on this machine
 
-**31 December, last: the bag and the planets. Live since 09:32 UTC, with the owner's yes.** On the live site, on a phone and on a computer, all three planets burst and came back, five taps on a card put one piece in the bag, and nothing is missing or too wide on any page. No order was sent. The owner found that the bag took as many as somebody tapped, also of a phone that is there once, and asked for planets that crack with each tap and burst with
+**31 December, before that: the bag and the planets. Live since 09:32 UTC, with the owner's yes.** On the live site, on a phone and on a computer, all three planets burst and came back, five taps on a card put one piece in the bag, and nothing is missing or too wide on any page. No order was sent. The owner found that the bag took as many as somebody tapped, also of a phone that is there once, and asked for planets that crack with each tap and burst with
 the third, "professional to the highest degree". Things to know:
 
 1. The bag had the mistake in two places: the button on the cards, and "+" in the bag before the answer of the shop. The database always refused such an order, so nothing was sold that was not there
@@ -429,7 +429,9 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**First: the yes for the faster shop and desk.** With it: the migration `desk_marks`, then the code, then the live site on a phone and a computer, and once `/shop?n=48` and the search. Then offer the email alerts of Cloudflare (Monitors, free by its documentation): at 70,000 requests in a day and when errors begin.
+**First: the email alerts of Cloudflare**, when the owner says yes: Monitors, free by its documentation, at 70,000 requests in a day and when errors begin. It changes their Cloudflare account.
+
+On 31 December no iPhone was in stock on the live shop, only the camera lens and the power bank. The owner was told.
 
 **Then: hear how the owner gets on with the simpler desk.** They have it since 31 December. The planets were never seen in Safari: ask whether somebody with an iPhone tried them. The photo of the iPhone 17 Pro Max in the banner is small (600 px): a larger one goes in under Website, New arrivals.
 
@@ -455,7 +457,7 @@ to customers nobody can collect, so there is no hurry.
    ```
 
 4. Wait two minutes. Then look at the home page, `/shop`, a product and the sign-in of `/admin` on the live site, on a phone and on a computer
-5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the bag and the planets it was `0d391f22`. Before the simpler desk it was `15e5dc47`. Before the new look of 31 December it was `a1d8ae0a`. Before the new dashboard it was `3819ee58`. Before the corrections of 29 December it was `5629a5ca`, before the studio for photos `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. All of them work with the database of today
+5. When something is wrong: in Cloudflare, Worker `new`, Deployments, go back to the version before. Before the faster shop and desk it was `65af8de7`. Before the bag and the planets it was `0d391f22`. Before the simpler desk it was `15e5dc47`. Before the new look of 31 December it was `a1d8ae0a`. Before the new dashboard it was `3819ee58`. Before the corrections of 29 December it was `5629a5ca`, before the studio for photos `78836b7c`, before HEIC photos `49fa8735`, before the backgrounds `b9fd7036`, and before the gift card `039bb5d6`. All of them work with the database of today
 6. Correct [docs/roadmap.md](docs/roadmap.md) and this file
 
 **Live since 28 December: the background of every product photo goes away by itself.** The owner wants **always only the item** in the shop, because there is no clear background there

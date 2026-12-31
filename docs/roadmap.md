@@ -216,11 +216,11 @@ Updated 31 December 2026. Change this file in the same commit as the work it des
   - Ten places in the menu are five. Products and Stock are one list with Sell and Receive on each line. Repairs, trade-ins, messages and customers stand with the orders. What customers see left Prices and Settings for Website
   - The dashboard says what matters today. Bars, best sellers and what visitors looked for are one tap further, under "All numbers"
   - Old addresses, bookmarks and alerts still lead to the right place
-- **Ready for 520 products and for a rush, 31 December 2026. Built and tested, not live yet: it waits for the owner's yes.** The owner sent a study of the speed of the site and asked to check it and put it right. It was made on
+- **Ready for 520 products and for a rush, 31 December 2026. Live since the same day, 14:09 UTC, with the owner's yes.** The owner sent a study of the speed of the site and asked to check it and put it right. It was made on
   a local copy with 520 products. Its measurements hold. Put right, each measured with 520 products on the same machine, a phone four times slower than this computer and a line of 5 Mbit:
   - The shop shows 24 products first and "Show more" brings the next. Search, filters, counts and sorting still look at all of them. The page went from 895 to 309 kB (81 to 46 kB on the way), from 12,187 parts to 1,052,
     a search from 221 to 80 ms, taking filters away from 810 to 67 ms, the longest time the phone was busy from 878 to 159 ms, the work of the server from 23 to 9 ms
-  - The desk is sent only what changed. An open desk used 588 kB every minute, now 0.1 kB when nothing is new. **Needs the migration `desk_marks`**
+  - The desk is sent only what changed. An open desk used 588 kB every minute, now 0.1 kB when nothing is new. With the migration `desk_marks`, live since 14:08 UTC
   - A video is sent in the part a phone asks for, without holding the whole film
   - Files that pages share come together: 14 scripts in place of 21 on a first visit of the home page, and a page that was seen before costs one request in place of two
   - A rush: 150 people at once, each with the home page, the shop, a product, the price and an order, 750 requests without an error, 95 of 100 within 0.81 s. The same 150 one after the other: within 0.05 s. 150 orders for one last piece: one was
