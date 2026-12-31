@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2026-12-31)
 
 ## Corpus Check
-- 320 files · ~337,723 words
+- 320 files · ~337,752 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 14 file(s) not represented in the graph (top: (none) 5, .woff2 4, .webmanifest 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5d4877b0`
+- Built from commit: `6f9fd2ea`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -599,16 +599,16 @@ Nodes (3): clone(), constructor(), own()
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `vitest` connect `vitest` to `DeskDashboard.tsx`, `package.json`, `GiftCard.tsx`, `studio.ts`, `money`, `Editor`, `pieces.ts`, `lib/ledger.ts`, `DeskHome.tsx`, `config/shop.ts`, `store.test.ts`, `lib/cutout.ts`, `DeskCheck.tsx`, `bag.ts`, `film.test.ts`, `Guide.tsx`, `DeskScan.tsx`, `scan.ts`, `small`, `[slug].astro`, `backup.test.ts`, `buying.spec.ts`, `alerts.spec.ts`, `desk.ts`, `shatter.ts`?**
-  _High betweenness centrality (0.074) - this node is a cross-community bridge._
+  _High betweenness centrality (0.075) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useSubmit()` (e.g. with `While a page is still loading` and `Code`) actually correct?**
   _`useSubmit()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `astro/tsconfigs/strict`, `RFC-8292`, `RFC-8291` to the rest of the system?**
   _8 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `DeskDashboard.tsx` be split into smaller, more focused modules?**
   _Cohesion score 0.14112903225806453 - nodes in this community are weakly interconnected._
-- **Why does `say()` connect `page.js` to `fit.ts`?**
-  _High betweenness centrality (0.051) - this node is a cross-community bridge._
+- **Why does `money()` connect `DeskDashboard.tsx` to `GiftCard.tsx`, `money`, `Checkout.tsx`, `DeskBuying.tsx`, `useSubmit`, `shop/index.astro`, `types.ts`, `DeskHome.tsx`, `DeskCheck.tsx`, `catalog.ts`, `Guide.tsx`, `Account.tsx`, `DeskScan.tsx`, `scan.ts`, `Note`, `[slug].astro`, `DeskProducts.tsx`, `Track.tsx`, `Buy.tsx`, `desk-types.ts`?**
+  _High betweenness centrality (0.044) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.1 - nodes in this community are weakly interconnected._
-- **Why does `money()` connect `DeskDashboard.tsx` to `GiftCard.tsx`, `money`, `Checkout.tsx`, `DeskBuying.tsx`, `useSubmit`, `shop/index.astro`, `types.ts`, `DeskHome.tsx`, `DeskCheck.tsx`, `catalog.ts`, `Guide.tsx`, `Account.tsx`, `DeskScan.tsx`, `scan.ts`, `Note`, `[slug].astro`, `DeskProducts.tsx`, `Track.tsx`, `Buy.tsx`, `desk-types.ts`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Why does `preact` connect `Note` to `DeskDashboard.tsx`, `package.json`, `GiftCard.tsx`, `money`, `Checkout.tsx`, `DeskLedger.tsx`, `DeskBuying.tsx`, `DeskAlerts.tsx`, `useSubmit`, `Finder.tsx`, `Hero.astro`, `DeskHome.tsx`, `lib/cutout.ts`, `DeskCheck.tsx`, `Guide.tsx`, `Account.tsx`, `DeskScan.tsx`, `scan.ts`, `DeskProducts.tsx`, `package.json`, `Track.tsx`, `Desk.tsx`, `Buy.tsx`, `desk-types.ts`?**
+  _High betweenness centrality (0.040) - this node is a cross-community bridge._

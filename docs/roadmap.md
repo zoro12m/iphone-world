@@ -204,7 +204,7 @@ Updated 31 December 2026. Change this file in the same commit as the work it des
   on a card, a page of its own for what costs less (`/sale`), filters that unfold in the page, a product page with its details behind four words, three questions one after the other, a repair as one message, and reviews as small
   squares that pass by. The large iPhone in the light at the top of the shop page is gone. The desk looks as before
 - Reviews in the desk, 31 December 2026: Website, Reviews. The home page shows what the owner types there, and nothing else
-- The bag never holds more than there are, and the planets break, both on 31 December 2026 at the wish of the owner. On the branch `claude/next-version` and in the trial copy, waits for a yes. No change of the database:
+- The bag never holds more than there are, and the planets break, both on 31 December 2026 at the wish of the owner. Live since the same day, 09:32 UTC. No change of the database:
   - "Add to bag" on a card did not know how many there are, and "+" in the bag did not know it before the shop had answered. Both went up to ten of one phone. No order went through that way, because the database always refused it
   - Now every place knows it: the card, the page of the product, the bag, and "New order" in the desk, which says at once "You have only 1 in stock"
   - A size that is chosen while the page is still loading always counts, also for a tap in the very moment the page is ready
