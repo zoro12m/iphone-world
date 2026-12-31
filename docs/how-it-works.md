@@ -44,7 +44,13 @@ Somebody who comes in for the first time has to understand it at once. The owner
 - No product is there twice. What costs less is in the sale, and the other rows leave it out. Only when nothing else fits the visitor's
   iPhone does a sale product come back in "For your iPhone"
 - One form, the message for a repair. Trade-in, the guide and questions have pages of their own, and the end of the page leads there
-- **Reviews** are the setting `reviews`, typed in the desk under Settings, Reviews: a name, stars, their words, and what it was about. `src/lib/reviews.ts` reads them and leaves out what is not whole. From four on they pass by,
+- **What stands there is the owner's to choose**, in the desk under Website: the products of the banner, their order, their picture and words, and which products come first in "Pay less today", "In the shop today" and
+  "Choose your next iPhone". `src/lib/home.ts` has the one function for both sides, `arrange`: the page and the desk ask it, so the desk always shows what customers see. Each choice is a row of `settings` (`homeBanner`, `homeDeals`,
+  `homeToday`, `homePhones`). Without one the shop chooses by itself, as before, and it fills the places of a row that are left. A product that is hidden, sold out in a row, or without a photo leaves the page by itself,
+  and the desk keeps the choice and says why it does not show
+- A picture of the banner is one of three kinds: a photo with its wall, a product on its own, or the same three times in a row. A new one loses its wall in the browser (`wall = false` in `src/lib/studio.ts`) and keeps
+  nothing but the item. It belongs to the banner only: the product keeps its own photos, its name and its price, and the price is never typed there
+- **Reviews** are the setting `reviews`, typed in the desk under Website, Reviews: a name, stars, their words, and what it was about. `src/lib/reviews.ts` reads them and leaves out what is not whole. From four on they pass by,
   before that they stand. Without one there is only the invitation to write the first, which opens WhatsApp
 
 ## The visitor's iPhone
@@ -97,7 +103,7 @@ are called estimates.
 
 ## Sales
 
-The sale is every product with an old price. Staff give it a name and a last day under Prices, which writes `saleTitle` and
+The sale is every product with an old price. Staff give it a name and a last day under Website, Sale, which writes `saleTitle` and
 `saleEnds` in `settings`. `src/components/Until.astro` counts down to it, on the home page and on `/sale`, the page with everything that costs less. The first visitor after the end makes `src/middleware.ts`
 call `end_sale`, which puts the old prices back in one transaction, however many visitors come at that moment. So the countdown
 is never a trick. A size that already cost more than the old price keeps its price.
@@ -127,8 +133,8 @@ Six delivered orders fill a card, and a full card brings a gift. The phone numbe
   are in `src/lib/gift.ts`
 - **What the shop says.** "The more you buy, the bigger your gift", and the places on the card grow up to the gift. `offerOf` leaves the gifts and their amounts out before the page is
   made, so they are not in it at all. With one gift alone nothing grows, and the shop does not say so. A customer reads their own gift once their card is full
-- **In the desk.** Full cards show on the dashboard, under Prices, Gift card, in the open order and next to the customer. Staff hand over the gift and press "Gift given". A
-  discount they give as a promo code, and a thing from the shelf they take out under Stock
+- **In the desk.** Full cards show on the dashboard, under Website, Gift card, in the open order and next to the customer. Staff hand over the gift and press "Gift given". A
+  discount they give as a promo code, and a thing from the shelf they take out under Products, with Sell
 
 ## Staff desk
 
@@ -136,25 +142,25 @@ Six delivered orders fill a card, and a full card brings a gift. The phone numbe
 that the person is still active and that the password has not changed since. Five wrong passwords lock that email for 15 minutes.
 Only an owner can add or change staff accounts, and only an owner gets costs and profit: `/api/staff/*` leaves them out for the others.
 
-| Part | What it does |
+The menu has five places. Whatever belongs to one of them stands in a switch at its top, so nobody looks for something in ten (`menu` in `src/islands/desk-types.ts`).
+
+| Place | What is in it |
 | --- | --- |
-| Dashboard | Money collected as the largest number, with the four things staff start all day under it, and next to it what waits. Then alerts that did not arrive, a ledger that cannot be seen and the steps to get a new shop ready, each in one line. Then profit, sales and what is still to collect, 30 days as bars and where it came from, next visits, the latest orders, repairs and trade-ins day by day with their pictures, what sold most, what runs low, what visitors did not find, what is still missing |
-| Orders, Repairs, Trade-ins | A list with a tab for each stage. The one that is open stands next to it: the next step first, then the customer, what it is, a note for the team, and what happened, when and by whom. Search also finds finished work of any age. Orders and repairs can be printed for the customer (`DeskPaper.tsx`), with the warranty from Settings, and chat or phone orders written down |
-| Messages | What people wrote, to answer or answered |
-| Customers | One line per phone number, from orders, repairs and trade-ins |
-| Stock | What is on the shelf and what it is worth. Sell, receive, take back, write off or count, for each colour and size. "In and out" is the stock book |
-| Buying | For the owner only: purchases with what is paid and still owed, what to buy next, what stands still, suppliers |
-| Products | Everything about a product, with photos, copy and delete, and the categories. "To finish" shows what is still missing, and phones of the ledger stand there by themselves until they have a price. "From your ledger" is everything about those |
-| Prices | Repairs, trade-in values, delivery areas, free delivery, the sale and its last day, promo codes, the gift card |
-| Ledger | Once it is linked: what the shop and the ledger do not say the same about, and what the ledger was asked to write down |
-| Settings | Shop details, warranty and returns, customer accounts on or off, alerts, own password, team, the link with the ledger, backups |
+| Dashboard | Money collected as the largest number, with the four things staff start all day under it, and next to it what waits. Then what needs somebody now, each in one line: alerts that did not arrive, a ledger that cannot be seen, the steps to get a new shop ready. Then the days somebody chose in short (profit, sales, what is still to collect), the next visits and the latest orders, repairs and trade-ins. "All numbers" leads to the rest: the days as bars, where the money came from, what sold most and what visitors looked for and did not find |
+| Orders: orders, repairs, trade-ins, messages, customers | Lists with a tab for each stage. The one that is open stands next to its list: the next step first, then the customer, what it is, a note for the team, and what happened, when and by whom. Search also finds finished work of any age. Orders and repairs can be printed for the customer (`DeskPaper.tsx`), with the warranty from Settings, and chat or phone orders written down. Customers are one line per phone number |
+| Products: products, in and out, buying, ledger | **One list for the product and its stock**: photo, name, how many there are, the price, and two buttons, Sell and Receive. A touch on the line opens everything about it, with photos, copy and delete. "Show" asks one question of the list: what runs low, is sold out, has somebody waiting, misses something or is hidden. "In and out" is the stock book. Buying is for the owner only: purchases with what is paid and still owed, what to buy next, what stands still, suppliers. Ledger is there once it is linked: what the shop and the ledger do not say the same about |
+| Website | What customers see. The home page: the banner and the rows, the line at the top, brands and reviews. Offers: the sale and its last day, promo codes, the gift card. Each one says next to its name what it holds now |
+| Settings | The shop: contact and hours, warranty and returns, customer accounts. Prices: repairs, trade-in values, delivery. The desk: alerts, own password, team, the link with the ledger, backups |
+
+Website and Settings are a list of parts on the left with the open one next to it (`Rooms` in `desk-parts.tsx`). On a phone the list comes first, and a part opens on its own. Each part saves only itself: the server keeps
+every setting that a form leaves out.
 
 A new iPhone needs no typing: `src/lib/ready.ts` holds the storage sizes and colours of every iPhone as Apple lists them. The form for a
 product reads the iPhone from its name and shows them as buttons, and staff tap only what they have. When Apple brings out an iPhone,
 add it there and to `repairModels` in `src/config/services.ts`. A unit test says when one of the two is missing.
 
-Every place has an address, so the back button and links work: `#Stock/low` is a tab, `#Orders/IW-ABC234` an open order, `#Products//add`
-the form for a new product. `Desk.tsx` reads it into `place`, and `go` leads there.
+Every place has an address, so the back button and links work: `#Products/low` is a view, `#Orders/IW-ABC234` an open order, `#Products//add`
+the form for a new product. `Desk.tsx` reads it into `place`, and `go` leads there. Addresses from before 31 December 2026, such as `#Stock` and `#Prices/sale`, lead to where that is now (`areaAt`).
 
 What the parts share is in `desk-parts.tsx`: tabs, sortable columns, the coloured status, the window that asks first (`ask`, `sure`) and
 the short word after something is saved (`say`, `attempt`). The browser's own `confirm` and `alert` are not used. `DeskSearch.tsx`
@@ -237,7 +243,7 @@ everything on the shelf. Typing a cost in the form for a product sets it for all
 sold out, and what people wait for. It suggests enough for a month. "Standing still" is the other end: pre-owned phones nobody bought for 30 days,
 everything else for 60, with the money that lies in it.
 
-All of this is about costs, so `/api/staff/buying` answers only an owner, and other staff do not see it in the menu. They can still receive goods under Stock,
+All of this is about costs, so `/api/staff/buying` answers only an owner, and other staff do not see it in the menu. They can still receive goods under Products,
 without a word about the cost.
 
 ## Phones of the ledger
@@ -255,10 +261,10 @@ ever sees, and Firebase sends a mail to that address. The owner confirms it and 
 what it found, all of it or nothing: phones that are new, phones that left, phones that came back. An older answer never undoes a newer one, and
 silence never takes a phone out of the shop.
 
-**Into the shop.** Nobody has to fetch the phones. Those that wait stand between the products by themselves (`Waiting` in `src/islands/DeskLedger.tsx`), with their model,
-size, colour, battery and IMEI, and also show in the stock, in the search and in the scanner. They are no rows in `products` yet: the list is worked out from
+**Into the shop.** Nobody has to fetch the phones. One line over the products says how many wait, and behind it they stand (`Waiting` in `src/islands/DeskLedger.tsx`) with their model,
+size, colour, battery and IMEI. Looking for a product, the search of the desk and the scanner find them too. They are no rows in `products` yet: the list is worked out from
 `ledger_phones` each time, so a phone that is sold before it had a price leaves nothing behind. A price makes it a product, and only then customers see it. Several prices
-are saved with one button. A tap on the name opens the form, for photos and details, which can also follow later under To finish. One that is sold in the meantime
+are saved with one button. A tap on the name opens the form, for photos and details, which can also follow later: Products, Show, "Something is missing". One that is sold in the meantime
 stays out, and the others go in.
 
 **Not mjamrak.** Since 30 December 2026 the ledger can say that no customs were paid for a phone (`noCustoms` there, `no_customs` here). No word means mjamrak. The desk writes "Not mjamrak" wherever

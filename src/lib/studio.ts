@@ -290,11 +290,19 @@ export function stage(p: Uint8ClampedArray, side: number): void {
 
 /**
  * A product without its background, on a square of `side` pixels, becomes a photo of the shop. One that runs out of its photo is not `whole`, and
- * stays as it lies: with four neat corners a phone without its lower end would look like a short phone.
+ * stays as it lies: with four neat corners a phone without its lower end would look like a short phone. Without a `wall` nothing stands behind it: that one is
+ * for the banner of the home page.
  */
-export function studio(p: Uint8ClampedArray, side: number, whole = true): Uint8ClampedArray {
+export function studio(p: Uint8ClampedArray, side: number, whole = true, wall = true): Uint8ClampedArray {
   const corners = whole ? findCorners(p, side, side) : null, out = corners ? straighten(p, side, corners, (ratio) => share(ratio) * side) : p;
   light(out);
-  stage(out, side);
+  if (wall) stage(out, side);
   return out;
+}
+
+/** The smallest box around everything that is there. Null when nothing is. */
+export function boxOf(p: Pixels, side: number): Box | null {
+  let left = side, right = -1, top = side, bottom = -1;
+  for (let y = 0; y < side; y++) for (let x = 0; x < side; x++) if (p[(y * side + x) * 4 + 3] > 12) { left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, y); bottom = y; }
+  return right < 0 ? null : { x: left, y: top, w: right - left + 1, h: bottom - top + 1 };
 }

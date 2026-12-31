@@ -73,7 +73,7 @@ same commit as the work.
 ## Look and motion
 
 - **The look of the shop is the third test page of 30 December 2026**, which the owner likes, asked to change until it was right, and wanted live on 31 December. It holds on every page of the shop.
-  It lives in `src/styles/shop.css`, for pages whose `<html>` has the class `site`. **The desk keeps the look it has**: `src/styles/global.css` and `desk.css`, in Mona Sans
+  It lives in `src/styles/shop.css`, for pages whose `<html>` has the class `site`. **The desk has a look of its own**: `src/styles/global.css` and `desk.css`, in Mona Sans
 - Colours: the lime of the logo `#a7ca28` and black `#141512`. Black is for words, the main buttons and the end of the page. Lime is only for the one thing that comes next, for what is chosen and for small signs, never for everything
 - Letters: Poppins for headings, prices and names, Inter for text. Both lie on the site, never on another server. Spaces in steps of 8 px, corners from `--r1` to `--r4`, two shadows
 - A small word in capitals stands over the heading of a part (`.eyebrow`). It is the only place with capitals
@@ -84,10 +84,15 @@ same commit as the work.
   no dealer of either
 - A light passes over the logo in the header all the time. The names of the brands and the reviews pass by slowly and never stop, and there is no button for it to see: the owner said so. Whoever comes with the keyboard
   finds one (`[data-stop]`), because standing still has to be possible for everybody. With less motion everything stands
-- **Reviews are real or they are not there.** The owner types them in the desk under Settings, Reviews, with the yes of the customer. They are small white squares: large ones were too much for the owner
+- **Reviews are real or they are not there.** The owner types them in the desk under Website, Reviews, with the yes of the customer. They are small white squares: large ones were too much for the owner
 - **A repair is one message**: one field, one button, WhatsApp. No words to touch and no example of a chat, the owner found both confusing. Without a WhatsApp number in the desk the old form is there
 - "Which iPhone do you have?" comes first, and the shop follows the answer
 - The owner wants every page calm and clear to somebody who sees it for the first time. Something new takes the place of something else, or gets a page of its own. They found large cards and heavy letters too much, more than once
+- **The desk has five places and no more**: Dashboard, Orders, Products, Website, Settings. The owner asked on 31 December 2026 for a desk that is simple, professional and has everything. Something new goes into one of the
+  five, as a part of a switch or a list, never as a sixth. A product and its stock are one line of one list. Something read only now and then is one tap further
+- **What stands on the home page is the owner's choice**, under Website: which products, in which order, their picture and words. What the desk shows there is what customers see, from the same function (`src/lib/home.ts`).
+  Without a choice the shop chooses. Prices and stock are never typed there
+- A form of the desk saves only its own part. What it leaves out stays as it was
 - The desk opens with the money collected as the largest number, what staff do all day right under it, and what waits next to it. Notices come after that. The owner chose it on 30 December 2026
 - The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect
 - Interface motion stays under 300 ms, except the planets, the light on the logo, what passes by, the banner with the new iPhones, the truck, the wave and the lamp of the desk. Always support reduced motion

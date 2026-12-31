@@ -3,33 +3,36 @@ import Icon from './Icon.astro';
 import { isAvailable } from '~/lib/catalog';
 import { held } from '~/lib/card';
 import { priceLabel } from '~/lib/money';
-import { isCut, small, srcset } from '~/lib/photos';
+import { aboutSlide, type Slide } from '~/lib/home';
+import { isCut, photoAt, small, srcset } from '~/lib/photos';
 import type { Product } from '~/lib/types';
 
 /**
- * The new iPhones, one after the other, on one large card. The words stand next to the phone, never on it. It moves on by itself while somebody can see it.
+ * What is new, one after the other, on one large card. Which ones, their photos and their words are chosen in the desk, under Website. The words stand next to the phone, never on it. It moves on by itself while somebody can see it.
  * After a swipe or an arrow it stays twice as long, then goes on: the owner wants no button that stops it. It is a list to pull through, so it works without scripts too.
  */
-interface Props { items: Product[] }
-const { items } = Astro.props;
-const about = (p: Product) => (p.storage_options.length > 1 ? `${p.storage_options[0]} to ${p.storage_options.at(-1)}` : [p.colors.length === 1 && p.colors[0].name, p.storage_options[0]].filter(Boolean).join(', '));
+interface Props { items: { product: Product; slide: Slide }[] }
+const items = Astro.props.items.map(({ product: p, slide: s }) => {
+  const image = s.url ? photoAt(s.url) : p.images[0], free = s.free || isCut(image.url);
+  return { p, image, free, row: free ? s.row || image.row || 1 : 1, word: s.word || 'New arrivals', title: s.title || p.name_en, text: s.text || aboutSlide(p) };
+});
 ---
 {items.length > 0 && (
   <section class="wrap arrivals-part" aria-label="New arrivals" data-arrivals>
     <h2 class="sr">New arrivals</h2>
     <div class="arrivals" data-stage>
       <ul data-line>
-        {items.map((p, i) => {
-          const image = p.images[0], there = isAvailable(p), row = image.row ?? 1;
+        {items.map(({ p, image, free, row, word, title, text }, i) => {
+          const there = isAvailable(p);
           return (
             <li data-here={i === 0 ? '' : undefined}>
-              {isCut(image.url)
+              {free
                 ? <div class:list={['line-up', `of-${row}`]} aria-hidden="true">{Array.from({ length: row }, (_, k) => <img src={image.url} alt="" width="600" height="600" style={`--k:${row - 1 - k}`} loading={i ? 'lazy' : 'eager'} decoding="async" />)}</div>
                 : <div class="line-up wall" aria-hidden="true"><img src={small(image.url)} srcset={srcset(image.url)} sizes="(max-width: 760px) 100vw, 60vw" width="1000" height="1000" alt="" loading={i ? 'lazy' : 'eager'} decoding="async" /></div>}
               <div class="new-say">
-                <p class="eyebrow">New arrivals</p>
-                <h3>{held(p.name_en)}</h3>
-                <p class="new-about">{about(p)}</p>
+                <p class="eyebrow">{word}</p>
+                <h3>{held(title)}</h3>
+                <p class="new-about">{text}</p>
                 <p class="new-price num"><b>{priceLabel(p)}</b>{!there && <span>Sold out for now</span>}</p>
                 <a class="btn" href={`/shop/${p.slug}`}><span>{p.preorder ? 'Order before it arrives' : there ? 'Order now' : 'Tell me when it is back'}</span><span class="sr">: {p.name_en}</span></a>
               </div>
@@ -39,9 +42,9 @@ const about = (p: Product) => (p.storage_options.length > 1 ? `${p.storage_optio
       </ul>
       {items.length > 1 && (
         <div class="new-move">
-          <button type="button" aria-label="Previous iPhone" data-turn="-1"><Icon name="left" size={20} /></button>
+          <button type="button" aria-label="The one before" data-turn="-1"><Icon name="left" size={20} /></button>
           <span class="new-dots" aria-hidden="true">{items.map((_, i) => <i data-here={i === 0 ? '' : undefined}></i>)}</span>
-          <button type="button" aria-label="Next iPhone" data-turn="1"><Icon name="right" size={20} /></button>
+          <button type="button" aria-label="The next one" data-turn="1"><Icon name="right" size={20} /></button>
         </div>
       )}
     </div>
@@ -53,7 +56,7 @@ const about = (p: Product) => (p.storage_options.length > 1 ? `${p.storage_optio
   ul { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; } ul::-webkit-scrollbar { display: none; }
   li { position: relative; flex: 0 0 100%; overflow: hidden; scroll-snap-align: start; scroll-snap-stop: always; display: grid; align-items: center; height: clamp(448px, 42vw, 560px); }
   .line-up { position: absolute; inset: 0; } .line-up img { position: absolute; top: 12%; right: calc(var(--side) + var(--k) * var(--step)); height: 76%; width: auto; max-width: none; filter: brightness(calc(1 - var(--k) * 0.06)) drop-shadow(0 24px 24px rgb(20 21 18 / 0.28)); transition: transform 280ms var(--out); transition-delay: calc(var(--k) * 30ms); }
-  .of-3 { --side: 7%; --step: 11%; } .of-1 { --side: 9%; --step: 0%; }
+  .of-3 { --side: 7%; --step: 11%; } .of-1 { --side: 9%; --step: 0%; } .of-1 img { max-width: 46%; object-fit: contain; }
   /* A photo with its wall ends softly before the words begin. */
   .line-up.wall { left: auto; aspect-ratio: 1; } .line-up.wall img { inset: 0; width: 100%; height: 100%; object-fit: cover; filter: none; mask-image: linear-gradient(90deg, transparent, #000 34%); }
   @media (prefers-reduced-motion: no-preference) { li:not([data-here]) > .line-up:not(.wall) img { transform: translateX(calc(10% + var(--k) * 30%)); } }
@@ -64,7 +67,7 @@ const about = (p: Product) => (p.storage_options.length > 1 ? `${p.storage_optio
   @media (hover: hover) { button:hover { background: #fff; } }
   @media (max-width: 760px) {
     li { height: auto; grid-template-rows: 296px auto; gap: 32px; align-items: start; padding-block: 32px 88px; } .new-say { width: auto; padding: 0 24px; } .new-price { margin-bottom: 24px; } .new-price b { font-size: 1.5rem; }
-    .line-up { position: relative; inset: auto; height: 296px; } .line-up img { top: 0; height: 100%; } .of-3 { --side: calc(50% - 120px); --step: 48px; } .of-1 { display: grid; justify-items: center; } .of-1 img { position: static; height: 296px; }
+    .line-up { position: relative; inset: auto; height: 296px; } .line-up img { top: 0; height: 100%; } .of-3 { --side: calc(50% - 120px); --step: 48px; } .of-1 { display: grid; justify-items: center; } .of-1 img { position: static; height: 296px; max-width: calc(100% - 48px); }
     li:has(.wall) { grid-template-rows: auto auto; gap: 0; padding-top: 0; } .line-up.wall { height: auto; max-height: 420px; } .line-up.wall img { position: absolute; mask-image: linear-gradient(0deg, transparent, #000 24%); }
     .new-move { inset: auto 0 16px; justify-content: center; }
   }

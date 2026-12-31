@@ -14,7 +14,7 @@ function Give({ due, save }: { due: GiftDue; save: Part['save'] }) {
   // One key for this card, so a second try after a lost connection never gives two.
   const key = useMemo(() => crypto.randomUUID(), [due.phone, due.spent]);
   const [busy, setBusy] = useState(false);
-  const give = () => void ask({ title: `Did ${due.name} get the gift?`, text: `${due.gift}. Their card is empty then and starts again. If the gift comes from your shelf, take it out under Stock too.`, yes: 'They have it', no: 'Not yet', bad: false }).then((yes) => {
+  const give = () => void ask({ title: `Did ${due.name} get the gift?`, text: `${due.gift}. Their card is empty then and starts again. If the gift comes from your shelf, take it out under Products too.`, yes: 'They have it', no: 'Not yet', bad: false }).then((yes) => {
     if (!yes) return;
     setBusy(true);
     attempt(() => save({ type: 'gift_given', key, phone: due.phone }).finally(() => setBusy(false)), `${due.name} has the gift`);

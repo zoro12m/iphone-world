@@ -114,9 +114,9 @@ staff desk. Everybody can buy, book and track without one. Before turning it on:
 ## 4. Shop details
 
 Sign in at `/admin` with the owner account from step 1. The dashboard lists what is still missing. Under Settings: phone, WhatsApp,
-address, opening hours, social links, and what you promise about warranty and returns. Under Prices: repairs, trade-ins, delivery areas and free delivery. Under Products:
-choose the iPhone and tap the sizes and colours you have, then photos, a price for each storage size, and what each product costs you, which is what the profit is worked out from. "To finish" lists
-what each product still misses. Every pre-owned phone is a product of its own, with its battery, marks and repairs.
+address, opening hours, social links, what you promise about warranty and returns, repair prices, trade-in values, delivery areas and free delivery. Under Products:
+choose the iPhone and tap the sizes and colours you have, then photos, a price for each storage size, and what each product costs you, which is what the profit is worked out from. The list says
+what each product still misses, under Show, "Something is missing". Every pre-owned phone is a product of its own, with its battery, marks and repairs.
 
 ## 5. Own domain
 

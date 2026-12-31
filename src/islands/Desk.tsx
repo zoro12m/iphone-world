@@ -1,36 +1,23 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { alertsHere, turnOff, type Alerts } from '~/client/alerts';
 import { send, SendError } from '~/client/send';
-import type { IconName } from '~/config/icons';
 import { ask, Asker, Said, unsaved } from './desk-parts';
-import { canOpen, fresh, isRef, linkTo, runsLow, type Area, type DeskData, type Go, type Place, type Save } from './desk-types';
+import { areaAt, canOpen, fresh, isRef, linkTo, menu, type Area, type DeskData, type Go, type Place, type Save } from './desk-types';
 import { stopAndLeave } from './DeskAlerts';
 import Buying from './DeskBuying';
 import Check, { differencesOf } from './DeskCheck';
 import Customers from './DeskCustomers';
 import Dashboard from './DeskDashboard';
 import Login from './DeskLogin';
-import Prices from './DeskPrices';
 import Products from './DeskProducts';
 import Scan from './DeskScan';
 import Search from './DeskSearch';
 import Settings from './DeskSettings';
-import Stock from './DeskStock';
+import Website from './DeskWebsite';
 import { Messages, Orders, Repairs, TradeIns } from './DeskWork';
 import { Mark } from './Logo';
 import { Ico, Note } from './ui';
 import './desk.css';
-
-/** The menu: the day, the work for customers, the goods, and how it is all set up. */
-const menuParts: [Area, IconName][][] = [
-  [['Dashboard', 'chart']],
-  [['Orders', 'bag'], ['Repairs', 'repair'], ['Trade-ins', 'trade'], ['Messages', 'chat'], ['Customers', 'people']],
-  [['Stock', 'box'], ['Buying', 'cash'], ['Products', 'shop'], ['Prices', 'tag'], ['Ledger', 'approve']],
-  [['Settings', 'settings']],
-];
-const areas = menuParts.flat();
-/** What a thumb reaches on a phone. The rest is under Menu. */
-const dock: Area[] = ['Dashboard', 'Orders', 'Repairs', 'Stock'];
 
 let moves = 0;
 /** The menu as icons only, for somebody who wants more room. Remembered on this device. */
@@ -38,11 +25,11 @@ const FOLD = 'iw-desk-fold';
 const folded = () => { try { return localStorage.getItem(FOLD) === '1'; } catch { return false; } };
 /** What somebody typed and did not save yet. */
 const typed = () => document.querySelectorAll<HTMLElement>('.dk [data-dirty]');
-/** "#Stock/low" opens Stock and shows what runs low, "#Orders/IW-ABC234" opens that order. The address keeps it, so the back button works. */
+/** "#Products/low" shows what runs low, "#Orders/IW-ABC234" opens that order. The address keeps it, so the back button works. */
 const readHash = (): Place => {
-  const [area, show = '', pick = ''] = location.hash.slice(1).split('/').map((part) => { try { return decodeURIComponent(part); } catch { return ''; } });
-  const known = areas.find(([a]) => a === area)?.[0] ?? 'Dashboard';
-  return { area: known, ...(isRef(show) && !pick ? { show: '', pick: show } : { show, pick }), n: ++moves };
+  const [name, said = '', pick = ''] = location.hash.slice(1).split('/').map((part) => { try { return decodeURIComponent(part); } catch { return ''; } });
+  const [area, show] = areaAt(name, said);
+  return { area, ...(isRef(show) && !pick ? { show: '', pick: show } : { show, pick }), n: ++moves };
 };
 const go: Go = (area, show, pick) => {
   const to = linkTo(area, show, pick);
@@ -67,7 +54,6 @@ export default function Desk() {
   const turnFold = () => { setFold(!fold); try { localStorage.setItem(FOLD, fold ? '0' : '1'); } catch { /* Remembered until the page closes. */ } };
   const [scanning, setScanning] = useState(false);
   const fresher = useRef<HTMLDivElement>(null);
-  const menu = useRef<HTMLDialogElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
   const signedIn = useRef(false);
@@ -128,7 +114,6 @@ export default function Desk() {
       const away = next.area !== here.area;
       here = next;
       setPlace(next);
-      menu.current?.close();
       // The back button of a phone leaves a form that a link opened. Nothing is typed in it, or somebody said that it can go.
       if (!next.pick) document.querySelectorAll<HTMLDialogElement>('.dk :is(.dk-edit, .dk-move)[open]').forEach((d) => d.close());
       // Another tab or another order in the same list leaves the page where it is.
@@ -187,7 +172,6 @@ export default function Desk() {
     Messages: data.messages.filter((m) => !m.read).length,
   } : {};
   const waiting = Object.values(counts).reduce((n, c) => n + c, 0);
-  const low = data?.products.filter(runsLow).length ?? 0;
   useEffect(() => { document.title = `${waiting ? `(${waiting}) ` : ''}${state === 'out' ? 'Staff sign in' : area} | iPhone World`; }, [waiting, area, state]);
 
   const save: Save = async <T,>(change: Record<string, unknown>) => {
@@ -223,20 +207,15 @@ export default function Desk() {
 
   const name = data.staff.name || 'Staff', owner = data.staff.role === 'owner';
   const odd = differencesOf(data).length;
-  const badge = (a: Area) => <>
-    {(counts[a] ?? 0) > 0 && <b class="num">{counts[a]}<span class="sr"> new</span></b>}
-    {a === 'Ledger' && odd > 0 && <b class="num" data-low>{odd}<span class="sr"> not the same</span></b>}
-    {a === 'Stock' && low > 0 && <b class="num" data-low>{low}<span class="sr"> running low</span></b>}
-  </>;
-  const links = (
-    <>
-      <nav aria-label="Desk">{menuParts.map((part) => (
-        <ul key={part[0][0]}>{part.filter(([a]) => canOpen(a, data)).map(([a, icon]) => <li key={a}><a href={`#${a}`} aria-current={a === area ? 'page' : undefined} title={fold ? a : undefined}><Ico name={icon} size={20} /><span>{a}</span>{badge(a)}</a></li>)}</ul>
-      ))}</nav>
-      <div class="dk-me"><i aria-hidden="true">{name.trim().slice(0, 1).toUpperCase()}</i><span><b>{name}</b><small>{owner ? 'Owner' : 'Staff'}</small></span>
-        <a href="/" target="_blank" rel="noopener">See the shop</a><button type="button" onClick={leave}>Sign out</button></div>
-    </>
-  );
+  /** What waits in a part of the desk. What is not the same in the ledger is no new work, and looks different. */
+  const badge = (areas: Area[]) => {
+    const n = areas.reduce((sum, a) => sum + (counts[a] ?? 0), 0), wrong = areas.includes('Ledger') && canOpen('Ledger', data) ? odd : 0;
+    return n ? <b class="num">{n}<span class="sr"> new</span></b> : wrong ? <b class="num" data-low>{wrong}<span class="sr"> not the same</span></b> : null;
+  };
+  const here = menu.find((m) => m.spots.some((s) => s.area === area))!;
+  /** What stands next to each other in this place, without what this person may not open. */
+  const spots = here.spots.filter((s) => canOpen(s.area, data)), at = spots.find((s) => s.area === area && (s.show ?? '') === place.show) ?? spots.find((s) => s.area === area)!;
+  const links = menu.map((m) => <a key={m.name} href={`#${m.name}`} aria-current={m === here ? 'page' : undefined} title={fold ? m.name : undefined}><Ico name={m.icon} size={22} /><span>{m.name}</span>{badge(m.spots.map((s) => s.area))}</a>);
   const start = (a: Area, pick = '') => () => { (fresher.current as HTMLElement & { hidePopover?(): void })?.hidePopover?.(); go(a, '', pick); };
   const part = { data, save, go, place, alerts: { now: alerts, set: setAlerts, check: checkAlerts } };
   const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -250,36 +229,33 @@ export default function Desk() {
         <button class="btn lime dk-new" type="button" {...{ popovertarget: 'dk-new' }}><Ico name="plus" size={20} /><span>New</span></button>
         <div class="dk-pop" id="dk-new" ref={fresher} {...{ popover: 'auto' }}>
           <button type="button" onClick={start('Orders', 'add')}><Ico name="bag" /><span><b>Order</b><small>Somebody ordered by chat or by phone</small></span></button>
-          <button type="button" onClick={start('Stock')}><Ico name="box" /><span><b>{owner ? 'Sale at the counter' : 'Sale or delivery of goods'}</b><small>{owner ? 'Somebody bought it in the shop' : 'Sold at the counter, or new pieces'}</small></span></button>
-          {owner && <button type="button" onClick={start('Buying', 'add')}><Ico name="cash" /><span><b>Purchase</b><small>Goods came in from a supplier</small></span></button>}
-          <button type="button" onClick={start('Products', 'add')}><Ico name="shop" /><span><b>Product</b><small>Something new for the shop</small></span></button>
+          <button type="button" onClick={start('Products')}><Ico name="cash" /><span><b>{owner ? 'Sale at the counter' : 'Sale or delivery of goods'}</b><small>{owner ? 'Somebody bought it in the shop' : 'Sold at the counter, or new pieces'}</small></span></button>
+          {owner && <button type="button" onClick={start('Buying', 'add')}><Ico name="box" /><span><b>Purchase</b><small>Goods came in from a supplier</small></span></button>}
+          <button type="button" onClick={start('Products', 'add')}><Ico name="plus" /><span><b>Product</b><small>Something new for the shop</small></span></button>
         </div>
       </header>
-      <aside class="dk-side">{links}
+      <aside class="dk-side">
+        <nav aria-label="Desk"><ul>{links.map((l) => <li key={l.key}>{l}</li>)}</ul></nav>
+        <div class="dk-me"><i aria-hidden="true">{name.trim().slice(0, 1).toUpperCase()}</i><span><b>{name}</b><small>{owner ? 'Owner' : 'Staff'}</small></span>
+          <a href="/" target="_blank" rel="noopener">See the shop</a><button type="button" onClick={leave}>Sign out</button></div>
         <button class="dk-narrow" type="button" aria-pressed={fold ? 'true' : 'false'} title={fold ? 'Show the words' : undefined} onClick={turnFold}><Ico name={fold ? 'right' : 'left'} size={20} /><span>Only icons</span></button>
       </aside>
-      <nav class="dk-dock" aria-label="Quick menu">
-        {dock.map((a) => <a key={a} href={`#${a}`} aria-current={a === area ? 'page' : undefined}><Ico name={areas.find(([x]) => x === a)![1]} size={24} /><span>{a}</span>{badge(a)}</a>)}
-        <button type="button" aria-haspopup="dialog" onClick={() => menu.current?.showModal()}><Ico name="menu" size={24} /><span>Menu</span></button>
-      </nav>
-      <dialog class="dk-menu" ref={menu} aria-label="Menu" onClick={(e) => { if (e.target === menu.current || (e.target as HTMLElement).closest('a')) menu.current?.close(); }}>
-        <div><button class="dk-x" type="button" aria-label="Close the menu" onClick={() => menu.current?.close()}><Ico name="close" size={26} /></button>{links}</div>
-      </dialog>
+      <nav class="dk-dock" aria-label="Quick menu">{links}</nav>
       <div class="dk-main" key={area} data-area={area}>
-        <header class="dk-head"><h1 ref={title} tabIndex={-1}>{area}</h1>{area === 'Dashboard' && <p>{today}</p>}</header>
+        <header class="dk-head" data-quiet={spots.length > 1 || undefined}><h1 ref={title} tabIndex={-1}>{at.name}</h1>{area === 'Dashboard' && <p>{today}</p>}</header>
+        {spots.length > 1 && <nav class="dk-switch" aria-label={here.name}>{spots.map((s) => <a key={s.name} href={linkTo(s.area, s.show)} aria-current={s === at ? 'page' : undefined}><Ico name={s.icon} size={20} /><span>{s.name}</span>{badge([s.area])}</a>)}</nav>}
         {problem && <Note>{problem}</Note>}
         {area === 'Dashboard' && <Dashboard {...part} />}
         {area === 'Orders' && <Orders {...part} />}
         {area === 'Repairs' && <Repairs {...part} />}
         {area === 'Trade-ins' && <TradeIns {...part} />}
         {area === 'Messages' && <Messages {...part} />}
-        {area === 'Stock' && <Stock {...part} />}
         {area === 'Buying' && <Buying {...part} />}
         {area === 'Ledger' && <Check {...part} />}
         {area === 'Products' && <Products {...part} />}
-        {area === 'Prices' && <Prices {...part} />}
+        {area === 'Website' && <Website {...part} />}
         {area === 'Customers' && <Customers {...part} />}
-        {area === 'Settings' && <Settings {...part} />}
+        {area === 'Settings' && <Settings {...part} leave={leave} />}
       </div>
       {searching && <Search data={data} go={go} onClose={() => setSearching(false)} />}
       {scanning && <Scan data={data} save={save} go={go} onClose={() => setScanning(false)} />}

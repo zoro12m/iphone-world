@@ -96,7 +96,7 @@ test('the owner links the ledger, and hears at every step what is still missing'
   await expect(box.locator('li').first()).not.toHaveAttribute('data-done');
   await clean(page, '.dk-main');
   await page.goto('/admin#Products');
-  await page.locator('.dk-main').getByRole('link', { name: /From your ledger/ }).click();
+  await page.locator('.dk-main').getByRole('link', { name: 'Phones from your ledger' }).click();
   await expect(page.locator('.dk-main')).toContainText('The email of the website is not confirmed yet');
   await page.getByRole('link', { name: 'Finish the link' }).click();
 
@@ -197,7 +197,7 @@ test('a pre-owned phone goes in the shop with its price, and leaves when the led
   await has(request, other);
   expect((await desk(request)).products.find((p: { id: number }) => p.id === mine.id)).toMatchObject({ active: false, stock: 0 });
   expect((await request.get(`/shop/${mine.slug}`)).status()).toBe(404);
-  await page.goto('/admin#Stock/book');
+  await page.goto('/admin#Products/book');
   await page.getByPlaceholder('Product, colour, IMEI, supplier or order').fill(f.imei);
   await expect(page.locator('.dk-book tbody tr').first()).toContainText('Left your ledger');
   await expect(page.locator('.dk-book tbody tr').first()).toContainText('By itself');
@@ -214,31 +214,35 @@ test('phones of the ledger are between the products by themselves, and a price p
   await linked(request, mine, other, left, ...pair, ...more);
   await signIn(page);
   await page.goto('/admin#Products');
-  // Nobody tapped anything, and they are there, the newest model first.
+  // Nobody fetched anything, and one line says that they are there. Behind it they stand with the newest model first.
   const list = page.locator('.dk-phones > li');
-  await expect(page.getByRole('heading', { name: '13 phones from your ledger are not in the shop yet' })).toBeVisible();
-  await expect(list).toHaveCount(8);
+  await expect(page.locator('.dk-goods > li').first()).toBeVisible();
+  await expect(page.locator('.dk-nudge')).toContainText('13 phones from your ledger are not in the shop yet.');
+  await expect(list).toHaveCount(0);
+  await page.getByRole('link', { name: 'Put them in the shop' }).click();
+  await expect(list).toHaveCount(12);
   await expect(list.first()).toContainText('2 × iPhone 17 Pro');
   await expect(list.nth(1)).toContainText('iPhone 15 Pro');
   await expect(list.nth(1)).toContainText(`Pre-owned, 256GB, Black titanium, battery 91%IMEI ${other.imei}`);
-  await expect(page.locator('.dk-products > li').first()).toBeVisible();
-  // A price of the ledger only counts for phones that are on the screen, so nobody sells one they did not see.
-  await expect(page.locator('.dk-savebar')).toContainText('7 phones have a price');
-  await page.getByRole('button', { name: 'Show all 12' }).click();
   await expect(page.locator('.dk-savebar')).toContainText('11 phones have a price');
-  await expect(list).toHaveCount(12);
   await clean(page, '.dk-main');
   // Customers see none of them yet.
   expect(await (await request.get('/shop')).text()).not.toContain('href="/shop/iphone-17-pro"');
   expect((await desk(request)).products.some((p: { ledger: boolean }) => p.ledger)).toBe(false);
 
-  // The box above finds them too, also with an IMEI. What was typed stays while somebody looks for another one.
+  // Looking for a product finds them too, also with an IMEI. What was typed stays while somebody looks for another one.
+  await page.goto('/admin#Products');
   const search = page.getByLabel('Find a product');
   await search.fill(other.imei);
   await expect(list).toHaveCount(1);
-  await expect(page.locator('.dk-products > li')).toHaveCount(0);
+  await expect(page.locator('.dk-goods > li')).toHaveCount(0);
   await priceOf(page, other.imei).fill('0');
   await search.fill('');
+  await expect(list).toHaveCount(8);
+  await expect(priceOf(page, other.imei)).toHaveValue('0');
+  // A price of the ledger only counts for phones that are on the screen, so nobody sells one they did not see.
+  await expect(page.locator('.dk-savebar')).toContainText('8 phones have a price');
+  await page.getByRole('button', { name: 'Show all 12' }).click();
   await expect(list).toHaveCount(12);
   await expect(page.locator('.dk-savebar')).toContainText('12 phones have a price');
   await putIn(page).click();
@@ -249,7 +253,7 @@ test('phones of the ledger are between the products by themselves, and a price p
   await expect(priceOf(page, left.imei)).toBeFocused();
   await expect(list).toHaveCount(12);
   // Leaving would lose the price, so the desk asks.
-  await page.getByRole('link', { name: /From your ledger/ }).click();
+  await page.getByRole('link', { name: 'Phones from your ledger' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Keep writing' }).click();
   await expect(priceOf(page, other.imei)).toHaveValue('639');
 
@@ -257,6 +261,10 @@ test('phones of the ledger are between the products by themselves, and a price p
   await has(request, other, left, ...pair, ...more);
   await putIn(page).click();
   await expect(page.locator('.dk-said')).toContainText('Not in the shop yet: iPhone 13 Pro.');
+  // Nothing is typed any more, so the products are alone again, with the line about the one that is left.
+  await expect(list).toHaveCount(0);
+  await expect(page.locator('.dk-nudge')).toContainText('1 phone from your ledger is not in the shop yet.');
+  await page.getByRole('link', { name: 'Put it in the shop' }).click();
   await expect(list).toHaveCount(1);
   await expect(row(page, left.imei)).toBeVisible();
   await expect(page.locator('.dk-savebar')).toHaveCount(0);
@@ -278,17 +286,19 @@ test('a phone without a price is in the stock, the search and the scanner, and e
   f.imei = `${digits}${(10 - (sum % 10)) % 10}`;
   await linked(request, f);
   await signIn(page);
-  await page.goto('/admin#Stock');
+  await page.goto('/admin#Products');
   await page.getByLabel('Find a product').fill(f.imei);
-  const line = page.locator('.dk-stock > li');
+  const line = page.locator('.dk-phones > li');
   await expect(line).toHaveCount(1);
-  await expect(line).toContainText('iPhone 14 Plus, pre-owned128GB, Blue. Not in the shopNo price yet1in your ledger');
+  await expect(line).toContainText('iPhone 14 PlusPre-owned, 128GB, Blue');
   await clean(page, '.dk-main');
-  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the list' }).click()]);
+  await page.goto('/admin#Products/book');
+  const [file] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download the stock' }).click()]);
   expect(await readFile(await file.path(), 'utf8')).toContain('"iPhone 14 Plus","","used","128GB","Blue","1","","","","no"');
   const form = page.getByRole('dialog', { name: 'Put in the shop' });
   const opens = async () => { await expect(form.locator('.dk-from')).toContainText(f.imei); await form.getByRole('button', { name: 'Close' }).click(); await expect(form).toBeHidden(); };
-  await line.getByRole('link', { name: 'Add a price for iPhone 14 Plus' }).click();
+  await page.goto('/admin#Products/ledger');
+  await line.locator('.dk-one').click();
   await opens();
   await expect(row(page, f.imei)).toBeVisible();
 
@@ -309,7 +319,7 @@ test('a phone or tablet of another maker goes in too, and nobody is asked which 
   const f = phone({ n: `samsung s25 ultra ${crypto.randomUUID().slice(0, 6)}`, asking: 82000, color: 'black', storage: '256', battery: '95' }), name = f.n!.replace('samsung', 'Samsung');
   await linked(request, f);
   await signIn(page);
-  await page.goto('/admin#Products');
+  await page.goto('/admin#Products/ledger');
   await expect(row(page, f.imei)).toContainText(`${name}Pre-owned, 256GB, Black, battery 95%`);
   await putIn(page).click();
   await expect(page.locator('.dk-said')).toContainText('1 phone is in the shop');
@@ -318,8 +328,8 @@ test('a phone or tablet of another maker goes in too, and nobody is asked which 
   // What is still missing is where customers look for it.
   await page.goto('/admin#Products/finish');
   await page.getByLabel('Find a product').fill(name);
-  await expect(page.locator('.dk-products > li', { hasText: name })).toContainText('a category');
-  await expect(page.locator('.dk-products > li', { hasText: name })).not.toContainText('which iPhones');
+  await expect(page.locator('.dk-goods > li', { hasText: name })).toContainText('a category');
+  await expect(page.locator('.dk-goods > li', { hasText: name })).not.toContainText('which iPhones');
   await page.goto(`/shop/${p.slug}`);
   await expect(page.locator('.proof')).toContainText('This exact itemBattery health95%');
   await expect(page.locator('main')).not.toContainText(/which iPhones|Not checked yet/);
@@ -723,9 +733,9 @@ test('what is paid to a supplier, sold at the counter and undone again reaches t
   await talk(request);
   expect((await asked(request, number)).map((r) => [r.kind, r.amount, r.status]).sort()).toEqual([['correction', 0, 'Pending'], ['expense', 2500, 'Approved']]);
 
-  await page.goto('/admin#Stock');
+  await page.goto('/admin#Products');
   await page.reload();
-  const row = page.locator('.dk-stock > li', { hasText: p.name_en }), move = page.locator('.dk-move');
+  const row = page.locator('.dk-goods > li', { hasText: p.name_en }), move = page.locator('.dk-move');
   await page.getByLabel('Find a product').fill(p.name_en);
   await row.getByRole('button', { name: /^Sell/ }).click();
   await expect(move.getByLabel('Write it in my ledger too')).not.toBeChecked();
@@ -775,7 +785,9 @@ test('staff see whether both match, but nothing that the shop pays', async ({ pa
   const email = `${crypto.randomUUID().slice(0, 8)}@example.test`;
   expect((await request.post('/api/staff/desk', { data: { type: 'account', id: null, email, name: 'Rana', role: 'staff', active: true, password: 'staff-password' } })).ok()).toBe(true);
   await signIn(page, { email, password: 'staff-password' });
-  await expect(page.locator('.dk-side nav').getByRole('link', { name: 'Ledger' })).toBeVisible();
+  await page.locator('.dk-side nav').getByRole('link', { name: 'Products' }).click();
+  await expect(page.locator('.dk-switch').getByRole('link', { name: 'Ledger' })).toBeVisible();
+  await expect(page.locator('.dk-switch').getByRole('link', { name: 'Buying' })).toHaveCount(0);
   await compare(page);
   await expect(page.locator('.dk-calm')).toBeVisible();
   await expect(page.locator('.dk-sides')).not.toContainText('Stock you bought');
@@ -792,7 +804,7 @@ test('fits on a small phone', async ({ page, request }) => {
   await linked(request, phone({ n: '17 pro max', isNew: true, color: 'orange' }), phone({ n: '17 pro max', isNew: true, color: 'orange' }), phone());
   await page.setViewportSize({ width: 320, height: 640 });
   await signIn(page);
-  for (const [place, part] of [['Products', '.dk-phones'], ['Products/ledger', '.dk-phones'], ['Stock', '.dk-stock'], ['Settings/ledger', '.dk-here'], ['Ledger', '.dk-sides'], ['Ledger/sent', '.dk-empty, .dk-asked']]) {
+  for (const [place, part] of [['Products', '.dk-goods'], ['Products/ledger', '.dk-phones'], ['Settings/ledger', '.dk-here'], ['Ledger', '.dk-sides'], ['Ledger/sent', '.dk-empty, .dk-asked']]) {
     await page.goto(`/admin#${place}`);
     await expect(page.locator(part)).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

@@ -1,9 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import type { Locator, Page } from '@playwright/test';
-import { choose, expect, newProduct, phoneNumber, signIn, test } from './helpers';
-
-const open = (page: Page, area: string) => page.locator('.dk-side nav').getByRole('link', { name: area }).click();
-const tab = (page: Page, name: string) => page.locator('.dk-tabs').getByRole('link', { name }).click();
+import { choose, expect, newProduct, open, phoneNumber, room, signIn, test } from './helpers';
 
 test('staff move an order along, and the customer sees it without staff names', async ({ page, request }) => {
   const phone = phoneNumber();
@@ -152,9 +148,9 @@ test('every piece in or out is in the stock book, and the shop follows', async (
   await signIn(page);
   const p = await newProduct(page.request);
   await page.reload();
-  await open(page, 'Stock');
+  await open(page, 'Products');
   await page.getByLabel('Find a product').fill(p.name_en);
-  const row = page.locator('.dk-stock > li', { hasText: p.name_en });
+  const row = page.locator('.dk-goods > li', { hasText: p.name_en });
   const move = page.locator('.dk-move'), bought = page.locator('.dk-purchase');
 
   await row.getByRole('button', { name: /^Sell/ }).click();
@@ -167,19 +163,21 @@ test('every piece in or out is in the stock book, and the shop follows', async (
   await expect(move.locator('.dk-after')).toContainText('5 becomes 1');
   await move.getByRole('button', { name: 'Save' }).click();
   await expect(move).toHaveCount(0);
-  await expect(row.locator('.dk-count')).toHaveText('1running low');
+  await expect(row.locator('.dk-left-over')).toHaveText('1 in stock');
+  await expect(row.locator('.dk-left-over')).toHaveAttribute('data-low', 'true');
 
-  // The owner writes down what it cost at once, and comes back to the stock.
+  // The owner writes down what it cost at once, and comes back to the list.
   await row.getByRole('link', { name: /^Receive/ }).click();
   await bought.getByLabel('How many?').fill('10');
   await bought.getByLabel('One cost, in $').fill('11');
   await bought.getByRole('button', { name: 'Save the purchase' }).click();
   await expect(page.locator('.dk-pane')).toContainText(p.name_en);
-  await open(page, 'Stock');
-  await expect(row.locator('.dk-count')).toHaveText('11in stock');
+  await open(page, 'Products');
+  await page.getByLabel('Find a product').fill(p.name_en);
+  await expect(row.locator('.dk-left-over')).toHaveText('11 in stock');
 
   // The IMEI finds the sale again, with who sold it.
-  await tab(page, 'In and out');
+  await open(page, 'In and out');
   await page.getByPlaceholder('Product, colour, IMEI, supplier or order').fill('490154203237518');
   await expect(page.locator('.dk-book tbody tr')).toHaveCount(1);
   await expect(page.locator('.dk-book tbody tr')).toContainText('Sold at the counter');
@@ -193,6 +191,7 @@ test('every piece in or out is in the stock book, and the shop follows', async (
   expect((await request.get(`/shop/${p.slug}`)).status()).toBe(200);
 
   await open(page, 'Dashboard');
+  await page.getByRole('link', { name: 'All numbers' }).click();
   await expect(page.locator('.dk-where')).toContainText('At the counter');
   await expect.poll(async () => Number((await page.locator('.dk-where li', { hasText: 'At the counter' }).locator('b').textContent())!.replace(/[^\d.]/g, ''))).toBeGreaterThanOrEqual(72);
   await expect(page.locator('.dk-chart .sr td').last()).toContainText('$');
@@ -205,9 +204,9 @@ test('each colour and size is counted on its own, and whoever waits for one hear
   const phone = phoneNumber();
   expect((await request.post('/api/stock-alerts', { data: { slug: p.slug, phone, storage: '256GB', color: 'Blue' } })).ok()).toBe(true);
   await page.reload();
-  await open(page, 'Stock');
-  await tab(page, 'Someone waits');
-  const row = page.locator('.dk-stock > li', { hasText: p.name_en });
+  await open(page, 'Products');
+  await page.getByRole('combobox', { name: 'Show' }).selectOption('waiting');
+  const row = page.locator('.dk-goods > li', { hasText: p.name_en });
   const move = page.locator('.dk-move');
   const waits = page.locator('.dk-people li', { hasText: `${p.name_en}, 256GB, Blue` });
   await expect(row.locator('.dk-shelf li')).toHaveText(['Black128GB 1256GB 0', 'Blue128GB 0256GB 0']);
@@ -216,7 +215,7 @@ test('each colour and size is counted on its own, and whoever waits for one hear
   await expect(waits.getByRole('link', { name: /message/i })).toHaveCount(0);
 
   // One delivery with two of them.
-  await row.getByRole('button', { name: /^Other/ }).click();
+  await row.getByRole('button', { name: /^Sell/ }).click();
   await move.getByRole('radio', { name: 'Received' }).check();
   await move.getByRole('button', { name: 'Save' }).click();
   await expect(move.locator('.error')).toHaveText('Enter how many came in.');
@@ -245,14 +244,15 @@ test('each colour and size is counted on its own, and whoever waits for one hear
   await expect(move).toHaveCount(0);
 
   // A count only changes what was filled in.
-  await row.getByRole('button', { name: /^Other/ }).click();
+  await row.getByRole('button', { name: /^Sell/ }).click();
+  await move.getByRole('radio', { name: 'Counted the shelf' }).check();
   await move.getByLabel('128GB, Black').fill('0');
   await move.getByRole('button', { name: 'Save' }).click();
   await expect(move).toHaveCount(0);
   await expect(row.locator('.dk-shelf li')).toHaveText(['Black128GB 0256GB 0', 'Blue128GB 1256GB 1']);
-  await expect(row.locator('.dk-count')).toContainText('2');
+  await expect(row.locator('.dk-left-over')).toContainText('2');
 
-  await tab(page, 'In and out');
+  await open(page, 'In and out');
   await page.getByPlaceholder('Product, colour, IMEI, supplier or order').fill(p.name_en);
   await expect(page.locator('.dk-book tbody tr')).toHaveCount(5);
   await expect(page.locator('.dk-book tbody tr').first()).toContainText('128GB, Black');
@@ -296,7 +296,7 @@ test('colours are counted when a product is added, and keep their pieces under a
   };
   expect(await pieces()).toMatchObject({ stock: 5, blue: 3, navy: 0 });
 
-  const row = page.locator('.dk-products button', { hasText: name });
+  const row = page.locator('.dk-good', { hasText: name });
   await row.click();
   await edit.getByLabel('Colour name').nth(1).fill('Navy');
   await expect(edit.getByText('not of a size and colour on this list')).toHaveCount(0);
@@ -313,9 +313,9 @@ test('colours are counted when a product is added, and keep their pieces under a
   await expect(edit).toHaveCount(0);
   const now = (await pieces())!;
   expect(now).toMatchObject({ stock: 5, navy: 3 });
-  await open(page, 'Stock');
+  await open(page, 'Products');
   await page.getByLabel('Find a product').fill(name);
-  await expect(page.locator('.dk-stock > li', { hasText: name }).locator('[data-loose]')).toHaveText('Navy, not in the shop 3');
+  await expect(page.locator('.dk-goods > li', { hasText: name }).locator('[data-loose]')).toHaveText('Navy, not in the shop 3');
   await page.goto(`/shop/${now.slug}`);
   await expect(page.locator('.buy-stock')).toHaveText('In stock, two left');
 
@@ -328,7 +328,7 @@ test('staff have their own account, and a new password ends every other visit', 
   await signIn(page);
   await open(page, 'Settings');
   const who = { email: `staff-${crypto.randomUUID().slice(0, 8)}@example.test`, password: 'first-password' };
-  await tab(page, 'Who works here');
+  await room(page, 'Who works here');
   await page.getByRole('button', { name: 'Add someone' }).click();
   const form = page.locator('.dk-account');
   await form.getByLabel('Name').fill('Rana');
@@ -349,8 +349,8 @@ test('staff have their own account, and a new password ends every other visit', 
   expect((await first.request.post('/api/staff/desk', { data: { type: 'account', id: null, name: 'Mine', email: 'mine@example.test', role: 'owner', active: true, password: 'long-enough-1' } })).status()).toBe(403);
 
   await open(here, 'Settings');
-  await expect(here.locator('.dk-tabs')).not.toContainText('Who works here');
-  await tab(here, 'Your password');
+  await expect(here.locator('.dk-rooms nav')).not.toContainText('Who works here');
+  await room(here, 'Your password');
   await here.getByLabel('Password now').fill('wrong-password');
   await here.getByLabel('New password').fill('second-password');
   await here.getByRole('button', { name: 'Change password' }).click();
@@ -366,8 +366,8 @@ test('staff have their own account, and a new password ends every other visit', 
 
 test('promo codes and delivery areas can be added and taken away', async ({ page, request }) => {
   await signIn(page);
-  await open(page, 'Prices');
-  await tab(page, 'Promo codes');
+  await open(page, 'Website');
+  await room(page, 'Promo codes');
   const code = `T${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
   const form = page.locator('.dk-addline', { has: page.getByRole('button', { name: 'Add code' }) });
   await form.getByLabel('Code').fill(code);
@@ -387,7 +387,9 @@ test('promo codes and delivery areas can be added and taken away', async ({ page
   expect((await request.post('/api/quote', { data: bag })).status()).not.toBe(200);
 });
 
-const areas = ['Dashboard', 'Orders', 'Orders/done', 'Repairs', 'Trade-ins', 'Messages', 'Customers', 'Stock', 'Stock/book', 'Buying', 'Buying/buy', 'Buying/still', 'Buying/suppliers', 'Products', 'Products/categories', 'Prices', 'Prices/trade-in', 'Prices/delivery', 'Prices/sale', 'Prices/codes', 'Settings', 'Settings/password', 'Settings/team'];
+const areas = ['Dashboard', 'Dashboard/numbers', 'Orders', 'Orders/done', 'Repairs', 'Trade-ins', 'Messages', 'Customers', 'Products', 'Products/low', 'Products/book', 'Products/categories', 'Buying', 'Buying/buy', 'Buying/still', 'Buying/suppliers',
+  'Website', 'Website/banner', 'Website/deals', 'Website/phones', 'Website/news', 'Website/brands', 'Website/reviews', 'Website/sale', 'Website/codes', 'Website/gifts',
+  'Settings', 'Settings/contact', 'Settings/promises', 'Settings/accounts', 'Settings/repair-prices', 'Settings/trade-in', 'Settings/delivery', 'Settings/alerts', 'Settings/password', 'Settings/team', 'Settings/ledger', 'Settings/backups'];
 for (const width of [360, 1280]) {
   test(`the desk is accessible and fits at ${width}px`, async ({ page }) => {
     test.setTimeout(90_000);
@@ -396,7 +398,7 @@ for (const width of [360, 1280]) {
     await signIn(page);
     for (const area of areas) {
       await page.evaluate((a) => { location.hash = a; }, area);
-      await expect(page.getByRole('heading', { level: 1, name: area.split('/')[0] })).toBeVisible();
+      await expect(page.getByRole('heading', { level: 1, name: area === 'Products/book' ? 'In and out' : area.split('/')[0] })).toHaveCount(1);
       await page.waitForLoadState('networkidle');
       await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), { message: `${area} scrolls sideways` }).toBeLessThanOrEqual(0);
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
@@ -468,7 +470,7 @@ test('a new iPhone: choose the model, tap what is there, and type only price and
   expect(made.colors.map((c: { name: string }) => c.name)).toEqual(['Night sky', 'Star white']);
 
   // Opened again, the same buttons are on. Off and on again changes nothing.
-  await page.locator('.dk-products button', { hasText: name }).click();
+  await page.locator('.dk-good', { hasText: name }).click();
   await expect(edit.getByLabel('Colour name')).toHaveCount(0);
   for (const what of ['256GB', 'Night sky']) { await tap(what).uncheck(); await tap(what).check(); }
   await expect(edit.getByText('not of a size and colour on this list')).toHaveCount(0);

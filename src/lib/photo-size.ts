@@ -13,3 +13,6 @@ export const srcset = (url: string, width = 1000) => {
   const side = uploaded.exec(url)?.[1];
   return side ? `${small(url)} ${SMALL}w, ${url} ${side}w` : undefined;
 };
+
+/** A photo without a wall is seen through where nothing is. Everything else fills its place from edge to edge. */
+export const isCut = (url: string) => url.startsWith('/cut/');

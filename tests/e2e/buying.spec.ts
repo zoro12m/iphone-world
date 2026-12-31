@@ -94,7 +94,7 @@ test('a purchase puts the pieces on the shelf, and the owner sees what is still 
   await expect(pane).toContainText('$1,000 left to pay');
 
   // The stock book leads back here, and an IMEI finds who the phone is from.
-  await page.goto('/admin#Stock/book');
+  await page.goto('/admin#Products/book');
   await page.getByPlaceholder('Product, colour, IMEI, supplier or order').fill(imeis[1]);
   // Until the answer is here, all three lines of the purchase still stand there.
   const line = page.locator('.dk-book').getByRole('link', { name: number });
@@ -201,9 +201,9 @@ test('staff see no purchase, no supplier and no cost', async ({ page, browser, b
   await there.goto(`/admin#Buying//${number}`);
   await expect(there.getByRole('heading', { level: 1 })).toHaveText('Dashboard');
   // Goods still come in through them, without a word about the cost.
-  await there.goto('/admin#Stock');
+  await there.goto('/admin#Products');
   await there.getByLabel('Find a product').fill(p.name_en);
-  await there.locator('.dk-stock > li', { hasText: p.name_en }).getByRole('button', { name: /^Receive/ }).click();
+  await there.locator('.dk-goods > li', { hasText: p.name_en }).getByRole('button', { name: /^Receive/ }).click();
   const move = there.locator('.dk-move');
   await expect(move.getByLabel(/cost/i)).toHaveCount(0);
   await move.getByLabel('How many came in?').fill('4');

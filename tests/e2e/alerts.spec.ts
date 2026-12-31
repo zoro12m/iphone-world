@@ -269,7 +269,7 @@ test('an iPhone in Safari shows how to put the desk on the Home Screen first', a
   await card.getByRole('button', { name: 'Not here' }).click();
   await expect(card).toHaveCount(0);
   await page.reload();
-  await expect(page.locator('.dk-sales')).toBeVisible();
+  await expect(page.locator('.dk-glance')).toBeVisible();
   await expect(card).toHaveCount(0);
   await context.close();
 });

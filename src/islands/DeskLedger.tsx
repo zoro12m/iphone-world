@@ -96,7 +96,7 @@ const FEW = 8;
  * The phones of the ledger that customers do not see yet. They come by themselves, with everything the ledger knows, and only the price is missing.
  * `short` is the list between the products: `text` is what somebody looks for there. The other one also says what else can be done with a phone.
  */
-export function Waiting({ data, save, make, onPut, onEdit, short, text = '' }: Part & Doors & { short?: boolean; text?: string }) {
+export function Waiting({ data, save, make, onPut, onEdit, onTyped, short, text = '' }: Part & Doors & { short?: boolean; text?: string; onTyped?(typed: boolean): void }) {
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [all, setAll] = useState(!short);
   const [joining, setJoining] = useState<{ group: Alike; to?: DeskProduct } | null>(null);
@@ -127,6 +127,9 @@ export function Waiting({ data, save, make, onPut, onEdit, short, text = '' }: P
       setPrices({});
     });
   };
+  const begun = rows.some((r) => typed(r.group)?.trim());
+  // Whoever shows this list only while somebody searches has to keep it as long as a price in it is not saved.
+  useLayoutEffect(() => { onTyped?.(begun); return () => onTyped?.(false); }, [begun]);
   /** Return goes to the next phone without a price, so several are quick to type. Only the button puts them in the shop. */
   const next = (e: KeyboardEvent) => {
     if (e.key !== 'Enter') return;
@@ -136,7 +139,7 @@ export function Waiting({ data, save, make, onPut, onEdit, short, text = '' }: P
   };
   return (
     <>
-      <form method="post" class="dk-waiting-phones" ref={form} noValidate onSubmit={submit} data-dirty={rows.some((r) => typed(r.group)?.trim()) || undefined}>
+      <form method="post" class="dk-waiting-phones" ref={form} noValidate onSubmit={submit} data-dirty={begun || undefined}>
         <ul class="dk-phones" data-short={short || undefined}>{shown.map(({ group, to }) => {
           const [f] = group, { name, color } = nameLedgerPhone(f), about = [f.is_new ? 'New' : 'Pre-owned', aboutPhone(f)].filter(Boolean).join(', '), piece = to && pieceOf(to, f);
           return (
@@ -307,7 +310,7 @@ export function LedgerSettings({ data, save }: Part) {
         <div class="dk-here" data-on={!link.problem || undefined}><p><b>{link.problem ? 'The site cannot see your ledger' : 'Your ledger is connected'}</b></p>
           <p>{link.problem ? `${troubles[link.problem]} It last saw it ${ago(link.lookedAt)}.` : `The site looked ${ago(link.lookedAt)} and found ${some(data.ledger!.phones.filter((f) => !f.gone_at).length, 'phone')}. It looks again every 15 minutes, when somebody opens this desk, and before a customer orders one.`}</p>
           {message && <Note>{message}</Note>}
-          <p class="dk-links">{waiting > 0 && <a class="btn lime" href={linkTo('Products')}>See your phones</a>}{check}<a class="btn quiet" href="#Ledger">Compare the two</a>{quit}</p>
+          <p class="dk-links">{waiting > 0 && <a class="btn lime" href={linkTo('Products', 'ledger')}>See your phones</a>}{check}<a class="btn quiet" href="#Ledger">Compare the two</a>{quit}</p>
         </div>
       )}
       {link?.lookedAt && (

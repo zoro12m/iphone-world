@@ -12,7 +12,7 @@ it takes some minutes. Run it after larger work on orders, stock, money, the des
 | `shop.mjs` | Adds them through the desk, then looks at every product page, the list, the filters, the search and prices, and orders from every kind |
 | `work.mjs` | The days of a shop: orders, repairs, trade-ins, purchases, counter sales, returns, discounts, and what an employee may not see |
 | `ledger.mjs` | The shop next to a ledger with 322 phones: sales, lost answers, declined and changed requests, things undone later, a ledger that is silent |
-| `desk.mjs` | Opens 38 screens of the desk on a phone and on a computer, and looks for errors, words that are cut off, buttons that are too small and letters that are too large |
+| `desk.mjs` | Opens 49 screens of the desk on a phone and on a computer, and looks for errors, words that are cut off, buttons that are too small and letters that are too large |
 
 ```bash
 npm run db reset

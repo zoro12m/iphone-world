@@ -3,7 +3,7 @@ export const PLACES = 6;
 
 /** What the six orders have to cost together, and the gift that belongs to it. The first one always starts at 0, so a full card never brings nothing. */
 export interface Gift { from: number; gift: string }
-/** What the owner typed under Prices, Gift card. `smallest` is the smallest order that counts, without delivery. */
+/** What the owner typed under Website, Gift card. `smallest` is the smallest order that counts, without delivery. */
 export interface GiftRules { smallest: number; gifts: Gift[] }
 /**
  * What the shop tells about it. Never which gift belongs to which amount: the owner wants it to say that the gift grows with what somebody buys, and

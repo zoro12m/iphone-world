@@ -36,7 +36,7 @@ export function Orders({ data, save, go, place }: Screen) {
     <>
       {adding && <NewOrder data={data} save={save} go={go} onClose={() => { setAdding(false); if (place.pick === 'add') go('Orders', place.show); }} />}
       <Work<Order> area="Orders" kind="orders" rows={data.orders} go={go} place={place} heads={['Order', 'Customer', 'Placed', 'Status', 'Total']}
-        tabs={[['new', 'New', in_('pending')], ['confirmed', 'Confirmed', in_('confirmed')], ['way', 'On its way', in_('out_for_delivery')]]}
+        stages={[['new', 'New', in_('pending')], ['confirmed', 'Confirmed', in_('confirmed')], ['way', 'On its way', in_('out_for_delivery')]]}
         empty={<Empty title="No orders yet" action={<button class="btn lime" type="button" onClick={() => setAdding(true)}>New order</button>}>New orders from the site appear here by themselves. You can also write down what somebody orders by chat or by phone.</Empty>}
         action={<button class="btn lime" type="button" onClick={() => setAdding(true)}>New order</button>}
         line={(o) => ({ what: items(o), where: o.payment_method === 'pickup' ? 'Picks up' : o.city, side: side(o) })}
@@ -115,7 +115,7 @@ export function Repairs({ data, save, go, place }: Screen) {
   const side = (r: Booking) => (r.quote != null ? money(Number(r.quote)) : r.estimate != null ? `About ${money(Number(r.estimate))}` : 'No price yet');
   return (
     <Work<Booking> area="Repairs" kind="repairs" rows={data.repairs} go={go} place={place} heads={['Repair', 'Customer', 'Visit', 'Status', 'Price']}
-      tabs={[['new', 'To confirm', in_('booked')], ['visits', 'Visits', in_('visit_confirmed')], ['shop', 'In the shop', in_('received', 'diagnosing', 'waiting_approval', 'repairing')], ['ready', 'Ready', in_('ready')]]}
+      stages={[['new', 'To confirm', in_('booked')], ['visits', 'Visits', in_('visit_confirmed')], ['shop', 'In the shop', in_('received', 'diagnosing', 'waiting_approval', 'repairing')], ['ready', 'Ready', in_('ready')]]}
       empty={<Empty title="No repairs booked yet">When somebody asks for a visit on the site, it appears here. You confirm the day and the time.</Empty>}
       line={(r) => ({ what: `${r.model}: ${r.services.map(repairName).join(', ')}`, side: side(r), when: r.preferred_date ? <>{dayName(r.preferred_date)}<small>{r.preferred_time || 'No time yet'}</small></> : 'No day chosen' })}
       pane={(r, close) => (
@@ -135,7 +135,7 @@ export function TradeIns({ data, save, go, place }: Screen) {
   const side = (t: Trade) => (t.offer != null ? money(Number(t.offer)) : Number(t.estimate_high) > 0 ? `${money(Number(t.estimate_low))} to ${money(Number(t.estimate_high))}` : 'No price yet');
   return (
     <Work<Trade> area="Trade-ins" kind="tradeIns" rows={data.tradeIns} go={go} place={place} heads={['Phone', 'Customer', 'Asked', 'Status', 'Offer']}
-      tabs={[['new', 'To price', in_('requested')], ['offered', 'Offer sent', in_('offered')], ['accepted', 'Accepted', in_('accepted')]]}
+      stages={[['new', 'To price', in_('requested')], ['offered', 'Offer sent', in_('offered')], ['accepted', 'Accepted', in_('accepted')]]}
       empty={<Empty title="No trade-in requests yet">When somebody wants to trade in their phone, you see here what they have and which phone they would like.</Empty>}
       line={(t) => ({ what: `${t.model}, ${t.storage}`, side: side(t) })}
       pane={(t, close) => (
@@ -171,21 +171,27 @@ export function Messages({ data, save, place }: Screen) {
 }
 
 interface Line { what: string; where?: string | null; side: string; when?: ComponentChildren }
+type Stage<T> = [key: string, label: string, test: (row: T) => boolean];
 interface WorkProps<T extends Person> extends Pick<Screen, 'go' | 'place'> {
-  area: Area; kind: string; rows: T[]; heads: [string, string, string, string, string]; tabs: [key: string, label: string, test: (row: T) => boolean][];
+  area: Area; kind: string; rows: T[]; heads: [string, string, string, string, string]; /** The stages, in the order work goes through them. */ stages: Stage<T>[];
   empty: ComponentChildren; action?: ComponentChildren; line(row: T): Line; pane(row: T, close: () => void): ComponentChildren;
 }
 
-/** One kind of work: tabs for each stage, a line for each customer, and the one that is open next to them. On a phone the open one takes the screen. */
-function Work<T extends Person>({ area, kind, rows, heads, tabs, empty, action, line, pane, go, place }: WorkProps<T>) {
-  const stages: typeof tabs = [['', 'Open', isOpen], ...tabs, ['late', 'No news', (r) => waited(r) > 0], ['done', 'Finished', (r) => !isOpen(r)]];
-  const known = stages.some(([key]) => key === place.show);
+/**
+ * One kind of work. What is open stands under the stage it is in, what waits for the shop first, so nobody has to look behind tabs for it. The one that is open
+ * stands next to the list. On a phone it takes the screen.
+ */
+function Work<T extends Person>({ area, kind, rows, heads, stages, empty, action, line, pane, go, place }: WorkProps<T>) {
+  const tabs: Stage<T>[] = [['', 'Open', isOpen], ['late', 'No news', (r) => waited(r) > 0], ['done', 'Finished', (r) => !isOpen(r)]];
+  const known = [...tabs, ...stages].some(([key]) => key === place.show);
   const [text, setText] = useState(known ? '' : place.show);
   const [older, setOlder] = useState<T[]>([]);
-  const tab = known ? place.show : '';
+  const tab = tabs.some(([key]) => key === place.show) ? place.show : '';
   const words = text.toLowerCase().trim();
   const digits = words.replace(/\D/g, '').replace(/^0+/, '');
   useEffect(() => { if (!known) setText(place.show); else if (place.show) setText(''); }, [place.n]);
+  // An address can name a stage: "#Repairs/visits".
+  useEffect(() => { if (stages.some(([key]) => key === place.show)) document.getElementById(`dk-stage-${place.show}`)?.scrollIntoView({ block: 'start' }); }, [place.n]);
   const picked = place.pick === 'add' ? '' : place.pick.toUpperCase();
   const asked = words.length > 2 ? words : picked && !rows.some((r) => r.number === picked) ? picked : '';
   // The desk only holds the latest finished work. Anything older is looked up while you type, or when a link leads to it.
@@ -196,7 +202,7 @@ function Work<T extends Person>({ area, kind, rows, heads, tabs, empty, action, 
     return () => { current = false; clearTimeout(t); };
   }, [asked, rows]);
 
-  const test = stages.find(([key]) => key === tab)![2];
+  const test = tabs.find(([key]) => key === tab)![2];
   const here = rows.filter((r) => (words ? `${r.number} ${r.customer_name} ${r.phone}`.toLowerCase().includes(words) || (digits.length > 3 && r.phone.replace(/\D/g, '').includes(digits)) : test(r)));
   const found = [...here, ...(words ? older.filter((o) => !here.some((h) => h.number === o.number)) : [])];
   const open = picked ? [...rows, ...older].find((r) => r.number === picked) : undefined;
@@ -206,25 +212,28 @@ function Work<T extends Person>({ area, kind, rows, heads, tabs, empty, action, 
     requestAnimationFrame(() => document.getElementById(`dk-${last}`)?.focus({ preventScroll: true }));
   };
   if (!rows.length && !picked && !words) return <>{empty}</>;
+  const one = (r: T) => {
+    const { what, where, side, when: at } = line(r), late = waited(r);
+    return (
+      <li key={r.number}><a id={`dk-${r.number}`} href={linkTo(area, words ? '' : tab, r.number)} aria-current={r.number === picked ? 'true' : undefined} data-new={fresh.has(r.status) || undefined}>
+        <span class="dk-what"><b>{what}</b><small class="num">{r.number}</small></span>
+        <span class="dk-who">{r.customer_name}<small><i>{r.phone}{where && ', '}</i>{where}</small></span>
+        <span class="dk-when">{at ?? <>{dayName(r.created_at)}<small>{when(r.created_at).split(', ').at(-1)}</small></>}</span>
+        <span class="dk-state"><Status status={r.status} />{late > 0 && <small data-late>No news for {late} days</small>}</span>
+        <strong class="num">{side}</strong></a></li>
+    );
+  };
+  // Whoever looks for somebody, or at what is finished, gets one list.
+  const groups: [string, string, T[]][] = tab || words ? [['', '', found]] : [...stages.map(([key, label, of]): [string, string, T[]] => [key, label, found.filter(of)]), ['', 'Other', found.filter((r) => !stages.some(([, , of]) => of(r)))]];
   return (
     <div class="dk-split" data-open={open ? 'true' : undefined}>
       <div class="dk-left">
-        <Tabs area={area} label="Show" at={words ? '-' : tab} onPick={() => setText('')} items={stages.flatMap(([key, label, of]) => { const n = rows.filter(of).length; return key === 'late' && !n && tab !== 'late' ? [] : [{ key, label, late: key === 'late', ...(key !== 'done' && { n }) }]; })} />
+        <Tabs area={area} label="Show" at={words ? '-' : tab} onPick={() => setText('')} items={tabs.flatMap(([key, label, of]) => { const n = rows.filter(of).length; return key === 'late' && !n && tab !== 'late' ? [] : [{ key, label, late: key === 'late', ...(key !== 'done' && { n }) }]; })} />
         <div class="dk-find"><label class="field"><span class="sr">Find by name, phone or reference</span><input type="search" placeholder="Name, phone or reference" value={text} onInput={(e) => setText((e.target as HTMLInputElement).value)} /></label>{action}</div>
         {tab === 'late' && !words && <p class="soft">These have had no news for two days or more.</p>}
         {found.length ? <>
           <p class="dk-cols" aria-hidden="true">{heads.map((h) => <span key={h}>{h}</span>)}</p>
-          <ul class="dk-list">{found.map((r) => {
-            const { what, where, side, when: at } = line(r), late = waited(r);
-            return (
-              <li key={r.number}><a id={`dk-${r.number}`} href={linkTo(area, words ? '' : tab, r.number)} aria-current={r.number === picked ? 'true' : undefined} data-new={fresh.has(r.status) || undefined}>
-                <span class="dk-what"><b>{what}</b><small class="num">{r.number}</small></span>
-                <span class="dk-who">{r.customer_name}<small><i>{r.phone}{where && ', '}</i>{where}</small></span>
-                <span class="dk-when">{at ?? <>{dayName(r.created_at)}<small>{when(r.created_at).split(', ').at(-1)}</small></>}</span>
-                <span class="dk-state"><Status status={r.status} />{late > 0 && <small data-late>No news for {late} days</small>}</span>
-                <strong class="num">{side}</strong></a></li>
-            );
-          })}</ul>
+          {groups.map(([key, label, some]) => some.length > 0 && <section key={key} id={key && `dk-stage-${key}`}>{label && <h2 class="dk-stage">{label}<span class="num">{some.length}</span></h2>}<ul class="dk-list">{some.map(one)}</ul></section>)}
           {tab === 'done' && !words && found.length >= 40 && <p class="soft">The latest {found.length}. Search to find older ones.</p>}
         </> : <p class="dk-none">{words ? 'Nothing matches that.' : tab === 'late' ? 'Nothing waits that long any more.' : tab === '' ? 'Nothing is open. Everything here is finished.' : 'Nothing here right now.'}</p>}
       </div>

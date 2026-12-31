@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, signIn, test } from './helpers';
+import { expect, open, signIn, test } from './helpers';
 
 /**
  * Cloudflare takes the background away, and the local stand-in for it cannot. So here the answer is made up: a blue table on the photo, and
@@ -38,7 +38,7 @@ const lit = [57, 63, 70];
 
 async function add(page: Page, file: Awaited<ReturnType<typeof photo>>['file']) {
   const name = `Cut-out ${crypto.randomUUID().slice(0, 8)}`;
-  await page.locator('.dk-side nav').getByRole('link', { name: 'Products' }).click();
+  await open(page, 'Products');
   await page.getByRole('button', { name: 'Add a product' }).click();
   const editor = page.locator('.dk-edit');
   await editor.getByLabel('Name', { exact: true }).fill(name);

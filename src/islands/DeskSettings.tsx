@@ -1,134 +1,78 @@
 import { useEffect, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import type { Copy } from '~/lib/backup';
-import { MOST_REVIEWS, WORDS, type Review } from '~/lib/reviews';
 import { AlertSettings } from './DeskAlerts';
 import { LedgerSettings } from './DeskLedger';
-import { ask, say, Tabs } from './desk-parts';
+import { Boxes, Rooms, say, touched, useSaved, type Room } from './desk-parts';
 import { justMade, type Member, type Part, type Screen } from './desk-types';
+import { Delivery, RepairPrices, TradeInValues } from './DeskPrices';
 import { Field, niceDate, niceTime, Note, useSubmit, values } from './ui';
 
-/** Says "Saved" for a moment after a form went through. */
-function useSaved() {
-  const [saved, setSaved] = useState(false);
-  return [saved, () => { setSaved(true); setTimeout(() => setSaved(false), 2400); }] as const;
-}
-const touched = (e: Event) => (e.currentTarget as HTMLElement).setAttribute('data-dirty', '');
-
-export default function Settings({ data, save, place, alerts }: Screen) {
-  const owner = data.staff.role === 'owner';
-  const ledger = owner && data.ledger !== null;
-  const at = ['reviews', 'password', 'alerts'].includes(place.show) || (owner && ['team', 'backups'].includes(place.show)) || (ledger && place.show === 'ledger') ? place.show : '';
-  return (
-    <>
-      <Tabs area="Settings" label="Settings" at={at} items={[{ key: '', label: 'Shop details' }, { key: 'reviews', label: 'Reviews' }, { key: 'alerts', label: 'Alerts' }, { key: 'password', label: 'Your password' }, ...(owner ? [{ key: 'team', label: 'Who works here' }, ...(ledger ? [{ key: 'ledger', label: 'Your ledger' }] : []), { key: 'backups', label: 'Backups' }] : [])]} />
-      <div class="dk-prices">
-        {at === '' && <Details data={data} save={save} place={place} />}
-        {at === 'reviews' && <Reviews list={data.settings.reviews} save={save} />}
-        {at === 'alerts' && <AlertSettings data={data} save={save} alerts={alerts} />}
-        {at === 'password' && <Password save={save} onChange={alerts.check} />}
-        {at === 'team' && <Team data={data} save={save} />}
-        {at === 'ledger' && <LedgerSettings data={data} save={save} />}
-        {at === 'backups' && <Backups save={save} />}
-      </div>
-    </>
-  );
-}
-
-function Details({ data: { settings: s }, save, place }: Pick<Screen, 'data' | 'save' | 'place'>) {
-  const { busy, message, fields, form, run } = useSubmit();
-  const [saved, done] = useSaved();
-  // The dashboard leads straight to the part that is still empty.
-  useEffect(() => { if (place.show) document.getElementById(`dk-${place.show}`)?.scrollIntoView({ block: 'start' }); }, [place.n]);
-  const submit = (e: SubmitEvent) => {
-    e.preventDefault();
-    const { announcementEnabled, accountsOn, ...v } = values(form.current!);
-    void run(async () => {
-      await save({ type: 'settings', ...v, announcementEnabled: announcementEnabled === 'on', accountsOn: accountsOn === 'on' });
-      form.current?.removeAttribute('data-dirty');
-      done();
-    });
-  };
-  return (
-      <form method="post" class="dk-parts" ref={form} noValidate onSubmit={submit} onInput={touched}>
-        <section><header><h2>Contact</h2><p>These show on every page. Leave a box empty and the site leaves it out.</p></header><div class="dk-form">
-        <Field label="WhatsApp number" name="whatsapp" type="tel" inputMode="tel" placeholder="70 123 456" defaultValue={s.whatsapp} error={fields.whatsapp} />
-        <Field label="Phone number to show" name="phoneDisplay" type="tel" inputMode="tel" placeholder="70 123 456" defaultValue={s.phoneDisplay} error={fields.phoneDisplay} />
-        <Field label="Email" name="email" type="email" placeholder="hello@example.com" defaultValue={s.email} error={fields.email} />
-        <Field label="Google Maps link" name="mapsUrl" inputMode="url" placeholder="https://maps.app.goo.gl/..." defaultValue={s.mapsUrl} error={fields.mapsUrl} />
-        <Field area label="Address" name="addressEn" hint="One line for the street, one for the town." defaultValue={s.addressEn} error={fields.addressEn} />
-        <Field area label="Opening hours" name="hoursEn" hint="One line for each group of days." defaultValue={s.hoursEn} error={fields.hoursEn} />
-        </div></section>
-        <section><header><h2>Social pages</h2><p>Links at the bottom of the site.</p></header><div class="dk-form">
-        <Field label="Instagram link" name="instagram" inputMode="url" placeholder="instagram.com/yourshop" defaultValue={s.instagram} error={fields.instagram} />
-        <Field label="Facebook link" name="facebook" inputMode="url" placeholder="facebook.com/yourshop" defaultValue={s.facebook} error={fields.facebook} />
-        <Field label="TikTok link" name="tiktok" inputMode="url" placeholder="tiktok.com/@yourshop" defaultValue={s.tiktok} error={fields.tiktok} />
-        </div></section>
-        <section><header><h2>News</h2><p>One line above the menu, for a holiday or an offer.</p></header><div class="dk-form">
-        <div class="dk-wide"><Field label="Line at the top of every page" name="announcementEn" maxLength={140} placeholder="Cash on delivery all over Lebanon" defaultValue={s.announcementEn} error={fields.announcementEn} />
-          <label class="dk-check"><input type="checkbox" name="announcementEnabled" defaultChecked={s.announcementEnabled} />Show this line</label></div>
-        </div></section>
-        <section><header><h2>Brands</h2><p>Their names pass by on the home page, below the first screen.</p></header><div class="dk-form">
-        <div class="dk-wide"><Field area label="Brands you deal with" name="brands" hint="One on each line. Leave it empty and the strip goes away." defaultValue={s.brands} error={fields.brands} /></div>
-        </div></section>
-        <section id="dk-promises"><header><h2>What you promise</h2><p>Customers read this before they buy. Write only what you really do.</p></header><div class="dk-form">
-        <Field area label="Warranty on new products" name="warrantyNew" maxLength={400} hint="How long, and what it covers. It shows on every new product and in the bag." defaultValue={s.warrantyNew} error={fields.warrantyNew} />
-        <Field area label="Warranty on pre-owned phones" name="warrantyUsed" maxLength={400} hint="It shows on every pre-owned phone." defaultValue={s.warrantyUsed} error={fields.warrantyUsed} />
-        <Field area label="Warranty on repairs" name="warrantyRepair" maxLength={400} hint="It shows on the repairs page." defaultValue={s.warrantyRepair} error={fields.warrantyRepair} />
-        <Field area label="Giving something back" name="returns" maxLength={400} hint="Until when, in what state, and how they get their money." defaultValue={s.returns} error={fields.returns} />
-        </div></section>
-        <section><header><h2>Customer accounts</h2><p>Everyone can order, book and track without one.</p></header><div class="dk-form">
-        <div class="dk-wide"><label class="dk-check"><input type="checkbox" name="accountsOn" defaultChecked={s.accountsOn} />Customers can make an account</label><p class="soft">Signing up needs emails that arrive, so try one yourself before you switch this on.</p></div>
-        </div></section>
-        {message && !Object.keys(fields).length && <Note>{message}</Note>}
-        <p class="dk-links dk-savebar"><button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Save shop details'}</button>{saved && <span role="status">Saved. The site shows it now.</span>}</p>
-      </form>
-  );
+const still = (...missing: (string | false)[]) => { const list = missing.filter(Boolean); return list.length ? `Still empty: ${list.join(', ')}` : null; };
+/** Everything about the shop that rarely changes. Each line opens a page with its own button to save. */
+export default function Settings({ data, save, place, alerts, leave }: Screen & { leave(): void }) {
+  const { settings: s, zones, repairPrices, tradeInValues, staff, ledger, team, backup } = data, owner = staff.role === 'owner', part = { data, save };
+  const contact = still(!s.whatsapp && 'WhatsApp', !s.phoneDisplay && 'phone number', !s.addressEn && 'address', !s.hoursEn && 'opening hours');
+  const promises = still(!s.warrantyNew && 'new products', !s.warrantyUsed && 'pre-owned phones', !s.warrantyRepair && 'repairs', !s.returns && 'returns');
+  const offered = zones.filter((z) => z.active).length, models = new Set(repairPrices.map((p) => p.model)).size;
+  const groups: { name: string; rooms: Room[] }[] = [
+    { name: 'The shop', rooms: [
+      { key: 'contact', icon: 'pin', name: 'Contact and hours', now: contact ?? s.phoneDisplay, missing: Boolean(contact), body: () => <Contact {...part} /> },
+      { key: 'promises', icon: 'check', name: 'Warranty and returns', now: promises ?? 'Filled in', missing: Boolean(promises), body: () => <Promises {...part} /> },
+      { key: 'accounts', icon: 'user', name: 'Customer accounts', now: s.accountsOn ? 'On' : 'Off', body: () => <Accounts {...part} /> },
+    ] },
+    { name: 'Prices', rooms: [
+      { key: 'repair-prices', icon: 'repair', name: 'Repair prices', now: models ? count(models, 'model') : 'None yet', missing: !models, body: () => <RepairPrices {...part} /> },
+      { key: 'trade-in', icon: 'trade', name: 'Trade-in values', now: tradeInValues.length ? count(tradeInValues.length, 'phone') : 'None yet', missing: !tradeInValues.length, body: () => <TradeInValues {...part} /> },
+      { key: 'delivery', icon: 'track', name: 'Delivery', now: offered ? count(offered, 'area') : 'No area yet', missing: !offered, body: () => <Delivery {...part} /> },
+    ] },
+    { name: 'This desk', rooms: [
+      { key: 'alerts', icon: 'bell', name: 'Alerts', now: alerts.now?.state === 'on' ? 'On for this device' : data.alertsOn ? 'Off for this device' : 'Nobody hears about new work', missing: !data.alertsOn, body: () => <AlertSettings data={data} save={save} alerts={alerts} /> },
+      { key: 'password', icon: 'settings', name: 'Your password', body: () => <Password save={save} onChange={alerts.check} /> },
+      ...(owner ? [
+        { key: 'team', icon: 'people', name: 'Who works here', now: count(team.filter((m) => m.active).length, 'account'), body: () => <Team {...part} /> },
+        ...(ledger ? [{ key: 'ledger', icon: 'approve', name: 'Your ledger', now: ledger.link?.lookedAt ? 'Linked' : 'Not linked yet', body: () => <LedgerSettings {...part} /> }] : []),
+        { key: 'backups', icon: 'box', name: 'Backups', now: backup?.last ? `Last copy ${niceDate(backup.last)}` : 'Once a week', body: () => <Backups save={save} /> },
+      ] as Room[] : []),
+    ] },
+  ];
+  return <Rooms area="Settings" at={place.show} groups={groups} foot={<p class="dk-links dk-foot-links" data-phone><a class="btn small quiet" href="/" target="_blank" rel="noopener">See the shop</a><button class="btn small quiet" type="button" onClick={leave}>Sign out</button></p>} />;
 }
 
-/** What customers wrote. The home page shows it exactly as it stands here, so only real words belong in it. */
-function Reviews({ list, save }: { list: Review[]; save: Part['save'] }) {
-  const [open, setOpen] = useState<number | 'new' | null>(null);
-  const { busy, message, run } = useSubmit();
-  // Somebody who opens the next one while this one is saved keeps it open.
-  const keep = (reviews: Review[], said: string) => run(async () => { await save({ type: 'reviews', reviews }); setOpen((now) => (now === open ? null : now)); say(said); });
-  const stars = (n: number) => <span role="img" aria-label={`${n} of 5 stars`}>{'★'.repeat(n)}{'☆'.repeat(5 - n)}</span>;
-  return (
-    <section><h2>Reviews</h2><p>They show on the home page. Type only what a customer really wrote to you, and only when they said yes. From four reviews on, they pass by slowly.</p>
-      {list.length > 0 && <ul class="dk-team">{list.map((r, i) => (
-        <li key={`${r.name}|${r.words}`}><div><p><b>{r.name}</b><small>{stars(r.stars)}{r.about && ` ${r.about}`}</small></p><p>{r.words}</p>
-          <button class="btn small quiet" type="button" aria-expanded={open === i} aria-label={`Change the review of ${r.name}`} onClick={() => setOpen(open === i ? null : i)}>{open === i ? 'Close' : 'Change'}</button></div>
-          {open === i && <ReviewForm review={r} busy={busy} onCancel={() => setOpen(null)} onSave={(one) => keep(list.map((x, n) => (n === i ? one : x)), 'The review is saved')}
-            onRemove={() => void ask({ title: `Take the review of ${r.name} off the site?`, text: 'It is gone from the home page at once.', yes: 'Take it off' }).then((yes) => { if (yes) void keep(list.filter((_, n) => n !== i), 'The review is gone'); })} />}</li>
-      ))}</ul>}
-      {!list.length && open !== 'new' && <p class="dk-none">No review yet. Until there is one, the home page asks customers to write the first.</p>}
-      {message && <Note>{message}</Note>}
-      {open === 'new' ? <ReviewForm busy={busy} onCancel={() => setOpen(null)} onSave={(one) => keep([one, ...list], 'The review is on the site')} />
-        : list.length < MOST_REVIEWS ? <button class="btn" type="button" onClick={() => setOpen('new')}>Add a review</button> : <p class="soft">The home page shows {MOST_REVIEWS} at most. Take one off to add another.</p>}
-    </section>
-  );
-}
+const Contact = ({ data: { settings: s }, save }: Part) => (
+  <section><h2>Contact and hours</h2><p>These show on every page. Leave a box empty and the site leaves it out.</p>
+    <Boxes save={save} button="Save contact">{(fields) => <>
+      <Field label="WhatsApp number" name="whatsapp" type="tel" inputMode="tel" placeholder="70 123 456" defaultValue={s.whatsapp} error={fields.whatsapp} />
+      <Field label="Phone number to show" name="phoneDisplay" type="tel" inputMode="tel" placeholder="70 123 456" defaultValue={s.phoneDisplay} error={fields.phoneDisplay} />
+      <Field label="Email" name="email" type="email" placeholder="hello@example.com" defaultValue={s.email} error={fields.email} />
+      <Field label="Google Maps link" name="mapsUrl" inputMode="url" placeholder="https://maps.app.goo.gl/..." defaultValue={s.mapsUrl} error={fields.mapsUrl} />
+      <Field area label="Address" name="addressEn" hint="One line for the street, one for the town." defaultValue={s.addressEn} error={fields.addressEn} />
+      <Field area label="Opening hours" name="hoursEn" hint="One line for each group of days." defaultValue={s.hoursEn} error={fields.hoursEn} />
+      <Field label="Instagram link" name="instagram" inputMode="url" placeholder="instagram.com/yourshop" defaultValue={s.instagram} error={fields.instagram} />
+      <Field label="Facebook link" name="facebook" inputMode="url" placeholder="facebook.com/yourshop" defaultValue={s.facebook} error={fields.facebook} />
+      <Field label="TikTok link" name="tiktok" inputMode="url" placeholder="tiktok.com/@yourshop" defaultValue={s.tiktok} error={fields.tiktok} />
+    </>}</Boxes>
+  </section>
+);
 
-function ReviewForm({ review: r, busy, onSave, onCancel, onRemove }: { review?: Review; busy: boolean; onSave(one: Review): void; onCancel(): void; onRemove?(): void }) {
-  const [wrong, setWrong] = useState<Record<string, string>>({});
-  const submit = (e: SubmitEvent) => {
-    e.preventDefault();
-    const v = values(e.currentTarget as HTMLFormElement), missing: Record<string, string> = {};
-    if (!v.name.trim()) missing.name = 'Write the name of the customer.';
-    if (v.words.trim().length < 3) missing.words = 'Write what they said.';
-    setWrong(missing);
-    if (!Object.keys(missing).length) onSave({ name: v.name.trim(), stars: Number(v.stars), words: v.words.trim(), about: v.about.trim() });
-  };
-  return (
-    <form method="post" class="dk-form dk-account" noValidate onSubmit={submit} onInput={touched}>
-      <Field label="Name of the customer" name="name" maxLength={60} hint="A first name is enough." defaultValue={r?.name} error={wrong.name} />
-      <Field label="Stars" name="stars" defaultValue={String(r?.stars ?? 5)}>{[5, 4, 3, 2, 1].map((n) => <option key={n} value={n}>{n === 1 ? '1 star' : `${n} stars`}</option>)}</Field>
-      <div class="dk-wide"><Field area label="What they wrote" name="words" maxLength={WORDS} hint="In their own words. Two or three sentences look best." defaultValue={r?.words} error={wrong.words} /></div>
-      <Field label="What it was about (optional)" name="about" maxLength={40} placeholder="iPhone 15 Pro, or Repair" defaultValue={r?.about} />
-      <p class="dk-links dk-wide"><button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Save review'}</button><button class="btn quiet" type="button" onClick={onCancel}>Cancel</button>{onRemove && <button class="link" type="button" disabled={busy} onClick={onRemove}>Take it off the site</button>}</p>
-    </form>
-  );
-}
+const Promises = ({ data: { settings: s }, save }: Part) => (
+  <section><h2>Warranty and returns</h2><p>Customers read this before they buy. Write only what you really do.</p>
+    <Boxes save={save} button="Save warranty and returns">{(fields) => <>
+      <Field area label="Warranty on new products" name="warrantyNew" maxLength={400} hint="How long, and what it covers. It shows on every new product and in the bag." defaultValue={s.warrantyNew} error={fields.warrantyNew} />
+      <Field area label="Warranty on pre-owned phones" name="warrantyUsed" maxLength={400} hint="It shows on every pre-owned phone." defaultValue={s.warrantyUsed} error={fields.warrantyUsed} />
+      <Field area label="Warranty on repairs" name="warrantyRepair" maxLength={400} hint="It shows on the repairs page." defaultValue={s.warrantyRepair} error={fields.warrantyRepair} />
+      <Field area label="Giving something back" name="returns" maxLength={400} hint="Until when, in what state, and how they get their money." defaultValue={s.returns} error={fields.returns} />
+    </>}</Boxes>
+  </section>
+);
+
+const Accounts = ({ data: { settings: s }, save }: Part) => (
+  <section><h2>Customer accounts</h2><p>Everyone can order, book and track without one.</p>
+    <Boxes save={save} button="Save" read={(v) => ({ accountsOn: v.accountsOn === 'on' })}>{() => (
+      <div class="dk-wide"><label class="dk-check"><input type="checkbox" name="accountsOn" defaultChecked={s.accountsOn} />Customers can make an account</label><p class="soft">Signing up needs emails that arrive, so try one yourself before you switch this on.</p></div>
+    )}</Boxes>
+  </section>
+);
 
 function Password({ save, onChange }: { save: Part['save']; onChange(): void }) {
   const { busy, message, fields, form, run } = useSubmit();

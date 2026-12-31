@@ -1,4 +1,4 @@
-import { again, cuts } from '~/data/cuts';
+import { again, cutOf, photoName } from '~/data/cuts';
 import library from '~/data/photos.json';
 import { env } from './env';
 import type { Product, ProductImage } from './types';
@@ -11,14 +11,13 @@ const byModel = new Map(Object.entries(library.products as Record<string, Librar
  * not to every visitor: its free plan ends at 5 GB a month, and then the whole shop would stop.
  */
 const store = () => `${env.SUPABASE_URL}/storage/v1/object/public/products/products/`;
-const nameOf = (url: string) => url.slice(url.lastIndexOf('/') + 1).replace(/(-\d+w)?\.\w+$/, '');
 function shown(i: ProductImage): ProductImage {
   const url = env.SUPABASE_URL && i.url.startsWith(store()) ? `/img/${i.url.slice(store().length)}` : i.url;
-  const cut = cuts[nameOf(url)];
+  const cut = cutOf(url);
   return cut ? { ...i, url: `/cut/${cut.file}.webp`, wall: url, row: cut.row } : { ...i, url };
 }
-/** A photo without a wall is seen through where nothing is. Everything else fills its place from edge to edge. */
-export const isCut = (url: string) => url.startsWith('/cut/');
+/** A photo somebody chose for one place of the site, by the address the desk keeps. */
+export const photoAt = (url: string) => shown({ url, color: null });
 
 /**
  * The shop's own photos always come first. Until a product has one, it shows a licensed photo of the
@@ -27,7 +26,7 @@ export const isCut = (url: string) => url.startsWith('/cut/');
 export function photosFor(p: Pick<Product, 'name_en' | 'colors' | 'images'>): ProductImage[] {
   if (p.images.length) {
     const all = p.images.map(shown);
-    return all[0].wall ? all.filter((i) => !again.has(nameOf(i.url))) : all;
+    return all[0].wall ? all.filter((i) => !again.has(photoName(i.url))) : all;
   }
   const names = p.colors.map((c) => c.name.toLowerCase());
   return (byModel.get(p.name_en.toLowerCase()) ?? [])
@@ -36,7 +35,7 @@ export function photosFor(p: Pick<Product, 'name_en' | 'colors' | 'images'>): Pr
     .sort((a, b) => names.indexOf(a.color?.toLowerCase() ?? '') - names.indexOf(b.color?.toLowerCase() ?? ''));
 }
 
-export { small, srcset } from './photo-size';
+export { isCut, small, srcset } from './photo-size';
 
 export const photoCredits = () => [
   ...Object.entries(library.products as Record<string, LibraryPhoto[]>).flatMap(([model, list]) => list.map((i) => ({ ...i, what: [model, i.color].filter(Boolean).join(', ') }))),

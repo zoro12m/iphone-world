@@ -50,7 +50,7 @@ const messages: Record<string, string> = {
   paid_too_much: 'There is only $%s to pay.',
   choose_supplier: 'Write down who you still owe the money to.',
   too_many_imeis: 'There are more IMEI numbers than phones. Check the numbers.',
-  pieces_sold: 'Some pieces of %s are not on the shelf any more, so this purchase cannot be undone. Correct the number under Stock.',
+  pieces_sold: 'Some pieces of %s are not on the shelf any more, so this purchase cannot be undone. Correct the number under Products.',
   card_not_full: 'That gift card is not full any more. Reload the page to see how it is.',
   own_account: 'You cannot switch off your own account or stop being the owner. Ask another owner.',
   email_taken: 'Someone already uses that email.',

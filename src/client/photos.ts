@@ -1,5 +1,6 @@
 import { findSubject, place, type Frame } from '~/lib/cutout';
 import { SMALL } from '~/lib/photo-size';
+import { boxOf } from '~/lib/studio';
 import { openPhoto } from './open-photo';
 import { SendError } from './send';
 
@@ -54,7 +55,7 @@ async function shrink(image: Picture, quality?: number): Promise<Version> {
 }
 
 /** The product in the studio of the shop: straight, in good light, on a wall in its own colour. All of it is worked out in src/lib/studio.ts. */
-async function develop(pixels: ImageData, whole: boolean): Promise<ImageData | null> {
+async function develop(pixels: ImageData, whole: boolean, wall: boolean): Promise<ImageData | null> {
   const side = pixels.width;
   const beside = await new Promise<ArrayBuffer | 'late' | null>((done) => {
     try {
@@ -63,7 +64,7 @@ async function develop(pixels: ImageData, whole: boolean): Promise<ImageData | n
       const late = setTimeout(() => end('late'), 60_000);
       room.onmessage = (e: MessageEvent<ArrayBuffer>) => end(e.data);
       room.onerror = () => end(null);
-      room.postMessage({ pixels: pixels.data.buffer, side, whole });
+      room.postMessage({ pixels: pixels.data.buffer, side, whole, wall });
     } catch { done(null); }
   });
   if (beside === 'late') return null;
@@ -71,11 +72,11 @@ async function develop(pixels: ImageData, whole: boolean): Promise<ImageData | n
   // A browser that does not let it work beside the page still gets its photo. The page only stands still for a moment.
   const [{ cleanEdges }, { studio }] = await Promise.all([import('~/lib/cutout'), import('~/lib/studio')]);
   cleanEdges(pixels.data, side, side);
-  return new ImageData(new Uint8ClampedArray(studio(pixels.data, side, whole)), side);
+  return new ImageData(new Uint8ClampedArray(studio(pixels.data, side, whole, wall)), side);
 }
 
 /** The product alone, as a photo that looks like all the others of the shop. Without a picture, the note says why. */
-async function clear(image: Picture, framed: boolean): Promise<{ picture: HTMLCanvasElement | null; note: string | null }> {
+async function clear(image: Picture, framed: boolean, wall = true): Promise<{ picture: HTMLCanvasElement | null; note: string | null }> {
   const short = Math.min(image.width, image.height), sent = await pack(image, short * Math.min(1, TO_CUT / Math.max(image.width, image.height)), 0.92);
   const failed = 'The background could not be taken away just now. Tap Clear background to try again.';
   const ask = () => fetch('/api/staff/cutout', { method: 'POST', headers: { 'Content-Type': sent.blob.type }, body: sent.blob, signal: AbortSignal.timeout(40_000) }).catch(() => null);
@@ -97,7 +98,7 @@ async function clear(image: Picture, framed: boolean): Promise<{ picture: HTMLCa
       pen.globalCompositeOperation = 'destination-out';
       pen.drawImage(loose.canvas, x, y, w * scale, h * scale);
     }
-    const photo = await develop(pen.getImageData(0, 0, side, side), !subject.cutOff);
+    const photo = await develop(pen.getImageData(0, 0, side, side), !subject.cutOff, wall);
     if (!photo) return { picture: null, note: failed };
     pen.putImageData(photo, 0, 0);
     return {
@@ -110,16 +111,43 @@ async function clear(image: Picture, framed: boolean): Promise<{ picture: HTMLCa
   }
 }
 
+/** Works on what lies in the frame, and puts that part away after it. */
+async function within<T>(image: Picture, f: Frame | undefined, job: (part: Picture) => Promise<T>): Promise<T> {
+  if (!f) return job(image);
+  const { width: w, height: h } = image, part = await createImageBitmap(image, Math.round(f.left * w), Math.round(f.top * h), Math.round(f.width * w), Math.round(f.height * h));
+  try { return await job(part); } finally { part.close(); }
+}
+
 /** Gets a photo ready in both ways. With a frame, only what lies in it can be the product: for a photo with other things in it. */
 export async function prepare(taken: Blob, frame?: Frame): Promise<Shot> {
   const { image, file } = await openPhoto(taken);
   try {
     const side = Math.min(image.width, image.height);
     if (side < SMALLEST) throw new SendError(`That photo is only ${side} pixels on its short side, so it looks blurry in the shop. Choose one of ${SMALLEST} or more.`, 'photo');
-    const { width: w, height: h } = image;
-    const part = frame ? await createImageBitmap(image, Math.round(frame.left * w), Math.round(frame.top * h), Math.round(frame.width * w), Math.round(frame.height * h)) : image;
-    const [original, cut] = await Promise.all([shrink(image), clear(part, !!frame).finally(() => { if (part !== image) part.close(); })]);
+    const [original, cut] = await Promise.all([shrink(image), within(image, frame, (part) => clear(part, !!frame))]);
     return { source: file, original, clear: cut.picture && await shrink(cut.picture, 0.9), note: cut.note };
+  } finally {
+    image.close();
+  }
+}
+
+/** How high an item without its wall is kept. The banner shows it half as high, and a sharp screen has twice the dots. */
+const STANDS = 900;
+/**
+ * The item of a photo alone, without any wall and cut to its own size, for the banner of the home page. Without a version, the note says why it did not work.
+ * `narrow` is something like a phone, of which three can stand behind each other.
+ */
+export async function standFree(taken: Blob, frame?: Frame): Promise<{ version: Version | null; narrow: boolean; note: string | null }> {
+  const { image } = await openPhoto(taken);
+  try {
+    const { picture, note } = await within(image, frame, (part) => clear(part, !!frame, false));
+    const box = picture && boxOf(picture.getContext('2d')!.getImageData(0, 0, picture.width, picture.height).data, picture.width);
+    if (!picture || !box) return { version: null, narrow: false, note };
+    const by = Math.min(1, STANDS / Math.max(box.w, box.h)), { canvas } = draw(box.w * by, box.h * by, (p) => p.drawImage(picture, box.x, box.y, box.w, box.h, 0, 0, p.canvas.width, p.canvas.height));
+    // Safari cannot write WebP and gives a PNG, which is seen through as well.
+    const photo = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/webp', 0.9));
+    if (!photo) throw new SendError('That photo could not be prepared. Try another one.', 'photo');
+    return { version: { side: Math.min(canvas.width, canvas.height), photo, copy: null }, narrow: box.w < box.h * 0.62, note };
   } finally {
     image.close();
   }

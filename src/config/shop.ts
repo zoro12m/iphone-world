@@ -1,4 +1,5 @@
 import type { GiftOffer } from '~/lib/gift';
+import { readHome, type Home } from '~/lib/home';
 import type { Review } from '~/lib/reviews';
 
 /** What the site knows about the shop. Anything `null` is not known, and the site leaves it out instead of inventing it. */
@@ -25,6 +26,8 @@ export interface Shop {
   brands: string[];
   /** What customers really wrote, with their yes. The owner types them. */
   reviews: Review[];
+  /** What the owner chose for the banner and the rows of the home page. Nothing chosen: the shop chooses. */
+  home: Home;
   /** Delivery is free from this amount. 0 means never. The database applies it to the order. */
   freeDeliveryOver: number;
   /** A sale with a last day. When `ends` has passed, the database puts the old prices back: see src/middleware.ts. */
@@ -54,6 +57,7 @@ export const shop: Shop = {
   // The owner named these three on 27 December 2026.
   brands: ['Apple', 'Samsung', 'Tecno'],
   reviews: [],
+  home: readHome(() => undefined),
   freeDeliveryOver: 0,
   sale: null,
   terms: { warrantyNew: null, warrantyUsed: null, warrantyRepair: null, returns: null },

@@ -29,9 +29,9 @@ To try real orders on your machine, copy `.dev.vars.example` to `.dev.vars` and 
 
 ## Change the usual things
 
-- Phone, WhatsApp, address, opening hours, social links, the line above every page, warranty and returns: Settings in the staff desk at `/admin`
+- Phone, WhatsApp, address, opening hours, social links, warranty and returns: Settings in the staff desk at `/admin`
 - Products, photos, stock, prices, repair prices, trade-in values, delivery areas, promo codes: the same staff desk
 - Colours, type and buttons: the top of `src/styles/global.css`
 - The banner with the new iPhones on the home page: it follows the products. Photos cut out of their wall are listed in `src/data/cuts.ts`
-- The brands that pass by on the home page: Settings in the staff desk, Brands
+- What stands on the home page, the line above every page, the brands that pass by and the reviews: Website in the staff desk
 - The first words on the home page: `src/components/Hero.astro`

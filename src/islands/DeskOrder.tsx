@@ -67,7 +67,7 @@ export default function NewOrder({ data, save, go, onClose }: Part & { go: Go; o
     <dialog class="dk-move" ref={box} onClose={onClose} onCancel={(e) => { if (e.target === box.current && filled()) { e.preventDefault(); void leave(); } }} aria-labelledby="dk-order-title">
       <form method="post" ref={form} noValidate onSubmit={submit}>
         <header><h2 id="dk-order-title">New order</h2><button class="btn small quiet" type="button" onClick={() => void leave()}>Close</button></header>
-        <p class="soft">For somebody who ordered by chat or by phone. It takes the pieces out of stock and gets a reference they can follow. Something they take home right away goes under Stock, Sell.</p>
+        <p class="soft">For somebody who ordered by chat or by phone. It takes the pieces out of stock and gets a reference they can follow. Something they take home right away goes under Products, Sell.</p>
 
         <Picker products={data.products.filter((p) => p.active)} label="What do they want?" name="find" autofocus error={fields.find} off={(p) => !choicesOf(p).length} onPick={add} none={() => <p class="soft">Nothing in the shop matches that.</p>}
           side={(p) => (!choicesOf(p).length ? 'Sold out' : p.price_on_request ? 'Price to agree' : money(Number(p.price)))} />

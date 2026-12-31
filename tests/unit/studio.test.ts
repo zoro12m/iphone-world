@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cleanEdges, share } from '../../src/lib/cutout';
-import { findCorners, light, stage, straighten, studio, tone } from '../../src/lib/studio';
+import { boxOf, findCorners, light, stage, straighten, studio, tone } from '../../src/lib/studio';
 
 const SIDE = 600;
 type Colour = [number, number, number];
@@ -159,6 +159,18 @@ it('a phone that runs out of its photo gets no new lower end', () => {
   const low = (p: Uint8ClampedArray) => Array.from({ length: SIDE }, (_, y) => y).filter((y) => reddish(p, 300, y)).at(-1);
   expect(low(cut)).toBe(379);
   expect(low(whole)).toBeGreaterThan(385);
+});
+
+it('without a wall only the item is left, and the box around it is as small as it can be', () => {
+  const p = phone(0), before = boxOf(p, SIDE)!;
+  cleanEdges(p, SIDE, SIDE);
+  const out = studio(p, SIDE, true, false), box = boxOf(out, SIDE)!;
+  for (const [x, y] of [[5, 5], [590, 300], [box.x - 3, 300], [300, box.y + box.h + 3]]) expect(at(out, x, y)[3]).toBe(0);
+  expect(at(out, 300, 300)[3]).toBe(255);
+  // The same shape as before, in the middle of the square.
+  expect(box.w / box.h).toBeCloseTo(before.w / before.h, 1);
+  expect(Math.abs(box.x + box.w / 2 - 300)).toBeLessThan(6);
+  expect(boxOf(new Uint8ClampedArray(SIDE * SIDE * 4), SIDE)).toBeNull();
 });
 
 it('a photo goes through all of it, also when the thing has no corners', () => {

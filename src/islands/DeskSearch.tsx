@@ -12,12 +12,15 @@ import { Ico } from './ui';
 interface Hit { icon: IconName; title: string; note?: string; side?: string; run(): void }
 interface Group { name: string; hits: Hit[] }
 
-/** Parts of the desk that have no name of their own in the menu. */
+/** Every part of the desk by name, also those that are deeper than the menu. */
 const places: [string, IconName, Area, string?][] = [
   ['Dashboard', 'chart', 'Dashboard'], ['Orders', 'bag', 'Orders'], ['Repairs', 'repair', 'Repairs'], ['Trade-ins', 'trade', 'Trade-ins'], ['Messages', 'chat', 'Messages'],
-  ['Stock', 'box', 'Stock'], ['Running low', 'box', 'Stock', 'low'], ['Everything that came in and went out', 'box', 'Stock', 'book'], ['Buying', 'cash', 'Buying'], ['What to buy', 'cash', 'Buying', 'buy'], ['What stands still', 'cash', 'Buying', 'still'], ['Suppliers', 'cash', 'Buying', 'suppliers'], ['Check your ledger', 'approve', 'Ledger'], ['Products', 'shop', 'Products'], ['Categories', 'shop', 'Products', 'categories'],
-  ['Repair prices', 'tag', 'Prices'], ['Trade-in values', 'tag', 'Prices', 'trade-in'], ['Delivery areas', 'tag', 'Prices', 'delivery'], ['Sale', 'tag', 'Prices', 'sale'], ['Promo codes', 'tag', 'Prices', 'codes'],
-  ['Customers', 'people', 'Customers'], ['Shop details, warranty and opening hours', 'settings', 'Settings'], ['Reviews of customers', 'settings', 'Settings', 'reviews'], ['Your password', 'settings', 'Settings', 'password'], ['Who works here', 'settings', 'Settings', 'team'],
+  ['Customers', 'people', 'Customers'], ['Products and stock', 'box', 'Products'], ['Running low', 'box', 'Products', 'low'], ['Sold out', 'box', 'Products', 'out'], ['Categories', 'box', 'Products', 'categories'], ['Everything that came in and went out', 'box', 'Products', 'book'],
+  ['Buying', 'cash', 'Buying'], ['What to buy', 'cash', 'Buying', 'buy'], ['What stands still', 'cash', 'Buying', 'still'], ['Suppliers', 'cash', 'Buying', 'suppliers'], ['Check your ledger', 'approve', 'Ledger'], ['Numbers and profit', 'chart', 'Dashboard', 'numbers'],
+  ['Home page: the banner with new arrivals', 'shop', 'Website', 'banner'], ['Home page: pay less today', 'shop', 'Website', 'deals'], ['Home page: in the shop today', 'shop', 'Website', 'today'], ['Home page: choose your next iPhone', 'shop', 'Website', 'phones'],
+  ['Line at the top of every page', 'shop', 'Website', 'news'], ['Brands', 'shop', 'Website', 'brands'], ['Reviews of customers', 'shop', 'Website', 'reviews'], ['Sale', 'tag', 'Website', 'sale'], ['Promo codes', 'tag', 'Website', 'codes'], ['Gift card', 'gift', 'Website', 'gifts'],
+  ['Contact, address and opening hours', 'settings', 'Settings', 'contact'], ['Warranty and returns', 'settings', 'Settings', 'promises'], ['Repair prices', 'settings', 'Settings', 'repair-prices'], ['Trade-in values', 'settings', 'Settings', 'trade-in'], ['Delivery areas', 'settings', 'Settings', 'delivery'],
+  ['Alerts on this device', 'settings', 'Settings', 'alerts'], ['Your password', 'settings', 'Settings', 'password'], ['Who works here', 'settings', 'Settings', 'team'], ['Backups', 'settings', 'Settings', 'backups'],
 ];
 
 /** One box that finds everything: an order by its reference, a customer by phone, a product by name, or a part of the desk. */
@@ -45,7 +48,7 @@ export default function Search({ data, go, onClose }: { data: DeskData; go: Go; 
   const starts: Hit[] = [
     { icon: 'plus', title: 'New order', note: 'From a chat or a call', run: open('Orders', '', 'add') },
     { icon: 'plus', title: 'Add a product', run: open('Products', '', 'add') },
-    { icon: 'box', title: 'Sell or receive goods', note: 'At the counter', run: open('Stock') },
+    { icon: 'box', title: 'Sell or receive goods', note: 'At the counter', run: open('Products') },
     ...(canOpen('Buying', data) ? [{ icon: 'cash' as const, title: 'Write down a purchase', note: 'Goods from a supplier', run: open('Buying', '', 'add') }] : []),
   ];
   const part = ([title, icon, area, show]: (typeof places)[number]): Hit => ({ icon, title, run: open(area, show) });

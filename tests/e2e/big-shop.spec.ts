@@ -18,21 +18,20 @@ async function crowd(page: Page, many: number) {
 test('a long list shows its first part, more while somebody scrolls, and finds what lies far down', async ({ page }) => {
   await crowd(page, 400);
   await signIn(page);
-  for (const [area, rows] of [['Stock', '.dk-stock > li'], ['Products', '.dk-products > li']]) {
-    await page.goto(`/admin#${area}`);
-    await expect(page.locator(rows).first()).toBeVisible();
-    expect(await page.locator(rows).count()).toBeLessThan(130);
-    await expect(page.locator('.dk-tabs a').first()).toContainText('400');
-    await page.getByLabel('Find a product').fill('number 387');
-    await expect(page.locator(rows)).toHaveCount(1);
-    await page.getByLabel('Find a product').fill('');
-    await expect(async () => { await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); expect(await page.locator(rows).count()).toBe(400); }).toPass();
-    await expect(page.getByText('Case number 399')).toBeVisible();
-    await expect(page.locator('.dk-rest')).toHaveCount(0);
-    // Another order starts at the top again.
-    await page.locator('.dk-cols').getByRole('button', { name: 'Product' }).click();
-    expect(await page.locator(rows).count()).toBeLessThan(400);
-  }
+  const rows = '.dk-goods > li';
+  await page.goto('/admin#Products');
+  await expect(page.locator(rows).first()).toBeVisible();
+  expect(await page.locator(rows).count()).toBeLessThan(130);
+  await expect(page.getByRole('combobox', { name: 'Show' }).locator('option').first()).toHaveText('All (400)');
+  await page.getByLabel('Find a product').fill('number 387');
+  await expect(page.locator(rows)).toHaveCount(1);
+  await page.getByLabel('Find a product').fill('');
+  await expect(async () => { await page.evaluate(() => scrollTo(0, document.body.scrollHeight)); expect(await page.locator(rows).count()).toBe(400); }).toPass();
+  await expect(page.getByText('Case number 399')).toBeVisible();
+  await expect(page.locator('.dk-rest')).toHaveCount(0);
+  // Another order starts at the top again.
+  await page.locator('.dk-cols').getByRole('button', { name: 'Product' }).click();
+  expect(await page.locator(rows).count()).toBeLessThan(400);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
@@ -105,6 +104,8 @@ test('days on which more came back than was sold say so', async ({ page }) => {
   await signIn(page);
   await expect(page.locator('.dk-cash')).toContainText('-$450');
   await expect(page.locator('.dk-cash')).toContainText('More came back than was sold');
+  await page.goto('/admin#Dashboard/numbers');
+  await expect(page.locator('.dk-sales')).toContainText('-$450');
   await expect(page.locator('.dk-sales')).not.toContainText('No sales in the last');
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });

@@ -1,4 +1,4 @@
-/** What a customer really wrote about the shop, as the owner typed it under Settings, with the customer's yes. */
+/** What a customer really wrote about the shop, as the owner typed it under Website, with the customer's yes. */
 export interface Review { name: string; stars: number; words: string; /** what it was about, for example "Repair" */ about: string }
 
 /** As many as the home page can show without getting heavy. */

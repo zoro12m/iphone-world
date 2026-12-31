@@ -11,6 +11,7 @@ import Today from '~/components/Today.astro';
 import Page from '~/layouts/Page.astro';
 import { whatsappLink } from '~/config/shop';
 import { getCatalog, isAvailable, isGone, pageCache } from '~/lib/catalog';
+import { arrange, best } from '~/lib/home';
 import { getShop } from '~/lib/shop';
 import { groupOf, groups, isAccessory, isPhone, onSale, ownCategories } from '~/lib/kind';
 import { isCut, small } from '~/lib/photos';
@@ -19,20 +20,12 @@ import type { Product } from '~/lib/types';
 Astro.cache.set(pageCache);
 const [found, shop] = await Promise.all([getCatalog(), getShop()]);
 const goods = found.products.filter((p) => !isGone(p));
-const saved = (p: Product) => (onSale(p) ? 1 - Number(p.price) / Number(p.compare_at_price) : 0);
-const rank = (p: Product) => Number(isAvailable(p)) * 8 + Number(p.featured) * 2 + Number(p.best_seller) + saved(p);
-const best = (list: Product[]) => [...list].sort((a, b) => rank(b) - rank(a));
-// No product is on this page twice: the new iPhones are at the top, what costs less has its own part, and the rest follows.
-const arrivals = [...goods.filter((p) => isPhone(p) && p.condition === 'new' && p.images.length)]
-  .sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a)) || Number(isCut(b.images[0].url)) - Number(isCut(a.images[0].url)) || rank(b) - rank(a) || a.sort_order - b.sort_order).slice(0, 3);
-const shown = new Set(arrivals);
-const take = (most: number, test: (p: Product) => boolean) => { const items = best(goods.filter((p) => !shown.has(p) && test(p))).slice(0, most); items.forEach((p) => shown.add(p)); return items; };
-const deals = take(3, (p) => onSale(p) && isAvailable(p));
-const today = take(4, (p) => !isPhone(p) && isAvailable(p));
-const phones = take(4, isPhone), some = phones.some(isAvailable);
+// The owner says in the desk what stands where. Every other place is filled by the shop: src/lib/home.ts.
+const { banner, deals, today, phones } = arrange(goods, shop.home), some = phones.some(isAvailable);
+const shown = new Set([...banner.map((b) => b.product), ...deals, ...today, ...phones]);
 
 /** Everything the shop does, on cards of the same size. Each photo is one that stands nowhere else on this page, as long as there are enough of them. */
-const used = new Set<Product>(), first = new Set([...arrivals.slice(0, 1), ...deals]);
+const used = new Set<Product>(), first = new Set([...banner.slice(0, 1).map((b) => b.product), ...deals]);
 const count = (n: number) => (n === 1 ? '1 product' : `${n} products`);
 const photo = (list: Product[]) => { const all = best(list).filter((p) => p.images.length), p = all.find((x) => !used.has(x) && !first.has(x)) ?? all.find((x) => !used.has(x)) ?? all[0]; if (p) used.add(p); return p ? small(p.images[0].url) : null; };
 const parts = [
@@ -62,7 +55,7 @@ const schema = {
 <Page title={shop.name} description="Buy new and pre-owned iPhones, send us your repair or trade in your old iPhone at iPhone World." schema={schema}>
   <Hero next={goods.some(isAccessory) ? 'fits' : !chat && found.repairPrices.length ? 'prices' : 'repair'} />
   {shop.brands.length > 0 && <Brands names={shop.brands} />}
-  <Arrivals items={arrivals} />
+  <Arrivals items={banner} />
 
   <section class="wrap part">
     <Head eyebrow="Browse" title="What do you need?" />

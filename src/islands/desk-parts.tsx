@@ -1,7 +1,9 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { shopDay } from '~/lib/day';
-import { closed, fresh, linkTo, statusName, type Area } from './desk-types';
+import type { IconName } from '~/config/icons';
+import { closed, fresh, linkTo, statusName, type Area, type Save } from './desk-types';
+import { Ico, Note, useSubmit, values } from './ui';
 
 interface Question { title: string; text?: string; yes: string; no?: string; bad?: boolean }
 
@@ -65,6 +67,63 @@ export function Tabs({ area, at, items, label, onPick }: { area: Area; at: strin
     <nav class="dk-tabs" aria-label={label} ref={row}>{items.map((t) => (
       <a key={t.key} href={linkTo(area, t.key)} aria-current={t.key === at ? 'true' : undefined} data-late={t.late || undefined} onClick={onPick}>{t.label}{t.n !== undefined && <span class="num">{t.n}</span>}</a>
     ))}</nav>
+  );
+}
+
+export interface Room { key: string; icon: IconName; name: string; /** What it says now, or what is still missing there. */ now?: string | null; missing?: boolean; body(): ComponentChildren }
+/**
+ * A place of the desk that is a list of rooms, like the settings of a phone: each line says what is in it now, and opens it. On a computer the open one stands next
+ * to the list. On a phone it takes the screen, and "back" leads to the list again.
+ */
+export function Rooms({ area, at, groups, foot, wide = false }: { area: Area; at: string; groups: { name: string; rooms: Room[] }[]; foot?: ComponentChildren; wide?: boolean }) {
+  const all = groups.flatMap((g) => g.rooms), room = all.find((r) => r.key === at), box = useRef<HTMLDivElement>(null), was = useRef(0);
+  useLayoutEffect(() => {
+    // On a computer nothing moves: the list and the room are both there.
+    if (!matchMedia('(max-width: 900px)').matches) return;
+    if (room) { scrollTo({ top: 0, behavior: 'instant' }); return () => { requestAnimationFrame(() => scrollTo({ top: was.current, behavior: 'instant' })); }; }
+    const seen = () => { was.current = scrollY; };
+    addEventListener('scroll', seen, { passive: true });
+    return () => removeEventListener('scroll', seen);
+  }, [room?.key]);
+  const open = room ?? all[0];
+  return (
+    <div class="dk-rooms" data-open={room ? 'true' : undefined} data-wide={wide || undefined} ref={box}>
+      <nav aria-label={area}>{groups.map((g) => (
+        <section key={g.name}><h2>{g.name}</h2>
+          <ul>{g.rooms.map((r) => <li key={r.key}><a href={linkTo(area, r.key)} aria-current={r === open ? (room ? 'page' : 'true') : undefined}><Ico name={r.icon} size={20} /><span><b>{r.name}</b>{r.now && <small data-missing={r.missing || undefined}>{r.now}</small>}</span><Ico name="right" size={18} /></a></li>)}</ul></section>
+      ))}{foot}</nav>
+      <div class="dk-room" key={open.key}><a class="dk-back" href={linkTo(area)}><Ico name="left" />{area}</a>{open.body()}</div>
+    </div>
+  );
+}
+
+/** Says "Saved" for a moment after a form went through. */
+export function useSaved() {
+  const [saved, setSaved] = useState(false);
+  return [saved, () => { setSaved(true); setTimeout(() => setSaved(false), 2400); }] as const;
+}
+/** Marks a form in which somebody typed, so nobody leaves it by mistake. */
+export const touched = (e: Event) => (e.currentTarget as HTMLElement).setAttribute('data-dirty', '');
+
+/** Some boxes of the shop's settings with one button. Only these boxes are sent, so everything else stays as it is. */
+export function Boxes({ save, button, read, children }: { save: Save; button: string; read?(v: Record<string, string>): Record<string, unknown>; children(fields: Record<string, string>): ComponentChildren }) {
+  const { busy, message, fields, form, run } = useSubmit();
+  const [saved, done] = useSaved();
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    const v = values(form.current!);
+    void run(async () => {
+      await save({ type: 'settings', ...(read ? read(v) : v) });
+      form.current?.removeAttribute('data-dirty');
+      done();
+    });
+  };
+  return (
+    <form method="post" class="dk-form" ref={form} noValidate onSubmit={submit} onInput={touched}>
+      {children(fields)}
+      {message && !Object.keys(fields).length && <Note>{message}</Note>}
+      <p class="dk-links dk-wide"><button class="btn lime" disabled={busy}>{busy ? 'Saving' : button}</button>{saved && <span role="status">Saved. The site shows it now.</span>}</p>
+    </form>
   );
 }
 

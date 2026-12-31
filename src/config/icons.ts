@@ -37,6 +37,8 @@ export const icons = {
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   close: '<path d="M6 6l12 12M18 6 6 18"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  up: '<path d="m6 14.500 6-6 6 6"/>',
+  down: '<path d="m6 9.500 6 6 6-6"/>',
   left: '<path d="m14.500 6-6 6 6 6"/>',
   right: '<path d="m9.500 6 6 6-6 6"/>',
   print: '<path d="M7 9V4h10v5M7 17H4.500V10.500A1.500 1.500 0 0 1 6 9h12a1.500 1.500 0 0 1 1.500 1.500V17H17"/><path d="M7 14h10v6H7Z"/>',

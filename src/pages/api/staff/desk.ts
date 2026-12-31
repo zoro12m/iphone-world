@@ -10,6 +10,7 @@ import { env } from '~/lib/env';
 import { openAndRecent } from '~/lib/desk-rows';
 import { ledgerOn, ledgerState, lookSoon } from '~/lib/ledger';
 import { deliverNotifications } from '~/lib/notify';
+import { LINE, MOST_SLIDES, places, TITLE, WORD } from '~/lib/home';
 import { fullNumber } from '~/lib/phone';
 import { photosFor, small } from '~/lib/photos';
 import type { Product } from '~/lib/types';
@@ -73,6 +74,11 @@ const link = z.string().trim().max(500)
   .transform((v) => (v && !/^[a-z]+:/i.test(v) ? `https://${v}` : v))
   .refine((v) => !v || (URL.canParse(v) && new URL(v).protocol === 'https:' && new URL(v).hostname.includes('.')), 'Paste the full link, starting with https.');
 
+/** Where a photo lies: with the shop, or somewhere else on the internet. */
+const photo = z.string().max(500).regex(/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/]|\/(?!\/))/, 'Photo addresses must start with https.');
+/** A text of the settings. Left out, it stays what it was. */
+const words = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`).optional();
+
 /** What a scanner read, the way it is kept. */
 const barcode = z.string().transform(cleanCode).refine((v) => v.length >= 4 && v.length <= 200, 'That is not a whole barcode. Scan it again.');
 const piece = { storage: z.string().max(40).default(''), color: z.string().max(60).default('') };
@@ -105,7 +111,7 @@ export const product = z.object({
   storage_options: z.array(z.string().trim().min(1).max(20)).max(12),
   storage_prices: z.record(z.string(), amount),
   colors: z.array(z.object({ name: z.string().trim().min(1).max(40), hex: z.string().regex(/^#[0-9a-f]{6}$/i, 'Choose a colour.') })).max(16),
-  images: z.array(z.object({ url: z.string().max(500).regex(/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/]|\/(?!\/))/, 'Photo addresses must start with https.'), color: z.string().nullable(), model: z.string().nullable().optional(), cut: z.boolean().optional() })).max(20),
+  images: z.array(z.object({ url: photo, color: z.string().nullable(), model: z.string().nullable().optional(), cut: z.boolean().optional() })).max(20),
   // Left out when nobody changed it.
   video_url: z.string().regex(filmAddress, 'Choose the video again.').nullable().optional(),
   specs: z.array(z.object({ label: z.string().trim().min(1).max(40), value: z.string().trim().min(1).max(120) })).max(20),
@@ -161,14 +167,24 @@ const change = z.discriminatedUnion('type', [
   z.object({ type: z.literal('barcode'), product_id: id, code: barcode, ...piece }),
   z.object({
     type: z.literal('settings'),
-    whatsapp: z.string().max(30).transform(fullNumber).refine((v) => !v || /^\d{10,15}$/.test(v), 'Enter a mobile number, like 70 123 456.'),
-    phoneDisplay: z.union([z.literal(''), field.phone]), email: z.union([z.literal(''), z.email('Check the email address.')]),
-    addressEn: field.text(300), mapsUrl: link, hoursEn: field.text(300), instagram: link, facebook: link, tiktok: link,
-    announcementEnabled: z.boolean(), announcementEn: field.text(140),
-    // Not from a desk that was open since before this box existed: then the names stay as they are.
+    // Each page of the settings sends its own boxes. Whatever is left out stays as it is.
+    whatsapp: z.string().max(30).transform(fullNumber).refine((v) => !v || /^\d{10,15}$/.test(v), 'Enter a mobile number, like 70 123 456.').optional(),
+    phoneDisplay: z.union([z.literal(''), field.phone]).optional(), email: z.union([z.literal(''), z.email('Check the email address.')]).optional(),
+    addressEn: words(300), mapsUrl: link.optional(), hoursEn: words(300), instagram: link.optional(), facebook: link.optional(), tiktok: link.optional(),
+    announcementEnabled: z.boolean().optional(), announcementEn: words(140),
     brands: z.string().trim().transform((v) => brandsFrom(v)).refine((v) => v.length <= 30, 'Keep it to 30 names.').refine((v) => v.every((n) => n.length <= 30), 'Write one name on each line, or put commas between them.').transform((v) => v.join('\n')).optional(),
-    warrantyNew: field.text(400), warrantyUsed: field.text(400), warrantyRepair: field.text(400), returns: field.text(400), accountsOn: z.boolean(),
+    warrantyNew: words(400), warrantyUsed: words(400), warrantyRepair: words(400), returns: words(400), accountsOn: z.boolean().optional(),
   }),
+  // The home page: what stands in the banner, with which photo and words, and what stands first in a row. Prices and stock always come from the product.
+  z.object({
+    type: z.literal('home_banner'),
+    slides: z.array(z.object({
+      id, url: z.union([z.literal(''), photo]), free: z.boolean(), row: z.union([z.literal(0), z.literal(1), z.literal(3)]),
+      word: field.text(WORD), title: field.text(TITLE), text: field.text(LINE),
+    })).max(MOST_SLIDES, `The banner shows ${MOST_SLIDES} at most.`),
+  }),
+  z.object({ type: z.literal('home_row'), row: z.enum(['deals', 'today', 'phones']), ids: z.array(id).max(20) })
+    .refine((r) => r.ids.length <= places[r.row], 'There is no room for more here.'),
   // Only what a customer really wrote, and only with their yes. The desk says so next to the form.
   z.object({
     type: z.literal('reviews'),
@@ -346,6 +362,12 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       break;
     case 'gift_undo':
       if (!(await remove(`gifts?id=eq.${c.id}`)).length) throw new DbError('not_found', '', 404);
+      break;
+    case 'home_banner':
+      await saveSettings({ homeBanner: c.slides });
+      break;
+    case 'home_row':
+      await saveSettings({ [{ deals: 'homeDeals', today: 'homeToday', phones: 'homePhones' }[c.row]]: c.ids });
       break;
     case 'reviews':
       await saveSettings({ reviews: c.reviews });

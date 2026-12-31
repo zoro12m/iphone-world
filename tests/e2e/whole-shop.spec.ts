@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
-import type { APIRequestContext, Locator } from '@playwright/test';
-import { addPhone, cards, choose, expect, newProduct, phoneNumber, rest, restHeaders as headers, shift, signIn, test } from './helpers';
+import type { APIRequestContext, Locator, Page } from '@playwright/test';
+import { addPhone, cards, choose, expect, newProduct, open, phoneNumber, rest, restHeaders as headers, room, shift, signIn, test } from './helpers';
 
 // These change every product, so they run one after the other, when all other tests are done.
 test.describe.configure({ mode: 'serial' });
@@ -15,8 +15,8 @@ test('a sale counts down on the home page, and its old prices come back when it 
   const beirut = (date: Date) => date.toLocaleDateString('en-CA', { timeZone: 'Asia/Beirut' });
   try {
     await signIn(page);
-    await page.locator('.dk-side nav').getByRole('link', { name: 'Prices' }).click();
-    await page.locator('.dk-tabs').getByRole('link', { name: 'Sale' }).click();
+    await open(page, 'Website');
+    await room(page, 'Sale');
     await page.getByLabel('Name of the sale').fill('Winter sale');
     await page.getByLabel('Last day').first().fill(beirut(new Date(Date.now() + 2 * 86_400_000)));
     await page.getByRole('button', { name: 'Start the countdown' }).click();
@@ -54,7 +54,7 @@ test('the owner ends a sale by hand, and every old price is back', async ({ page
   expect(reduced.length).toBeGreaterThan(1);
   try {
     await signIn(page);
-    await page.goto('/admin#Prices/sale');
+    await page.goto('/admin#Website/sale');
     const end = page.getByRole('button', { name: 'End the sale now, put the old prices back' });
     await end.click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Keep it running' }).click();
@@ -151,9 +151,9 @@ test('a long email address in the footer keeps its picture on the smallest phone
   const mail = page.locator('footer a[href^="mailto:"]');
   try {
     await signIn(page);
-    await page.goto('/admin#Settings');
+    await page.goto('/admin#Settings/contact');
     await page.getByLabel('Email', { exact: true }).fill('a.very.long.name@example-shop.test');
-    await page.getByRole('button', { name: 'Save shop details' }).click();
+    await page.getByRole('button', { name: 'Save contact' }).click();
     await expect(page.getByText('Saved. The site shows it now.')).toBeVisible();
     for (const width of [390, 320]) {
       await page.setViewportSize({ width, height: 800 });
@@ -168,12 +168,12 @@ test('a long email address in the footer keeps its picture on the smallest phone
 });
 
 test('the owner says which brands pass by on the home page, and an empty box takes the strip away', async ({ page, request }) => {
-  const box = page.getByLabel('Brands you deal with'), saved = page.getByText('Saved. The site shows it now.'), save = page.getByRole('button', { name: 'Save shop details' });
+  const box = page.getByLabel('Brands you deal with'), saved = page.getByText('Saved. The site shows it now.'), save = page.getByRole('button', { name: 'Save the brands' });
   const names = page.getByRole('region', { name: 'Brands at iPhone World' }).getByRole('listitem');
-  const write = async (text: string) => { await page.goto('/admin#Settings'); await page.reload(); await box.fill(text); await save.click(); };
+  const write = async (text: string) => { await page.goto('/admin#Website/brands'); await page.reload(); await box.fill(text); await save.click(); };
   try {
     await signIn(page);
-    await page.goto('/admin#Settings');
+    await page.goto('/admin#Website/brands');
     await expect(box).toHaveValue('Apple\nSamsung\nTecno');
     await write('Samsung, JBL\n\n  <b>Anker</b> \nsamsung');
     await expect(saved).toBeVisible();
@@ -192,6 +192,174 @@ test('the owner says which brands pass by on the home page, and an empty box tak
   }
 });
 
+const homeKeys = 'key=in.(homeBanner,homeDeals,homeToday,homePhones)';
+/** What was chosen for the home page goes away again, and the pages hear of it. */
+const letShopChoose = async (page: Page, request: APIRequestContext) => {
+  await request.delete(`${rest}/settings?${homeKeys}`, { headers });
+  await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } });
+};
+
+test('the owner sets up the banner: which phones, in which order, with which picture and words', async ({ page, request }) => {
+  const banner = page.locator('[data-arrivals]'), slides = page.locator('.dk-slides > li'), save = page.getByRole('button', { name: 'Save the banner' });
+  const saved = async () => { await save.click(); await expect(page.locator('.dk-said')).toHaveText(/The banner is on the home page|The shop chooses the banner again/); await expect(save).toHaveCount(0); };
+  try {
+    await signIn(page);
+    await open(page, 'Website');
+    // Nobody chose anything yet. What the desk shows is what customers see.
+    await expect(page.getByText('The shop chose these by itself')).toBeVisible();
+    const auto = await slides.locator('.dk-scene b').allTextContents();
+    expect(auto.length).toBeGreaterThan(1);
+    const names = async () => { await page.goto('/'); return (await banner.locator('h3').allTextContents()).map((t) => t.replaceAll('\u00a0', ' ')); };
+    expect(await names()).toEqual(auto);
+
+    // The second one goes first, the last one goes out, and an accessory comes in.
+    await page.goto('/admin#Website/banner');
+    await page.getByRole('button', { name: `Move ${auto[1]} up` }).click();
+    await page.getByRole('button', { name: `Take out ${auto.at(-1)}` }).click();
+    await page.getByRole('button', { name: 'Add a product' }).click();
+    const list = page.getByRole('dialog', { name: 'Add to the banner' });
+    await list.getByLabel('Find a product').fill('airpods pro');
+    expect((await new AxeBuilder({ page }).include('.dk-choose').analyze()).violations).toEqual([]);
+    await list.getByRole('button', { name: /AirPods Pro/ }).first().click();
+    await expect(list).toHaveCount(0);
+    const wanted = [auto[1], auto[0], ...auto.slice(2, -1), 'AirPods Pro'];
+    await expect(slides.locator('.dk-scene b')).toHaveText(wanted);
+    // Not yet: customers see it once it is saved. And whoever leaves is asked first.
+    expect((await (await request.get('/')).text())).not.toContain('AirPods Pro</h3>');
+    await room(page, 'Reviews');
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Keep writing' }).click();
+    await saved();
+    expect(await names()).toEqual(wanted);
+
+    // Words of its own, and a photo that belongs to the banner only. It loses its background, and stands three times.
+    const [photo, cut] = (await page.evaluate(() => ['#2b6fd0', ''].map((table) => {
+      const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 1600 }), pen = c.getContext('2d')!;
+      if (table) { pen.fillStyle = table; pen.fillRect(0, 0, 1200, 1600); }
+      pen.fillStyle = '#30343a'; pen.fillRect(400, 300, 400, 860);
+      return c.toDataURL('image/png').split(',')[1];
+    }))).map((x) => Buffer.from(x, 'base64'));
+    await page.route('**/api/staff/cutout', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: cut }));
+    await page.goto('/admin#Website/banner');
+    await page.getByRole('button', { name: `Picture and words, ${wanted[0]}` }).click();
+    await page.locator('.dk-dress input[type=file]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: photo });
+    const how = (name: string) => page.locator('.dk-dress').getByRole('radio', { name });
+    await expect(how('On its own')).toBeChecked({ timeout: 20_000 });
+    await expect(slides.first().locator('.dk-scene img')).toHaveCount(1);
+    await how('Three in a row').check();
+    await expect(slides.first().locator('.dk-scene img')).toHaveCount(3);
+    await page.getByLabel('Small words on top').fill('Just <b>in</b>');
+    await page.getByLabel('Name', { exact: true }).fill('A name for the banner');
+    await page.getByLabel('Line under it').fill('Come and see it');
+    await expect(slides.first().locator('.dk-scene')).toContainText('A name for the bannerCome and see it');
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await saved();
+    expect(await names()).toEqual(['A name for the banner', ...wanted.slice(1)]);
+    const first = banner.locator('li').first();
+    await expect(first.locator('.eyebrow')).toHaveText('Just <b>in</b>');
+    await expect(first.locator('.of-3 img')).toHaveCount(3);
+    // Nothing is left of the table, and it is as narrow as the phone.
+    const seen = await first.locator('img').first().evaluate(async (el: HTMLImageElement) => {
+      await el.decode();
+      const c = Object.assign(document.createElement('canvas'), { width: el.naturalWidth, height: el.naturalHeight }), pen = c.getContext('2d')!;
+      pen.drawImage(el, 0, 0);
+      const [r, g, b, a] = pen.getImageData(c.width / 2, c.height / 2, 1, 1).data;
+      return { shape: c.width / c.height, blue: b - r, green: g, there: a };
+    });
+    expect(seen.shape).toBeGreaterThan(0.42);
+    expect(seen.shape).toBeLessThan(0.52);
+    expect(seen).toMatchObject({ there: 255 });
+    expect(seen.blue).toBeLessThan(40);
+    // The page of the product keeps its own name and photos.
+    await first.getByRole('link').click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(wanted[0]);
+
+    // One that is hidden from the shop leaves the page at once, and the desk says why.
+    const [{ id }] = await (await request.get(`${table}?select=id&name_en=eq.${encodeURIComponent(wanted[1])}&condition=eq.new`, { headers })).json();
+    await show(request, [id], false);
+    try {
+      await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } });
+      expect(await names()).toEqual(['A name for the banner', ...wanted.slice(2)]);
+      await page.goto('/admin#Website/banner');
+      await expect(page.locator('.dk-why')).toHaveText(`${wanted[1]}Hidden from the shop, so it does not show`);
+    } finally { await show(request, [id], true); }
+
+    await page.reload();
+    await page.getByRole('button', { name: 'Let the shop choose' }).click();
+    await expect(slides.locator('.dk-scene b')).toHaveText(auto);
+    await saved();
+    expect(await names()).toEqual(auto);
+  } finally {
+    await letShopChoose(page, request);
+  }
+});
+
+test('the rows of the home page: what the owner chose comes first, and the shop fills the rest', async ({ page, request }) => {
+  const row = (heading: string) => page.locator('section', { has: page.getByRole('heading', { name: heading, exact: true }) }).locator('.p-card h3');
+  const ask = (data: object) => page.request.post('/api/staff/desk', { data });
+  try {
+    await signIn(page);
+    await page.goto('/admin#Website/today');
+    const list = page.locator('.dk-places > li b'), before = await list.allTextContents();
+    expect(before).toHaveLength(4);
+    await page.getByRole('button', { name: 'Put another one first' }).click();
+    const pick = page.getByRole('dialog');
+    await pick.getByLabel('Find a product').fill('usb-c');
+    const name = (await pick.locator('.dk-picks b').first().textContent())!;
+    await pick.locator('.dk-picks button').first().click();
+    await expect(list.first()).toHaveText(name);
+    await page.getByRole('button', { name: 'Save this row' }).click();
+    await expect(page.locator('.dk-said')).toHaveText('The home page is saved');
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    const now = await list.allTextContents();
+    expect(now).toEqual([name, ...before.filter((x) => x !== name).slice(0, 3)]);
+    await page.goto('/');
+    await expect(row('In the shop today')).toHaveText(now);
+
+    // Sold out: the shop fills its place, and the desk keeps the choice for the day it is back.
+    const [{ id }] = await (await request.get(`${table}?select=id&name_en=eq.${encodeURIComponent(name)}`, { headers })).json();
+    const { products } = await (await page.request.get('/api/staff/desk')).json(), p = products.find((x: { id: number }) => x.id === id);
+    await show(request, [id], false);
+    try {
+      await ask({ type: 'free_delivery', over: 0 });
+      await page.goto('/');
+      await expect(row('In the shop today')).toHaveCount(4);
+      await expect(row('In the shop today').filter({ hasText: name })).toHaveCount(0);
+      await page.goto('/admin#Website/today');
+      await expect(page.locator('.dk-places > li[data-off]')).toContainText('Hidden from the shop, so it does not show');
+    } finally { await show(request, [id], true); }
+    expect(p.stock).toBeGreaterThan(0);
+
+    // The page takes only what has a place on it, and never an address that is not a photo.
+    const slide = { id, url: '', free: false, row: 0, word: '', title: '', text: '' };
+    for (const wrong of [{ type: 'home_row', row: 'deals', ids: [1, 2, 3, 4] }, { type: 'home_row', row: 'somewhere', ids: [1] }, { type: 'home_banner', slides: Array(7).fill(slide) }, { type: 'home_banner', slides: [{ ...slide, url: 'javascript:alert(1)' }] },
+      { type: 'home_banner', slides: [{ ...slide, row: 2 }] }, { type: 'home_banner', slides: [{ ...slide, title: 'x'.repeat(41) }] }]) expect((await ask(wrong)).status(), JSON.stringify(wrong).slice(0, 80)).toBe(422);
+    expect((await request.post('/api/staff/desk', { data: { type: 'home_row', row: 'today', ids: [] } })).status()).toBe(401);
+  } finally {
+    await letShopChoose(page, request);
+  }
+});
+
+test('one part of the settings never empties another one', async ({ page, request }) => {
+  const mine = 'key=in.(returns,announcementEn,announcementEnabled)';
+  try {
+    await signIn(page);
+    const keep = async (data: object) => expect((await page.request.post('/api/staff/desk', { data: { type: 'settings', ...data } })).ok()).toBe(true);
+    await keep({ returns: 'Kept words.' });
+    await page.goto('/admin#Website/news');
+    await page.getByLabel('Line at the top of every page').fill('A line for this test');
+    await page.getByLabel('Show this line').check();
+    await page.getByRole('button', { name: 'Save the line' }).click();
+    await expect(page.getByText('Saved. The site shows it now.')).toBeVisible();
+    const { settings } = await (await page.request.get('/api/staff/desk')).json();
+    expect(settings).toMatchObject({ returns: 'Kept words.' });
+    await page.goto('/');
+    await expect(page.getByText('A line for this test')).toBeVisible();
+  } finally {
+    await request.delete(`${rest}/settings?${mine}`, { headers });
+    await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } });
+  }
+});
+
 test('what the shop promises shows wherever somebody decides, and accounts only when they are on', async ({ page, request }) => {
   const keys = 'key=in.(warrantyNew,warrantyUsed,warrantyRepair,returns)';
   // Nothing is promised until the owner writes it down.
@@ -199,13 +367,17 @@ test('what the shop promises shows wherever somebody decides, and accounts only 
   await expect(page.locator('#terms')).toHaveCount(0);
   try {
     await signIn(page);
-    await page.locator('.dk-side nav').getByRole('link', { name: 'Settings' }).click();
+    await open(page, 'Settings');
+    await room(page, 'Warranty and returns');
     await page.getByLabel('Warranty on new products').fill('Test words for new products.');
     await page.getByLabel('Warranty on pre-owned phones').fill('Test words for pre-owned phones.');
     await page.getByLabel('Warranty on repairs').fill('Test words for repairs.');
     await page.getByLabel('Giving something back').fill('Test words for returns.');
+    await page.getByRole('button', { name: 'Save warranty and returns' }).click();
+    await expect(page.getByText('Saved. The site shows it now.')).toBeVisible();
+    await room(page, 'Customer accounts');
     await page.getByLabel('Customers can make an account').uncheck();
-    await page.getByRole('button', { name: 'Save shop details' }).click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByText('Saved. The site shows it now.')).toBeVisible();
 
     await addPhone(page);
@@ -494,7 +666,8 @@ test('an order and a repair on paper: who the shop is, days with a year, and the
     await expect(pane.locator('.dk-paper-head')).toContainText(year);
     await expect(pane.locator('.dk-paper-head')).not.toContainText('Paid');
     for (const text of ['Warranty on new products', words.warrantyNew, 'Warranty on pre-owned phones', words.warrantyUsed, words.returns, `/track, with ${number}`]) await expect(pane.locator('.dk-paper-foot')).toContainText(text);
-    // Only staff need these.
+    // Only staff need these, and nothing around the order is printed with it.
+    for (const part of ['.dk-side', '.dk-switch', '.dk-head']) await expect(page.locator(part)).toBeHidden();
     for (const text of ['Note for the team', 'What happened', 'What they ordered', 'WhatsApp']) await expect(pane.getByText(text, { exact: true })).toBeHidden();
 
     for (const status of ['confirmed', 'delivered']) expect((await page.request.post('/api/staff/desk', { data: { type: 'order', number, status } })).ok()).toBe(true);
@@ -524,15 +697,15 @@ test('shop details typed in Settings show on the site, and a repair is then one 
   const before = await (await request.get(`${rest}/settings?select=key,value&${mine}`, { headers })).json();
   try {
     await signIn(page);
-    await page.locator('.dk-side nav').getByRole('link', { name: 'Settings' }).click();
+    await open(page, 'Settings');
     await page.getByLabel('Phone number to show').fill('70 555 123');
     await page.getByLabel('WhatsApp number').fill('70 555 123');
     await page.getByLabel('Instagram link').fill('not a link');
-    await page.getByRole('button', { name: 'Save shop details' }).click();
+    await page.getByRole('button', { name: 'Save contact' }).click();
     await expect(page.locator('.field .error')).toHaveText('Paste the full link, starting with https.');
     await page.getByLabel('Instagram link').fill('instagram.com/test-shop');
     await page.getByLabel('Opening hours').fill('Monday to Friday 10:00 to 19:00');
-    await page.getByRole('button', { name: 'Save shop details' }).click();
+    await page.getByRole('button', { name: 'Save contact' }).click();
     await expect(page.getByText('Saved. The site shows it now.')).toBeVisible();
     const html = await (await request.get('/contact')).text();
     expect(html).toContain('70 555 123');
@@ -591,7 +764,7 @@ test('reviews: only what the owner typed, on the home page at once and gone at o
   await request.delete(`${rest}/settings?key=eq.reviews`, { headers });
   try {
     await signIn(page);
-    await page.goto('/admin#Settings/reviews');
+    await page.goto('/admin#Website/reviews');
     await expect(page.getByText('No review yet.')).toBeVisible();
     await page.getByRole('button', { name: 'Add a review' }).click();
     const save = page.getByRole('button', { name: 'Save review' });
@@ -614,7 +787,7 @@ test('reviews: only what the owner typed, on the home page at once and gone at o
     await expect(part.getByRole('img', { name: '4 of 5 stars' })).toHaveCount(1);
 
     // From four on they pass by. Whoever listens to the page still hears each one once.
-    await page.goto('/admin?x=1#Settings/reviews');
+    await page.goto('/admin?x=1#Website/reviews');
     for (const name of ['Lea', 'Omar', 'Nour']) { await page.getByRole('button', { name: 'Add a review' }).click(); await write(name, `What ${name} said, for this test.`); }
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await page.goto('/privacy');
@@ -626,7 +799,7 @@ test('reviews: only what the owner typed, on the home page at once and gone at o
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 
     // Changed and taken off again.
-    await page.goto('/admin?x=2#Settings/reviews');
+    await page.goto('/admin?x=2#Website/reviews');
     await page.getByRole('button', { name: 'Change the review of Lea' }).click();
     await write('Lea', 'Other words, for this test.', '5');
     await page.getByRole('button', { name: 'Change the review of Rami' }).click();
@@ -661,7 +834,7 @@ test('the gift card: small while people shop, theirs by phone number, and one gi
     await keep('whatsapp', '96170555123');
     await signIn(page);
     const charger = await newProduct(page.request, { price: 40, pieces: [{ quantity: 9 }] }), clip = await newProduct(page.request, { price: 5 });
-    await page.goto('/admin?x=1#Prices/gifts');
+    await page.goto('/admin?x=1#Website/gifts');
     const form = page.locator('.dk-form');
     await form.getByLabel('Customers can collect').check();
     await form.getByRole('button', { name: 'Save the gift card' }).click();

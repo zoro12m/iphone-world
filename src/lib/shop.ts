@@ -1,6 +1,7 @@
 import { shop as start, type Shop } from '~/config/shop';
 import { brandsFrom } from './brands';
 import { offerOf, readGiftCard, type GiftRules } from './gift';
+import { readHome, type Home } from './home';
 import { readReviews, type Review } from './reviews';
 import { isConfigured, select } from './supabase';
 
@@ -22,6 +23,8 @@ export interface ShopSettings {
   /** One brand on each line. */
   brands: string;
   reviews: Review[];
+  /** What the owner chose for the home page. */
+  home: Home;
   freeDeliveryOver: number;
   saleTitle: string;
   warrantyNew: string;
@@ -49,7 +52,7 @@ export function readSettings(rows: SettingRow[]): ShopSettings {
     instagram: text('instagram'), facebook: text('facebook'), tiktok: text('tiktok'), announcementEnabled: saved.get('announcementEnabled') === true, announcementEn: text('announcementEn'),
     // Until somebody saves this box the names the site starts with count. An empty box means no strip.
     brands: saved.has('brands') ? text('brands') : start.brands.join('\n'),
-    reviews: readReviews(saved.get('reviews')),
+    reviews: readReviews(saved.get('reviews')), home: readHome((key) => saved.get(key)),
     freeDeliveryOver: Number(saved.get('freeDeliveryOver')) || 0, saleTitle: text('saleTitle'),
     warrantyNew: text('warrantyNew'), warrantyUsed: text('warrantyUsed'), warrantyRepair: text('warrantyRepair'), returns: text('returns'), accountsOn: saved.get('accountsOn') === true, giftCard: readGiftCard(saved.get('giftCard')),
     saleEnds: Number.isNaN(Date.parse(text('saleEnds'))) ? '' : text('saleEnds'),
@@ -66,7 +69,7 @@ function toShop(s: ShopSettings): Shop {
     whatsapp: s.whatsapp || start.whatsapp, phone: s.phoneDisplay || start.phone, email: s.email || start.email, mapUrl: s.mapsUrl || start.mapUrl,
     address: s.addressEn ? lines(s.addressEn).map(place) : start.address, hours: s.hoursEn ? lines(s.hoursEn) : start.hours,
     instagram: s.instagram || start.instagram, facebook: s.facebook || start.facebook, tiktok: s.tiktok || start.tiktok,
-    announcement: (s.announcementEnabled && s.announcementEn) || start.announcement, brands: brandsFrom(s.brands), reviews: s.reviews, freeDeliveryOver: s.freeDeliveryOver || start.freeDeliveryOver,
+    announcement: (s.announcementEnabled && s.announcementEn) || start.announcement, brands: brandsFrom(s.brands), reviews: s.reviews, home: s.home, freeDeliveryOver: s.freeDeliveryOver || start.freeDeliveryOver,
     terms: { warrantyNew: orNothing(s.warrantyNew), warrantyUsed: orNothing(s.warrantyUsed), warrantyRepair: orNothing(s.warrantyRepair), returns: orNothing(s.returns) },
     accounts: s.accountsOn,
     // Without a gift there is nothing to promise.

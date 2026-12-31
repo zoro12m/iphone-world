@@ -1,4 +1,5 @@
 import type { AlertBox } from './DeskAlerts';
+import type { IconName } from '~/config/icons';
 import { statusText } from '~/config/services';
 import { findProducts, type Barcode } from '~/lib/codes';
 import { fitUnknown, isAccessory, isPhone, kindOf } from '~/lib/kind';
@@ -76,7 +77,34 @@ export interface Customer { name: string; phone: string; city: string | null; or
 
 /** Sends a change and loads the desk again, so the screen always shows what the database has. */
 export type Save = <T = void>(change: Record<string, unknown>) => Promise<T>;
-export type Area = 'Dashboard' | 'Orders' | 'Repairs' | 'Trade-ins' | 'Messages' | 'Stock' | 'Buying' | 'Products' | 'Prices' | 'Ledger' | 'Customers' | 'Settings';
+export type Area = 'Dashboard' | 'Orders' | 'Repairs' | 'Trade-ins' | 'Messages' | 'Customers' | 'Products' | 'Buying' | 'Ledger' | 'Website' | 'Settings';
+/**
+ * The menu has five places, the same ones on a phone and on a computer: the day, what customers want, the goods, what customers see, and how it is all set up.
+ * What belongs together stands next to each other at the top of its place.
+ */
+export interface Spot { name: string; area: Area; show?: string; icon: IconName }
+export const menu: { name: Area; icon: IconName; spots: Spot[] }[] = [
+  { name: 'Dashboard', icon: 'chart', spots: [{ name: 'Dashboard', area: 'Dashboard', icon: 'chart' }] },
+  { name: 'Orders', icon: 'bag', spots: [
+    { name: 'Orders', area: 'Orders', icon: 'bag' }, { name: 'Repairs', area: 'Repairs', icon: 'repair' }, { name: 'Trade-ins', area: 'Trade-ins', icon: 'trade' },
+    { name: 'Messages', area: 'Messages', icon: 'chat' }, { name: 'Customers', area: 'Customers', icon: 'people' },
+  ] },
+  { name: 'Products', icon: 'box', spots: [
+    { name: 'Products', area: 'Products', icon: 'box' }, { name: 'In and out', area: 'Products', show: 'book', icon: 'list' }, { name: 'Buying', area: 'Buying', icon: 'cash' }, { name: 'Ledger', area: 'Ledger', icon: 'approve' },
+  ] },
+  { name: 'Website', icon: 'shop', spots: [{ name: 'Website', area: 'Website', icon: 'shop' }] },
+  { name: 'Settings', icon: 'settings', spots: [{ name: 'Settings', area: 'Settings', icon: 'settings' }] },
+];
+/** Where parts of the desk are that had an address of their own before 31 December 2026. A bookmark or an alert may still lead there. */
+const moved: Record<string, (show: string) => [Area, string]> = {
+  Stock: (show) => ['Products', show],
+  Prices: (show) => (['sale', 'codes', 'gifts'].includes(show) ? ['Website', show] : ['Settings', show || 'repair-prices']),
+  Settings: (show) => (show === 'reviews' ? ['Website', show] : ['Settings', show]),
+};
+export function areaAt(name: string, show: string): [Area, string] {
+  if (moved[name]) return moved[name](show);
+  return menu.some((m) => m.spots.some((s) => s.area === name)) ? [name as Area, show] : ['Dashboard', ''];
+}
 /** Opens a part of the desk: which tab or words to show there, and which order, repair or product to open. */
 export type Go = (area: Area, show?: string, pick?: string) => void;
 /** Buying says what goods cost, so it is for the owner. The ledger is there once it is linked. */
@@ -107,11 +135,12 @@ export function waited(row: Person & { preferred_date?: string | null }): number
 export const nameOf = (p: DeskProduct) => (p.condition === 'new' ? p.name_en : `${p.name_en}, ${p.condition === 'used' ? 'pre-owned' : 'refurbished'}`);
 /** The products somebody means with a name, a brand, a short code or a barcode. All of them when nothing is typed. */
 export const find = (products: DeskProduct[], text: string) => findProducts(products, text, (p) => `${nameOf(p)} ${p.brand}`);
+type Doing = 'sell' | 'in' | 'count' | 'add';
 /** In an address: something to do with one product, and with which of its pieces. "sell-12", or "sell-12|256GB|Black". */
-export const pickOf = (what: 'sell' | 'in' | 'add', p: DeskProduct, x?: Pick<Piece, 'storage' | 'color'>) => `${what}-${p.id}${x && (x.storage || x.color) ? `|${x.storage}|${x.color}` : ''}`;
+export const pickOf = (what: Doing, p: DeskProduct, x?: Pick<Piece, 'storage' | 'color'>) => `${what}-${p.id}${x && (x.storage || x.color) ? `|${x.storage}|${x.color}` : ''}`;
 export function readPick(pick: string) {
-  const [, what, id, storage = '', color = ''] = /^(sell|in|add)-(\d+)(?:\|([^|]*)\|([^|]*))?$/.exec(pick) ?? [];
-  return what ? { what: what as 'sell' | 'in' | 'add', id: Number(id), piece: storage || color ? { storage, color } : null } : null;
+  const [, what, id, storage = '', color = ''] = /^(sell|in|count|add)-(\d+)(?:\|([^|]*)\|([^|]*))?$/.exec(pick) ?? [];
+  return what ? { what: what as Doing, id: Number(id), piece: storage || color ? { storage, color } : null } : null;
 }
 /** A pre-owned phone from the ledger is one of a kind. When somebody orders it, there is nothing to buy again. */
 export const runsLow = (p: DeskProduct) => p.active && !p.preorder && p.stock <= p.low_stock_threshold && !(p.ledger && p.condition !== 'new');

@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest';
+import { aboutSlide, arrange, MOST_SLIDES, readHome, slideOf, type Good, type Home } from '~/lib/home';
+
+let next = 0;
+const good = (name_en: string, over: Partial<Good> = {}): Good => ({
+  id: ++next, name_en, price: 100, compare_at_price: null, price_on_request: false, stock: 3, preorder: false, condition: 'new', featured: false, best_seller: false,
+  fits_all: false, compatible_models: [], images: [{ url: '/photos/a.webp' }], ...over,
+});
+const nothing: Home = readHome(() => undefined);
+const ids = (list: { id: number }[]) => list.map((p) => p.id);
+const names = (list: Good[]) => list.map((p) => p.name_en);
+const bannerOf = (all: Good[], home: Home) => arrange(all, home).banner.map((b) => b.product.id);
+
+describe('what somebody chose for the home page', () => {
+  it('reads nothing from a shop where nobody chose anything', () => {
+    expect(nothing).toEqual({ banner: [], deals: [], today: [], phones: [] });
+  });
+
+  it('keeps only what makes sense, once each, and no more than there is room for', () => {
+    const saved: Record<string, unknown> = {
+      homeBanner: [{ id: 4, word: '  Just   in ', row: 3, free: true, url: '/cut/a.webp' }, { id: 4 }, { id: 'x' }, null, 7, { id: 5, row: 9, title: 12 }, ...Array.from({ length: 9 }, (_, i) => ({ id: 20 + i }))],
+      homeDeals: [3, 3, 'a', -1, 2.5, 1, 8, 9], homeToday: 'no', homePhones: [1, 2, 3, 4, 5],
+    };
+    const home = readHome((key) => saved[key]);
+    expect(home.banner).toHaveLength(MOST_SLIDES);
+    expect(home.banner[0]).toEqual({ id: 4, url: '/cut/a.webp', free: true, row: 3, word: 'Just in', title: '', text: '' });
+    expect(home.banner[1]).toEqual(slideOf(5));
+    expect(home).toMatchObject({ deals: [3, 1, 8], today: [], phones: [1, 2, 3, 4] });
+  });
+});
+
+describe('what stands where on the home page', () => {
+  it('chooses by itself: new iPhones with a photo at the top, what is there first, and nothing twice', () => {
+    const all = [good('iPhone 15', { stock: 0 }), good('iPhone 16'), good('iPhone 17', { featured: true }), good('iPhone 14', { condition: 'used' }), good('iPhone 13', { images: [] }), good('iPhone 12'), good('USB-C cable'), good('Case', { compare_at_price: 150 })];
+    const { banner, deals, today, phones } = arrange(all, nothing);
+    expect(names(banner.map((b) => b.product))).toEqual(['iPhone 17', 'iPhone 16', 'iPhone 12']);
+    expect(names(deals)).toEqual(['Case']);
+    expect(names(today)).toEqual(['USB-C cable']);
+    expect(names(phones)).toEqual(['iPhone 14', 'iPhone 13', 'iPhone 15']);
+    const every = [...banner.map((b) => b.product), ...deals, ...today, ...phones];
+    expect(new Set(every).size).toBe(every.length);
+  });
+
+  it('shows exactly the banner somebody chose, in that order, also when a product is sold out', () => {
+    const all = [good('iPhone 16'), good('AirPods Pro'), good('iPhone 17', { stock: 0 })], [a, b, c] = ids(all);
+    expect(bannerOf(all, { ...nothing, banner: [slideOf(c), slideOf(b)] })).toEqual([c, b]);
+    expect(arrange(all, { ...nothing, banner: [slideOf(c), slideOf(b)] }).phones.map((p) => p.id)).toEqual([a]);
+  });
+
+  it('goes back to choosing by itself when nothing of the chosen banner is left', () => {
+    const all = [good('iPhone 16'), good('iPhone 12', { condition: 'used', stock: 0 }), good('Speaker', { images: [] })], [a, sold, bare] = ids(all);
+    expect(bannerOf(all, { ...nothing, banner: [slideOf(999), slideOf(sold), slideOf(bare)] })).toEqual([a]);
+    // A photo that was chosen for the banner is enough.
+    expect(bannerOf(all, { ...nothing, banner: [{ ...slideOf(bare), url: '/img/x.webp' }] })).toEqual([bare]);
+  });
+
+  it('puts the chosen products of a row first and fills the other places', () => {
+    const all = [good('Cable'), good('Case', { best_seller: true }), good('Charger'), good('Speaker'), good('Power bank'), good('Holder')];
+    const { today } = arrange(all, { ...nothing, today: [all[4].id, all[0].id] });
+    expect(today).toHaveLength(4);
+    expect(names(today).slice(0, 3)).toEqual(['Power bank', 'Cable', 'Case']);
+  });
+
+  it('never says something about a product that is not true', () => {
+    const all = [good('Cable'), good('Case', { compare_at_price: 200, stock: 0 }), good('Charger', { compare_at_price: 200, price_on_request: true }), good('iPhone 16'), good('Speaker', { compare_at_price: 200 })];
+    const every = ids(all), { deals, today, phones } = arrange(all, { ...nothing, deals: every, today: every, phones: every });
+    expect(names(deals)).toEqual(['Speaker']);
+    expect(names(today)).toEqual(['Cable', 'Charger', 'Speaker']);
+    expect(names(phones)).toEqual(['iPhone 16']);
+  });
+
+  it('keeps a product that somebody chose for a row out of the places the shop fills', () => {
+    const all = [good('iPhone 17', { featured: true }), good('iPhone 16'), good('iPhone 15')];
+    const { banner, phones } = arrange(all, { ...nothing, phones: [all[0].id] });
+    expect(names(banner.map((b) => b.product))).toEqual(['iPhone 16', 'iPhone 15']);
+    expect(names(phones)).toEqual(['iPhone 17']);
+  });
+});
+
+it('says the sizes or the colour of a product under its name', () => {
+  const colors = [{ name: 'Black', hex: '#000000' }];
+  expect(aboutSlide({ storage_options: ['128GB', '256GB', '1TB'], colors })).toBe('128GB to 1TB');
+  expect(aboutSlide({ storage_options: ['256GB'], colors })).toBe('Black, 256GB');
+  expect(aboutSlide({ storage_options: [], colors: [...colors, ...colors] })).toBe('');
+});

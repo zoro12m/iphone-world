@@ -203,7 +203,14 @@ Updated 31 December 2026. Change this file in the same commit as the work it des
   Inter, black with the lime of the logo, planets with the apple and the logos of Samsung and Huawei behind the first screen, a light that passes over the logo in the header, a banner with the new iPhones, every part of the shop
   on a card, a page of its own for what costs less (`/sale`), filters that unfold in the page, a product page with its details behind four words, three questions one after the other, a repair as one message, and reviews as small
   squares that pass by. The large iPhone in the light at the top of the shop page is gone. The desk looks as before
-- Reviews in the desk, 31 December 2026: Settings, Reviews. The home page shows what the owner types there, and nothing else
+- Reviews in the desk, 31 December 2026: Website, Reviews. The home page shows what the owner types there, and nothing else
+- **A simpler desk, and the home page in the hands of the owner, 31 December 2026.** Asked for by the owner with a photo of the banner "New arrivals". On the branch `claude/next-version` and in the trial copy, waits for a yes. No change of the database:
+  - Website is a new place in the desk. The banner stands there as customers see it: up and down for the order, take out, add a product, and for each one another picture, small words on top, a name and a line under it.
+    A new photo loses its background by itself and stands with its wall, on its own, or three in a row. "Let the shop choose" gives it back
+  - The same for "Pay less today", "In the shop today" and "Choose your next iPhone": what the owner puts first comes first, the shop fills the rest. What cannot show says why
+  - Ten places in the menu are five. Products and Stock are one list with Sell and Receive on each line. Repairs, trade-ins, messages and customers stand with the orders. What customers see left Prices and Settings for Website
+  - The dashboard says what matters today. Bars, best sellers and what visitors looked for are one tap further, under "All numbers"
+  - Old addresses, bookmarks and alerts still lead to the right place
 - Found and put right on the way: the header was 8 px too wide for the smallest phones, a very long name of a colour pushed the page of a product wide, "See repair prices" led to a page without prices when there is a WhatsApp
   number, and an accessory said only behind a word which iPhones it fits
 - Tests: 233 for the database and the rules behind the shop, 233 in the browser on desktop and phone, including an accessibility
@@ -259,7 +266,7 @@ bought here to a first order, and tied to the phone number. Six orders fill a ca
 
 **Online since 28 December 2026, and switched off** until the owner types the gifts and turns it on. How it works: [how-it-works.md](how-it-works.md), The gift card.
 
-For the owner to decide, all of it typed in the desk under Prices, Gift card:
+For the owner to decide, all of it typed in the desk under Website, Gift card:
 
 - The gifts: one for any six orders, and up to two better ones from an amount on. A gift is words, like "A MagSafe charger" or "$25 off your next order"
 - The smallest order that counts, so that six cheap cables do not fill a card

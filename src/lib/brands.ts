@@ -1,4 +1,4 @@
-/** The names as the owner typed them under Settings: one on each line, or with commas between them. No name counts twice. */
+/** The names as the owner typed them under Website: one on each line, or with commas between them. No name counts twice. */
 export const brandsFrom = (text: string): string[] => {
   const names = text.split(/[\n,]/).map((n) => n.trim().replace(/\s+/g, ' ')).filter(Boolean);
   return names.filter((n, i) => names.findIndex((x) => x.toLowerCase() === n.toLowerCase()) === i);

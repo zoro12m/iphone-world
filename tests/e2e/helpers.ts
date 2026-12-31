@@ -77,6 +77,17 @@ export async function signIn(page: Page, who = owner) {
   await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible();
 }
 
+const inside: Record<string, string[]> = { Orders: ['Repairs', 'Trade-ins', 'Messages', 'Customers'], Products: ['In and out', 'Buying', 'Ledger'] };
+/** Goes to a part of the desk the way staff do: its place in the menu first, then the part at its top. */
+export async function open(page: Page, name: string) {
+  const place = Object.keys(inside).find((x) => inside[x].includes(name));
+  await page.locator('.dk-side nav').getByRole('link', { name: place ?? name }).click();
+  if (place || inside[name]) await page.locator('.dk-switch').getByRole('link', { name }).click();
+}
+
+/** Opens one part of the website or the settings from the list of them. */
+export const room = (page: Page, name: string) => page.locator('.dk-rooms nav').getByRole('link', { name }).click();
+
 /** How far things on the page moved while it loaded, on a phone whose connection brings the scripts late. */
 export async function shift(page: Page, path: string) {
   await page.setViewportSize({ width: 390, height: 844 });

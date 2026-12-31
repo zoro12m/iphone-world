@@ -9,7 +9,7 @@ const film = 'tests/support/film.mp4';
 async function open(page: Page, name: string) {
   await page.goto('/admin#Products');
   await page.getByLabel('Find a product').fill(name);
-  await page.locator('.dk-products button', { hasText: name }).click();
+  await page.locator('.dk-good', { hasText: name }).click();
 }
 const save = async (page: Page, name: string) => { await page.getByRole('button', { name: /^Save/ }).click(); await expect(page.getByText(`${name} is saved`)).toBeVisible(); await expect(page.locator('.dk-edit')).toHaveCount(0); };
 

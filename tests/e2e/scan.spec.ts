@@ -124,7 +124,7 @@ test('a short code finds a product in every search, and can be changed', async (
   const made = products.find((x: { id: number }) => x.id === p.id).code as string;
   const mine = `ZZ${crypto.randomUUID().slice(0, 5)}`.toUpperCase();
   await page.getByLabel('Find a product').fill(made);
-  await page.locator('.dk-products').getByRole('button', { name: p.name_en }).click();
+  await page.locator('.dk-good', { hasText: p.name_en }).click();
   const form = box(page, `Edit ${p.name_en}`);
   await form.getByLabel('Short code').fill(products.find((x: { id: number }) => x.id === other.id).code);
   await form.getByRole('button', { name: 'Save product' }).click();
@@ -140,10 +140,10 @@ test('a short code finds a product in every search, and can be changed', async (
   await page.getByRole('combobox', { name: 'Search the desk' }).fill(mine.toLowerCase());
   await expect(page.locator('.dk-search-box').getByText(p.name_en)).toBeVisible();
   await page.keyboard.press('Escape');
-  await page.goto('/admin#Stock');
+  await page.goto('/admin#Products');
   await page.getByLabel('Find a product').fill(mine);
-  await expect(page.locator('.dk-stock > li')).toHaveCount(1);
-  await expect(page.locator('.dk-stock > li')).toContainText(mine);
+  await expect(page.locator('.dk-goods > li')).toHaveCount(1);
+  await expect(page.locator('.dk-goods > li')).toContainText(mine);
   // A chat order: Enter takes the first one.
   await page.goto('/admin#Orders//add');
   const order = box(page, 'New order');
@@ -176,7 +176,7 @@ test('the form of a product keeps its barcodes, refuses those of others, and pri
   const { products } = await (await page.request.get('/api/staff/desk')).json();
   expect(products.find((x: { id: number }) => x.id === p.id).codes).toEqual([{ code: mine, storage: '256 GB', color: '' }]);
 
-  await page.locator('.dk-products').getByRole('button', { name: p.name_en }).click();
+  await page.locator('.dk-good', { hasText: p.name_en }).click();
   await form.getByRole('button', { name: 'Print labels' }).click();
   const labels = box(page, 'Print labels');
   await expect(labels.getByRole('img', { name: 'QR code' })).toBeVisible();

@@ -88,8 +88,8 @@ function Row({ data, save, d }: Part & { d: Odd }) {
       break;
     case 'pieces':
       title = `${nameOf(d.product)}: ${d.shop} in the shop, ${d.ledger} in your ledger`;
-      text = `${[pieceName(d), d.shop > d.ledger ? 'Add what is missing in your ledger, or correct the number under Stock' : 'Correct the number under Stock'].filter(Boolean).join('. ')}.`;
-      links = <a class="btn small quiet" href={linkTo('Stock')}>Open Stock</a>;
+      text = `${[pieceName(d), d.shop > d.ledger ? 'Add what is missing in your ledger, or correct the number under Products' : 'Correct the number under Products'].filter(Boolean).join('. ')}.`;
+      links = <a class="btn small quiet" href={linkTo('Products', '', `count-${d.product.id}`)}>Correct the number</a>;
       break;
     case 'twice':
       title = `IMEI ${d.phones[0].imei.trim()} is in your ledger ${d.phones.length === 2 ? 'twice' : `${d.phones.length} times`}`;

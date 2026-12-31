@@ -1,8 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { addToBag, choose, expect, newProduct, phoneNumber, rest, restHeaders, signIn, test } from './helpers';
+import { addToBag, choose, expect, newProduct, open, phoneNumber, room, rest, restHeaders, signIn, test } from './helpers';
 
-const open = (page: Page, area: string) => page.locator('.dk-side nav').getByRole('link', { name: area }).click();
 /** The order, repair or trade-in that is open next to the list. */
 const pane = (page: Page) => page.locator('.dk-pane');
 const track = async (request: APIRequestContext, number: string, phone: string) => (await request.post('/api/track', { data: { number, phone } })).json();
@@ -163,7 +162,7 @@ test('staff never receive what goods cost or what the shop earns, and cannot wip
   expect((await helper.request.post('/api/staff/desk', { data: { type: 'product', id: p.id, product: { ...p.product, price: 21, cost_price: 1 } } })).ok()).toBe(true);
   await there.reload();
   await open(there, 'Products');
-  await there.locator('.dk-products button', { hasText: p.name_en }).click();
+  await there.locator('.dk-good', { hasText: p.name_en }).click();
   await expect(there.locator('.dk-edit').getByLabel('Price in $')).toHaveValue('21');
   await expect(there.locator('.dk-edit').getByLabel(/cost/i)).toHaveCount(0);
   await helper.close();
@@ -177,7 +176,7 @@ test('the desk says what a product still misses, and the page of a pre-owned pho
   const p = await newProduct(page.request, { name_en: `iPhone 12 mini ${crypto.randomUUID().slice(0, 6)}`, condition: 'used', price: 150, pieces: [{ quantity: 1 }] });
   await page.evaluate(() => { location.hash = 'Products/finish'; });
   await page.reload();
-  const row = page.locator('.dk-products button', { hasText: p.name_en });
+  const row = page.locator('.dk-good', { hasText: p.name_en });
   await expect(row).toContainText('battery health');
   await row.click();
   const edit = page.locator('.dk-edit');
@@ -287,9 +286,13 @@ test('what somebody typed in a product is never lost without asking', async ({ p
   // The same for shop details, whichever way somebody leaves them.
   await open(page, 'Settings');
   await page.getByLabel('Address').fill('Half an address');
-  await open(page, 'Stock');
+  await page.locator('.dk-side nav').getByRole('link', { name: 'Products' }).click();
   await sure.getByRole('button', { name: 'Keep writing' }).click();
   await expect(page).toHaveURL(/#Settings$/);
+  await expect(page.getByLabel('Address')).toHaveValue('Half an address');
+  // Another part of the settings leaves this one too.
+  await room(page, 'Delivery');
+  await sure.getByRole('button', { name: 'Keep writing' }).click();
   await expect(page.getByLabel('Address')).toHaveValue('Half an address');
   await page.goBack();
   await sure.getByRole('button', { name: 'Close without saving' }).click();
@@ -322,7 +325,7 @@ test('a new shop hears what to do first, and every step leads there', async ({ p
   await ready.locator('summary').click();
   await ready.getByRole('link', { name: /^Delivery areas/ }).click();
   await expect(page.getByRole('heading', { name: 'Delivery areas' })).toBeVisible();
-  for (const [area, words] of [['Orders', 'No orders yet'], ['Repairs', 'No repairs booked yet'], ['Trade-ins', 'No trade-in requests yet'], ['Messages', 'No messages yet'], ['Stock', 'Nothing in stock yet'], ['Products', 'No products yet']]) {
+  for (const [area, words] of [['Orders', 'No orders yet'], ['Repairs', 'No repairs booked yet'], ['Trade-ins', 'No trade-in requests yet'], ['Messages', 'No messages yet'], ['Products', 'No products yet']]) {
     await open(page, area);
     await expect(page.getByRole('heading', { name: words })).toBeVisible();
   }
@@ -336,7 +339,7 @@ test('the dashboard opens with the money and with what is done all day, and the 
   await expect(cash.locator('.dk-grand .sr')).toHaveText(/^\$[\d,.]+$/);
   await expect(cash).toBeInViewport({ ratio: 1 });
   await cash.getByRole('button', { name: 'Today' }).click();
-  await expect(page.locator('.dk-sales').getByRole('heading', { name: 'Today' })).toBeVisible();
+  await expect(page.locator('.dk-glance').getByRole('heading', { name: 'Today' })).toBeVisible();
   await cash.getByRole('link', { name: 'New order' }).click();
   await expect(page).toHaveURL(/#Orders\/\/?add|#Orders.*add/);
   await expect(page.locator('dialog[open]')).toBeVisible();
@@ -349,8 +352,8 @@ test('the dashboard opens with the money and with what is done all day, and the 
   // Every part keeps its name for somebody who listens, and the choice stays on this device.
   await page.reload();
   await expect(side.getByRole('button', { name: 'Only icons' })).toHaveAttribute('aria-pressed', 'true');
-  await side.getByRole('link', { name: 'Repairs' }).click();
-  await expect(page.getByRole('heading', { name: 'Repairs', level: 1 })).toBeVisible();
+  await side.getByRole('link', { name: 'Website' }).click();
+  await expect(page.getByRole('heading', { name: 'Website', level: 1 })).toBeVisible();
   await side.getByRole('button', { name: 'Only icons' }).click();
   expect((await side.boundingBox())!.width).toBe(wide);
 });
@@ -358,7 +361,7 @@ test('the dashboard opens with the money and with what is done all day, and the 
 test('products sort by their column, and turn around', async ({ page }) => {
   await signIn(page);
   await open(page, 'Products');
-  const prices = async () => (await page.locator('.dk-products strong').allTextContents()).filter((t) => t.startsWith('$')).map((t) => Number(t.slice(1).split('$')[0].replaceAll(',', '')));
+  const prices = async () => (await page.locator('.dk-good strong').allTextContents()).filter((t) => t.startsWith('$')).map((t) => Number(t.slice(1).split('$')[0].replaceAll(',', '')));
   const byPrice = page.getByRole('button', { name: 'Sort by price' });
   await byPrice.click();
   const up = await prices();

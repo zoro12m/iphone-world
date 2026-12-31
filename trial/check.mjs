@@ -186,7 +186,7 @@ const walks = {
   async scan(at) {
     const { desk, page, tap } = at, code = madeUpBarcode();
     await at.step('scan');
-    await desk.getByRole('heading', { name: 'Stock' }).first().waitFor();
+    await desk.locator('.dk-goods').waitFor();
     // A photo, for where the camera stays closed.
     await desk.getByRole('button', { name: 'Scan', exact: true }).click();
     await desk.locator('.dk-ways input[type=file][accept^=image]').setInputFiles(await photoOf(page, code));
@@ -226,6 +226,33 @@ const walks = {
     await card.scrollIntoViewIfNeeded();
     is(await drawn(card.locator('img').first()) > 0 && (await card.locator('img').first().evaluate((el) => el.currentSrc)).startsWith('blob:'), 'The shop does not show a new photo');
     await at.shoot('photo');
+  },
+  async banner(at) {
+    const { shop, desk, page, done, tap } = at, small = page.viewportSize().width < 1021;
+    const press = async (label) => {
+      if (small) await page.locator('#tabs [data-view-to=guide]').click();
+      const button = page.locator('#step-banner .act', { hasText: label });
+      if (!(await button.isVisible())) await page.locator('#step-banner .name').click();
+      await button.click();
+    };
+    await press('New arrivals');
+    await desk.locator('.dk-slides .dk-scene').first().waitFor();
+    const names = desk.locator('.dk-slides .dk-scene b'), old = await names.allTextContents();
+    is(old.length > 1, `Only ${old.length} products stand in the banner`);
+    // Every picture is there, also the ones that lie in the site itself.
+    is(await desk.locator('.dk-slides .dk-scene img').evaluateAll(async (all) => { for (const i of all) await i.decode().catch(() => {}); return all.length > 0 && all.every((i) => i.naturalWidth > 0); }), 'A picture of the banner is missing in the desk');
+    await desk.getByRole('button', { name: `Move ${old[1]} up` }).click();
+    await desk.getByRole('button', { name: `Picture and words, ${old[1]}` }).click();
+    await desk.getByLabel('Line under it').fill('A line of the trial');
+    await at.shoot('banner-desk');
+    await tap(desk, /^Save the banner/);
+    await desk.getByRole('button', { name: /^Save the banner/ }).waitFor({ state: 'detached' });
+    await done('banner');
+    await press('شوف الصفحة الأولى');
+    const first = shop.locator('[data-arrivals] li').first();
+    await first.getByText('A line of the trial').waitFor();
+    is((await first.locator('h3').textContent()).replaceAll('\u00a0', ' ') === old[1], 'The first page shows another phone first');
+    await at.shoot('banner-shop');
   },
   async film(at) {
     const { shop, desk, page, done, tap } = at;
