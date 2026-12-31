@@ -59,7 +59,7 @@ What the newest work touches:
 | File | What it is for |
 | --- | --- |
 | `src/lib/shelf.ts`, `look.ts`, `goods.ts`, `src/pages/shop/index.astro` | **The list of the shop**: which products, in which order, how many, and how a card is drawn. The same on the server and in the browser |
-| `src/lib/staff.ts`, `src/pages/api/staff/desk.ts`, `src/islands/Desk.tsx`, `supabase/migrations/20261231120000_desk_marks.sql` | The desk that is sent only what changed |
+| `src/lib/staff.ts`, `src/pages/api/staff/desk.ts`, `src/islands/Desk.tsx`, `supabase/migrations/20261231140820_desk_marks.sql` | The desk that is sent only what changed |
 | `src/pages/video/[name].ts`, `src/lib/films.ts` | A film in parts |
 | `astro.config.mjs` (`codeSplitting`), `public/_headers` | Fewer files for each visit |
 | `src/lib/home.ts` | **What stands on the home page**: what the owner chose, what the shop adds, and why something does not show. The page and the desk use the same function |
@@ -130,7 +130,7 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 **31 December, evening: ready for many products and a rush. NOT live, waits for the owner's yes.** The owner sent a PDF, a study of the speed of the site that somebody made on a local copy with 520 products, and asked to check it and put it
 right. What was done, with the numbers before and after: [docs/roadmap.md](docs/roadmap.md), under Done. How it works: [docs/how-it-works.md](docs/how-it-works.md), "Filters and links", "Staff desk" and "The video of a product". Things to know:
 
-1. **The migration goes first**: `supabase/migrations/20261231120000_desk_marks.sql`, one function that only reads. The new code also works without it: the desk is then sent everything, as before
+1. **The migration goes first**: `supabase/migrations/20261231140820_desk_marks.sql`, one function that only reads. The new code also works without it: the desk is then sent everything, as before
 2. The study was right about the list of the shop, the desk and the video. It could not see the live site: 8 products, so nobody feels any of it yet
 3. The study, and our own notes, thought that files do not count towards the 100,000 free requests a day. They do. See "Free plan limits" in the roadmap
 4. Postgres counts changes a little late, up to ten seconds. The first version of `desk_marks` relied on that alone, and a product a colleague had just added stayed away for a minute. So goods and what customers send are asked for directly as well
