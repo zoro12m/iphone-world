@@ -7,7 +7,8 @@ export const SMALL = 640;
 const uploaded = /-(\d+)w(\.\w+)$/;
 const ours = (url: string) => url.startsWith('/photos/');
 
-export const small = (url: string) => (ours(url) ? url.replace(/\.webp$/, '-500.webp') : url.replace(uploaded, `-${SMALL}w$2`));
+/** Asking for the small one of a small one gives the same one: a line in the bag keeps whichever it was made with. */
+export const small = (url: string) => (ours(url) ? url.replace(/(?<!-500)\.webp$/, '-500.webp') : url.replace(uploaded, `-${SMALL}w$2`));
 export const srcset = (url: string, width = 1000) => {
   if (ours(url)) return `${small(url)} 500w, ${url} ${width}w`;
   const side = uploaded.exec(url)?.[1];

@@ -3,7 +3,7 @@
 Written anew on 28 December 2026 for whoever continues, with no memory of the work before. The state below was looked up on 29 December, on the live systems, without
 changing anything there. The file before this one is in Git: `git show 5b76604:handoff.md`.
 
-**Brought up to date on 31 December 2026**, a day with four releases: in the morning the look of the third test page, the video, the corrections of the desk and "Not mjamrak", and at 08:46 UTC the simpler desk with Website. At 09:32 UTC came the bag that never holds more than there are, and the planets that break. At 14:09 UTC came the faster shop and desk, with one migration. Nothing waits for a yes. Section 4 begins with the newest.
+**Brought up to date on 31 December 2026**, a day with four releases: in the morning the look of the third test page, the video, the corrections of the desk and "Not mjamrak", and at 08:46 UTC the simpler desk with Website. At 09:32 UTC came the bag that never holds more than there are, and the planets that break. At 14:09 UTC came the faster shop and desk, with one migration. **A fifth piece of work waits for a yes on `claude/next-version`: the large check and what it asked for, see section 4.** Section 4 begins with the newest.
 
 **Read this first.** While work waits for a yes, the newest version of this file is on the branch `claude/next-version`. The branch that is
 live holds an older one. Rules are in [CLAUDE.md](CLAUDE.md), everything that is done in [docs/roadmap.md](docs/roadmap.md), how it works in
@@ -42,7 +42,8 @@ What the owner decided, and what stays true:
 | Test page, apart from the site | A redesign of the views of the shop, inspired by Mobile Zone, in one private page of the owner's Claude account: **"TEST: iPhone World"**. It holds the first version with the new home page of 30 December, afternoon, since the evening the menu, filters and cards that move like Mobile Zone's, and since the night the new letters and words: see section 4. The owner turned down an earlier second round of changes on the style, and they were taken out the same day. Its source is `design-test/`, which is **not in Git**: it lies only in the container of the session that made it. It is not the trial copy, and nothing of it is on the site |
 | Second test page | **"TEST 2: iPhone World"**, a page of its own in the same account, private to the owner. A second look for the same views, made on 30 December, late: see section 4. The first one was not touched. Its source is `design-test-2/`, also **not in Git**. The owner judged it on 30 December: see the third one |
 | Third test page | **"TEST 3: iPhone World"**, a page of its own, private to the owner. **Its look is the look of the site since 31 December.** Its source is `design-test-3/`, not in Git, and nothing needs it any more |
-| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds the same as the live site |
+| Trial copy | The shop, the desk and the ledger on made-up data, in one private page of the owner's Claude account: "نسخة تجريبية: الموقع وسيستمك". It holds more than the live site since the night of 31 December: everything of `claude/next-version` |
+| Tests, run on 31 December, night, for the version that waits | 276 for the database and the rules and 275 in the browser pass, 1 is skipped on purpose, no type errors. All 26 walks of the trial copy pass, with a new one for search, a repair and many prices. The big check (`tests/big/`) was run before these changes and not again |
 | Tests, run on 31 December, for the version that is live | 250 for the database and the rules and 256 in the browser pass, 1 is skipped on purpose, no type errors. All walks of the trial copy pass, with a new one for the planets and the bag. The big check (`tests/big/`, 560 products, more than 33,000 comparisons, 49 screens of the desk on a phone and on a computer) ran for the version before it and found nothing wrong. **For the version that is live since 14:09 UTC**: 260 and 258 pass, 1 is skipped on purpose, all 24 walks of the trial copy, the big check with nothing wrong, and a rush of 150 people at once without an error |
 
 The branches of this repository, which everybody can read:
@@ -127,6 +128,15 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 `design-test-3/` too. New there: `src/repair-message.tsx` (a repair as one message), `cut/` (the shop's own photos without their coloured walls, and the two scripts that make them), a new `src/style.css` from the first line on, and in `check.mjs` a part that measures whether the cards of a row have one height and their prices and buttons one line.
 
 ## 4. What changed
+
+**31 December, night: a large check of the whole site, and what it asked for. NOT live, only in the trial copy.** The owner asked for more than 3,000 checks and more than 500 ideas, and then for all the changes, with full authority, in the trial copy, and to be told each one of them. Nothing of the live site, its database
+or its branch was changed. What was done: [docs/roadmap.md](docs/roadmap.md), under Done. How it works: [docs/how-it-works.md](docs/how-it-works.md), "What people type into the search", "What a browser remembers", "What Google and others read" and "Small jobs of a day". Things to know:
+
+1. Going live needs a yes for exactly this, and the migration `supabase/migrations/20261231213000_prices_together.sql` first. It adds one function and two indexes and changes no row. Without it only "Change many prices" does not work
+2. The report with every check, every change and 587 ideas is a private page in the owner's Claude account
+3. What the owner has to type before much of it shows: opening hours, delivery areas, warranty and returns, repair prices, trade-in values
+4. Not seen: Safari and Firefox, because only Chromium is on this machine, and the live desk signed in
+
 
 **31 December, last: ready for many products and a rush. Live since 14:09 UTC, with the owner's yes.** Afterwards every public page was opened on the live site, on a phone and on a computer: nothing missing, nothing too wide. Search, filters, the way back and the bag work there, and no order was sent. The desk was not looked at signed in, because nobody but the owner has the password. The owner sent a PDF, a study of the speed of the site that somebody made on a local copy with 520 products, and asked to check it and put it
 right. What was done, with the numbers before and after: [docs/roadmap.md](docs/roadmap.md), under Done. How it works: [docs/how-it-works.md](docs/how-it-works.md), "Filters and links", "Staff desk" and "The video of a product". Things to know:
@@ -430,6 +440,8 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
+**First: hear what the owner says about the trial copy of 31 December, night.** With their yes: the migration, then the code, then every public page looked at on the live site.
+
 On 31 December no iPhone was in stock on the live shop, only the camera lens and the power bank. The owner was told.
 
 **First: hear how the owner gets on with the simpler desk.** They have it since 31 December. The planets were never seen in Safari: ask whether somebody with an iPhone tried them. The photo of the iPhone 17 Pro Max in the banner is small (600 px): a larger one goes in under Website, New arrivals.
@@ -437,7 +449,7 @@ On 31 December no iPhone was in stock on the live shop, only the camera lens and
 These questions are open, asked and not answered:
 
 1. Whether customers read in the shop that a phone is not mjamrak. Until then only the desk says it
-2. Whether a repair sent on WhatsApp should be written into the desk by staff, with a button, so that it can be tracked
+2. Answered by the owner's "make all the changes" for the trial copy: a repair sent on WhatsApp can be written into the desk with a button. Whether they like it is open
 3. Which iPhones the lens protector fits, 15 Pro or 16 Pro. A customer could buy the wrong one
 4. Whether the three folders `design-test/`, `design-test-2/` and `design-test-3/` are saved on a branch of their own, without the contact details in `data/`. Without that they are gone with their session, and only the private pages stay. The owner had said no push for that work
 5. Whether the two pre-owned phones that showed as "Sold" were really sold

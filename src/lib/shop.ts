@@ -1,5 +1,6 @@
 import { shop as start, type Shop } from '~/config/shop';
 import { brandsFrom } from './brands';
+import { shopDay } from './day';
 import { offerOf, readGiftCard, type GiftRules } from './gift';
 import { readHome, type Home } from './home';
 import { readReviews, type Review } from './reviews';
@@ -20,6 +21,11 @@ export interface ShopSettings {
   tiktok: string;
   announcementEnabled: boolean;
   announcementEn: string;
+  /** The first and the last day the line shows, as 2026-12-31. Empty: from now on, and until somebody takes it away. */
+  announcementFrom: string;
+  announcementUntil: string;
+  /** The day the shop said it stays closed. It is over by itself. */
+  closedOn: string;
   /** One brand on each line. */
   brands: string;
   reviews: Review[];
@@ -47,9 +53,10 @@ export function readSettings(rows: SettingRow[]): ShopSettings {
     const value = saved.get(key);
     return typeof value === 'string' && !example.test(value.replace(/\D/g, '')) ? value.trim() : '';
   };
+  const day = (key: string) => (/^\d{4}-\d{2}-\d{2}$/.test(text(key)) ? text(key) : '');
   return {
     whatsapp: text('whatsapp'), phoneDisplay: text('phoneDisplay'), email: text('email'), addressEn: text('addressEn'), mapsUrl: text('mapsUrl'), hoursEn: text('hoursEn'),
-    instagram: text('instagram'), facebook: text('facebook'), tiktok: text('tiktok'), announcementEnabled: saved.get('announcementEnabled') === true, announcementEn: text('announcementEn'),
+    instagram: text('instagram'), facebook: text('facebook'), tiktok: text('tiktok'), announcementEnabled: saved.get('announcementEnabled') === true, announcementEn: text('announcementEn'), announcementFrom: day('announcementFrom'), announcementUntil: day('announcementUntil'), closedOn: day('closedOn'),
     // Until somebody saves this box the names the site starts with count. An empty box means no strip.
     brands: saved.has('brands') ? text('brands') : start.brands.join('\n'),
     reviews: readReviews(saved.get('reviews')), home: readHome((key) => saved.get(key)),
@@ -59,7 +66,12 @@ export function readSettings(rows: SettingRow[]): ShopSettings {
   };
 }
 
+/** Whether the line at the top has its days today, in Lebanon. */
+export const lineShows = (s: Pick<ShopSettings, 'announcementEnabled' | 'announcementEn' | 'announcementFrom' | 'announcementUntil'>, today: string) =>
+  s.announcementEnabled && Boolean(s.announcementEn) && (!s.announcementFrom || s.announcementFrom <= today) && (!s.announcementUntil || today <= s.announcementUntil);
+
 function toShop(s: ShopSettings): Shop {
+  const today = shopDay();
   const lines = (text: string) => text.split('\n').map((l) => l.trim()).filter(Boolean);
   const orNothing = (text: string) => (text ? lines(text) : null);
   /** A place begins with a capital letter, however somebody typed it: "Tripoli-maarad" is Tripoli, Maarad. */
@@ -69,7 +81,7 @@ function toShop(s: ShopSettings): Shop {
     whatsapp: s.whatsapp || start.whatsapp, phone: s.phoneDisplay || start.phone, email: s.email || start.email, mapUrl: s.mapsUrl || start.mapUrl,
     address: s.addressEn ? lines(s.addressEn).map(place) : start.address, hours: s.hoursEn ? lines(s.hoursEn) : start.hours,
     instagram: s.instagram || start.instagram, facebook: s.facebook || start.facebook, tiktok: s.tiktok || start.tiktok,
-    announcement: (s.announcementEnabled && s.announcementEn) || start.announcement, brands: brandsFrom(s.brands), reviews: s.reviews, home: s.home, freeDeliveryOver: s.freeDeliveryOver || start.freeDeliveryOver,
+    announcement: lineShows(s, today) ? s.announcementEn : start.announcement, closedOn: s.closedOn >= today ? s.closedOn : null, brands: brandsFrom(s.brands), reviews: s.reviews, home: s.home, freeDeliveryOver: s.freeDeliveryOver || start.freeDeliveryOver,
     terms: { warrantyNew: orNothing(s.warrantyNew), warrantyUsed: orNothing(s.warrantyUsed), warrantyRepair: orNothing(s.warrantyRepair), returns: orNothing(s.returns) },
     accounts: s.accountsOn,
     // Without a gift there is nothing to promise.

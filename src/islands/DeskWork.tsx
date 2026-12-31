@@ -10,6 +10,7 @@ import { InLedger } from './DeskCheck';
 import { aboutPhone } from './DeskLedger';
 import { orderPaper, repairPaper, type Paper } from './DeskPaper';
 import { GiftHere } from './DeskGifts';
+import { Deliveries, Details, NewRepair, WhyNot } from './DeskDaily';
 import NewOrder from './DeskOrder';
 import { chat, Ico, niceDate, Note, useSubmit } from './ui';
 
@@ -27,6 +28,17 @@ const isOpen = (r: Person) => !closed.has(r.status);
 export function Orders({ data, save, go, place }: Screen) {
   const owner = data.staff.role === 'owner';
   const [adding, setAdding] = useState(false);
+  const [driving, setDriving] = useState(false);
+  const bring = data.orders.filter((o) => o.payment_method !== 'pickup' && ['confirmed', 'out_for_delivery'].includes(o.status));
+  /** Ready to send at each step, with what the customer has to know then. */
+  const words = (o: Order) => {
+    const what = o.order_items.map((i) => `${i.quantity > 1 ? `${i.quantity} x ` : ''}${i.name}`).join(', '), pays = o.has_price_on_request ? '' : ` ${o.payment_method === 'pickup' ? 'You pay' : 'Please have'} ${money(Number(o.total))} ${o.payment_method === 'pickup' ? 'at the shop.' : 'ready in cash.'}`, follow = ` You can follow it here: ${location.origin}/track?ref=${o.number}`;
+    if (o.status === 'pending') return `we have your order ${o.number}: ${what}.${o.has_price_on_request ? '' : ` The total is ${money(Number(o.total))}.`}${o.payment_method === 'pickup' ? ' When would you like to pick it up?' : ` We deliver it to ${[o.address, o.city].filter(Boolean).join(', ')}. Is that right?`}`;
+    if (o.status === 'confirmed') return o.payment_method === 'pickup' ? `your order ${o.number} is ready for you.${pays}` : `your order ${o.number} is confirmed.${follow}`;
+    if (o.status === 'out_for_delivery') return `your order ${o.number} is on its way.${pays}`;
+    if (o.status === 'delivered') return `thank you for your order ${o.number}. Is everything right with it?`;
+    return undefined;
+  };
   useEffect(() => { if (place.pick === 'add') setAdding(true); }, [place.n]);
   // A fee has a line of its own above the total. This explains why there is none.
   const delivery = (o: Order) => (Number(o.delivery_fee) > 0 ? '' : o.zone_id !== null ? 'No delivery fee' : data.settings.freeDeliveryOver > 0 && Number(o.subtotal) - Number(o.discount) >= data.settings.freeDeliveryOver ? 'Free delivery' : 'The delivery price is not in the total. Agree it by phone.');
@@ -34,22 +46,25 @@ export function Orders({ data, save, go, place }: Screen) {
   const side = (o: Order) => (o.has_price_on_request ? 'Price to agree' : money(Number(o.total)));
   return (
     <>
+      {driving && bring.length > 0 && <Deliveries rows={bring} onClose={() => setDriving(false)} />}
       {adding && <NewOrder data={data} save={save} go={go} onClose={() => { setAdding(false); if (place.pick === 'add') go('Orders', place.show); }} />}
       <Work<Order> area="Orders" kind="orders" rows={data.orders} go={go} place={place} heads={['Order', 'Customer', 'Placed', 'Status', 'Total']}
         stages={[['new', 'New', in_('pending')], ['confirmed', 'Confirmed', in_('confirmed')], ['way', 'On its way', in_('out_for_delivery')]]}
         empty={<Empty title="No orders yet" action={<button class="btn lime" type="button" onClick={() => setAdding(true)}>New order</button>}>New orders from the site appear here by themselves. You can also write down what somebody orders by chat or by phone.</Empty>}
-        action={<button class="btn lime" type="button" onClick={() => setAdding(true)}>New order</button>}
+        action={<>{bring.length > 0 && <button class="btn quiet" type="button" onClick={() => setDriving(true)}>To deliver<span class="num">{bring.length}</span></button>}<button class="btn lime" type="button" onClick={() => setAdding(true)}>New order</button></>}
+        end={owner && <a class="btn small quiet" href="/api/staff/orders-table" download>Download all orders as a table</a>}
         line={(o) => ({ what: items(o), where: o.payment_method === 'pickup' ? 'Picks up' : o.city, side: side(o) })}
         pane={(o, close) => (
           <Pane key={o.number} row={o} close={close} all="All orders" go={go} side={side(o)} steps={o.payment_method === 'pickup' ? pickupSteps : orderSteps} last={['cancelled']} paper={orderPaper(o, data.settings, data.products)}
             asks={o.has_price_on_request ? { delivered: 'One item has no price yet. Is the order really delivered?' } : undefined}
-            onSave={(status) => save({ type: 'order', number: o.number, status })}
+            words={words(o)} onSave={(status) => save({ type: 'order', number: o.number, status })}
             contact={<>
               <p>{o.payment_method === 'pickup' ? 'Picks up at the shop' : <>Deliver to {[own(o.address), own(o.city)].filter(Boolean).join(', ')}</>}{o.payment_method !== 'pickup' && delivery(o) && <small>{delivery(o)}</small>}</p>
               {o.email && <p><a class="link" href={`mailto:${o.email}`}>{o.email}</a></p>}
               {o.notes && <blockquote>{o.notes}</blockquote>}
+              {!closed.has(o.status) && <Details key={o.updated_at} order={o} save={save} />}
             </>}
-            extra={<>{o.status !== 'cancelled' && <GiftHere data={data} save={save} phone={o.phone} />}<InLedger data={data} number={o.number} /><OrderNote order={o} save={save} /></>}
+            extra={<>{o.status === 'cancelled' && <WhyNot order={o} save={save} />}{o.status !== 'cancelled' && <GiftHere data={data} save={save} phone={o.phone} />}<InLedger data={data} number={o.number} /><OrderNote order={o} save={save} /></>}
             foot={owner && o.status === 'cancelled' && <button class="link dk-bad" type="button" onClick={() => sure({ title: `Delete ${o.number} for good?`, text: 'It disappears from the customer\'s list too. This cannot be undone.', yes: 'Delete it' }, () => { close(); return save({ type: 'order_delete', number: o.number }); }, `${o.number} is deleted`)}>Delete this order</button>}>
             <h3 class="dk-screen">What they ordered</h3>
             <ul class="dk-sum">
@@ -109,14 +124,21 @@ function OrderNote({ order, save }: { order: Order; save: Part['save'] }) {
 const visitOf = (r: Booking) => (r.preferred_date ? `${niceDate(r.preferred_date)}${r.preferred_time ? `, ${r.preferred_time.toLowerCase()}` : ''}` : '');
 
 export function Repairs({ data, save, go, place }: Screen) {
+  const [adding, setAdding] = useState(false);
+  useEffect(() => { if (place.pick === 'add') setAdding(true); }, [place.n]);
+  const add = <button class="btn lime" type="button" onClick={() => setAdding(true)}>New repair</button>;
   const others = (r: Booking) => (day: string) => data.repairs.filter((x) => x.number !== r.number && x.status === 'visit_confirmed' && x.preferred_date === day).map((x) => x.preferred_time?.toLowerCase() || 'no time');
   const words = (r: Booking) => (r.status === 'visit_confirmed' && r.preferred_date ? `your visit for the ${r.model} is confirmed: ${visitOf(r)}. Your reference is ${r.number}.`
-    : r.status === 'waiting_approval' && r.quote != null ? `we checked your ${r.model} (${r.number}). The repair costs ${money(Number(r.quote))}. Shall we start?` : undefined);
+    : r.status === 'waiting_approval' && r.quote != null ? `we checked your ${r.model} (${r.number}). The repair costs ${money(Number(r.quote))}. Shall we start?`
+    : r.status === 'received' ? `we have your ${r.model} here. We check it and tell you the price before we start. You can follow it here: ${location.origin}/track?ref=${r.number}`
+    : r.status === 'ready' ? `your ${r.model} is fixed and ready to collect.${r.quote != null ? ` The repair costs ${money(Number(r.quote))}.` : ''} Your reference is ${r.number}.`
+    : r.status === 'collected' ? `is everything good with your ${r.model} after the repair?` : undefined);
   const side = (r: Booking) => (r.quote != null ? money(Number(r.quote)) : r.estimate != null ? `About ${money(Number(r.estimate))}` : 'No price yet');
-  return (
+  return (<>
+    {adding && <NewRepair data={data} save={save} go={go} onClose={() => { setAdding(false); if (place.pick === 'add') go('Repairs', place.show); }} />}
     <Work<Booking> area="Repairs" kind="repairs" rows={data.repairs} go={go} place={place} heads={['Repair', 'Customer', 'Visit', 'Status', 'Price']}
       stages={[['new', 'To confirm', in_('booked')], ['visits', 'Visits', in_('visit_confirmed')], ['shop', 'In the shop', in_('received', 'diagnosing', 'waiting_approval', 'repairing')], ['ready', 'Ready', in_('ready')]]}
-      empty={<Empty title="No repairs booked yet">When somebody asks for a visit on the site, it appears here. You confirm the day and the time.</Empty>}
+      empty={<Empty title="No repairs yet" action={add}>Write down a repair that came by WhatsApp, by phone or over the counter. It gets a reference, a paper and counts in your money.</Empty>} action={add}
       line={(r) => ({ what: `${r.model}: ${r.services.map(repairName).join(', ')}`, side: side(r), when: r.preferred_date ? <>{dayName(r.preferred_date)}<small>{r.preferred_time || 'No time yet'}</small></> : 'No day chosen' })}
       pane={(r, close) => (
         <Pane key={r.number} row={r} close={close} all="All repairs" go={go} side={side(r)} steps={repairSteps} last={['cancelled']} paper={repairPaper(r, data.settings)} extra={<InLedger data={data} number={r.number} />} words={words(r)} amount={{ label: 'Price for the customer', value: r.quote, needed: { waiting_approval: 'Enter the price first.' }, without: { collected: 'No price is written down, so nothing counts as earned.' } }}
@@ -128,7 +150,7 @@ export function Repairs({ data, save, go, place }: Screen) {
           {r.details && <blockquote>{r.details}</blockquote>}
         </Pane>
       )} />
-  );
+  </>);
 }
 
 export function TradeIns({ data, save, go, place }: Screen) {
@@ -140,7 +162,7 @@ export function TradeIns({ data, save, go, place }: Screen) {
       line={(t) => ({ what: `${t.model}, ${t.storage}`, side: side(t) })}
       pane={(t, close) => (
         <Pane key={t.number} row={t} close={close} all="All trade-ins" go={go} side={side(t)} steps={tradeInSteps} last={['declined', 'cancelled']} amount={{ label: 'Your offer', value: t.offer, needed: { offered: 'Enter your offer first.' }, without: { accepted: noAmount, completed: noAmount } }}
-          words={t.status === 'offered' && t.offer != null ? `we can give you ${money(Number(t.offer))} for your ${t.model} (${t.number}). Is that good for you?` : undefined} onSave={(status, amount) => save({ type: 'trade_in', number: t.number, status, amount })}>
+          words={t.status === 'offered' && t.offer != null ? `we can give you ${money(Number(t.offer))} for your ${t.model} (${t.number}). Is that good for you?` : t.status === 'accepted' ? `we agreed on your ${t.model}${t.offer != null ? ` for ${money(Number(t.offer))}` : ''}. Please back it up and turn off Find My before you bring it. Your reference is ${t.number}.` : undefined} onSave={(status, amount) => save({ type: 'trade_in', number: t.number, status, amount })}>
           <h3>{t.model}, {t.storage}</h3>
           <dl class="dk-facts">
             <div><dt>Condition</dt><dd>{t.condition[0].toUpperCase() + t.condition.slice(1).replace('_', ' ')}</dd></div>
@@ -174,14 +196,14 @@ interface Line { what: string; where?: string | null; side: string; when?: Compo
 type Stage<T> = [key: string, label: string, test: (row: T) => boolean];
 interface WorkProps<T extends Person> extends Pick<Screen, 'go' | 'place'> {
   area: Area; kind: string; rows: T[]; heads: [string, string, string, string, string]; /** The stages, in the order work goes through them. */ stages: Stage<T>[];
-  empty: ComponentChildren; action?: ComponentChildren; line(row: T): Line; pane(row: T, close: () => void): ComponentChildren;
+  empty: ComponentChildren; action?: ComponentChildren; /** Under the list of what is finished. */ end?: ComponentChildren; line(row: T): Line; pane(row: T, close: () => void): ComponentChildren;
 }
 
 /**
  * One kind of work. What is open stands under the stage it is in, what waits for the shop first, so nobody has to look behind tabs for it. The one that is open
  * stands next to the list. On a phone it takes the screen.
  */
-function Work<T extends Person>({ area, kind, rows, heads, stages, empty, action, line, pane, go, place }: WorkProps<T>) {
+function Work<T extends Person>({ area, kind, rows, heads, stages, empty, action, end, line, pane, go, place }: WorkProps<T>) {
   const tabs: Stage<T>[] = [['', 'Open', isOpen], ['late', 'No news', (r) => waited(r) > 0], ['done', 'Finished', (r) => !isOpen(r)]];
   const known = [...tabs, ...stages].some(([key]) => key === place.show);
   const [text, setText] = useState(known ? '' : place.show);
@@ -235,6 +257,7 @@ function Work<T extends Person>({ area, kind, rows, heads, stages, empty, action
           <p class="dk-cols" aria-hidden="true">{heads.map((h) => <span key={h}>{h}</span>)}</p>
           {groups.map(([key, label, some]) => some.length > 0 && <section key={key} id={key && `dk-stage-${key}`}>{label && <h2 class="dk-stage">{label}<span class="num">{some.length}</span></h2>}<ul class="dk-list">{some.map(one)}</ul></section>)}
           {tab === 'done' && !words && found.length >= 40 && <p class="soft">The latest {found.length}. Search to find older ones.</p>}
+          {tab === 'done' && !words && end}
         </> : <p class="dk-none">{words ? 'Nothing matches that.' : tab === 'late' ? 'Nothing waits that long any more.' : tab === '' ? 'Nothing is open. Everything here is finished.' : 'Nothing here right now.'}</p>}
       </div>
       {open && pane(open, back)}

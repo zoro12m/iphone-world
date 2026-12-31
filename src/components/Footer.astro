@@ -10,7 +10,7 @@ const known = Boolean(shop.address || shop.phone || whatsappLink(shop, '') || sh
 const reach = known && !/^\/contact\/?$/.test(Astro.url.pathname);
 const ends: [string, [string, string][]][] = [
   ['Shop', [['/shop', 'All products'], ['/sale', 'On sale'], ['/repair', 'Repairs'], ['/trade-in', 'Trade in']]],
-  ['Help', [['/choose', 'Help me choose'], ['/track', 'Track an order'], ...(shop.accounts ? [['/account', 'Your account'] as [string, string]] : []), ['/contact', 'Contact'], ['/privacy', 'Your privacy'], ['/credits', 'Photo credits']]],
+  ['Help', [['/choose', 'Help me choose'], ['/track', 'Track an order'], ['/help', 'Delivery and payment'], ...(shop.accounts ? [['/account', 'Your account'] as [string, string]] : []), ['/contact', 'Contact'], ['/privacy', 'Your privacy'], ['/credits', 'Photo credits']]],
 ];
 ---
 <footer class="footer">
@@ -37,7 +37,7 @@ const ends: [string, [string, string][]][] = [
   .end-links { display: grid; grid-template-columns: 1fr 1fr; gap: 32px 16px; } .end-top + .end-links { margin-top: 48px; padding-top: 40px; border-top: 1px solid rgb(255 255 255 / 0.12); }
   .end-logo { grid-column: 1 / -1; justify-self: start; padding-block: 4px; color: #fff; } .end-logo :global(.logo) { width: auto; height: 48px; }
   ul { margin-top: 8px; } li a { display: flex; align-items: center; min-height: 44px; text-decoration: none; }
-  .legal { max-width: none; margin-top: 32px; padding-top: 24px; border-top: 1px solid rgb(255 255 255 / 0.12); color: #a3a69b; font-size: 0.8125rem; line-height: 20px; }
+  .legal { max-width: none; padding-inline-end: max(0px, 100% - 64ch); margin-top: 32px; padding-top: 24px; border-top: 1px solid rgb(255 255 255 / 0.12); color: #a3a69b; font-size: 0.8125rem; line-height: 20px; }
   @media (hover: hover) { li a:hover { color: #fff; text-decoration: underline; text-decoration-color: var(--lime); text-decoration-thickness: 2px; text-underline-offset: 0.3em; } }
   @media (min-width: 700px) { .end-links { grid-template-columns: 1.4fr 1fr 1fr; } .end-logo { grid-column: auto; } }
   @media (min-width: 1000px) { .end-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 64px; } .end-say { margin: 0; } }

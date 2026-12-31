@@ -4,7 +4,7 @@ import { asOwner, expect, newProduct, phoneNumber, shift, test } from './helpers
 const bag = [{ slug: 'snake-texture-case', name: 'Snake-texture case', price: 29, priceOnRequest: false, image: null, storage: null, color: null, hex: null, qty: 1 }];
 
 for (const [name, path, filled] of [
-  ['the empty bag', '/checkout', false], ['a full bag', '/checkout', true], ['the account', '/account', false], ['what fits an iPhone', '/shop?fits=iPhone+15', false], ['one part of the shop', '/shop?show=accessories&fits=iPhone+15', false],
+  ['the empty bag', '/checkout', false], ['a link with every answer of the guide', '/choose?for=iPhone+15+Pro&need=phone&max=700', false], ['a full bag', '/checkout', true], ['the account', '/account', false], ['what fits an iPhone', '/shop?fits=iPhone+15', false], ['one part of the shop', '/shop?show=accessories&fits=iPhone+15', false],
 ] as const) {
   test(`${name} does not jump while it loads`, async ({ page }) => {
     if (filled) await page.addInitScript((lines) => localStorage.setItem('iw-bag', JSON.stringify(lines)), bag);
@@ -65,7 +65,7 @@ test('staff get a reason too, and the longest product fits', async ({ page }) =>
 test('two phones with the same name have titles of their own', async ({ page }) => {
   const of = async (slug: string) => { await page.goto(`/shop/${slug}`); return [await page.title(), await page.locator('meta[name=description]').getAttribute('content')]; };
   const fresh = await of('iphone-15-pro'), used = await of('iphone-15-pro-pre-owned');
-  expect(fresh[0]).toBe('iPhone 15 Pro | iPhone World');
+  expect(fresh[0]).toBe('iPhone 15 Pro in Tripoli | iPhone World');
   expect(used[0]).toMatch(/^iPhone 15 Pro, pre-owned/);
   expect(used[1]).toMatch(/^iPhone 15 Pro, pre-owned/);
   const [one, other] = [await of('iphone-11-pre-owned'), await of('iphone-11-yellow-pre-owned')];

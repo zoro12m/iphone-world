@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import type { Copy } from '~/lib/backup';
+import { shopDay } from '~/lib/day';
 import { AlertSettings } from './DeskAlerts';
 import { LedgerSettings } from './DeskLedger';
 import { Boxes, Rooms, say, touched, useSaved, type Room } from './desk-parts';
@@ -47,8 +48,9 @@ const Contact = ({ data: { settings: s }, save }: Part) => (
       <Field label="Email" name="email" type="email" placeholder="hello@example.com" defaultValue={s.email} error={fields.email} />
       <Field label="Google Maps link" name="mapsUrl" inputMode="url" placeholder="https://maps.app.goo.gl/..." defaultValue={s.mapsUrl} error={fields.mapsUrl} />
       <Field area label="Address" name="addressEn" hint="One line for the street, one for the town." defaultValue={s.addressEn} error={fields.addressEn} />
-      <Field area label="Opening hours" name="hoursEn" hint="One line for each group of days." defaultValue={s.hoursEn} error={fields.hoursEn} />
-      <Field label="Instagram link" name="instagram" inputMode="url" placeholder="instagram.com/yourshop" defaultValue={s.instagram} error={fields.instagram} />
+      <Field area label="Opening hours" name="hoursEn" placeholder={'Monday to Saturday: 9:00 to 20:00\nSunday: closed'} hint="One line for each group of days, like Monday to Saturday: 9:00 to 20:00. The site then says “Open now” by itself." defaultValue={s.hoursEn} error={fields.hoursEn} />
+      <Field label="Closed on this day (optional)" name="closedOn" type="date" hint="For a holiday or today. It is over by itself the day after." defaultValue={s.closedOn >= shopDay() ? s.closedOn : ''} error={fields.closedOn} />
+      <Field label="Instagram link" name="instagram" inputMode="url" placeholder="instagram.com/yourshop" hint={`For your page there: ${location.host}/links has everything of the shop behind one link.`} defaultValue={s.instagram} error={fields.instagram} />
       <Field label="Facebook link" name="facebook" inputMode="url" placeholder="facebook.com/yourshop" defaultValue={s.facebook} error={fields.facebook} />
       <Field label="TikTok link" name="tiktok" inputMode="url" placeholder="tiktok.com/@yourshop" defaultValue={s.tiktok} error={fields.tiktok} />
     </>}</Boxes>

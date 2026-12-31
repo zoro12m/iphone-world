@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { ApiError, body, endpoint, field } from '~/lib/api';
 import { rpc } from '~/lib/supabase';
 
-const schema = z.object({ number: z.string().trim().min(4, 'Enter your reference, like IW-7K2MQX.').max(20), phone: field.phone });
+const schema = z.object({ number: z.string().trim().min(4, 'Enter your reference, like IW-7K2MQX.').max(20), phone: field.anyPhone });
 
 export const POST = endpoint('LIMIT_WRITES', async ({ request }) => {
   const { number, phone } = await body(request, schema);

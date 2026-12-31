@@ -231,6 +231,22 @@ Updated 31 December 2026. Change this file in the same commit as the work it des
 - Tests: 260 for the database and the rules behind the shop, 258 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk, and the big check in `tests/big/`
 
+- **A large check of the whole site, and what it asked for, 31 December 2026. In the trial copy only: it waits for the owner's yes.** The owner asked for more than 3,000 checks, for more than
+  500 ideas, and then for all changes that can be made without them, in the trial copy. 17,888 new checks found 914 things that were not right, next to the tests there were. It needs one migration, `20261231213000_prices_together.sql`:
+  - Phone numbers: `71/123456`, `76.123.456` and Arabic digits are accepted and written in one way, numbers nobody can have are not, and a mistake shows when somebody leaves the field
+  - Search understands slips of the finger, `iphone15`, words such as cover or refurbished, Arabic words, also in Latin letters ("sha7en"), prices ("under 400", "cheapest") and references. Without an answer it offers to ask the shop. The search box and the page of the shop use the same rules (`src/lib/words.ts`)
+  - The shop: filters by condition, brand, model and battery, sorting by newest and by battery, and what is chosen stands above the list, each to be taken away with one tap. "Which iPhone" comes first
+  - A product: photos to swipe, to count and to see on the whole screen, a button to share, what somebody looked at before, and the closest one in stock when a phone is sold
+  - The bag: no email field, everything that is missing at once, a way to put back what was taken out, how much is missing for free delivery, a code from a link, details remembered on the device when somebody agrees, and a page of thanks with what was ordered
+  - Forms keep what was typed when the page loads again. A box that was ticked right after an error lost its tick: put right in every form
+  - Tracking remembers the orders of this device, looks again by itself, and offers to ask about an order or to buy the same again
+  - New pages: help with delivery, payment and warranty, only with what the owner typed. A page that is not there has a search, and one that failed says how to reach the shop. Many addresses people type by hand lead somewhere
+  - For Google and others: titles with the name of the city, a description for every product, one address for every part of the shop, data about the shop, its hours, its delivery and its products, `/feed.xml` for Google, Facebook and WhatsApp, `/llms.txt`, `/.well-known/security.txt`
+  - Repair prices stand on the repair page as soon as they are typed. "Open now" shows when the hours are typed, and a day off closes the shop by itself
+  - The page of a phone says when the same one is there new or pre-owned, and `/links` holds everything of the shop behind one link, for its page on Instagram
+  - The desk: what is left of a price shows while the owner types it, a repair that came by WhatsApp is written down in a minute, a list for the driver, messages ready for every step, a reason for each cancelled order, name and address to correct, all orders as a table for the owner, many prices at once with a way back, a question before a price under cost, a link for a promo code, and a line at the top of the site with a first and a last day
+  - Left out on purpose: changing the pieces of an order, because every piece has to stay in the stock book, and everything that needs facts of the shop, a contract or money
+
 ## Before opening
 
 Needs the owner:

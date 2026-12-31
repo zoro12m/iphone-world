@@ -1,10 +1,13 @@
-import { useEffect, useLayoutEffect, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { linkCard } from '~/client/card';
+import { dropRefs, keepRef, myDetails, myRefs, type Ref } from '~/client/mine';
 import { send } from '~/client/send';
+import { whatsappLink } from '~/config/shop';
 import { orderSteps, repairName, repairSteps, statusText, tradeInSteps } from '~/config/services';
 import { money } from '~/lib/money';
+import { plainDigits } from '~/lib/phone';
 import { CardLine } from './GiftCard';
-import { Field, niceDate, Note, useSubmit, values } from './ui';
+import { Field, Ico, need, niceDate, Note, useKept, useSubmit, values } from './ui';
 import './track.css';
 
 export interface Found {
@@ -118,35 +121,85 @@ export function Journey({ found: f }: { found: Found }) {
   );
 }
 
-export default function Track({ giftCard }: { giftCard: boolean }) {
+/** Nothing changes any more after these. */
+const over = new Set(['delivered', 'collected', 'completed', 'cancelled', 'declined']);
+const tidy = (ref: string) => ref.trim().toUpperCase().replace(/^(IW|RP|TI)[\s-]*/, '$1-');
+
+export default function Track({ giftCard, whatsapp }: { giftCard: boolean; whatsapp: string | null }) {
   const [ref, setRef] = useState('');
   const [found, setFound] = useState<Found | null>(null);
+  const [refs, setRefs] = useState<Ref[]>([]);
+  const [at, setAt] = useState('');
+  const asked = useRef<{ number: string; phone: string } | null>(null);
   const { busy, message, fields, form, run } = useSubmit();
-  // Before anybody can type: after the first picture it would take away their first letter.
-  useLayoutEffect(() => setRef(new URLSearchParams(location.search).get('ref') ?? ''), []);
+  // Before anybody can type: after the first picture it would take away their first letter. Without a reference in the link it is the newest one of this device.
+  useLayoutEffect(() => {
+    const mine = myRefs();
+    setRefs(mine);
+    setRef(new URLSearchParams(location.search).get('ref') ?? mine[0]?.number ?? '');
+  }, []);
+  useKept(form, 'track', ['phone'], [], { phone: myDetails()?.phone });
 
+  const show = (result: Found) => { setFound(result); setAt(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })); };
+  const find = (question: { number: string; phone: string }, move: boolean) => run(async () => {
+    need({ number: question.number.length < 4 && 'Enter your reference, like IW-7K2MQX.', phone: plainDigits(question.phone).replace(/\D/g, '').length < 6 && 'Enter the phone number you gave us.' });
+    setFound(null);
+    const result = await send<Found>('track', question);
+    show(result);
+    asked.current = question;
+    keepRef(result.number);
+    setRefs(myRefs());
+    // The same two answers open the gift card of this number.
+    if (giftCard && result.kind === 'order') void linkCard(question.number, question.phone).catch(() => {});
+    history.replaceState(history.state, '', `/track?ref=${result.number}`);
+    if (move) requestAnimationFrame(() => document.querySelector('.journey')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+  });
   const look = (e: SubmitEvent) => {
     e.preventDefault();
     const v = values(form.current!);
-    void run(async () => {
-      setFound(null);
-      const result = await send<Found>('track', { number: v.number, phone: v.phone });
-      setFound(result);
-      // The same two answers open the gift card of this number.
-      if (giftCard && result.kind === 'order') void linkCard(v.number, v.phone).catch(() => {});
-      history.replaceState(history.state, '', `/track?ref=${result.number}`);
-      requestAnimationFrame(() => document.querySelector('.journey')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
-    });
+    void find({ number: tidy(v.number), phone: v.phone }, true);
   };
+  // Straight from the thank-you page, or after a reload: both answers are known in this tab, so nobody types them again.
+  useEffect(() => {
+    const phone = form.current?.querySelector<HTMLInputElement>('[name=phone]')?.value, number = new URLSearchParams(location.search).get('ref');
+    if (number && phone) void find({ number: tidy(number), phone }, false);
+  }, []);
+  // The page stays true while it is open: it asks again every two minutes, and when somebody comes back to it. Quietly, and only as long as something can change.
+  useEffect(() => {
+    if (!found || over.has(found.status)) return;
+    let last = Date.now();
+    const again = () => {
+      if (document.hidden || Date.now() - last < 55_000 || !asked.current) return;
+      last = Date.now();
+      send<Found>('track', asked.current).then(show, () => {});
+    };
+    const t = setInterval(again, 120_000);
+    document.addEventListener('visibilitychange', again);
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', again); };
+  }, [found]);
+
+  const chat = found && whatsappLink({ whatsapp }, `Hello iPhone World, I have a question about ${found.number}: `);
+  const thing = found?.kind === 'order' && found.status === 'delivered' ? found.items?.[0]?.name : undefined;
   return (
     <div class="tr">
       <form method="post" onSubmit={look} ref={form} noValidate>
         <Field label="Reference" name="number" value={ref} onInput={(e) => setRef((e.target as HTMLInputElement).value)} placeholder="IW-7K2MQX" autocomplete="off" autocapitalize="characters" spellcheck={false} error={fields.number} required />
         <Field label="Phone number you gave us" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />
         <button class="btn" disabled={busy}>{busy ? 'Looking' : 'Find it'}</button>
+        {refs.length > 0 && (refs.length > 1 || refs[0].number !== tidy(ref)) && (
+          <div class="tr-mine"><p>Sent from this device</p><ul>{refs.map((r) => <li key={r.number}><button class="btn small quiet num" type="button" aria-pressed={tidy(ref) === r.number} onClick={() => { setRef(r.number); form.current?.querySelector<HTMLInputElement>('[name=phone]')?.focus(); }}>{r.number}</button></li>)}</ul>
+            <button class="link" type="button" onClick={() => { dropRefs(); setRefs([]); }}>Forget these</button></div>
+        )}
         {message && <Note>{message} <a class="link" href="/contact">Lost your reference? Ask us</a></Note>}
       </form>
       <div aria-live="polite">{found && <Journey found={found} key={found.number + found.updated_at} />}</div>
+      {found && (
+        <div class="tr-next">
+          {!over.has(found.status) && <p class="soft">Looked up at <span class="num">{at}</span>. This page looks again by itself while it is open.</p>}
+          <p class="row">{chat ? <a class="btn line" href={chat} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />Ask about it</a> : <a class="btn line" href={`/contact?${new URLSearchParams({ ref: found.number })}`}>Ask about it</a>}
+            {thing && <a class="btn quiet" href={`/shop?${new URLSearchParams({ q: thing })}`}>Buy it again</a>}</p>
+        </div>
+      )}
       {giftCard && found?.kind === 'order' && <CardLine number={found.number} />}
     </div>
   );

@@ -89,6 +89,22 @@ storage for a charger. Below five products there are no filters at all.
 `/choose` asks which iPhone, what for and how much. `src/lib/guide.ts` leaves out what does not fit, costs too much or is sold out,
 and then takes up to three different products, each with the reason.
 
+## What people type into the search
+
+`src/lib/words.ts` turns a question into words of the shop: small letters, digits everybody knows, one word for one thing ("cover" is a case, "شاحن" a charger), a price ("under 400"), and "cheapest". A word nobody knows is compared with every
+word of the shop, and one that is one or two letters away takes its place. The box then says "Showing charger". Numbers are never guessed, and names of brands neither: whoever looks for a Nokia does not mean something else.
+`src/client/find.ts` answers in the search box, `src/lib/shelf.ts` on the page of the shop, with the same words. When fewer than half of the words are there, the answer is that there is none, with a way to ask.
+
+## What a browser remembers
+
+Only on the device, never sent by itself, and listed on the privacy page. `src/client/mine.ts`: name, number and address (`iw-me`, only when the customer ticks the box), references of orders (`iw-refs`, without the phone number), what somebody looked at
+(`iw-seen`) and a code from a link. What stands in a form that was not sent lies in the session (`useKept` in `src/islands/ui.tsx`) and goes with it.
+
+## What Google and others read
+
+`src/lib/schema.ts` writes the data of each page, `src/lib/titles.ts` titles and descriptions, `src/pages/feed.xml.ts` the list of all pieces for Google Merchant, Facebook and WhatsApp. They say only what the owner typed: no hours, no returns and no
+delivery until those stand in the desk, never a rating, and never a barcode.
+
 ## Pre-owned phones and promises
 
 What the shop knows about one pre-owned phone is kept in its `specs`, under the names in `src/lib/proof.ts`: battery health, marks,
@@ -186,6 +202,14 @@ only the owner sees.
 
 Long lists show their first 60 lines, and more while somebody scrolls (`useMore` in `desk-parts.tsx`). Search, filters and sums always count everything. A name in Arabic goes through `own` (`src/lib/bidi.ts`),
 so the numbers next to it stay on their side.
+
+### Small jobs of a day
+
+`src/islands/DeskDaily.tsx`. A repair that came by WhatsApp goes through `book_repair` like one of the site, so it has a reference, a paper and a place in the money. Nobody is told about it: staff wrote it down themselves. The list for the driver holds
+every order that is confirmed or on its way, with what to collect. Correcting a name or an address never changes the total, and never an order that is finished. The table of all orders (`api/staff/orders-table.ts`) is for the role `owner`, and a cell that
+looks like a formula is only words in it.
+
+`src/islands/DeskMany.tsx` changes many prices at once. The desk sends what it showed next to what it wants, and `staff_set_prices` changes all of them or none. What is on sale stays out, because `end_sale` puts its old price back.
 
 ## The video of a product
 

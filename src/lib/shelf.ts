@@ -1,6 +1,7 @@
 import { type Choice, anything, choiceQuery, lengthen, madeFor, match, type Match, matches, type Short, suits, type Wish } from './choice';
 import type { Look } from './look';
 import { money } from './money';
+import { plain, stands, understand, wordsIn } from './words';
 
 /**
  * The list of the shop: what belongs in it for somebody who asked for something, in which order, and what each card then says. The server draws the
@@ -16,25 +17,58 @@ export interface Good extends Look {
   choices: Short[];
   /** The photo of each colour, when there is more than one photo. */
   photos?: Record<string, string>;
+  /** Its number: the shop gives a higher one to everything that comes in later. */
+  id: number;
+  /** Which iPhone it is, when it is one. */
+  model?: string;
+  /** What is left of its battery, when staff wrote it down. */
+  battery?: number;
 }
-export interface Item { look: Look; choices: Choice[]; photos?: Record<string, string>; parts: string[]; text: string; fit?: string; order: number }
+export interface Item {
+  look: Look; choices: Choice[]; photos?: Record<string, string>; parts: string[]; fit?: string; order: number; id: number; brand: string; model: string; battery: number;
+  /** Everything people may search it by, and its name alone, the way `plain` writes them. Made when somebody searches, and not before. */
+  readonly text: string;
+  readonly name: string;
+}
 
 /** `names`: what the parts of the shop are called, because people search for those words too. */
-export const itemsOf = (goods: Good[], names: Record<string, string>): Item[] => goods.map(({ part, brand, also, choices: short, photos, ...look }, order) => {
+export const itemsOf = (goods: Good[], names: Record<string, string>): Item[] => goods.map(({ part, brand, also, choices: short, photos, id, model = '', battery = 0, ...look }, order) => {
   const choices = lengthen(short);
+  let text: string | undefined, name: string | undefined;
   return {
-    look, choices, photos, order, fit: look.fits,
+    look, choices, photos, order, fit: look.fits, id, brand: brand ?? '', model, battery,
     parts: ['all', part, ...(look.fits ? ['accessories'] : []), ...(look.was ? ['deals'] : [])],
-    text: [look.name, brand, names[part], look.owned ? 'used' : '', ...new Set(choices.flatMap((c) => [c.color, c.storage])), look.fits?.startsWith('|') ? look.fits.replaceAll('|', ' ') : also].join(' ').toLowerCase(),
+    get text() { return (text ??= ` ${plain([look.name, brand, names[part], look.owned ? 'used' : '', look.was ? 'sale' : '', ...new Set(choices.flatMap((c) => [c.color, c.storage])), look.fits?.startsWith('|') ? look.fits.replaceAll('|', ' ') : also].join(' '))} `); },
+    get name() { return (name ??= ` ${plain(look.name)} `); },
   };
 });
 
-export interface Asked extends Wish { words: string[]; show: string; phone: string }
-export const wordsOf = (text: string) => text.toLowerCase().split(/\s+/).filter(Boolean);
+export interface Asked extends Wish {
+  words: string[]; show: string; phone: string;
+  brands?: string[];
+  /** Only new, or only pre-owned. */
+  state?: '' | 'new' | 'owned';
+  model?: string;
+  /** At least so much battery, in percent. Only what staff wrote down counts. */
+  battery?: number;
+}
+/** Every word of the shop once, for one reading of its goods. */
+const known = new WeakMap<Item[], Set<string>>();
+/** What somebody typed, as this shop understands it: src/lib/words.ts. */
+export function askedIn(items: Item[], text: string) {
+  if (!text.trim()) return understand('');
+  if (!known.has(items)) known.set(items, wordsIn(items.map((x) => x.text)));
+  return understand(text, known.get(items));
+}
+export const wordsOf = (text: string) => understand(text).words;
 
-export const looks = (x: Item, a: Pick<Asked, 'show' | 'words'>) => x.parts.includes(a.show) && a.words.every((w) => x.text.includes(w));
+export const looks = (x: Item, a: Pick<Asked, 'show' | 'words'>) => x.parts.includes(a.show) && a.words.every((w) => stands(w)(x.text));
+/** How well a name answers the words: an iPhone 16 before a case for it, and before an iPhone 16 Pro Max. */
+const answers = (x: Item, words: string[]) => words.reduce((n, w) => n + (stands(w)(x.name) ? 3 : 0), 0) + (x.name.startsWith(` ${words.join(' ')} `) ? 3 : 0) - x.name.length / 100;
+/** The same is true of every piece of it, so these are asked of the product. */
+const kind = (x: Item, a: Asked) => (!a.brands?.length || a.brands.includes(x.brand)) && (!a.state || (a.state === 'owned') === Boolean(x.look.owned)) && (!a.model || x.model === a.model) && (!a.battery || x.battery >= a.battery);
 /** What is right apart from size, colour, price and stock. */
-export const near = (items: Item[], a: Asked) => items.filter((x) => looks(x, a) && suits(x.fit, a));
+export const near = (items: Item[], a: Asked) => items.filter((x) => looks(x, a) && kind(x, a) && suits(x.fit, a));
 export const total = (items: Item[], a: Asked) => near(items, a).filter((x) => matches(x.choices, a)).length;
 
 export interface Found { x: Item; m: Match }
@@ -43,13 +77,14 @@ const byName = new Intl.Collator('en', { numeric: true });
 /** Size, colour, price and stock are tested on the same one: see src/lib/choice.ts. What is sold out comes last, however cheap it is. */
 export function find(items: Item[], a: Asked, sort: string): Found[] {
   const by = ({ low: 1, high: -1 } as Record<string, number>)[sort];
+  const right = !sort && a.words.length > 0;
   const less = ({ x, m }: Found) => (x.look.was && m.best.price !== null ? Math.max(0, x.look.was - m.best.price) : 0);
-  const other = (p: Found, q: Found) => (sort === 'saving' ? less(q) - less(p) : sort === 'name' ? byName.compare(p.x.look.name, q.x.look.name) : 0);
+  const other = (p: Found, q: Found) => (sort === 'saving' ? less(q) - less(p) : sort === 'name' ? byName.compare(p.x.look.name, q.x.look.name) : sort === 'new' ? q.x.id - p.x.id : sort === 'battery' ? q.x.battery - p.x.battery : 0);
   // A price nobody gave has no place between the others, so it comes last.
   const cost = (m: Match) => m.best.price ?? Number.POSITIVE_INFINITY * by;
   return near(items, a).flatMap((x) => { const m = match(x.choices, a); return m ? [{ x, m }] : []; })
     .sort((p, q) => Number(q.m.left > 0) - Number(p.m.left > 0)
-      || (by && cost(p.m) !== cost(q.m) ? by * (cost(p.m) - cost(q.m)) : 0) || other(p, q) || (sort ? 0 : Number(madeFor(q.x.fit, a.phone)) - Number(madeFor(p.x.fit, a.phone))) || p.x.order - q.x.order);
+      || (by && cost(p.m) !== cost(q.m) ? by * (cost(p.m) - cost(q.m)) : 0) || other(p, q) || (right ? answers(q.x, a.words) - answers(p.x, a.words) : 0) || (sort ? 0 : Number(madeFor(q.x.fit, a.phone)) - Number(madeFor(p.x.fit, a.phone))) || p.x.order - q.x.order);
 }
 
 /** The card says what the match costs, and its link opens that one. */

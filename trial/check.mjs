@@ -88,6 +88,38 @@ const walks = {
     const one = shop.locator('[data-add*=\'"most":1}\'], [data-add*=\'"most":1,\']').first();
     if (await one.count()) { for (let i = 0; i < 4; i++) await one.dispatchEvent('click'); await shop.locator('[data-bag-count]', { hasText: /^1$/ }).filter({ visible: true }).first().waitFor(); }
   },
+  /** What came with the large check of 31 December: search, a repair of WhatsApp, many prices. */
+  async fresh(at) {
+    const { shop, desk, page, done, tap } = at, small = page.viewportSize().width < 1021;
+    const guide = async () => { if (small) await page.locator('#tabs [data-view-to=guide]').click(); };
+    await guide();
+    if (!(await page.locator('#step-look .act').first().isVisible())) await page.locator('#step-look .name').click();
+    await page.locator('#step-look .act').first().click();
+    for (const [words, answer] of [['chargr', 'charger'], ['شاحن', 'charger'], ['washing machine', 'We have nothing called']]) {
+      await shop.locator('input[role=combobox]').filter({ visible: true }).first().fill(words);
+      await shop.getByText(new RegExp(answer, 'i')).filter({ visible: true }).first().waitFor();
+      await at.shoot(`search-${answer.slice(0, 5)}`);
+    }
+    await done('look');
+    const open = async (step) => { await guide(); if (!(await page.locator(`#step-${step} .act`).first().isVisible())) await page.locator(`#step-${step} .name`).click(); await page.locator(`#step-${step} .act`).first().click(); };
+    await open('mend');
+    await tap(desk, 'New repair');
+    await desk.getByLabel('Which phone?').fill('iPhone 13');
+    await desk.getByLabel('Their name').fill('Trial Person');
+    await desk.locator('.dk-move').getByRole('checkbox', { name: 'Screen' }).check({ force: true });
+    await desk.getByLabel('Their phone number').fill('71/123456');
+    await desk.getByText('Your price list says').waitFor();
+    await at.shoot('repair');
+    await tap(desk, 'Save the repair');
+    await done('mend');
+    await open('many');
+    await tap(desk, 'Change many prices');
+    await at.shoot('prices');
+    await desk.getByLabel('By how much').fill('10');
+    await desk.locator('dialog[open]').getByRole('button', { name: /^Change \d+ price/ }).click();
+    await done('many');
+    await at.shoot('prices-after');
+  },
   async gift(at) {
     const { shop, desk, page, tap } = at, small = page.viewportSize().width < 1021;
     await page.locator('#step-gift .name').click();

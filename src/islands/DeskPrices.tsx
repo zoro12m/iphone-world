@@ -124,7 +124,7 @@ export function Promos({ data, save }: Part) {
     <section>
       <h2>Promo codes</h2>
       {data.promos.length > 0 && <div class="dk-scroll"><table class="dk-codes"><thead><tr><th scope="col">Code</th><th scope="col">Takes off</th><th scope="col">For</th><th scope="col">Used</th><th scope="col">Now</th><th><span class="sr">Delete</span></th></tr></thead><tbody>{data.promos.map((p) => (
-        <tr key={p.id}><th scope="row">{p.code}</th><td class="num">{p.type === 'percent' ? `${Number(p.value)}%` : money(Number(p.value))}</td><td>{terms(p)}</td><td class="num">{p.used_count}{p.max_uses != null && ` of ${p.max_uses}`}</td>
+        <tr key={p.id}><th scope="row">{p.code}{state(p) === 'On' && <button class="link dk-copy" type="button" aria-label={`Copy link with ${p.code}`} onClick={() => attempt(() => navigator.clipboard.writeText(`${location.origin}/?code=${encodeURIComponent(p.code)}`), 'The link is copied. Whoever opens it has the code in the bag')}>Copy link</button>}</th><td class="num">{p.type === 'percent' ? `${Number(p.value)}%` : money(Number(p.value))}</td><td>{terms(p)}</td><td class="num">{p.used_count}{p.max_uses != null && ` of ${p.max_uses}`}</td>
           <td><label class="dk-check"><input type="checkbox" checked={p.active} aria-label={`${p.code} works`} onChange={() => attempt(() => on(p), p.active ? `${p.code} is off` : `${p.code} works`)} />{state(p)}</label></td>
           <td><button class="link" type="button" aria-label={`Delete ${p.code}`} onClick={() => sure({ title: `Delete the code ${p.code}?`, text: 'To stop it for a while, untick it instead.', yes: 'Delete it' }, () => save({ type: 'promo_delete', id: p.id }), `${p.code} is deleted`)}>Delete</button></td></tr>
       ))}</tbody></table></div>}

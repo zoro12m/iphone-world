@@ -1,7 +1,9 @@
 import { lookOf } from './card';
 import { isGone } from './catalog';
 import { choicesOf, shorten } from './choice';
-import { groupOf, groups, ownCategories } from './kind';
+import { modelOf } from './fit';
+import { groupOf, groups, isPhone, ownCategories } from './kind';
+import { proofValue } from './proof';
 import { type Good, type Item, itemsOf } from './shelf';
 import type { Product } from './types';
 
@@ -19,7 +21,8 @@ export function goodsOf(every: Product[]): Goods {
   const goods = products.map((p): Good => {
     const photos = p.images.length > 1 && p.images.filter((x) => x.color).map((x): [string, string] => [x.color!, x.url]);
     const look = lookOf(p);
-    return { ...look, part: groupOf(p), brand: p.brand || undefined, also: (!look.fits && p.compatible_models.join(' ')) || undefined, choices: shorten(choicesOf(p)), photos: photos && photos.length ? Object.fromEntries(photos) : undefined };
+    return { ...look, part: groupOf(p), brand: p.brand || undefined, also: (!look.fits && p.compatible_models.join(' ')) || undefined, choices: shorten(choicesOf(p)), photos: photos && photos.length ? Object.fromEntries(photos) : undefined,
+      id: p.id, model: (isPhone(p) && modelOf(p.name_en)) || undefined, battery: (look.owned && Number(/\d{2,3}/.exec(proofValue(p, 'Battery health'))?.[0])) || undefined };
   });
   // The text stands inside the page, where a "<" could end it.
   const goodsAndNames = { items: itemsOf(goods, names), parts, data: JSON.stringify({ goods, names }).replaceAll('<', '\\u003c') };

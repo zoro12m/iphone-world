@@ -1,8 +1,22 @@
 ---
+import Head from '~/components/Head.astro';
+import Icon from '~/components/Icon.astro';
+import QuickHelp from '~/components/QuickHelp.astro';
 import Page from '~/layouts/Page.astro';
+/** The words of the address are most likely what somebody was looking for: /shop/iphone-15-case. */
+let words = '';
+try { words = decodeURIComponent(Astro.originPathname).replace(/^\/(shop|product)\//, '').replace(/\.\w{2,5}$/, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().slice(0, 60); } catch { /* An address nobody can read. */ }
+const asked = /^(404|not a page|admin.*|api.*|wp .*)$/i.test(words) ? '' : words;
 ---
 <Page title="Page not found" description="This page does not exist." noindex>
   <div class="wrap page">
-    <div class="none"><h1>This page is not here</h1><p>The address may be old, or the product may be gone.</p><div class="row"><a class="btn" href="/shop">Go to the shop</a><a class="btn quiet" href="/contact">Ask us</a></div></div>
+    <div class="none"><h1>This page is not here</h1><p>The address may be old, or the product may be gone. Look for it here.</p>
+      <form action="/shop" role="search" aria-label="Look for it here"><label class="find"><Icon name="search" size={20} /><span class="sr">Search the shop</span><input type="search" name="q" value={asked} placeholder="iPhone 15, charger, case" enterkeyhint="search" /></label><button class="btn">Search</button></form>
+      <div class="row"><a class="btn quiet" href="/shop">Go to the shop</a><a class="btn quiet" href="/contact">Ask us</a></div></div>
+    <section class="part"><Head eyebrow="Help" title="Or is it one of these?" /><QuickHelp /></section>
   </div>
 </Page>
+<style>
+  form { display: flex; flex-wrap: wrap; gap: 8px; width: min(100%, 560px); } .find { position: relative; flex: 1 1 220px; } .find :global(svg) { position: absolute; left: 16px; top: 18px; color: var(--text-soft); pointer-events: none; }
+  input { width: 100%; min-height: 56px; padding: 0 16px 0 48px; border: 1.5px solid var(--rim); border-radius: var(--r2); background: #fff; font-size: 1rem; } input:focus { outline: 0; border-color: var(--ink); box-shadow: 0 0 0 3px var(--lime); } input::placeholder { color: var(--text-soft); opacity: 1; }
+</style>

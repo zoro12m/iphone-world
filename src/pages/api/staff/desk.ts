@@ -87,6 +87,8 @@ const link = z.string().trim().max(500)
 
 /** Where a photo lies: with the shop, or somewhere else on the internet. */
 const photo = z.string().max(500).regex(/^(https:\/\/|http:\/\/(127\.0\.0\.1|localhost)[:/]|\/(?!\/))/, 'Photo addresses must start with https.');
+/** A day, or an empty box. */
+const dayOrNone = z.union([z.literal(''), z.iso.date('Choose the day.')]);
 /** A text of the settings. Left out, it stays what it was. */
 const words = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`).optional();
 
@@ -133,6 +135,7 @@ export const product = z.object({
 const change = z.discriminatedUnion('type', [
   z.object({ type: z.literal('order'), number: z.string(), status: z.enum([...orderSteps, 'cancelled']) }),
   z.object({ type: z.literal('order_note'), number: z.string(), note: field.text(2000) }),
+  z.object({ type: z.literal('order_details'), number: z.string(), name: field.name, phone: field.phone, city: field.text(80), address: field.text(300) }),
   z.object({ type: z.literal('order_delete'), number: z.string() }),
   z.object({ type: z.literal('order_price'), number: z.string(), item: id, price: amount }),
   z.object({ type: z.literal('repair'), number: z.string(), status: z.enum([...repairSteps, 'cancelled']), amount: amount.nullable(), date: z.iso.date('Choose the day.').refine((d) => d <= lastVisitDay(), 'Choose a day in the next 12 months.').nullable().default(null), time: z.string().trim().max(20).nullable().default(null) })
@@ -180,9 +183,9 @@ const change = z.discriminatedUnion('type', [
     type: z.literal('settings'),
     // Each page of the settings sends its own boxes. Whatever is left out stays as it is.
     whatsapp: z.string().max(30).transform(fullNumber).refine((v) => !v || /^\d{10,15}$/.test(v), 'Enter a mobile number, like 70 123 456.').optional(),
-    phoneDisplay: z.union([z.literal(''), field.phone]).optional(), email: z.union([z.literal(''), z.email('Check the email address.')]).optional(),
+    phoneDisplay: z.union([z.literal(''), field.anyPhone]).optional(), email: z.union([z.literal(''), z.email('Check the email address.')]).optional(),
     addressEn: words(300), mapsUrl: link.optional(), hoursEn: words(300), instagram: link.optional(), facebook: link.optional(), tiktok: link.optional(),
-    announcementEnabled: z.boolean().optional(), announcementEn: words(140),
+    announcementEnabled: z.boolean().optional(), announcementEn: words(140), announcementFrom: dayOrNone.optional(), announcementUntil: dayOrNone.optional(), closedOn: dayOrNone.optional(),
     brands: z.string().trim().transform((v) => brandsFrom(v)).refine((v) => v.length <= 30, 'Keep it to 30 names.').refine((v) => v.every((n) => n.length <= 30), 'Write one name on each line, or put commas between them.').transform((v) => v.join('\n')).optional(),
     warrantyNew: words(400), warrantyUsed: words(400), warrantyRepair: words(400), returns: words(400), accountsOn: z.boolean().optional(),
   }),
@@ -210,7 +213,7 @@ const change = z.discriminatedUnion('type', [
 ]);
 
 /** Changes that no page of the shop shows. */
-const quiet = new Set(['order_note', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete', 'barcode', 'gift_given', 'gift_undo']);
+const quiet = new Set(['order_note', 'order_details', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete', 'barcode', 'gift_given', 'gift_undo']);
 
 const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
@@ -255,6 +258,12 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
     case 'order_note':
       await edit(`orders?number=eq.${encodeURIComponent(c.number)}`, { admin_note: c.note || null });
       break;
+    case 'order_details': {
+      // Only while it is on its way: what was delivered stays written down as it happened.
+      const changed = await update(`orders?number=eq.${encodeURIComponent(c.number)}&status=in.(pending,confirmed,out_for_delivery)`, { customer_name: c.name, phone: c.phone, ...(c.city && { city: c.city }), ...(c.address && { address: c.address }), updated_at: new Date().toISOString() });
+      if (!changed.length) throw new ApiError(409, 'closed', 'This order is finished, so it stays as it is.');
+      break;
+    }
     case 'order_delete':
       requireOwner(staff);
       // Only cancelled orders: their stock is already back, and a real sale must stay in the books.

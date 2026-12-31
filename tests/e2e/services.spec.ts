@@ -117,7 +117,7 @@ test('account: create, book while signed in, see it, sign out, sign in', async (
   await expect(page.getByRole('heading', { name: 'Create account' })).toBeVisible();
   await page.getByLabel('Name').fill('Test Person');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('long-password');
+  await page.locator('input[name=password]').fill('long-password');
   await page.locator('.door form .btn').click();
   await expect(page.getByRole('heading', { name: 'Hi, Test' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Nothing here yet' })).toBeVisible();
@@ -133,10 +133,10 @@ test('account: create, book while signed in, see it, sign out, sign in', async (
   await expect(page.locator('.home li')).toHaveCount(1);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Password').fill('wrong-password');
+  await page.locator('input[name=password]').fill('wrong-password');
   await page.locator('.door form .btn').click();
   await expect(page.locator('.notice.bad')).toContainText('do not match');
-  await page.getByLabel('Password').fill('long-password');
+  await page.locator('input[name=password]').fill('long-password');
   await page.locator('.door form .btn').click();
   await expect(page.locator('.home li')).toHaveCount(1);
 });

@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { expect, test } from './helpers';
 
-const pages = ['/', '/shop', '/sale', '/shop/iphone-15-pro', '/shop/iphone-12-pro-pre-owned', '/shop/airpods-pro', '/choose', '/choose?for=iPhone+15+Pro&need=phone&max=700', '/contact', '/credits', '/privacy', '/repair', '/trade-in', '/track', '/account', '/checkout', '/admin', '/not-a-page'];
+const pages = ['/', '/shop', '/sale', '/shop/iphone-15-pro', '/shop/iphone-12-pro-pre-owned', '/shop/airpods-pro', '/choose', '/choose?for=iPhone+15+Pro&need=phone&max=700', '/contact', '/help', '/links', '/credits', '/privacy', '/repair', '/trade-in', '/track', '/account', '/checkout', '/admin', '/not-a-page'];
 
 for (const path of pages) {
   test(`${path} is accessible and fits the screen`, async ({ page }, info) => {

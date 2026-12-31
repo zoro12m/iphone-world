@@ -4,8 +4,10 @@
 .finder input::placeholder { color: var(--text-soft); opacity: 1; text-overflow: ellipsis; }
 .finder input:focus { outline: 0; background: #fff; border-color: var(--ink); box-shadow: 0 0 0 3px var(--lime); }
 .finder input::-webkit-search-cancel-button { appearance: none; }
-.finder-list, .finder-none { position: absolute; z-index: 60; inset: calc(100% + 8px) 0 auto; min-width: min(420px, calc(100vw - 2 * var(--gutter))); padding: 8px; border-radius: var(--r3); background: #fff; color: var(--text); box-shadow: var(--high); transform-origin: 50% 0; animation: finder-in 180ms var(--out); }
-.finder-none { padding: 18px 20px; }
+.finder-box, .finder-none { position: absolute; z-index: 60; inset: calc(100% + 8px) 0 auto; min-width: min(420px, calc(100vw - 2 * var(--gutter))); padding: 8px; border-radius: var(--r3); background: #fff; color: var(--text); box-shadow: var(--high); transform-origin: 50% 0; animation: finder-in 180ms var(--out); }
+.finder-box { max-height: min(560px, calc(100dvh - 160px)); overflow-y: auto; overscroll-behavior: contain; } .finder-none { padding: 18px 20px; }
+.finder-note { max-width: none; margin: 0; padding: 8px 10px; border-radius: 12px; background: var(--mist); color: var(--text-soft); font-size: 0.9375rem; }
+.finder-all { display: flex; align-items: center; min-height: 48px; margin-top: 4px; padding: 0 10px; border-top: 1px solid var(--line); color: var(--ink); font-weight: 600; text-decoration: none; }
 @keyframes finder-in { from { opacity: 0; transform: translateY(-6px) scale(0.985); } }
 .finder-list p { padding: 8px 10px 4px; color: var(--text-soft); font-size: 0.875rem; font-weight: 560; }
 .finder-list a { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; min-height: 56px; padding: 6px 10px; border-radius: 12px; text-align: start; text-decoration: none; }

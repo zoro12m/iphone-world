@@ -14,7 +14,8 @@ import { drawCard } from '~/lib/look';
 import { money } from '~/lib/money';
 import { oldShopLink } from '~/lib/old-links';
 import { storageOnly } from '~/lib/pieces';
-import { type Asked, dress, find, PAGE, upTo, wordsOf } from '~/lib/shelf';
+import { type Asked, askedIn, dress, find, PAGE, upTo } from '~/lib/shelf';
+import { partTitles } from '~/lib/titles';
 import { getShop } from '~/lib/shop';
 
 const [{ products: every }, { giftCard, whatsapp }] = await Promise.all([getCatalog(), getShop()]);
@@ -34,17 +35,22 @@ const wished = Number(/^\d{1,5}$/.exec(Astro.url.searchParams.get('max') ?? '')?
 const steps = [...new Set([20, 50, 100, 200, 300, 500, 700, 1000, 1200, 1500, 2000, wished])].filter((n) => n && (n === wished || (n >= cheapest && n < dearest))).sort((a, b) => a - b);
 const there = new Set(items.flatMap((x) => x.choices.map((c) => c.family))), tones = colourFamilies.filter((f) => there.has(f.name));
 /** What somebody can sort by. */
-const sorts = [['', 'In stock first'], ['low', 'Lowest price'], ['high', 'Highest price'], ...(items.some((x) => x.look.was) ? [['saving', 'Biggest saving']] : []), ['name', 'Name']];
+const sorts = [['', 'In stock first'], ['low', 'Lowest price'], ['high', 'Highest price'], ...(items.some((x) => x.look.was) ? [['saving', 'Biggest saving']] : []), ['new', 'Newest first'], ...(items.some((x) => x.battery) ? [['battery', 'Best battery']] : []), ['name', 'Name']];
+/** What only some shops need: more than one brand, both new and pre-owned, a phone in more than one model, a battery that was read. */
+const brands = [...new Set(items.map((x) => x.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b)), owned = items.some((x) => x.look.owned) && items.some((x) => !x.look.owned);
+const models = iphones.filter((m) => items.some((x) => x.model === m)), charges = [80, 85, 90, 95].filter((n) => items.some((x) => x.battery >= n));
 
 /** What a link asked for. The page opens on it by itself, so nothing jumps when the script takes over, and it is right without one. What nobody has is left out. */
 const link = Astro.url.searchParams;
 const tab = tabs.find((t) => t.slug === link.get('show')) ?? tabs[0];
 const phone = accessories ? (iphones.find((m) => m === link.get('fits')) ?? '') : '';
+const typed = askedIn(items, (link.get('q') ?? '').slice(0, 120));
 const asked: Asked = {
-  words: wordsOf(link.get('q') ?? ''), show: tab.slug, phone, sizes: sizes.filter((s) => link.getAll('size').includes(s)), families: tones.map((t) => t.name).filter((n) => link.getAll('colour').includes(n)),
-  max: wished || anything.max, inStock: link.has('stock'),
+  words: typed.words, brands: brands.filter((b) => link.getAll('make').includes(b)), state: owned && ['new', 'owned'].includes(link.get('is') ?? '') ? (link.get('is') as 'new' | 'owned') : '',
+  model: models.find((m) => m === link.get('phone')) ?? '', battery: charges.find((n) => n === Number(link.get('battery'))) ?? 0, show: tab.slug, phone, sizes: sizes.filter((s) => link.getAll('size').includes(s)), families: tones.map((t) => t.name).filter((n) => link.getAll('colour').includes(n)),
+  max: Math.min(wished || anything.max, typed.max ?? anything.max), inStock: link.has('stock'),
 };
-const sort = sorts.find(([value]) => value === link.get('sort'))?.[0] ?? '';
+const picked = sorts.find(([value]) => value === link.get('sort'))?.[0] ?? '', sort = picked || (typed.low ? 'low' : '');
 const heading = phone && tab.slug === 'all' ? `What fits your ${phone}` : tab.slug === 'all' ? 'iPhones and accessories' : tab.name;
 const here = find(items, asked, sort);
 /** How many cards somebody has opened already stands in the address, so the back button finds the same place again. */
@@ -58,12 +64,14 @@ more.set('n', String(far + PAGE));
 const inTab = items.filter((x) => x.parts.includes(tab.slug));
 const has = (test: (c: Choice) => boolean) => inTab.some((x) => x.choices.some(test));
 const shows = { tone: (n: string) => asked.families.includes(n) || has((c) => c.family === n), size: (s: string) => asked.sizes.includes(s) || has((c) => c.storage === s) };
-const chosen = Number(Boolean(phone)) + asked.sizes.length + asked.families.length + Number(wished > 0) + Number(asked.inStock);
+const chosen = Number(Boolean(phone)) + asked.sizes.length + asked.families.length + Number(wished > 0) + Number(asked.inStock) + asked.brands!.length + Number(Boolean(asked.state)) + Number(Boolean(asked.model)) + Number(asked.battery! > 0);
+const phonesHere = inTab.some((x) => x.model), usedHere = inTab.some((x) => x.battery);
 /** With a handful of products, filters and a search line are only in the way. Unless a link came with one of them. */
 const bare = all < 5 && ![...link.keys()].some((k) => k !== 'show' && k !== 'n');
-const count = here.length === 1 ? '1 product' : `${here.length} products`;
+const plural = here.length === 1 ? '1 product' : `${here.length} products`, count = typed.instead ? `${plural} for \u201c${typed.instead}\u201d` : plural;
+const about = partTitles(tab.slug, tab.name);
 ---
-<Page title="Shop" description="New and pre-owned iPhones, AirPods, chargers and cases.">
+<Page title={about.title} description={about.description} path={tab.slug === 'all' ? '/shop' : `/shop?show=${tab.slug}`} trail={tab.slug === 'all' ? [['Shop', '/shop']] : [['Shop', '/shop'], [tab.name, `/shop?show=${tab.slug}`]]}>
   <div class="wrap page" data-shop>
     <Top eyebrow="Shop" title={heading}>
       <p class="lead" data-lead hidden={Boolean(phone) || !all}>Pay cash when you get your order.</p>
@@ -83,6 +91,28 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
           <h2>Filters</h2>
           <div class="sift">
             <div class="whole"><label class="tick"><input type="checkbox" name="stock" checked={asked.inStock} data-instock /><span class="tick-name">In stock only</span><small class="num" aria-hidden="true" data-n></small></label></div>
+            <div class="sift-more whole">
+              {accessories && (
+                <label data-mine hidden={!inTab.some((x) => x.fit)}><span class="sr">Fits my iPhone</span>
+                  <select class="pick" data-fits><option value="">Any iPhone</option>{families.map((f) => f.models.length > 1 ? <optgroup label={`iPhone ${f.name}`}>{f.models.map((m) => <option selected={m === phone}>{m}</option>)}</optgroup> : <option selected={f.models[0] === phone}>{f.models[0]}</option>)}</select>
+                </label>
+              )}
+              {models.length > 2 && <label data-model-row hidden={!phonesHere && !asked.model}><span class="sr">Which iPhone to buy</span><select class="pick" data-model><option value="">Any model</option>{models.map((m) => <option selected={m === asked.model}>{m}</option>)}</select></label>}
+              {charges.length > 0 && <label data-battery-row hidden={!usedHere && !asked.battery}><span class="sr">Battery health</span><select class="pick" data-battery><option value="">Any battery</option>{charges.map((n) => <option value={n} selected={n === asked.battery}>Battery {n}% or more</option>)}</select></label>}
+              {steps.length > 0 && <label><span class="sr">Highest price</span><select class="pick" data-max><option value="">Any price</option>{steps.map((n) => <option value={n} selected={n === wished}>Up to {money(n)}</option>)}</select></label>}
+            </div>
+            {owned && (
+              <fieldset data-states hidden={['new', 'pre-owned'].includes(tab.slug)}>
+                <legend>Condition</legend>
+                {[['new', 'New'], ['owned', 'Pre-owned']].map(([value, name]) => <label class="tick"><input type="checkbox" name="state" value={value} checked={asked.state === value} /><span class="tick-name">{name}</span><small class="num" aria-hidden="true" data-n></small></label>)}
+              </fieldset>
+            )}
+            {brands.length > 1 && (
+              <fieldset hidden={!asked.brands!.length && brands.filter((b) => inTab.some((x) => x.brand === b)).length < 2}>
+                <legend>Brand</legend>
+                {brands.map((b) => <label class="tick" hidden={!asked.brands!.includes(b) && !inTab.some((x) => x.brand === b)}><input type="checkbox" name="brand" value={b} checked={asked.brands!.includes(b)} /><span class="tick-name">{b}</span><small class="num" aria-hidden="true" data-n></small></label>)}
+              </fieldset>
+            )}
             {tones.length > 1 && (
               <fieldset hidden={!tones.some((f) => shows.tone(f.name))}>
                 <legend>Colour</legend>
@@ -95,40 +125,33 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
                 {sizes.map((s) => <label class="tick" hidden={!shows.size(s)}><input type="checkbox" name="size" value={s} checked={asked.sizes.includes(s)} /><span class="tick-name">{s}</span><small class="num" aria-hidden="true" data-n></small></label>)}
               </fieldset>
             )}
-            <div class="sift-more whole">
-              {accessories && (
-                <label data-mine hidden={!inTab.some((x) => x.fit)}><span class="sr">Fits my iPhone</span>
-                  <select class="pick" data-fits><option value="">Any iPhone</option>{families.map((f) => f.models.length > 1 ? <optgroup label={`iPhone ${f.name}`}>{f.models.map((m) => <option selected={m === phone}>{m}</option>)}</optgroup> : <option selected={f.models[0] === phone}>{f.models[0]}</option>)}</select>
-                </label>
-              )}
-              {steps.length > 0 && <label><span class="sr">Highest price</span><select class="pick" data-max><option value="">Any price</option>{steps.map((n) => <option value={n} selected={n === wished}>Up to {money(n)}</option>)}</select></label>}
-            </div>
-            <button class="btn small whole see" type="button" data-see>{here.length ? `Show ${count}` : 'Nothing matches'}</button>
+            <button class="btn small whole see" type="button" data-see>{here.length ? `Show ${plural}` : 'Nothing matches'}</button>
           </div>
         </div>
       </div></div>
       <div class="found">
         <div class="state">
           <p role="status" data-count hidden={!all}>{count}</p>
-          <button class="link clear" type="button" data-reset hidden={!chosen}>Clear filters</button>
           <div class="state-end" hidden={bare}>
-            <label class="sort"><span class="sr">Sort by</span><select class="pick" data-sort>{sorts.map(([value, name]) => <option value={value} selected={value === sort}>{name}</option>)}</select></label>
+            <label class="sort"><span class="sr">Sort by</span><select class="pick" data-sort>{sorts.map(([value, name]) => <option value={value} selected={value === picked}>{name}</option>)}</select></label>
             <div class="views" role="group" aria-label="Show as">
               <button type="button" aria-label="Grid" aria-pressed="true" data-as="grid"><Icon name="grid" size={20} /></button>
               <button type="button" aria-label="List" aria-pressed="false" data-as="list"><Icon name="list" size={20} /></button>
             </div>
           </div>
         </div>
+        {/* What was chosen, one tap to take each of it back. Before, somebody had to open the filters again to see it. */}
+        <div class="picks" data-picks hidden={!chosen}><ul aria-label="Your filters"></ul><button class="link clear" type="button" data-reset>Clear filters</button></div>
         <ul class="shelf" data-grid><Fragment set:html={list} /></ul>
         {/* A link, so it also works without scripts. */}
-        <div class="more" data-more hidden={shown >= here.length}><p class="num" role="status" data-upto>{shown} of {count}</p><a class="btn line" href={`/shop?${more}`} data-next>Show more</a></div>
+        <div class="more" data-more hidden={shown >= here.length}><p class="num" role="status" data-upto>{shown} of {plural}</p><a class="btn line" href={`/shop?${more}`} data-next>Show more</a></div>
         <p class="unsure" data-unsure hidden><span></span> <a class="link" href="/contact">Ask us</a></p>
         <div class="none" data-none hidden={here.length > 0}>
           {all ? (
             <h2>Nothing matches that</h2>
             <p data-why>Try a shorter word or fewer filters, or ask us to find it for you.</p>
             <div class="row" data-ways></div>
-            <div class="row"><button class="btn" type="button" data-everything>Show everything</button><a class="btn quiet" href="/choose">Help me choose</a><a class="btn quiet" href="/contact">Ask us</a></div>
+            <div class="row"><button class="btn" type="button" data-everything>Show everything</button><a class="btn quiet" href="/choose">Help me choose</a><a class="btn quiet" href="/contact" data-ask>Ask us</a></div>
           ) : (
             <h2>No products here yet</h2>
             <p>Tell us which phone or accessory you are looking for, and we will answer on the number you leave.</p>
@@ -160,6 +183,7 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
   .tick small { color: var(--text-soft); font-size: 0.8125rem; } .tick-name { display: flex; align-items: center; gap: 8px; } .tick-name i { width: 16px; height: 16px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); }
   .sift-more { display: grid; gap: 8px; } .sift-more :has(> :global(option:checked:not([value='']))) { border-color: var(--lime); box-shadow: inset 0 0 0 1px var(--lime); }
   .clear { min-width: 44px; min-height: 44px; padding: 0; border: 0; background: none; } .sort { min-width: 0; }
+  .picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; } .picks[hidden] { display: none; } .picks ul { display: flex; flex-wrap: wrap; gap: 8px; } .picks ul :global(button) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 16px; border: 0; border-radius: var(--r2); background: #fff; box-shadow: inset 0 0 0 1px #b3b6aa; color: var(--ink); font-size: 0.9375rem; font-weight: 500; } .picks :global(svg) { color: var(--text-soft); }
   .views { display: none; gap: 4px; padding: 4px; border-radius: var(--r2); background: #fff; box-shadow: inset 0 0 0 1px #d3d6cb; } .views button { display: grid; place-items: center; width: 44px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: none; color: #63665c; } .views button[aria-pressed='true'] { background: var(--ink); color: #fff; }
   .more { display: grid; justify-items: center; gap: 16px; margin-top: 32px; color: var(--text-soft); }
   .none { gap: 16px; } .none .row:empty { display: none; }
@@ -198,17 +222,19 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
   import { drawCard, type Look, noteClass, wayOf } from '~/lib/look';
   import { money } from '~/lib/money';
   import { srcset } from '~/lib/photo-size';
-  import { type Asked, dress, find, type Found, type Good, type Item, looks, near, PAGE, total, itemsOf, upTo, wordsOf } from '~/lib/shelf';
+  import { type Asked, dress, find, type Found, type Good, type Item, looks, near, PAGE, total, askedIn, itemsOf, upTo } from '~/lib/shelf';
+  import { icon } from '~/lib/look';
 
   // The page knows every product in short, so filtering is instant and needs no request. A card is drawn when somebody gets to it.
   const root = document.querySelector<HTMLElement>('[data-shop]')!;
   const $ = <T extends HTMLElement>(s: string, from: HTMLElement = root) => from.querySelector<T>(s)!;
   const all = <T extends HTMLElement>(s: string) => [...root.querySelectorAll<T>(s)];
   const grid = $('[data-grid]'), gone = $('[data-gone]'), more = $('[data-more]'), next = $<HTMLAnchorElement>('[data-next]');
-  const shows = all<HTMLInputElement>('[name=show]'), sizes = all<HTMLInputElement>('[name=size]'), tones = all<HTMLInputElement>('[name=colour]');
+  const shows = all<HTMLInputElement>('[name=show]'), sizes = all<HTMLInputElement>('[name=size]'), tones = all<HTMLInputElement>('[name=colour]'), states = all<HTMLInputElement>('[name=state]'), brands = all<HTMLInputElement>('[name=brand]');
   const search = $<HTMLInputElement>('[data-search]');
   const sort = $('[data-sort]') as unknown as HTMLSelectElement;
   const max = root.querySelector('[data-max]') as unknown as HTMLSelectElement | null;
+  const model = root.querySelector('[data-model]') as unknown as HTMLSelectElement | null, battery = root.querySelector('[data-battery]') as unknown as HTMLSelectElement | null;
   const fits = root.querySelector('[data-fits]') as unknown as HTMLSelectElement | null;
   const mine = root.querySelector<HTMLElement>('[data-mine]');
   const onlyMine = root.querySelector<HTMLButtonElement>('[data-only-mine]');
@@ -227,13 +253,15 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
   if (wanted) wanted.checked = true;
   for (const s of sizes) s.checked = params.getAll('size').includes(s.value);
   for (const t of tones) t.checked = params.getAll('colour').includes(t.value);
+  for (const b of brands) b.checked = params.getAll('make').includes(b.value);
+  for (const s of states) s.checked = params.get('is') === s.value;
   search.value = params.get('q') ?? '';
   if ([...sort.options].some((o) => o.value === params.get('sort'))) sort.value = params.get('sort')!;
   inStock.checked = params.has('stock');
   // An iPhone we do not know leaves the list as it is.
   const asked = params.get('fits');
   if (fits && asked && [...fits.options].some((o) => o.value === asked)) fits.value = asked;
-  if (max && [...max.options].some((o) => o.value === params.get('max'))) max.value = params.get('max')!;
+  for (const [box, name] of [[max, 'max'], [model, 'phone'], [battery, 'battery']] as const) if (box && [...box.options].some((o) => o.value === params.get(name))) box.value = params.get(name)!;
   /** How far down the list somebody went. */
   let far = Math.max(1, Math.floor(Number(params.get('n')) / PAGE) || 1) * PAGE, found: Found[] = [];
   const opener = $('[data-opener]'), side = $('[data-side]');
@@ -260,10 +288,12 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
   view();
 
   /** What is asked for now. */
+  let said = askedIn(items, search.value);
   const read = (): Asked => ({
-    words: wordsOf(search.value), show: shows.find((s) => s.checked)!.value, phone: fits?.value ?? '',
+    words: said.words, brands: brands.filter((b) => b.checked).map((b) => b.value), state: (states.find((s) => s.checked)?.value ?? '') as Asked['state'],
+    model: model?.value ?? '', battery: Number(battery?.value ?? 0), show: shows.find((s) => s.checked)!.value, phone: fits?.value ?? '',
     sizes: sizes.filter((s) => s.checked).map((s) => s.value), families: tones.filter((t) => t.checked).map((t) => t.value),
-    max: max?.value ? Number(max.value) : anything.max, inStock: inStock.checked,
+    max: Math.min(max?.value ? Number(max.value) : anything.max, said.max ?? anything.max), inStock: inStock.checked,
   });
 
   /** The card of a product, saying what somebody asked for. It is drawn once, and after that only its words and its photo change. */
@@ -320,7 +350,7 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
   /** When nothing is left: which single filter stands in the way, and how much there is without it. */
   function ways(a: Asked) {
     const list: [string, () => void, Asked][] = [];
-    if (a.max !== anything.max) {
+    if (max?.value) {
       const any = { ...a, max: anything.max }, costs = near(items, any).flatMap((x) => match(x.choices, any)?.best.price ?? []);
       if (costs.length) {
         const next = [...max!.options].map((o) => Number(o.value)).find((n) => n >= Math.min(...costs));
@@ -329,9 +359,13 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
     }
     if (a.sizes.length) list.push(['Any storage', () => sizes.forEach((s) => { s.checked = false; }), { ...a, sizes: [] }]);
     if (a.families.length) list.push(['Any colour', () => tones.forEach((t) => { t.checked = false; }), { ...a, families: [] }]);
+    if (a.brands?.length) list.push(['Any brand', () => brands.forEach((b) => { b.checked = false; }), { ...a, brands: [] }]);
+    if (a.state) list.push(['New and pre-owned', () => states.forEach((s) => { s.checked = false; }), { ...a, state: '' }]);
+    if (a.model) list.push(['Any model', () => { model!.value = ''; }, { ...a, model: '' }]);
+    if (a.battery) list.push(['Any battery', () => { battery!.value = ''; }, { ...a, battery: 0 }]);
     if (a.inStock) list.push(['Also what is sold out', () => { inStock.checked = false; }, { ...a, inStock: false }]);
     if (a.show !== 'all') list.push(['In the whole shop', () => { shows[0].checked = true; }, { ...a, show: 'all' }]);
-    if (a.words.length) list.push([`Without \u201c${search.value.trim()}\u201d`, () => { search.value = ''; }, { ...a, words: [] }]);
+    if (a.words.length) list.push([`Without \u201c${search.value.trim()}\u201d`, () => { search.value = ''; said = askedIn(items, ''); }, { ...a, words: [] }]);
     // Never by itself: what does not fit their iPhone is only shown when they say so.
     if (a.phone) list.push(['For any iPhone', () => { fits!.value = ''; }, { ...a, phone: '' }]);
     const buttons = list.map(([label, change, then]) => ({ label, change, n: total(items, then) })).filter((w) => w.n > 0).slice(0, 4).map(({ label, change, n }) => {
@@ -362,20 +396,45 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
   /** How many there are with one more box ticked. A box that leads nowhere is pale, so nobody ends up in an empty shop. */
   function numbers(a: Asked) {
     const some = near(items, a);
-    const say = (box: HTMLInputElement, then: Asked) => {
-      const n = some.filter((x) => matches(x.choices, then)).length;
+    const say = (box: HTMLInputElement, then: Asked, from = some) => {
+      const n = from.filter((x) => matches(x.choices, then)).length;
       box.parentElement!.querySelector('[data-n]')!.textContent = String(n);
       box.disabled = !n && !box.checked;
     };
     say(inStock, { ...a, inStock: true });
     for (const box of sizes) if (!box.parentElement!.hidden) say(box, { ...a, sizes: [box.value] });
     for (const box of tones) if (!box.parentElement!.hidden) say(box, { ...a, families: [box.value] });
+    const anyBrand = near(items, { ...a, brands: [] }), anyState = near(items, { ...a, state: '' });
+    for (const box of brands) if (!box.parentElement!.hidden) say(box, a, anyBrand.filter((x) => x.brand === box.value));
+    for (const box of states) say(box, a, anyState.filter((x) => (box.value === 'owned') === Boolean(x.look.owned)));
+  }
+  /** What was chosen, each with a cross that takes it back. */
+  function picks(a: Asked) {
+    const list: [string, () => void][] = [
+      ...states.filter((s) => s.checked).map((s): [string, () => void] => [s.value === 'new' ? 'New' : 'Pre-owned', () => { s.checked = false; }]),
+      ...[...brands, ...tones, ...sizes].filter((b) => b.checked).map((b): [string, () => void] => [b.value, () => { b.checked = false; }]),
+      ...(a.phone ? [[`Fits ${a.phone}`, () => { fits!.value = ''; }] as [string, () => void]] : []),
+      ...[model, battery, max].filter((s) => s?.value).map((s): [string, () => void] => [s!.selectedOptions[0].text, () => { s!.value = ''; }]),
+      ...(a.inStock ? [['In stock', () => { inStock.checked = false; }] as [string, () => void]] : []),
+    ];
+    const row = $('[data-picks] ul');
+    $('[data-picks]').hidden = !list.length;
+    row.replaceChildren(...list.map(([label, off], i) => {
+      const li: HTMLElement = document.createElement('li'), button: HTMLElement = Object.assign(document.createElement('button'), { type: 'button', innerHTML: `<span></span>${icon('close', 16)}` });
+      button.querySelector('span')!.textContent = label;
+      button.setAttribute('aria-label', `Remove ${label}`);
+      button.addEventListener('click', () => { off(); animate(); requestAnimationFrame(() => (row.querySelectorAll('button')[Math.min(i, list.length - 2)] ?? opener).focus({ preventScroll: true })); });
+      li.appendChild(button);
+      return li;
+    }));
   }
 
   function apply() {
+    said = askedIn(items, search.value);
     const a = read();
-    found = find(items, a, sort.value);
+    found = find(items, a, sort.value || (said.low ? 'low' : ''));
     lay(a);
+    picks(a);
 
     const show = shows.find((s) => s.checked)!;
     mark(a.show);
@@ -385,6 +444,14 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
       const group = boxes[0]?.closest('fieldset');
       if (group) group.hidden = boxes.every((box) => box.parentElement!.hidden);
     }
+    const here = items.filter((x) => x.parts.includes(a.show));
+    for (const box of brands) box.parentElement!.hidden = !box.checked && !here.some((x) => x.brand === box.value);
+    const makes = brands[0]?.closest('fieldset');
+    if (makes) makes.hidden = !a.brands!.length && brands.filter((b) => !b.parentElement!.hidden).length < 2;
+    const both = states[0]?.closest('fieldset');
+    if (both) both.hidden = !a.state && !(here.some((x) => x.look.owned) && here.some((x) => !x.look.owned));
+    if (model) model.parentElement!.hidden = !a.model && !here.some((x) => x.model);
+    if (battery) battery.parentElement!.hidden = !a.battery && !here.some((x) => x.battery);
     const title = a.phone && a.show === 'all' ? (a.phone === myPhone() || !myPhone() ? `What fits your ${a.phone}` : `What fits an ${a.phone}`) : a.show === 'all' ? 'iPhones and accessories' : show.dataset.name!;
     $('h1').textContent = title;
     $('[data-lead]').hidden = Boolean(a.phone);
@@ -403,13 +470,12 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
     numbers(a);
     const n = found.length;
     $('[data-none]').hidden = n > 0;
-    if (!n && items.length) ways(a);
-    $('[data-count]').textContent = plural(n);
+    if (!n && items.length) { ways(a); root.querySelector<HTMLAnchorElement>('[data-ask]')!.href = `/contact${search.value.trim() ? `?${new URLSearchParams({ about: `Do you have this: ${search.value.trim()}?` })}` : ''}`; }
+    $('[data-count]').textContent = said.instead ? `${plural(n)} for \u201c${said.instead}\u201d` : plural(n);
     $('[data-see]').textContent = n ? `Show ${plural(n)}` : 'Nothing matches';
-    const chosen = Number(Boolean(a.phone)) + a.sizes.length + a.families.length + Number(a.max !== anything.max) + Number(a.inStock);
+    const chosen = Number(Boolean(a.phone)) + a.sizes.length + a.families.length + Number(Boolean(max?.value)) + Number(a.inStock) + a.brands!.length + Number(Boolean(a.state)) + Number(Boolean(a.model)) + Number(Boolean(a.battery));
     $('[data-on]').hidden = !chosen;
     $('[data-on]').textContent = String(chosen);
-    $('[data-reset]').hidden = !chosen;
     write();
   }
 
@@ -422,7 +488,11 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
     if (a.phone) to.set('fits', a.phone);
     for (const s of a.sizes) to.append('size', s);
     for (const f of a.families) to.append('colour', f);
-    if (a.max !== anything.max) to.set('max', String(a.max));
+    for (const b of a.brands!) to.append('make', b);
+    if (a.state) to.set('is', a.state);
+    if (a.model) to.set('phone', a.model);
+    if (a.battery) to.set('battery', String(a.battery));
+    if (max?.value) to.set('max', max.value);
     if (a.inStock) to.set('stock', '1');
     if (sort.value) to.set('sort', sort.value);
     if (as === 'list') to.set('as', as);
@@ -456,12 +526,14 @@ const count = here.length === 1 ? '1 product' : `${here.length} products`;
   }
   /** Without the part of the shop: that is a place, and not a filter. */
   const clear = () => {
-    for (const box of [...sizes, ...tones, inStock]) box.checked = false;
-    if (max) max.value = '';
+    for (const box of [...sizes, ...tones, ...brands, ...states, inStock]) box.checked = false;
+    for (const box of [max, model, battery]) if (box) box.value = '';
     if (fits) fits.value = '';
   };
   root.addEventListener('change', (e) => {
     if (e.target === search) return;
+    // New and pre-owned together is everything, so one of them takes the place of the other.
+    if ((e.target as HTMLInputElement).name === 'state') for (const s of states) if (s !== e.target) s.checked = false;
     // The first answer is remembered. After that another iPhone is a look around, or a present, until they say it is theirs.
     if (e.target === fits && fits!.value && !myPhone()) setPhone(fits!.value);
     animate();

@@ -1,6 +1,7 @@
 import { env } from './env';
 import type { APIContext } from 'astro';
 import { z } from 'zod';
+import { phoneProblem, tidyPhone } from './phone';
 import { DbError } from './supabase';
 
 export const json = (data: unknown, status = 200, headers: Record<string, string> = {}) =>
@@ -21,6 +22,7 @@ const messages: Record<string, string> = {
   zone_gone: 'That delivery area is not available any more. Choose another one.',
   promo_invalid: 'That code is not valid or has expired.',
   promo_minimum: 'That code needs an order of at least $%s.',
+  prices_changed: 'Somebody changed one of these prices just now, so nothing was saved. Look at the new prices and try again.',
   sale_day_past: 'That day is already over. Choose today or a later day.',
   not_configured: 'This is a preview, so nothing was sent.',
   // The answer can get lost after the work was done, so this never says that nothing was sent.
@@ -141,11 +143,14 @@ export const field = {
   /** The number of a row. The database has no larger ones. */
   id: z.int32('Refresh the page and try again.'),
   name: z.string().trim().min(2, 'Enter your name.').max(80, 'That name is too long.'),
-  phone: z
-    .string()
-    .trim()
-    .max(24, 'That phone number is too long.')
-    .refine((v) => /^[+\d][\d\s()-]*$/.test(v) && v.replace(/\D/g, '').length >= 7, 'Enter a phone number we can call.'),
+  /** A number the shop can call. It is kept with digits everybody can read. */
+  phone: z.string().max(40, 'That phone number is too long.').transform(tidyPhone).superRefine((v, ctx) => {
+    const wrong = v.length > 24 ? 'That phone number is too long.' : phoneProblem(v);
+    if (wrong) ctx.addIssue({ code: 'custom', message: wrong });
+  }),
+  /** The number of an order that is already there, however it was written then: only to look it up, or as the shop shows its own. */
+  anyPhone: z.string().transform(tidyPhone).pipe(z.string().max(24, 'That phone number is too long.')
+    .refine((v) => /^[+\d(][\d\s()+-]*$/.test(v) && v.replace(/\D/g, '').length >= 7, 'Enter the phone number you gave us.')),
   email: z.union([z.literal(''), z.email('Check the email address.')]).default(''),
   text: (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`).default(''),
 };

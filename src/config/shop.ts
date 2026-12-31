@@ -17,6 +17,8 @@ export interface Shop {
   mapUrl: string | null;
   /** One entry per line, e.g. "Monday to Saturday: 9:00 to 20:00". */
   hours: string[] | null;
+  /** A day the shop stays closed although its hours say otherwise, as 2026-12-31. */
+  closedOn: string | null;
   instagram: string | null;
   facebook: string | null;
   tiktok: string | null;
@@ -40,6 +42,9 @@ export interface Shop {
   accounts: boolean;
 }
 
+/** Where the shop is: the owner said so. Its street comes from the desk. */
+export const place = { city: 'Tripoli', country: 'Lebanon', code: 'LB' } as const;
+
 /** The starting point. Staff fill in the rest under Settings in the staff desk: see src/lib/shop.ts. */
 export const shop: Shop = {
   name: 'iPhone World',
@@ -50,6 +55,7 @@ export const shop: Shop = {
   address: null,
   mapUrl: null,
   hours: null,
+  closedOn: null,
   instagram: null,
   facebook: null,
   tiktok: null,

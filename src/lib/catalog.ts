@@ -19,7 +19,7 @@ export interface Catalog {
 }
 
 const COLUMNS =
-  'id,slug,name_en,description_en,brand,category_id,price,compare_at_price,stock,featured,best_seller,preorder,price_on_request,condition,storage_options,storage_prices,colors,images,video_url,specs,compatible_models,fits_all,arrives,sort_order,pieces:product_stock(storage,color,stock)';
+  'id,slug,name_en,description_en,brand,category_id,price,compare_at_price,stock,featured,best_seller,preorder,price_on_request,condition,storage_options,storage_prices,colors,images,video_url,specs,compatible_models,fits_all,arrives,sort_order,updated_at,pieces:product_stock(storage,color,stock)';
 
 const FRESH_FOR = 30_000;
 let cached: { at: number; data: Catalog } | null = null;

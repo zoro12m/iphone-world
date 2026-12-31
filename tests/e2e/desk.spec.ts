@@ -325,7 +325,7 @@ test('a new shop hears what to do first, and every step leads there', async ({ p
   await ready.locator('summary').click();
   await ready.getByRole('link', { name: /^Delivery areas/ }).click();
   await expect(page.getByRole('heading', { name: 'Delivery areas' })).toBeVisible();
-  for (const [area, words] of [['Orders', 'No orders yet'], ['Repairs', 'No repairs booked yet'], ['Trade-ins', 'No trade-in requests yet'], ['Messages', 'No messages yet'], ['Products', 'No products yet']]) {
+  for (const [area, words] of [['Orders', 'No orders yet'], ['Repairs', 'No repairs yet'], ['Trade-ins', 'No trade-in requests yet'], ['Messages', 'No messages yet'], ['Products', 'No products yet']]) {
     await open(page, area);
     await expect(page.getByRole('heading', { name: words })).toBeVisible();
   }

@@ -25,3 +25,4 @@
   .door-side, .door[data-mode='up'] .door-side { grid-area: 1 / 1; padding: 18px 20px 30px; gap: 8px; } .door-side .door-hi { max-width: none; font-size: 2.25rem; } .door-side p { font-size: 1rem; max-width: 34ch; } .door-side .btn { min-height: 44px; }
   .home li a { grid-template-columns: 1fr auto; } .home .state { grid-row: 1; grid-column: 2; }
 }
+.secret { position: relative; } .secret input { padding-inline-end: 60px; } .secret button { position: absolute; inset-block-start: 32px; inset-inline-end: 4px; display: grid; place-items: center; width: 48px; height: 48px; border: 0; background: none; color: var(--text-soft); cursor: pointer; } .secret button[aria-pressed='true'] { color: var(--ink); }

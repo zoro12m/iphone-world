@@ -6,8 +6,9 @@ import Page from '~/layouts/Page.astro';
 import { getCatalog, isAvailable, isPreOwned, pageCache } from '~/lib/catalog';
 import { choiceQuery, choicesOf } from '~/lib/choice';
 import { isPhone } from '~/lib/kind';
+import { getShop } from '~/lib/shop';
 import type { Next } from '~/islands/TradeIn';
-const { products, tradeInValues } = await getCatalog();
+const [{ products, tradeInValues }, shop] = await Promise.all([getCatalog(), getShop()]);
 // Every phone that is there now, once for each size, with its own price.
 const phones = products.filter((p) => isPhone(p) && isAvailable(p) && !p.price_on_request).flatMap((p) => {
   const now = choicesOf(p).filter((c) => c.left > 0);
@@ -24,7 +25,7 @@ Astro.cache.set(pageCache);
       <Top eyebrow="Trade in" title="What is your iPhone worth?" text="Answer four questions, then bring the phone in. We check it in front of you and agree the price." />
       <img src="/photos/site-trade.webp" srcset="/photos/site-trade-500.webp 500w, /photos/site-trade.webp 1400w" sizes="(max-width: 900px) 100vw, 600px" width="1400" height="933" alt="Four iPhones in different colours held like a fan" fetchpriority="high" />
     </div>
-    <TradeIn client:load prices={tradeInValues} phones={phones} />
+    <TradeIn client:load prices={tradeInValues} phones={phones} whatsapp={shop.whatsapp} />
     <Steps eyebrow="Get it ready" title="Before you hand it over" steps={[
       ['Back it up', 'In Settings, tap your name, then iCloud, then iCloud Backup.'],
       ['Turn off Find My', 'In Settings, tap your name, then Find My. We cannot take a phone that is still locked to an account.'],

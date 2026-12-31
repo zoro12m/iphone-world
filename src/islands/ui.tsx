@@ -1,8 +1,9 @@
 import type { ComponentChildren, JSX } from 'preact';
+import type { RefObject } from 'preact';
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { SendError } from '~/client/send';
 import { icons, type IconName } from '~/config/icons';
-import { fullNumber } from '~/lib/phone';
+import { fullNumber, phoneProblem, tidyPhone } from '~/lib/phone';
 
 type FieldProps = {
   label: string;
@@ -10,6 +11,9 @@ type FieldProps = {
   hint?: string;
   children?: ComponentChildren;
   area?: boolean;
+  'data-number'?: boolean;
+  /** The id of a list of words to choose from. */
+  list?: string;
 } & Omit<JSX.IntrinsicElements['input'], 'children' | 'label'>;
 
 /** A labelled input, select (when it has children) or textarea, with its error read out by screen readers. */
@@ -24,6 +28,9 @@ export function Field({ label, error, hint, children, area, ...rest }: FieldProp
     </label>
   );
 }
+
+/** The number of a customer, checked the same way in every form. */
+export const PhoneField = (props: Partial<FieldProps>) => <Field label="Phone number" name="phone" type="tel" inputMode="tel" autocomplete="tel" placeholder="70 123 456" required data-number {...props} />;
 
 export const Ico = ({ name, size = 22 }: { name: IconName; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: icons[name] }} />
@@ -81,15 +88,34 @@ export function useSubmit() {
     const clear = (e: Event) => {
       const { name } = e.target as HTMLInputElement;
       const key = errorOf[name] ?? name;
-      set((s) => {
+      // A moment later: a box to tick tells about a tap twice, and drawing the form again in between put it back as it was.
+      setTimeout(() => set((s) => {
         if (!s.fields[key]) return s;
         const { [key]: _gone, ...fields } = s.fields;
         return { ...s, fields, message: Object.keys(fields).length ? s.message : null };
-      });
+      }));
     };
     el.addEventListener('input', clear);
     return () => el.removeEventListener('input', clear);
   }, [state.fields]);
+  // A number nobody can call is said as soon as the next field is reached, not after everything else is filled in. Never on the way to a button:
+  // the line that comes up would push it away from under the finger.
+  useEffect(() => {
+    const el = form.current;
+    if (!el) return;
+    const left = (e: FocusEvent) => {
+      const box = e.target as HTMLInputElement, to = e.relatedTarget as Element | null;
+      if (!box.matches('[data-number]') || !box.value.trim()) return;
+      // Digits everybody can read, so they see what we will call.
+      if (tidyPhone(box.value) !== box.value) { box.value = tidyPhone(box.value); box.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (!to?.matches('input, textarea, select')) return;
+      const problem = phoneProblem(box.value);
+      // After the line above has been heard, which takes the old mistake away.
+      if (problem) setTimeout(() => set((s) => ({ ...s, fields: { ...s.fields, [box.name]: problem } })));
+    };
+    el.addEventListener('focusout', left);
+    return () => el.removeEventListener('focusout', left);
+  });
   /** Where the cursor was when the form was sent, until its answer has been shown. */
   const from = useRef<Element | null | undefined>(undefined);
   // The cursor goes to the first mistake in the same moment it is shown. Whoever is typing in another field by then keeps it there:
@@ -122,6 +148,36 @@ export function useSubmit() {
     }
   };
   return { ...state, form, run };
+}
+
+/** Everything that is missing, said at once and before anything is sent. The server checks all of it again. */
+export function need(missing: Record<string, string | null | false | undefined>) {
+  const wrong = Object.fromEntries(Object.entries(missing).filter(([, text]) => text)) as Record<string, string>, [first] = Object.values(wrong);
+  if (first) throw new SendError(first, 'check_fields', wrong);
+}
+/** Who it is, in every form the same words. */
+export const who = (v: Record<string, string>) => ({ name: v.name.trim().length < 2 && 'Enter your name.', phone: phoneProblem(v.phone) });
+
+/**
+ * What somebody typed is still there when the page is loaded again, or when they come back from another one. In this tab only, and gone when it was sent.
+ * `start` fills what is empty and was never typed. What is in a field already always wins.
+ */
+export function useKept(form: RefObject<HTMLFormElement | null>, name: string, fields: string[], when: unknown[] = [], start: Partial<Record<string, string>> = {}) {
+  const slot = `iw-form-${name}`;
+  const had = (): Record<string, string> => { try { return JSON.parse(sessionStorage.getItem(slot) ?? '{}') ?? {}; } catch { return {}; } };
+  useLayoutEffect(() => {
+    const el = form.current;
+    if (!el) return;
+    const box = (n: string) => el.elements.namedItem(n) as HTMLInputElement | null, before = had();
+    for (const n of fields) { const b = box(n), text = before[n] ?? start[n]; if (b && !b.value && text) b.value = text; }
+    const keep = (e: Event) => {
+      const { name: n, value } = e.target as HTMLInputElement;
+      if (fields.includes(n)) try { sessionStorage.setItem(slot, JSON.stringify({ ...had(), [n]: value })); } catch { /* Storage switched off: it lives as long as the page. */ }
+    };
+    el.addEventListener('input', keep);
+    return () => el.removeEventListener('input', keep);
+  }, when);
+  return () => { try { sessionStorage.removeItem(slot); } catch { /* Nothing was kept. */ } };
 }
 
 export const values = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>;

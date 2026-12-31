@@ -73,6 +73,8 @@ same commit as the work.
   itself is painted or made up, and its colour stays: a customer has to see what they get
 - A photo somebody chose is opened with `openPhoto` (`src/client/open-photo.ts`), never with `createImageBitmap` alone: phones save HEIC, which Chrome cannot open, and the owner's Samsung does
 - What the customer gets on paper (`DeskPaper.tsx`) has nothing on it that only staff need, and promises only what the owner typed under Settings
+- A phone number is checked by `phoneProblem` and written by `tidyPhone` (`src/lib/phone.ts`), in the browser and on the server. Search and the shop page understand words in one place, `src/lib/words.ts`
+- What a browser remembers (`src/client/mine.ts`) stays on the device, never holds a phone number without the customer's yes, and stands on the privacy page
 - Guests can always buy, book and track without an account
 
 ## Look and motion

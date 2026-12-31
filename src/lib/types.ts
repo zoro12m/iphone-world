@@ -59,6 +59,8 @@ export interface Product {
   /** For a pre-order: when it is expected, in the words of the shop. */
   arrives: string;
   sort_order: number;
+  /** When anything about it changed last. */
+  updated_at?: string;
 }
 
 export interface Category {

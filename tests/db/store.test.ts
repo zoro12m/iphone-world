@@ -1753,3 +1753,25 @@ describe('the weekly copy', () => {
     }
   });
 });
+
+describe('many prices at once', () => {
+  const now = async (slug: string) => (await pool.query('select id, price::float as was, storage_prices as was_sizes from products where slug = $1', [slug])).rows[0];
+
+  it('changes all of them, or none when one was changed in between or is on sale', async () => {
+    const slugs = ['magsafe-charger', 'usb-c-power-adapter'], [a, b] = await Promise.all(slugs.map(now));
+    try {
+      expect(await rpc('staff_set_prices', { p_changes: [{ ...a, price: a.was + 5, sizes: {} }, { ...b, price: b.was + 5, sizes: {} }] })).toEqual({ ok: true, data: 2 });
+      expect((await now(slugs[0])).was).toBe(a.was + 5);
+      // The second one still says what it was before.
+      const again = await rpc('staff_set_prices', { p_changes: [{ ...a, was: a.was + 5, price: 1, sizes: {} }, { ...b, price: 1, sizes: {} }] });
+      expect(again.ok).toBe(false);
+      expect(again.data.message).toBe('prices_changed');
+      expect((await now(slugs[0])).was).toBe(a.was + 5);
+      await pool.query('update products set compare_at_price = price + 50 where slug = $1', [slugs[0]]);
+      expect((await rpc('staff_set_prices', { p_changes: [{ ...a, was: a.was + 5, price: 1, sizes: {} }] })).ok).toBe(false);
+      expect((await raw('rpc/staff_set_prices', { p_changes: [] }, null)).ok).toBe(false);
+    } finally {
+      for (const [i, x] of [a, b].entries()) await pool.query('update products set price = $2, compare_at_price = null where slug = $1', [slugs[i], x.was]);
+    }
+  });
+});

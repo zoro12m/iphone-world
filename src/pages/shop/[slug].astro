@@ -5,6 +5,7 @@ import Photo from '~/components/Photo.astro';
 import ProductCard from '~/components/ProductCard.astro';
 import Buy from '~/islands/Buy';
 import GiftCard from '~/islands/GiftCard';
+import { place } from '~/config/shop';
 import Page from '~/layouts/Page.astro';
 import { conditionLabel, getCatalog, isAvailable, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { held } from '~/lib/card';
@@ -16,8 +17,10 @@ import { isCut, small } from '~/lib/photos';
 import { isWide, shapeOf, stillOf } from '~/lib/video';
 import { sizeWord } from '~/lib/pieces';
 import { otherSpecs, proofOf } from '~/lib/proof';
+import { storeId } from '~/lib/schema';
 import { getShop } from '~/lib/shop';
 import { productTerms } from '~/lib/terms';
+import { aboutProduct } from '~/lib/titles';
 import type { Product } from '~/lib/types';
 
 const [{ products, zones, tradeInValues, isSample }, shop] = await Promise.all([getCatalog(), getShop()]);
@@ -38,10 +41,16 @@ const fits = fitsList(product);
 const alike = (p: Product) => product.fits_all || fitUnknown(product) || p.fits_all || p.compatible_models.some((m) => product.compatible_models.includes(m));
 const kin = (phone ? others.filter(isPhone) : accessory ? accessories.filter(alike) : others.filter((p) => groupOf(p) === group.slug)).sort((a, b) => Number(groupOf(b) === group.slug) - Number(groupOf(a) === group.slug));
 // Little of the same kind: what else is there today, but never something made for another iPhone.
+/** Somebody who wanted a phone that is sold wants one like it: the same iPhone first, then the one closest in price. */
+const cost = lowestPrice(product), same = (p: Product) => Number(modelOf(p.name_en) !== model), away = (p: Product) => (p.price_on_request || cost < 10 ? 0 : Math.abs(lowestPrice(p) - cost));
+if (phone && !isAvailable(product)) kin.sort((a, b) => same(a) - same(b) || away(a) - away(b));
+/** The same iPhone, new for whoever looks at a used one and the other way round: the cheapest one that is there. */
+const twin = phone ? others.filter((p) => modelOf(p.name_en) === model && isPreOwned(p) !== isPreOwned(product) && isAvailable(p) && !p.price_on_request).sort((a, b) => lowestPrice(a) - lowestPrice(b))[0] : undefined;
 const related = [...kin, ...others.filter((p) => !kin.includes(p) && !goesWith.includes(p) && (!isAccessory(p) || (!phone && alike(p)) || fitUnknown(p) || p.fits_all))].slice(0, 4);
 const rows = [
+  ...(phone && !isAvailable(product) ? [{ eyebrow: 'In stock', title: 'The closest to this one', href: `/shop?show=${group.slug}`, all: 'See all', items: kin.slice(0, 4) }] : []),
   { eyebrow: 'Accessories', title: `Goes with your ${model}`, href: `/shop?${new URLSearchParams({ fits: model ?? '' })}`, all: 'See all that fits', items: goesWith },
-  { eyebrow: 'More from the shop', title: 'Also in stock today', href: '/shop', all: 'See all', items: related },
+  { eyebrow: 'More from the shop', title: 'Also in stock today', href: '/shop', all: 'See all', items: phone && !isAvailable(product) ? [] : related },
 ].filter((r) => r.items.length);
 const used = isPreOwned(product), gone = isGone(product);
 const proof = used ? proofOf(product) : [];
@@ -62,8 +71,9 @@ const facts = [
 const base = Astro.site ?? Astro.url.origin;
 const page = new URL(Astro.url.pathname, base).href;
 const pictures = (color?: string) => { const own = photos.filter((i) => i.color === color); return (own.length ? own : photos).map((i) => new URL(i.wall ?? i.url, base).href); };
+const words = product.description_en ? `${used ? `${named}. ` : ''}${product.description_en}` : aboutProduct(product, named);
 const about = {
-  name: product.name_en, ...(product.description_en && { description: product.description_en }), ...(product.brand && { brand: { '@type': 'Brand', name: product.brand } }),
+  name: product.name_en, description: product.description_en || words, ...(product.brand && { brand: { '@type': 'Brand', name: product.brand } }),
 };
 const schema = product.price_on_request ? undefined : (() => {
   const one = ({ storage, color, stock }: Product['pieces'][number], query: string) => ({
@@ -72,6 +82,7 @@ const schema = product.price_on_request ? undefined : (() => {
     offers: {
       '@type': 'Offer', price: Number(product.storage_prices[storage] ?? product.price), priceCurrency: 'USD', url: query ? `${page}?${query}` : page,
       availability: `https://schema.org/${product.preorder ? 'PreOrder' : stock > 0 ? 'InStock' : gone ? 'SoldOut' : 'OutOfStock'}`,
+      seller: { '@id': storeId(String(base)) },
       itemCondition: `https://schema.org/${{ new: 'NewCondition', used: 'UsedCondition', refurbished: 'RefurbishedCondition' }[product.condition]}`,
     },
   });
@@ -101,7 +112,8 @@ const delivery = [
 const tabs = [...(product.description_en ? [['story', 'Description']] : []), ['facts', 'Specifications'], ['delivery', 'Delivery'], ...(terms.length ? [['terms', terms.some((t) => t.name === 'Warranty') ? 'Warranty' : 'Returns']] : [])];
 const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
 ---
-<Page title={named} description={product.description_en ? `${used ? `${named}. ` : ''}${product.description_en}` : `${named} at iPhone World.`} schema={isSample ? undefined : schema} image={photos[0]?.wall ?? photos[0]?.url}>
+<Page title={`${named} in ${place.city}`} shareTitle={named} description={words.length > 300 ? `${words.slice(0, 297).replace(/\s+\S*$/, '')}\u2026` : words} schema={isSample ? undefined : schema} image={photos[0]?.wall ?? photos[0]?.url} imageAlt={[product.name_en, photos[0]?.color].filter(Boolean).join(', ')}
+  product={product.price_on_request ? undefined : { price: lowestPrice(product), there: isAvailable(product), used }} trail={[['Shop', '/shop'], [group.name, `/shop?show=${group.slug}`], [named, `/shop/${product.slug}`]]}>
   <div class="wrap page">
     <div class="product">
       <div class="gallery" data-gallery>
@@ -116,6 +128,10 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
               <video src={film} poster={stillOf(film)} controls playsinline muted loop preload="none" aria-label={`Video of ${product.name_en}`} />
             </figure>
           )}
+        </div>
+        <div class="look-bar">
+          {photos.length + (film ? 1 : 0) > 1 && <div class="turn"><button type="button" data-turn="-1" aria-label="Photo before"><Icon name="left" size={20} /></button><p class="num" data-which>1 of {photos.length + (film ? 1 : 0)}</p><button type="button" data-turn="1" aria-label="Next photo"><Icon name="right" size={20} /></button></div>}
+          <div class="look-do">{photos.length > 0 && <button type="button" data-closer><Icon name="search" size={20} />Look closer</button>}<button type="button" data-share data-name={product.name_en}><Icon name="share" size={20} /><span>Share</span></button></div>
         </div>
         {photos.length + (film ? 1 : 0) > 1 && (
           <div class="thumbs" role="group" aria-label={film ? 'Photos and video' : 'Photos'}>
@@ -142,6 +158,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
         )}
         <dl class="sure">
           {fitting && !fitUnknown(product) && <div><dt>Fits</dt><dd>{fitting}</dd></div>}
+          {twin && <div><dt>{isPreOwned(twin) ? 'Pre-owned' : 'New'}</dt><dd><a class="link" href={`/shop/${twin.slug}`}>The same iPhone from {money(lowestPrice(twin))}</a></dd></div>}
           <div><dt>Payment</dt><dd>Cash, when you get it</dd></div>
           <div><dt>Pick up</dt><dd>Free at the shop{shop.address && `, ${shop.address.join(', ')}`}</dd></div>
           {(zones.length > 0 || shop.announcement) && <div><dt>Delivery</dt><dd>{zones.length ? `${zones.map((z) => `${z.name_en}: ${Number(z.fee) ? money(Number(z.fee)) : 'free'}`).join(', ')}${shop.freeDeliveryOver > 0 ? `. Free from ${money(shop.freeDeliveryOver)}` : ''}` : shop.announcement}</dd></div>}
@@ -160,12 +177,16 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
       {terms.length > 0 && <div role="tabpanel" id="terms" aria-labelledby="tab-terms" tabindex="0" hidden><div class="terms">{terms.map((t) => <div><h3>{t.name}</h3>{t.text.map((line) => <p>{line}</p>)}</div>)}</div></div>}
     </section>
 
+    {/* The photo as large as it is. The page behind it stays where it was. */}
+    {photos.length > 0 && <dialog class="closer" aria-label={`Photos of ${product.name_en}`} data-dialog><div class="closer-room" tabindex="0" role="group" aria-label="Photo" data-room><img alt="" data-large /></div><div class="closer-bar"><p data-tip>Tap the photo to make it larger</p><button class="btn small" type="button" data-shut><Icon name="close" size={18} />Close</button></div></dialog>}
+
     {rows.map((r) => (
       <section class="part">
         <Head eyebrow={r.eyebrow} title={r.title} href={r.href} all={r.all} />
         <ul class="shelf swipe of-4">{r.items.map((p) => <li><ProductCard product={p} /></li>)}</ul>
       </section>
     ))}
+    <section class="part" data-seen={JSON.stringify([product.slug, product.name_en, photos[0] ? small(photos[0].url) : '', photos[0] && isCut(photos[0].url) ? 1 : 0])} hidden><Head eyebrow="On this device" title="What you looked at" /><ul class="seen"></ul></section>
   </div>
 </Page>
 
@@ -185,6 +206,13 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   .thumbs button { position: relative; flex: none; width: 80px; height: 80px; padding: 0; border: 0; border-radius: var(--r2); overflow: hidden; background: var(--tile); box-shadow: 0 0 0 1px var(--line); transition: box-shadow 160ms, transform 140ms var(--out); } .thumbs button:active { transform: scale(0.96); } .thumbs button[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--ink); }
   .thumbs img { width: 100%; height: 100%; object-fit: cover; } .thumbs .cut img { padding: 10%; object-fit: contain; }
   .play :global(svg) { position: absolute; inset: 0; margin: auto; box-sizing: content-box; padding: 9px; border-radius: 50%; background: #fff; color: var(--ink); fill: currentColor; }
+  .look-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; } .look-bar button { display: flex; align-items: center; justify-content: center; gap: 8px; min-width: 44px; min-height: 44px; padding: 0 8px; border: 0; border-radius: var(--r1); background: none; color: var(--ink); font-size: 0.9375rem; font-weight: 600; } .turn, .look-do { display: flex; align-items: center; } .look-do { gap: 8px; margin-inline-start: auto; } .turn { margin-inline-start: -8px; } .turn p { min-width: 48px; text-align: center; color: var(--text-soft); font-size: 0.9375rem; }
+  .view { touch-action: pan-y pinch-zoom; } .view :global(img) { -webkit-user-drag: none; user-select: none; }
+  .closer { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: #fff; } .closer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; } .closer::backdrop { background: #fff; }
+  .closer-room { overflow: auto; overscroll-behavior: contain; display: grid; place-items: center; cursor: zoom-in; } .closer-room:focus-visible { outline-offset: -4px; } .closer-room img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+  .closer-room[data-big] { display: block; cursor: zoom-out; } .closer-room[data-big] img { max-width: none; max-height: none; width: max(220vw, 110dvh * var(--ratio, 1)); }
+  .closer-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); } .closer-bar :global(svg) { flex: none; } .closer-bar button { flex: none; } .closer-bar p { color: var(--text-soft); font-size: 0.9375rem; }
+  .seen { display: flex; gap: 16px; overflow-x: auto; margin: -4px; padding: 4px; scrollbar-width: none; } .seen::-webkit-scrollbar { display: none; } .seen :global(a) { display: grid; grid-template-rows: auto 1fr; gap: 8px; width: 128px; color: var(--ink); font-size: 0.9375rem; font-weight: 600; line-height: 1.3; text-decoration: none; } .seen :global(img) { width: 128px; height: 128px; border-radius: var(--r2); object-fit: cover; background: #fff; box-shadow: var(--low); } .seen :global(img.cut) { padding: 10%; object-fit: contain; }
   .photo-note { color: var(--text-soft); font-size: 0.875rem; }
   .buy-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; padding: 16px 24px 32px; border-radius: var(--r4); background: #fff; box-shadow: var(--low); } h1 { margin-top: -16px; font-size: clamp(2rem, 1.5rem + 1.9vw, 3rem); overflow-wrap: anywhere; }
   .condition { width: fit-content; margin-block: -12px; padding: 4px 12px; border-radius: var(--r1); background: var(--mist); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink); font-size: 0.9375rem; font-weight: 600; }
@@ -207,6 +235,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
 </style>
 
 <script>
+  import { seenBefore } from '~/client/mine';
   import { linkFor, myPhone, onPhone } from '~/client/phone';
 
   // Made for some iPhones only: say at once whether the visitor's own is one of them.
@@ -247,6 +276,25 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   addEventListener('hashchange', opened);
   opened();
 
+  // What this browser looked at, newest first. A name and a picture only: a price from yesterday could be wrong today.
+  const seenRow = document.querySelector<HTMLElement>('[data-seen]');
+  if (seenRow) {
+    const here = JSON.parse(seenRow.dataset.seen!) as [string, string, string, number], before = seenBefore(here);
+    seenRow.hidden = !before.length;
+    seenRow.querySelector('ul')!.replaceChildren(...before.map(([slug, name, photo, cut]) => {
+      const li = document.createElement('li') as HTMLElement, a = document.createElement('a') as HTMLAnchorElement, img = document.createElement('img') as HTMLImageElement, b = document.createElement('span') as HTMLElement;
+      a.href = `/shop/${slug}`;
+      b.textContent = name;
+      Object.assign(img, { alt: '', loading: 'lazy', width: 128, height: 128, src: photo, className: cut ? 'cut' : '' });
+      // One that is not there any more, or a photo that changed, only leaves its picture out.
+      img.addEventListener('error', () => { img.style.visibility = 'hidden'; });
+      if (photo) a.appendChild(img);
+      a.appendChild(b);
+      li.appendChild(a);
+      return li;
+    }));
+  }
+
   const gallery = document.querySelector<HTMLElement>('[data-gallery]');
   if (gallery) {
     const photos = [...gallery.querySelectorAll<HTMLElement>('[data-photo]')];
@@ -265,6 +313,11 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
     const show = (i: number) => {
       photos.forEach((p, n) => { p.dataset.on = String(n === i); });
       thumbs.forEach((t, n) => t.setAttribute('aria-pressed', String(n === i)));
+      const which = gallery.querySelector('[data-which]');
+      if (which) which.textContent = `${i + 1} of ${photos.length}`;
+      // Only the row moves, never the page: a colour is chosen further down.
+      const small = thumbs[i], row = small?.parentElement;
+      if (small && row) row.scrollTo({ left: small.offsetLeft - (row.clientWidth - small.offsetWidth) / 2, behavior: calm.matches ? 'instant' : 'smooth' });
       waits = true;
       roll();
     };
@@ -279,6 +332,59 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
       }, { once: true });
     }
     thumbs.forEach((t, i) => t.addEventListener('click', () => show(i)));
+    const at = () => photos.findIndex((p) => p.dataset.on === 'true'), step = (by: number) => show((at() + by + photos.length) % photos.length);
+    gallery.querySelectorAll<HTMLElement>('[data-turn]').forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.turn))));
+    // A finger to the side turns the photo. Up and down still moves the page, and two fingers still make it larger.
+    const view = gallery.querySelector<HTMLElement>('.view')!;
+    let from: { x: number; y: number } | null = null, moved = false;
+    view.addEventListener('pointerdown', (e) => { moved = false; from = e.isPrimary && !(e.target as Element).closest('video') ? { x: e.clientX, y: e.clientY } : null; });
+    view.addEventListener('pointerup', (e) => {
+      if (!from) return;
+      const x = e.clientX - from.x, y = e.clientY - from.y;
+      from = null;
+      if (Math.abs(x) < 40 || Math.abs(x) < Math.abs(y) * 1.5) return;
+      moved = true;
+      if (photos.length > 1) step(x < 0 ? 1 : -1);
+    });
+    view.addEventListener('pointercancel', () => { from = null; });
+
+    // Looking closer: the largest photo there is, on the whole screen. A tap makes it twice as large around the place that was tapped.
+    const dialog = document.querySelector<HTMLDialogElement>('[data-dialog]'), closer = gallery.querySelector<HTMLElement>('[data-closer]');
+    if (dialog && closer) {
+      const large = dialog.querySelector<HTMLImageElement>('[data-large]')!, room = dialog.querySelector<HTMLElement>('[data-room]')!, tip = dialog.querySelector<HTMLElement>('[data-tip]')!;
+      const size = (big: boolean, x = 0.5, y = 0.5) => {
+        room.toggleAttribute('data-big', big);
+        tip.textContent = big ? 'Tap again to make it smaller' : 'Tap the photo to make it larger';
+        if (big) room.scrollTo({ left: room.scrollWidth * x - room.clientWidth / 2, top: room.scrollHeight * y - room.clientHeight / 2, behavior: 'instant' });
+      };
+      const open = () => {
+        const img = photos[Math.max(0, at())]?.querySelector('img') ?? photos[0].querySelector('img');
+        if (!img) return;
+        const best = (img.srcset || '').split(',').map((s) => s.trim().split(' ')).sort((a, b) => parseInt(b[1] ?? '0') - parseInt(a[1] ?? '0'))[0]?.[0];
+        large.src = best || img.src;
+        large.alt = img.alt;
+        size(false);
+        dialog.showModal();
+      };
+      large.addEventListener('load', () => dialog.style.setProperty('--ratio', String(large.naturalWidth / large.naturalHeight || 1)));
+      closer.addEventListener('click', open);
+      view.addEventListener('click', (e) => { if (!moved && !(e.target as Element).closest('video') && photos[at()]?.querySelector('img')) open(); });
+      room.addEventListener('click', (e) => { const r = large.getBoundingClientRect(); size(!room.hasAttribute('data-big'), (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
+      room.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); size(!room.hasAttribute('data-big')); } });
+      dialog.querySelector('[data-shut]')!.addEventListener('click', () => dialog.close());
+    }
+
+    // The link of the phone somebody has in mind, with its size and colour, to whoever they want to ask.
+    const share = gallery.querySelector<HTMLElement>('[data-share]')!, word = share.querySelector('span')!;
+    share.addEventListener('click', async () => {
+      const link = location.href.split('#')[0];
+      try {
+        if (navigator.share) return await navigator.share({ title: share.dataset.name, url: link });
+        await navigator.clipboard.writeText(link);
+        word.textContent = 'Link copied';
+        setTimeout(() => { word.textContent = 'Share'; }, 2600);
+      } catch { /* They changed their mind. */ }
+    });
     document.addEventListener('iw:colour', (e) => {
       const i = photos.findIndex((p) => p.dataset.color === (e as CustomEvent<string>).detail);
       if (i >= 0) show(i);

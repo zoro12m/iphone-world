@@ -1,9 +1,16 @@
 ---
+import Icon from '~/components/Icon.astro';
+import { phoneLink, whatsappLink } from '~/config/shop';
 import Page from '~/layouts/Page.astro';
+import { asSaid } from '~/lib/phone';
+import { getShop } from '~/lib/shop';
 const again = Astro.url.pathname === '/500' ? '/' : Astro.url.pathname + Astro.url.search;
+// What the shop knew a moment ago. Without it the page still opens.
+const shop = await getShop(), chat = whatsappLink(shop, 'Hello iPhone World, your site does not answer me. I wanted to ask:');
 ---
 <Page title="The shop is not answering" description="Try again in a minute." noindex>
   <div class="wrap page">
-    <div class="none"><h1>The shop is not answering</h1><p>This is on our side, not on yours. Wait a minute, then try again. Your bag is still there.</p><a class="btn" href={again}>Try again</a></div>
+    <div class="none"><h1>The shop is not answering</h1><p>This is on our side, not on yours. Wait a minute, then try again. Your bag is still there.</p>
+      <div class="row"><a class="btn" href={again}>Try again</a>{chat && <a class="btn line" href={chat} rel="noopener"><Icon name="whatsapp" size={21} />Ask on WhatsApp</a>}{shop.phone && <a class="btn line" href={phoneLink(shop.phone)}><Icon name="call" size={21} />{asSaid(shop.phone)}</a>}</div></div>
   </div>
 </Page>

@@ -12,7 +12,7 @@ async function look(args: { p_card?: string; p_number?: string; p_phone?: string
   return card;
 }
 
-const mine = z.object({ number: z.string().trim().min(4, 'Enter the reference of an order, like IW-7K2MQX.').max(20), phone: field.phone, card: z.uuid().optional() });
+const mine = z.object({ number: z.string().trim().min(4, 'Enter the reference of an order, like IW-7K2MQX.').max(20), phone: field.anyPhone, card: z.uuid().optional() });
 
 /** Guessing a reference is as slow here as in tracking. */
 export const POST = endpoint('LIMIT_WRITES', async ({ request }) => {

@@ -5,9 +5,10 @@ import { send } from '~/client/send';
 import { choiceQuery } from '~/lib/choice';
 import { money } from '~/lib/money';
 import { isPhone } from '~/lib/kind';
+import { phoneProblem } from '~/lib/phone';
 import { pieceName, sizeWord } from '~/lib/pieces';
 import type { Color, Piece } from '~/lib/types';
-import { Field, Ico, Note, useCount, useSubmit, values } from './ui';
+import { Ico, need, Note, PhoneField, useCount, useSubmit, values } from './ui';
 import './buy.css';
 
 interface Props {
@@ -195,10 +196,10 @@ function StockAlert({ slug, storage, color, one }: { slug: string; storage: stri
     <form method="post" class="buy-alert" ref={form} noValidate onSubmit={(e) => {
       e.preventDefault();
       const { phone } = values(e.currentTarget as HTMLFormElement);
-      void run(async () => { await send('stock-alerts', { slug, phone, storage: storage ?? '', color: color ?? '' }); setDone(true); });
+      void run(async () => { need({ phone: phoneProblem(phone) }); await send('stock-alerts', { slug, phone, storage: storage ?? '', color: color ?? '' }); setDone(true); });
     }}>
       <p><b>{one ? `${pieceName({ storage: storage ?? '', color: color ?? '' })} is sold out.` : 'Sold out for now.'}</b> Leave your number and we will message you when it is back.</p>
-      <Field label="Phone number" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />
+      <PhoneField error={fields.phone} />
       {message && !fields.phone && <Note>{message}</Note>}
       <button class="btn wide" disabled={busy}>{busy ? 'Saving' : 'Tell me when it is back'}</button>
     </form>

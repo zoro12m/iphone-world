@@ -5,7 +5,7 @@ import { send, SendError } from '~/client/send';
 import { wave, type Side } from '~/client/wave';
 import { statusText } from '~/config/services';
 import { money } from '~/lib/money';
-import { Field, niceDate, Note, useSubmit, values } from './ui';
+import { Field, Ico, niceDate, Note, useSubmit, values } from './ui';
 import './account.css';
 
 type Mode = 'in' | 'up' | 'reset' | 'new';
@@ -71,6 +71,7 @@ function Door({ auth, mode, setMode, onIn }: { auth: AuthConfig; mode: Mode; set
   const move = useRef<ReturnType<typeof wave> | null>(null);
   const moving = useRef(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [seen, setSeen] = useState(false);
   const { busy, message, fields, form, run } = useSubmit();
   const up = mode === 'up';
 
@@ -135,7 +136,7 @@ function Door({ auth, mode, setMode, onIn }: { auth: AuthConfig; mode: Mode; set
         <h1>{title}</h1>
         {up && <Field label="Name" name="name" autocomplete="name" error={fields.name} required />}
         {mode !== 'new' && <Field label="Email" name="email" type="email" autocomplete="email" error={fields.email} required />}
-        {mode !== 'reset' && <Field label="Password" name="password" type="password" autocomplete={mode === 'in' ? 'current-password' : 'new-password'} hint={mode === 'in' ? undefined : 'At least 8 characters.'} error={fields.password} required />}
+        {mode !== 'reset' && <div class="secret"><Field label="Password" name="password" type={seen ? 'text' : 'password'} autocomplete={mode === 'in' ? 'current-password' : 'new-password'} hint={mode === 'in' ? undefined : 'At least 8 characters.'} error={fields.password} required /><button type="button" aria-pressed={seen ? 'true' : 'false'} aria-label="Show the password" onClick={() => setSeen(!seen)}><Ico name="eye" /></button></div>}
         {notice && <p class="notice good" role="status">{notice}</p>}
         {message && !Object.keys(fields).length && <Note>{message}</Note>}
         <button class="btn wide" disabled={busy}>{busy ? 'One moment' : action}</button>

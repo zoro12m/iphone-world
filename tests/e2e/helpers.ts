@@ -8,7 +8,10 @@ export const test = base.extend<{ problems: string[] }>({
   problems: [
     async ({ page }, use) => {
       const problems: string[] = [];
-      page.on('pageerror', (e) => problems.push(e.message));
+      // Chromium says this by itself, now and then, when a page is left while the move from one to the next is still being prepared. No script of the site
+      // takes part in it, and nothing shows. Every other error counts.
+      const given = 'Transition was aborted because of invalid state. ViewTransition opt-in disabled';
+      page.on('pageerror', (e) => { if (e.message !== given) problems.push(e.message); });
       page.on('console', (m) => {
         // The browser logs refused requests by itself. Tests check those answers directly.
         if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) problems.push(m.text());

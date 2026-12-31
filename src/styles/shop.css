@@ -99,6 +99,13 @@
   .state { display: flex; align-items: center; gap: 4px 16px; min-height: 48px; margin-block: 16px; } .state > p { color: var(--text-soft); white-space: nowrap; } .state-end { display: flex; align-items: center; gap: 16px; min-width: 0; margin-inline-start: auto; }
   .pick { width: 100%; min-width: 0; min-height: 48px; padding: 0 40px 0 16px; appearance: none; overflow: hidden; border: 1px solid #d3d6cb; border-radius: var(--r2); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' fill='none' stroke='%23141512' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1.5 1.5 5.500 5.500 5.500-5.500'/%3E%3C/svg%3E") no-repeat right 16px center / 12px auto; font-size: 0.9375rem; font-weight: 500; text-overflow: ellipsis; }
 
+  /* Smaller letters than these make an iPhone zoom into the page as soon as somebody opens the list. */
+  @media (max-width: 999px) { .pick { font-size: 1rem; } }
+  /* A screen that is very low, or a page made four times as large: nothing may stay in the way. */
+  @media (max-height: 420px) { :is(.site-header, .tools-row, .buy-bar) { position: static !important; } }
+  /* On paper only what somebody came for. */
+  @media print { :is(.skip, .site-header, .dock, .footer, .look-row, .wa, .tools-row, .side, .state-end, .co-goes, [data-chat], [role='region'][aria-label='Notice']) { display: none !important; } .page { padding: 0; } * { box-shadow: none !important; } }
+
   /* A real order of things, so the numbers mean something. */
   .order-of { display: grid; gap: 16px; } .order-of li { display: grid; align-content: start; gap: 8px; padding: 24px; border-radius: var(--r3); background: #fff; box-shadow: var(--low); }
   .order-of li > span { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 8px; border-radius: 12px; background: var(--lime-wash); color: var(--deep); font: 700 1.25rem/1 var(--head); } .order-of h3 { font-size: 1.25rem; } .order-of p { color: var(--text-soft); }

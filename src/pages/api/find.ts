@@ -1,8 +1,8 @@
 import { json } from '~/lib/api';
 import { getCatalog, isAvailable, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { repairName, repairs } from '~/config/services';
-import { groupName } from '~/lib/kind';
-import { money, priceLabel } from '~/lib/money';
+import { groupName, onSale } from '~/lib/kind';
+import { lowestPrice, money, priceLabel } from '~/lib/money';
 import { small } from '~/lib/photos';
 import { getShop } from '~/lib/shop';
 import type { APIRoute } from 'astro';
@@ -17,11 +17,13 @@ export interface Answer {
   /** Other words a customer may use for it. */
   k: string;
   i?: string;
+  /** What it costs at least, for "under 500". Not there when it is sold out or has no price yet. */
+  p?: number;
 }
 
 const words: Record<string, string> = {
   screen: 'cracked broken display glass lcd touch dead lines', battery: 'dying dead drains weak health empty charge', camera: 'blurry lens shaking photo',
-  port: 'charging charge usb lightning loose', speaker: 'sound microphone mic quiet calls hear', back: 'glass cracked rear', water: 'wet liquid dropped sea pool',
+  port: 'charging charge usb socket loose', speaker: 'sound microphone mic quiet calls hear', back: 'glass cracked rear', water: 'wet liquid dropped sea pool',
   software: 'update stuck data transfer move storage full backup slow',
 };
 
@@ -34,18 +36,21 @@ export const GET: APIRoute = async ({ cache }) => {
   const answers: Answer[] = [
     ...products.filter((p) => !isGone(p)).sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a))).map((p): Answer => ({
       t: 'Products', n: p.name_en, h: `/shop/${p.slug}`, i: p.images[0] && small(p.images[0].url),
-      d: isAvailable(p) ? `${isPreOwned(p) ? 'Pre-owned, ' : ''}${priceLabel(p)}` : 'Sold out for now',
-      k: [p.brand, groupName(p), isPreOwned(p) ? 'used second hand' : 'new', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' '),
+      d: isAvailable(p) ? `${isPreOwned(p) ? 'Pre-owned, ' : ''}${priceLabel(p)}` : 'Sold out for now', p: isAvailable(p) && !p.price_on_request ? lowestPrice(p) : undefined,
+      k: [p.brand, groupName(p), isPreOwned(p) ? 'used' : 'new', onSale(p) ? 'sale' : '', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' '),
     })),
-    ...repairs.map((r): Answer => ({ t: 'Repairs', n: `${r.name} repair`, d: r.what, h: `/repair?fix=${r.slug}`, k: `fix service ${words[r.slug]}` })),
+    ...repairs.map((r): Answer => ({ t: 'Repairs', n: `${r.name} repair`, d: r.what, h: `/repair?fix=${r.slug}`, k: `repair ${words[r.slug]}` })),
     ...repairPrices.map((r): Answer => ({
       t: 'Repairs', n: `${r.model} ${repairName(r.service).toLowerCase()} repair`, d: `${money(Number(r.price))}${r.minutes ? `, about ${r.minutes} minutes` : ''}`,
-      h: `/repair?${new URLSearchParams({ fix: r.service, model: r.model })}`, k: `fix service ${words[r.service] ?? ''}`,
+      h: `/repair?${new URLSearchParams({ fix: r.service, model: r.model })}`, k: `repair ${words[r.service] ?? ''}`,
     })),
-    ...[...best].map(([model, value]): Answer => ({ t: 'Trade in', n: `Trade in ${model}`, d: `Up to ${money(value)}`, h: `/trade-in?${new URLSearchParams({ model })}`, k: 'sell old value worth exchange swap' })),
-    { t: 'Help', n: 'Track an order or repair', d: 'With your reference and phone number', h: '/track', k: 'where status delivery parcel' },
+    ...[...best].map(([model, value]): Answer => ({ t: 'Trade in', n: `Trade in ${model}`, d: `Up to ${money(value)}`, h: `/trade-in?${new URLSearchParams({ model })}`, k: 'tradein sell old value worth' })),
+    ...(best.size ? [] : [{ t: 'Trade in', n: 'Trade in your old iPhone', d: 'Tell us about it and get an offer', h: '/trade-in', k: 'tradein sell old value worth' } as const]),
+    ...(products.some((p) => onSale(p) && isAvailable(p)) ? [{ t: 'Help', n: 'What is on sale', d: 'Everything that costs less today', h: '/sale', k: 'sale discount offer deal' } as const] : []),
+    { t: 'Help', n: 'Track an order or repair', d: 'With your reference and phone number', h: '/track', k: 'where status parcel my order tracking' },
+    { t: 'Help', n: 'Delivery, payment and warranty', d: 'How buying from us works', h: '/help', k: 'delivery shipping payment cash installment warranty return refund pickup exchange' },
     { t: 'Help', n: 'Help me choose', d: 'Three questions, then what suits you', h: '/choose', k: 'recommend advice gift present which suggest guide budget cheap' },
-    { t: 'Help', n: 'Contact the shop', d: 'Write to us and we reply', h: '/contact', k: 'ask question help phone whatsapp address hours open location support' },
+    { t: 'Help', n: 'Contact the shop', d: shop.hours ? shop.hours[0] : 'Write to us and we reply', h: '/contact', k: 'ask question help phone number call whatsapp address hours open location support icloud unlock locked' },
     ...(shop.accounts ? [{ t: 'Help', n: 'Your account', d: 'Orders, repairs and trade-ins in one place', h: '/account', k: 'login sign in password' } as const] : []),
   ];
   return json(answers, 200, { 'Cache-Control': 'public, max-age=60' });

@@ -15,6 +15,7 @@ import { plain, readyFor, readyIphones } from '~/lib/ready';
 import { FromLedger, hasWords, needPrice, Waiting, waitingGroups, type Alike } from './DeskLedger';
 import { ask, Empty, FindBox, Heads, say, sorted, sure, useMore, unsaved, type Sort } from './desk-parts';
 import { FrameWindow } from './DeskFrame';
+import { ManyPrices } from './DeskMany';
 import { DeskLabels } from './DeskLabels';
 import { Camera, ScanWindow, type Heard } from './DeskScan';
 import { Asked, Book, Move, type Reason } from './DeskStock';
@@ -111,6 +112,7 @@ export default function Products({ data, save, go, place }: Screen) {
   const [moving, setMoving] = useState<{ product: DeskProduct; reason: Reason; piece?: { storage: string; color: string } | null } | null>(null);
   /** The phones of the ledger that the open form puts in the shop. */
   const [putting, setPutting] = useState<Alike | null>(null);
+  const [many, setMany] = useState<DeskProduct[] | null>(null);
   // A link can open one product, the form for a new one, or the window to sell one: "sell-12".
   useEffect(() => {
     const p = data.products.find((x) => String(x.id) === pick), todo = readPick(pick), product = todo && data.products.find((x) => x.id === todo.id);
@@ -178,7 +180,8 @@ export default function Products({ data, save, go, place }: Screen) {
         ))}
       </ul>
       {part.more}
-      <p class="dk-links dk-under"><a class="link" href={linkTo('Products', 'categories')}>Change the categories</a>{data.ledger?.link && <a class="link" href={linkTo('Products', 'ledger')}>Phones from your ledger</a>}</p>
+      {many && <ManyPrices rows={many} save={save} onClose={() => setMany(null)} />}
+      <p class="dk-links dk-under">{found.length > 1 && <button class="link" type="button" onClick={() => setMany(found)}>Change many prices</button>}<a class="link" href={linkTo('Products', 'categories')}>Change the categories</a>{data.ledger?.link && <a class="link" href={linkTo('Products', 'ledger')}>Phones from your ledger</a>}</p>
       {windows}
     </>
   );
@@ -236,6 +239,8 @@ function Editor({ draft, phones, data, save, go, onClose, onCount, onCopy }: { d
   const box = useRef<HTMLDialogElement>(null);
   const { busy, message, form, run } = useSubmit();
   const owner = data.staff.role === 'owner';
+  // What is left of the price while somebody types it, so nobody needs a calculator. For the owner only.
+  const asksNow = d.price_on_request || !d.price.trim() ? NaN : Number(d.price), gain = owner && d.cost_price.trim() && asksNow >= 0 ? asksNow - Number(d.cost_price) : null;
   /** A phone from the ledger is one size in one colour, so tapping another one takes the place of the first. */
   const one = Boolean(phones);
   useLayoutEffect(() => box.current?.showModal(), []);
@@ -356,6 +361,10 @@ function Editor({ draft, phones, data, save, go, onClose, onCount, onCopy }: { d
     e.preventDefault();
     // Sizes and colours are quick to tap, so the numbers are quick to forget.
     if (d.id === null && several && !counted && d.active && !d.preorder && !await ask({ title: 'You have not said how many you have', text: 'Without a number for each size and colour, the shop shows this product as sold out.', yes: 'Save it as sold out', no: 'Go back and count' })) return;
+    // A number with a digit too few is the dearest mistake there is, and the shop would sell for it.
+    const asks = d.price_on_request || !d.active ? NaN : Math.min(...[d.price, ...sizes.map((s) => s.price)].filter((v) => v.trim()).map(Number)), paid = owner && d.cost_price.trim() ? Number(d.cost_price) : NaN;
+    if ((d.price !== draft.price || d.cost_price !== draft.cost_price || JSON.stringify(d.sizes) !== JSON.stringify(draft.sizes)) && (asks < paid || (isPhone(d) && asks < 30))
+      && !await ask({ title: `Really ${money(asks)}?`, text: asks < paid ? `It cost you ${money(paid)}, so you would lose ${money(paid - asks)} on each one.` : 'That is very little for a phone, and customers can order it for that.', yes: 'Yes, that is the price', no: 'Go back', bad: false })) return;
     void run(async () => {
       const product = productOf(d, { was: draft, owner, fit });
       if (d.newCategory !== undefined) {
@@ -398,7 +407,7 @@ function Editor({ draft, phones, data, save, go, onClose, onCount, onCopy }: { d
         <div class="dk-3">
           <label class="field"><span>Price in $</span><input type="number" min="0" step="any" inputMode="decimal" {...text('price')} /></label>
           <label class="field"><span>Old price, if it is reduced</span><input type="number" min="0" step="any" inputMode="decimal" {...text('compare_at_price')} /></label>
-          {owner && <label class="field"><span>Your cost (private)</span><input type="number" min="0" step="any" inputMode="decimal" {...text('cost_price')} />{d.id !== null && d.cost_price !== draft.cost_price && <span class="hint">For all {draft.stock} pieces you have</span>}</label>}
+          {owner && <label class="field"><span>Your cost (private)</span><input type="number" min="0" step="any" inputMode="decimal" {...text('cost_price')} />{d.id !== null && d.cost_price !== draft.cost_price && <span class="hint">For all {draft.stock} pieces you have</span>}{gain !== null && <span class="hint" aria-live="polite">{gain < 0 ? `You lose ${money(-gain)} on each` : `You earn ${money(gain)} on each${asksNow > 0 ? `, ${Math.round((gain / asksNow) * 100)}% of the price` : ''}`}</span>}</label>}
         </div>
         <label class="field"><span>Short description</span><textarea maxLength={2000} value={d.description_en} onInput={(e) => set({ description_en: (e.target as HTMLTextAreaElement).value })} /></label></section>
         <fieldset><legend class="label">{phone || !d.name_en.trim() ? 'Storage sizes' : 'Storage or size'}</legend>

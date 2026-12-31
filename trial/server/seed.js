@@ -113,7 +113,10 @@ export async function seed(trial, db) {
   await send('/api/messages', { ...who('Omar (made up)', 6), body: 'Do you have a case for the iPhone 16?', key: key() }, false);
 
   // ------------------------------------------------------------ how to reach the shop, and what customers said: all of it made up
-  await db.query('insert into public.settings (key, value) select key, value from jsonb_each($1::jsonb) on conflict (key) do update set value = excluded.value', [JSON.stringify({ whatsapp: '96170000001', phoneDisplay: '70 000 001', addressEn: 'Trial street 1\nTrial town' })]);
+  await db.query('insert into public.settings (key, value) select key, value from jsonb_each($1::jsonb) on conflict (key) do update set value = excluded.value', [JSON.stringify({ whatsapp: '96170000001', phoneDisplay: '70 000 001', addressEn: 'Trial street 1\nTrial town',
+    hoursEn: 'Monday to Saturday: 9:00 to 20:00\nSunday: closed', freeDeliveryOver: 100, warrantyNew: 'One year. A made-up text of the trial.', warrantyUsed: 'Three months. A made-up text of the trial.', returns: 'Seven days in the closed box. A made-up text of the trial.' })]);
+  await db.query("insert into public.repair_prices (model, service, price) values ('iPhone 13', 'screen', 95), ('iPhone 13', 'battery', 45), ('iPhone 14', 'screen', 120), ('iPhone 14', 'battery', 55), ('iPhone 15 Pro', 'screen', 210) on conflict do nothing");
+  await db.query("insert into public.promo_codes (code, type, value) values ('TRIAL10', 'percent', 10) on conflict do nothing");
   await send('/api/staff/desk', { type: 'reviews', reviews: [
     ['Rami', 5, 'They told me the price before they opened my phone, and it was ready the same day.', 'Repair'], ['Lea', 5, 'My iPhone came as described, with a new cable in the box.', 'iPhone 15 Pro'],
     ['Omar', 4, 'Good prices, and they answer quickly on WhatsApp.', 'AirPods Pro'], ['Yara', 5, 'I traded in my old one and paid only the rest.', 'Trade in'], ['Hadi', 5, 'Kind people. They moved all my photos to the new phone.', 'iPhone 13'],
@@ -137,6 +140,8 @@ export async function seed(trial, db) {
   const id = (s) => d.products.find((p) => p.slug === s).id;
   await send('/api/staff/buying', { type: 'purchase', key: key(), supplier: 'Trial supplier', phone: '', day: day(3), note: '', paid: 200, pay_by: day(-2), ledger: false, lines: [
     { product_id: id('magsafe-charger'), quantity: 10, unit_cost: 22 }, { product_id: id('airpods-pro'), quantity: 2, unit_cost: 140 }] });
+  // What everything costs now: a step of the trial is done when that changed.
+  await db.query("insert into public.settings (key, value) select 'trialPrices', json_build_object('last', max(id), 'sum', sum(price))::jsonb from public.products");
   await trial.together();
   await trial.signOut();
   return said;

@@ -12,8 +12,9 @@ import Page from '~/layouts/Page.astro';
 import { whatsappLink } from '~/config/shop';
 import { getCatalog, isAvailable, isGone, pageCache } from '~/lib/catalog';
 import { arrange, best } from '~/lib/home';
+import { siteSchema, storeSchema } from '~/lib/schema';
 import { getShop } from '~/lib/shop';
-import { groupOf, groups, isAccessory, isPhone, onSale, ownCategories } from '~/lib/kind';
+import { groupOf, groups, isAccessory, onSale, ownCategories } from '~/lib/kind';
 import { isCut, small } from '~/lib/photos';
 import type { Product } from '~/lib/types';
 
@@ -41,18 +42,10 @@ const ways = [
   { name: 'Trade in', href: '/trade-in', text: found.tradeInValues.length ? 'Get an estimate' : 'Ask for an offer', photo: '/photos/tile-owned-500.webp' },
 ];
 
-const schema = {
-  '@context': 'https://schema.org',
-  '@type': 'MobilePhoneStore',
-  name: shop.name,
-  url: Astro.site ?? Astro.url.origin,
-  ...(shop.phone && { telephone: shop.phone }),
-  ...(shop.address && { address: shop.address.join(', ') }),
-  ...(shop.mapUrl && { hasMap: shop.mapUrl }),
-  ...(shop.email && { email: shop.email }),
-};
+const base = String(Astro.site ?? Astro.url.origin);
+const schema = [storeSchema(shop, base), siteSchema(shop, base)];
 ---
-<Page title={shop.name} description="Buy new and pre-owned iPhones, send us your repair or trade in your old iPhone at iPhone World." schema={schema}>
+<Page title={shop.name} description="Buy new and pre-owned iPhones, get a price for a repair or trade in your old iPhone at iPhone World in Tripoli, Lebanon. Pay cash when you get it." schema={schema}>
   <Hero next={goods.some(isAccessory) ? 'fits' : !chat && found.repairPrices.length ? 'prices' : 'repair'} />
   {shop.brands.length > 0 && <Brands names={shop.brands} />}
   <Arrivals items={banner} />

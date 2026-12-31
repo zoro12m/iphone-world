@@ -8,7 +8,8 @@ import move from '~/client/move.js?raw';
 import Footer from '~/components/Footer.astro';
 import Header from '~/components/Header.astro';
 import Icon from '~/components/Icon.astro';
-import { whatsappLink } from '~/config/shop';
+import { place, whatsappLink } from '~/config/shop';
+import { trailSchema } from '~/lib/schema';
 import { getShop } from '~/lib/shop';
 import { isConfigured } from '~/lib/supabase';
 
@@ -18,21 +19,35 @@ interface Props {
   /** Keep private pages out of search results. */
   noindex?: boolean;
   image?: string;
-  schema?: Record<string, unknown>;
+  /** What the picture shows, for somebody who cannot see it. */
+  imageAlt?: string;
+  /** The address search engines keep, when what stands behind the question mark makes it another page. */
+  path?: string;
+  /** Where the page stands, after Home: name and address of each step. */
+  trail?: [string, string][];
+  /** What stands in a chat when somebody sends the link, when that is not the title. */
+  shareTitle?: string;
+  /** Price and stock of a product, for the cards other sites make of a link. */
+  product?: { price: number; there: boolean; used: boolean };
+  schema?: Record<string, unknown> | Record<string, unknown>[];
   /** The staff desk: without the header, the end and the look of the shop. */
   bare?: boolean;
   /** What the site becomes when somebody puts it on their Home Screen. */
   manifest?: string;
 }
-const { title, description, image, schema, bare = false, manifest = '/site.webmanifest' } = Astro.props;
+const { title, description, image, imageAlt, path, trail, shareTitle, product, schema, bare = false, manifest = '/site.webmanifest' } = Astro.props;
 // The test address is for the owner, not for Google.
 const noindex = Astro.props.noindex || Astro.url.hostname.startsWith('new.');
 const shop = await getShop();
 // Not at the checkout, where it would sit on top of the order.
 const chat = bare || Astro.url.pathname.startsWith('/checkout') ? null : whatsappLink(shop, 'Hello iPhone World, I have a question');
-const fullTitle = title === shop.name ? `${shop.name}: ${shop.tagline}` : `${title} | ${shop.name}`;
+const fullTitle = title === shop.name ? `${shop.name} ${place.city}: ${shop.tagline}` : `${title} | ${shop.name}`;
 const site = Astro.site ?? Astro.url.origin;
-const canonical = new URL(Astro.url.pathname, site);
+const canonical = new URL(path ?? Astro.url.pathname, site);
+const said = shareTitle ? `${shareTitle} | ${shop.name}` : fullTitle;
+// Everything about this page in one piece, so a search engine reads it together.
+const known = [...(schema ? [schema].flat() : []), ...(trail ? [trailSchema(trail, String(site))] : [])].map(({ '@context': _context, ...x }) => x);
+const facts = known.length ? { '@context': 'https://schema.org', '@graph': known } : null;
 const share = new URL(image ?? '/share.png', site);
 ---
 <!doctype html>
@@ -47,17 +62,23 @@ const share = new URL(image ?? '/share.png', site);
     <meta name="description" content={description} />
     {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <meta name="theme-color" content={bare ? '#1c1c1c' : '#ffffff'} />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href={manifest} />
     {(bare ? [deskFont] : [textFont, headFont]).map((font) => <link rel="preload" href={font} as="font" type="font/woff2" crossorigin />)}
-    <meta property="og:title" content={fullTitle} />
+    <meta property="og:site_name" content={shop.name} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:title" content={said} />
     <meta property="og:description" content={description} />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={product ? 'product' : 'website'} />
     <meta property="og:url" content={canonical} />
     <meta property="og:image" content={share} />
+    <meta property="og:image:alt" content={image ? (imageAlt ?? title) : `${shop.name}, ${shop.tagline}`} />
+    {!image && <><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /></>}
+    {product && <><meta property="product:price:amount" content={String(product.price)} /><meta property="product:price:currency" content="USD" /><meta property="product:availability" content={product.there ? 'in stock' : 'out of stock'} /><meta property="product:condition" content={product.used ? 'used' : 'new'} /></>}
     <meta name="twitter:card" content="summary_large_image" />
-    {schema && <script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />}
+    {facts && <script is:inline type="application/ld+json" set:html={JSON.stringify(facts).replaceAll('<', '\\u003c')} />}
     <slot name="head" />
   </head>
   <body>
@@ -72,7 +93,9 @@ const share = new URL(image ?? '/share.png', site);
     {chat && <aside aria-label="Chat" data-chat data-away><a class="wa" href={chat} target="_blank" rel="noopener" aria-label="Message us on WhatsApp"><Icon name="whatsapp" size={26} /></a></aside>}
     <script>
       import { watchChat } from '~/client/count';
+      import { keepCode } from '~/client/mine';
       watchChat();
+      keepCode();
       // The round button waits while something like it is on the screen, or something it would lie on: see `data-chat-waits`.
       const chat = document.querySelector('[data-chat]'), waits = new Set<Element>();
       const seen = new IntersectionObserver((list) => {

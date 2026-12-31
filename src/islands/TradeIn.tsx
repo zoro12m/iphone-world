@@ -1,10 +1,12 @@
 import { useLayoutEffect, useMemo, useState } from 'preact/hooks';
+import { keepRef } from '~/client/mine';
 import { myPhone } from '~/client/phone';
 import { send, submissionKey } from '~/client/send';
+import { whatsappLink } from '~/config/shop';
 import { money } from '~/lib/money';
 import { batteries, conditions, estimate, leftToPay } from '~/lib/trade-in';
 import type { TradeInValue } from '~/lib/types';
-import { Field, Note, useCount, useSubmit, values } from './ui';
+import { Field, Ico, need, Note, PhoneField, useCount, useKept, useSubmit, values, who } from './ui';
 import './trade-in.css';
 
 /** A phone somebody can have for their old one. */
@@ -13,19 +15,20 @@ interface Props {
   prices: TradeInValue[];
   /** Phones that are there now, for "what would I pay". */
   phones?: Next[];
+  whatsapp: string | null;
 }
 
 const key = submissionKey('trade-in');
 const OTHER = 'Another model';
 const label = (p: Next) => [p.name, p.storage].filter(Boolean).join(', ');
 
-export default function TradeIn({ prices, phones = [] }: Props) {
+export default function TradeIn({ prices, phones = [], whatsapp }: Props) {
   const models = useMemo(() => [...new Set(prices.map((p) => p.model))], [prices]);
   const [model, setModel] = useState(models[0] ?? OTHER);
   const sizes = prices.filter((p) => p.model === model);
   const [storage, setStorage] = useState('');
   const size = sizes.find((s) => s.storage === storage) ?? sizes[0];
-  const [condition, setCondition] = useState<string>('good');
+  const [condition, setCondition] = useState<string>('');
   const [battery, setBattery] = useState('');
   const [wanted, setWanted] = useState('');
   const [sent, setSent] = useState<{ number: string } | null>(null);
@@ -43,23 +46,32 @@ export default function TradeIn({ prices, phones = [] }: Props) {
     if (next) setWanted(label(next));
   }, []);
 
-  const range = size ? estimate(Number(size.value), condition, battery) : { low: 0, high: 0 };
+  /** Before somebody said how it looks, only the most it can be worth is true. */
+  const range = size ? estimate(Number(size.value), condition || 'flawless', battery) : { low: 0, high: 0 };
   const next = phones.find((p) => label(p) === wanted);
-  const pay = next && size ? leftToPay(next.price, range) : null;
+  const pay = next && size && condition ? leftToPay(next.price, range) : null;
   const low = useCount(range.low);
   const high = useCount(range.high);
 
+  const cleared = useKept(form, 'trade-in', ['name', 'phone', 'other', 'otherStorage'], [Boolean(size)]);
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     const v = values(e.currentTarget as HTMLFormElement);
     void run(async () => {
+      need({ model: !size && (v.other ?? '').trim().length < 2 && 'Write which model it is.', storage: !size && (v.otherStorage ?? '').trim().length < 2 && 'Write the storage size, like 128GB.', condition: !condition && 'Choose the condition.', ...who(v) });
       const result = await send<{ number: string }>('trade-ins', {
         key: key.get(), model: size ? model : v.other, storage: size?.storage ?? v.otherStorage, condition, battery, wanted, name: v.name, phone: v.phone,
       });
       key.done();
+      cleared();
+      keepRef(result.number);
       setSent(result);
     });
   };
+
+  // The same question for whoever would rather send a photo of the phone. It carries what they chose and nothing else.
+  const state = conditions.find((c) => c.slug === condition), charge = batteries.find((b) => b.slug === battery && b.slug);
+  const chat = whatsappLink({ whatsapp }, `Hello iPhone World, I want to trade in ${size ? `my ${[model, size.storage].filter(Boolean).join(', ')}` : 'my phone'}.${state ? ` Condition: ${state.name.toLowerCase()}.` : ''}${charge ? ` Battery: ${charge.name.toLowerCase()}.` : ''}${wanted ? ` I would like the ${wanted}.` : ''} What is it worth?`);
 
   if (sent) {
     return (
@@ -97,9 +109,10 @@ export default function TradeIn({ prices, phones = [] }: Props) {
           <legend class="label">Condition</legend>
           <div class="choices two">
             {conditions.map((c) => (
-              <label class="choice" key={c.slug}><input type="radio" name="condition" checked={condition === c.slug} onChange={() => setCondition(c.slug)} /><span>{c.name}<small>{c.what}</small></span></label>
+              <label class="choice" key={c.slug}><input type="radio" name="condition" checked={condition === c.slug} aria-invalid={fields.condition ? 'true' : undefined} onChange={() => { setCondition(c.slug); }} /><span>{c.name}<small>{c.what}</small></span></label>
             ))}
           </div>
+          {fields.condition && <p class="error">{fields.condition}</p>}
         </fieldset>
         <fieldset>
           <legend class="label">Battery health</legend>
@@ -121,9 +134,10 @@ export default function TradeIn({ prices, phones = [] }: Props) {
       <div class="ti-offer">
         {size ? (
           <>
-            <p class="ti-label">Your {model} is worth about</p>
-            <p class="ti-price num" aria-hidden="true">{money(low)}<span> to </span>{money(high)}</p>
-            <p class="sr" aria-live="polite">{money(range.low)} to {money(range.high)}</p>
+            <p class="ti-label">Your {model} is worth {condition ? 'about' : 'up to'}</p>
+            <p class="ti-price num" aria-hidden="true">{condition && <>{money(low)}<span> to </span></>}{money(high)}</p>
+            <p class="sr" aria-live="polite">{condition ? `${money(range.low)} to ${money(range.high)}` : `Up to ${money(range.high)}`}</p>
+            {!condition && <p class="ti-small">Choose the condition and you see what yours is worth.</p>}
           </>
         ) : <p class="ti-price words">We will price it for you</p>}
         {next && (
@@ -135,9 +149,10 @@ export default function TradeIn({ prices, phones = [] }: Props) {
         )}
         <p class="ti-small">{size && 'This is an estimate of today. '}The price depends on the glass, the battery and whether everything works, and we {size ? 'confirm' : 'agree'} it after we check the phone.</p>
         <Field label="Your name" name="name" autocomplete="name" error={fields.name} required />
-        <Field label="Phone number" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />
+        <PhoneField error={fields.phone} />
         {message && <Note>{message}</Note>}
         <button class="btn wide" disabled={busy}>{busy ? 'Sending' : 'Ask for an offer'}</button>
+        {chat && <a class="btn line wide" href={chat} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />Ask on WhatsApp</a>}
       </div>
     </form>
   );

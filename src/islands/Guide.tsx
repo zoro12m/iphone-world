@@ -15,25 +15,25 @@ const amounts: Record<Need, number[]> = { case: [20, 40, 60], power: [25, 50, 10
 const NONE = 'none';
 
 /** Three questions, one at a time, then up to three products with the reason for each. A link can bring the answers with it. Without scripts the first question opens the shop. */
-export default function Guide({ options: packed }: { options: Packed[] }) {
+export default function Guide({ options: packed, asked = '' }: { options: Packed[]; /** The answers in the link, so the server draws what they lead to and nothing jumps. */ asked?: string }) {
   const options = useMemo(() => packed.map((o): Option => ({ ...o, choices: unpack(o.choices) })), [packed]);
   const here = needs.filter((n) => options.some((o) => o.need === n.slug));
-  const [step, setStep] = useState(0);
-  const [model, setModel] = useState('');
-  const [need, setNeed] = useState<Need | ''>('');
-  const [budget, setBudget] = useState('');
+  const [first] = useState(() => {
+    const q = new URLSearchParams(asked), phone = q.get('for') ?? '', known = iphones.includes(phone), wish: Need | '' = here.find((n) => n.slug === q.get('need'))?.slug ?? '';
+    return { wish, model: known ? phone : wish && NONE, budget: /^\d{1,5}$/.test(q.get('max') ?? '') ? q.get('max')! : '' };
+  });
+  const [step, setStep] = useState(first.wish ? 3 : 0);
+  const [model, setModel] = useState(first.model);
+  const [need, setNeed] = useState<Need | ''>(first.wish);
+  const [budget, setBudget] = useState(first.budget);
   const [ready, setReady] = useState(false);
   const root = useRef<HTMLFormElement>(null), title = useRef<HTMLHeadingElement>(null), moved = useRef(false);
 
-  // Read the link and the remembered iPhone after the first render, so it matches what the server sent. But before anybody can
+  // Read the remembered iPhone after the first render, so it matches what the server sent. But before anybody can
   // choose something: `useEffect` comes after the next picture, and would put the remembered one over their choice.
   useLayoutEffect(() => {
-    const asked = new URLSearchParams(location.search);
-    const phone = asked.get('for') ?? myPhone(), wish = here.find((n) => n.slug === asked.get('need'));
-    if (iphones.includes(phone)) setModel(phone);
-    if (/^\d{1,5}$/.test(asked.get('max') ?? '')) setBudget(asked.get('max')!);
-    // A link with an answer to the second question goes straight to the products.
-    if (wish) { setNeed(wish.slug); if (!iphones.includes(phone)) setModel(NONE); setStep(3); }
+    const phone = myPhone();
+    if (!new URLSearchParams(asked).has('for') && iphones.includes(phone)) setModel(phone);
     setReady(true);
   }, []);
   useEffect(() => {

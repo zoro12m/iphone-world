@@ -1,0 +1,60 @@
+---
+import Reach from '~/components/Reach.astro';
+import Top from '~/components/Top.astro';
+import { place } from '~/config/shop';
+import Page from '~/layouts/Page.astro';
+import { getCatalog, pageCache } from '~/lib/catalog';
+import { money } from '~/lib/money';
+import { getShop } from '~/lib/shop';
+
+Astro.cache.set(pageCache);
+// This page also has to open when the database does not answer.
+const [{ zones, products }, shop] = await Promise.all([getCatalog().catch(() => ({ zones: [], products: [] })), getShop()]);
+const { terms: t } = shop, at = shop.address?.join(', '), used = products.some((p) => p.condition !== 'new');
+/** Only what the shop really does and what the owner typed in the desk. What nobody has typed yet is a question to the shop, never a guess. */
+interface Section { id: string; title: string; lines: string[]; ask?: string }
+const sections: Section[] = [
+  { id: 'order', title: 'How an order goes', lines: ['Put what you want in the bag and leave your name, your number and where it should go. You need no account.', 'We call you to confirm it. Nothing is on its way before that.', 'You get a reference. With it and your phone number you see where your order is.'] },
+  { id: 'payment', title: 'Payment', lines: ['Cash, when you get it: at your door, or at the shop when you pick it up.', `Prices are in US dollars.${zones.length ? ' The total you see before you order is what you pay.' : ''}`] },
+  { id: 'delivery', title: 'Delivery', lines: [
+    ...(shop.announcement && /deliver/i.test(shop.announcement) ? [`${shop.announcement}.`.replace(/([.!])\.$/, '$1')] : []),
+    ...(shop.freeDeliveryOver > 0 ? [`Free from ${money(shop.freeDeliveryOver)}.`] : []), ...(zones.length ? [] : ['We tell you the price and the day when we call to confirm your order.']),
+  ] },
+  { id: 'pick-up', title: 'Pick up at the shop', lines: [`Free${at ? `, at ${at}` : ` at our shop in ${place.city}`}. Wait for our call before you come, so it is ready for you.`] },
+  { id: 'warranty', title: 'Warranty', lines: [], ask: t.warrantyNew || t.warrantyUsed || t.warrantyRepair ? undefined : 'Ask us how long the warranty of a phone or a repair is before you buy.' },
+  { id: 'returns', title: 'If you want to give something back', lines: t.returns ?? [], ask: t.returns ? undefined : 'Look at it when you get it. If something is not right, tell us straight away.' },
+  { id: 'repairs', title: 'Repairs', lines: ['Tell us what is wrong and we tell you what it may be and what it costs. We start only after you say yes to the price.', 'Back your phone up first, if it still turns on.'] },
+  { id: 'trade-in', title: 'Trading in your old iPhone', lines: ['Bring the phone in. We check it in front of you and agree the price.', 'Turn off Find My before you hand it over. We cannot take a phone that is still locked to an account.'] },
+];
+const warranties = [['New products', t.warrantyNew], ...(used || t.warrantyUsed ? [['Pre-owned phones', t.warrantyUsed]] : []), ['Repairs', t.warrantyRepair]].filter((x): x is [string, string[]] => Boolean(x[1]));
+---
+<Page title={`Delivery, payment and warranty in ${place.city}`} description={`How ordering at iPhone World in ${place.city} works: cash when you get it, delivery, pick up, warranty, returns, repairs and trade-ins.`} trail={[['Delivery and payment', '/help']]}>
+  <div class="wrap page">
+    <Top eyebrow="Help" title="Delivery, payment and warranty" text="Everything about buying from us, in one place." />
+    <div class="read">
+      <nav aria-label="On this page"><ul>{sections.map((s) => <li><a href={`#${s.id}`}>{s.title}</a></li>)}</ul></nav>
+      <div class="sheet-card">
+        {sections.map((s) => (
+          <section id={s.id}>
+            <h2>{s.title}</h2>
+            {s.id === 'delivery' && zones.length > 0 && <table><caption class="sr">Delivery areas</caption><thead><tr><th scope="col">Area</th><th scope="col">When</th><th scope="col">Price</th></tr></thead><tbody>{zones.map((z) => <tr><th scope="row">{z.name_en}</th><td>{z.eta_en || 'We tell you when we call'}</td><td class="num">{Number(z.fee) ? money(Number(z.fee)) : 'Free'}</td></tr>)}</tbody></table>}
+            {s.id === 'warranty' && warranties.map(([name, lines]) => <div><h3>{name}</h3>{lines.map((l) => <p>{l}</p>)}</div>)}
+            {s.lines.length > 1 ? <ul class="bullets">{s.lines.map((l) => <li>{l}</li>)}</ul> : s.lines.map((l) => <p>{l}</p>)}
+            {s.ask && <p>{s.ask} <a class="link" href="/contact">Ask us</a></p>}
+          </section>
+        ))}
+      </div>
+    </div>
+    <section class="part"><h2 class="sr">Reach the shop</h2><Reach at="page" /></section>
+  </div>
+</Page>
+<style>
+  .read { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; } nav { display: none; } .sheet-card { display: grid; gap: 40px; }
+  section[id] { display: grid; gap: 16px; max-width: 64ch; scroll-margin-top: calc(var(--header) + 24px); } h2 { font-size: var(--f-sub); letter-spacing: -0.035em; } h3 { font-size: 1.0625rem; }
+  table { width: 100%; border-collapse: collapse; } th, td { padding: 12px 16px 12px 0; border-top: 1px solid var(--line); text-align: start; vertical-align: top; } thead th { border: 0; padding-top: 0; color: var(--text-soft); font-weight: 500; } tbody th { color: var(--ink); font-weight: 600; } th:last-child, td:last-child { padding-inline-end: 0; text-align: end; }
+  @media (min-width: 900px) {
+    .read { grid-template-columns: 272px minmax(0, 1fr); } nav { display: block; position: sticky; top: calc(var(--header) + 24px); padding: 16px 24px; border-radius: var(--r3); background: #fff; box-shadow: var(--low); }
+    nav a { display: flex; align-items: center; min-height: 44px; color: var(--text-soft); text-decoration: none; }
+  }
+  @media (hover: hover) { nav a:hover { color: var(--ink); } }
+</style>

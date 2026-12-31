@@ -1,4 +1,5 @@
 import { useMemo } from 'preact/hooks';
+import { shopDay } from '~/lib/day';
 import { arrange, type Row } from '~/lib/home';
 import { Boxes, Rooms, type Room } from './desk-parts';
 import type { Part, Screen } from './desk-types';
@@ -19,7 +20,7 @@ export default function Website({ data, save, place }: Screen) {
     { name: 'On the home page', rooms: [
       { key: 'banner', icon: 'screen', name: 'New arrivals', now: chosen(s.home.banner.length, now.banner.length), body: () => <Banner {...part} goods={goods} /> },
       row('deals', 'tag'), row('today', 'box'), row('phones', 'shop'),
-      { key: 'news', icon: 'chat', name: 'Line at the top', now: s.announcementEnabled && s.announcementEn ? s.announcementEn : 'Off', body: () => <News {...part} /> },
+      { key: 'news', icon: 'chat', name: 'Line at the top', now: !s.announcementEnabled || !s.announcementEn ? 'Off' : s.announcementUntil && s.announcementUntil < shopDay() ? 'Over, so nobody sees it' : s.announcementFrom > shopDay() ? `From ${niceDate(s.announcementFrom)}` : s.announcementEn, body: () => <News {...part} /> },
       { key: 'brands', icon: 'list', name: 'Brands', now: s.brands.split('\n').filter(Boolean).join(', ') || 'None, so the strip is gone', body: () => <Brands {...part} /> },
       { key: 'reviews', icon: 'people', name: 'Reviews', now: s.reviews.length ? `${s.reviews.length} on the site` : 'None yet', missing: !s.reviews.length, body: () => <Reviews list={s.reviews} save={save} /> },
     ] },
@@ -34,8 +35,9 @@ export default function Website({ data, save, place }: Screen) {
 
 const News = ({ data: { settings: s }, save }: Part) => (
   <section><h2>Line at the top</h2><p>One line above the menu of every page, for a holiday or an offer.</p>
-    <Boxes save={save} button="Save the line" read={(v) => ({ announcementEn: v.announcementEn, announcementEnabled: v.announcementEnabled === 'on' })}>{(fields) => (
+    <Boxes save={save} button="Save the line" read={(v) => ({ announcementEn: v.announcementEn, announcementEnabled: v.announcementEnabled === 'on', announcementFrom: v.announcementFrom, announcementUntil: v.announcementUntil })}>{(fields) => (
       <div class="dk-wide"><Field label="Line at the top of every page" name="announcementEn" maxLength={140} placeholder="Cash on delivery all over Lebanon" defaultValue={s.announcementEn} error={fields.announcementEn} />
+        <div class="dk-pair"><Field label="First day (optional)" name="announcementFrom" type="date" defaultValue={s.announcementFrom} error={fields.announcementFrom} /><Field label="Last day (optional)" name="announcementUntil" type="date" hint="It goes away by itself after that day." defaultValue={s.announcementUntil} error={fields.announcementUntil} /></div>
         <label class="dk-check"><input type="checkbox" name="announcementEnabled" defaultChecked={s.announcementEnabled} />Show this line</label></div>
     )}</Boxes>
   </section>

@@ -11,7 +11,7 @@ const refs = [['IW', 'An order. You saw it right after ordering.'], ['RP', 'A re
 <Page title="Track an order or repair" description="See where your order, repair or trade-in is, with your reference and phone number.">
   <div class="wrap page">
     <Top eyebrow="Track" title="Where is my order or repair?" text="Type the reference we gave you and the phone number you used." />
-    <div class="sheet-card"><Track client:load giftCard={Boolean(shop.giftCard)} /></div>
+    <div class="sheet-card"><Track client:load giftCard={Boolean(shop.giftCard)} whatsapp={shop.whatsapp} /></div>
     <section class="part">
       <Head eyebrow="Your reference" title="Where do I find it?" />
       <dl class="sheet-card">{refs.map(([start, text]) => <div><dt>{start}</dt><dd>{text}</dd></div>)}</dl>

@@ -8,7 +8,8 @@ import { money } from '~/lib/money';
 import type { Term } from '~/lib/terms';
 import { brokenValue } from '~/lib/trade-in';
 import type { RepairPrice, TradeInValue } from '~/lib/types';
-import { Field, niceDate, Note, useCount, useSubmit, values } from './ui';
+import { keepRef } from '~/client/mine';
+import { Field, need, niceDate, Note, PhoneField, useCount, useKept, useSubmit, values, who } from './ui';
 import './repair.css';
 
 const key = submissionKey('repair');
@@ -42,12 +43,16 @@ export default function Repair({ prices, values: tradeIn, terms, auth }: Props) 
   const worth = useMemo(() => brokenValue(tradeIn, model), [tradeIn, model]);
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 
+  const sent = useKept(form, 'repair', ['name', 'phone', 'details']);
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     const v = values(form.current!);
     void run(async () => {
+      need({ model: !model && 'Choose your model.', services: !picked.length && 'Choose what needs fixing.', ...who(v) });
       const result = await send<Booked>('repairs', { key: key.get(), name: v.name, phone: v.phone, model, services: picked, details: v.details, date, time }, await accessToken(auth));
       key.done();
+      sent();
+      keepRef(result.number);
       setBooked(result);
       requestAnimationFrame(() => document.querySelector('.ticket')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
     });
@@ -112,7 +117,7 @@ export default function Repair({ prices, values: tradeIn, terms, auth }: Props) 
         </div>
         <div class="rp-pair">
           <Field label="Your name" name="name" autocomplete="name" error={fields.name} required />
-          <Field label="Phone number" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />
+          <PhoneField error={fields.phone} />
         </div>
         {message && <Note>{message}</Note>}
         <button class="btn lime" disabled={busy}>{busy ? 'Sending' : 'Ask for this repair'}</button>
