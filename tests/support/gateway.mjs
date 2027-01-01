@@ -2,7 +2,7 @@
 // Stands in for a Supabase project during local tests: the real Data API (PostgREST) behind
 // /rest/v1, plus a small fake of the sign-in and storage endpoints the site uses.
 import { execFileSync } from 'node:child_process';
-import { createHmac, randomUUID } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { createServer } from 'node:http';
 
 const REST = 'http://127.0.0.1:54421';
@@ -68,6 +68,20 @@ createServer(async (req, res) => {
   }
   if (url.pathname === '/auth/v1/user') return who() ? reply(200, view(who())) : reply(401, { msg: 'bad token' });
   if (url.pathname === '/auth/v1/logout') return reply(204, null);
+  // Only the Worker, with the secret key, takes an account away.
+  if (url.pathname.startsWith('/auth/v1/admin/users/') && req.method === 'DELETE') {
+    const gone = [...users.values()].find((u) => u.id === url.pathname.slice(21));
+    if (req.headers.apikey !== 'local') return reply(401, { msg: 'no' });
+    if (!gone) return reply(404, { msg: 'User not found' });
+    users.delete(gone.email);
+    execFileSync('psql', ['-h', '127.0.0.1', '-p', '54422', '-U', 'postgres', '-q', '-v', `id=${gone.id}`], { input: "delete from auth.users where id = :'id';" });
+    return reply(200, {});
+  }
+  // The list of passwords that leaked somewhere, asked with the first five signs of a print. Here only "password1234" is on it.
+  if (url.pathname.startsWith('/range/')) {
+    const print = createHash('sha1').update('password1234').digest('hex').toUpperCase();
+    return reply(200, Buffer.from(`${'0'.repeat(35)}:0\r\n${print.startsWith(url.pathname.slice(7)) ? `${print.slice(5)}:9000\r\n` : ''}`), 'text/plain');
+  }
   if (url.pathname.startsWith('/storage/v1/object/public/')) {
     const f = files.get(url.pathname.slice(26));
     return f ? reply(200, f.raw, f.type) : reply(404, {});

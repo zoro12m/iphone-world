@@ -11,6 +11,7 @@ import { closed, followLink, fresh, linkTo, saidTo, statusName, waited, type Are
 import { About, askNow, Facts, Holds, HowWas, isDue, lateMessage, remindLine, unhappy, useMinute, waits } from './DeskAbout';
 import { ChangeOrder, TakeBack } from './DeskChange';
 import { InLedger } from './DeskCheck';
+import { KnownAs } from './DeskNotes';
 import { aboutPhone } from './DeskLedger';
 import { orderPaper, repairPaper, type Paper } from './DeskPaper';
 import { GiftHere } from './DeskGifts';
@@ -74,7 +75,7 @@ export function Orders({ data, save, go, place }: Screen) {
         end={owner && <p class="dk-links dk-tables"><span class="soft">As a table for Excel:</span>{([['This month', `?from=${shopDay().slice(0, 8)}01`], ['This year', `?from=${shopDay().slice(0, 4)}-01-01`], ['All orders', '']] as const).map(([name, query]) => <a key={name} class="btn small quiet" href={`/api/staff/orders-table${query}`} download>{name}</a>)}</p>}
         line={(o) => ({ what: items(o), where: o.payment_method === 'pickup' ? 'Picks up' : o.city, side: side(o) })}
         pane={(o, close) => (
-          <Pane key={o.number} row={o} close={close} all="All orders" go={go} side={side(o)} steps={o.payment_method === 'pickup' ? pickupSteps : orderSteps} last={['cancelled']} paper={orderPaper(o, data.settings, data.products)}
+          <Pane key={o.number} row={o} data={data} close={close} all="All orders" go={go} side={side(o)} steps={o.payment_method === 'pickup' ? pickupSteps : orderSteps} last={['cancelled']} paper={orderPaper(o, data.settings, data.products)}
             asks={o.has_price_on_request ? { delivered: 'One item has no price yet. Is the order really delivered?' } : undefined}
             words={words(o)} onSave={(status) => save({ type: 'order', number: o.number, status })}
             contact={<>
@@ -172,7 +173,7 @@ export function Repairs({ data, save, go, place }: Screen) {
       empty={<Empty title="No repairs yet" action={add}>Write down a repair that came by WhatsApp, by phone or over the counter. It gets a reference, a paper and counts in your money.</Empty>} action={add}
       line={(r) => ({ what: `${r.model}: ${r.services.map(repairName).join(', ')}`, side: side(r), said: saidTo(r) === 'yes' ? 'They said yes' : saidTo(r) === 'no' ? 'They said no' : undefined, when: r.preferred_date ? <>{dayName(r.preferred_date)}<small>{r.preferred_time || 'No time yet'}</small></> : 'No day chosen' })}
       pane={(r, close) => (
-        <Pane key={r.number} row={r} close={close} all="All repairs" go={go} side={side(r)} steps={repairSteps} last={['cancelled']} paper={repairPaper(r, data.settings)} extra={<><HowWas row={r} kind="repair" data={data} save={save} thing={r.model} />{r.status !== 'cancelled' && <About key={r.updated_at} row={r} kind="repair" data={data} save={save} />}<InLedger data={data} number={r.number} /></>} words={words(r)} amount={{ label: 'Price for the customer', value: r.quote, needed: { waiting_approval: 'Enter the price first.' }, without: { collected: 'No price is written down, so nothing counts as earned.' } }}
+        <Pane key={r.number} row={r} data={data} close={close} all="All repairs" go={go} side={side(r)} steps={repairSteps} last={['cancelled']} paper={repairPaper(r, data.settings)} extra={<><HowWas row={r} kind="repair" data={data} save={save} thing={r.model} />{r.status !== 'cancelled' && <About key={r.updated_at} row={r} kind="repair" data={data} save={save} />}<InLedger data={data} number={r.number} /></>} words={words(r)} amount={{ label: 'Price for the customer', value: r.quote, needed: { waiting_approval: 'Enter the price first.' }, without: { collected: 'No price is written down, so nothing counts as earned.' } }}
           visit={{ date: r.preferred_date, time: r.preferred_time, others: others(r) }} onSave={(status, amount, visit) => save({ type: 'repair', number: r.number, status, amount, date: visit?.date || null, time: visit?.time ?? '' })}>
           {saidTo(r) && <p class={`notice ${saidTo(r) === 'yes' ? 'good' : 'bad'}`}>{saidTo(r) === 'yes' ? `They said yes to ${money(Number(r.quote))} on the site. You can start.` : `They said no to ${money(Number(r.quote))} on the site. Call them about another price, or about giving the phone back.`}</p>}
           <h3>{r.model}</h3>
@@ -194,7 +195,7 @@ export function TradeIns({ data, save, go, place }: Screen) {
       empty={<Empty title="No trade-in requests yet">When somebody wants to trade in their phone, you see here what they have and which phone they would like.</Empty>}
       line={(t) => ({ what: `${t.model}, ${t.storage}`, side: side(t) })}
       pane={(t, close) => (
-        <Pane key={t.number} row={t} close={close} all="All trade-ins" go={go} side={side(t)} steps={tradeInSteps} last={['declined', 'cancelled']} extra={!closed.has(t.status) && <About key={t.updated_at} row={t} kind="trade_in" data={data} save={save} />} amount={{ label: 'Your offer', value: t.offer, needed: { offered: 'Enter your offer first.' }, without: { accepted: noAmount, completed: noAmount } }}
+        <Pane key={t.number} row={t} data={data} close={close} all="All trade-ins" go={go} side={side(t)} steps={tradeInSteps} last={['declined', 'cancelled']} extra={!closed.has(t.status) && <About key={t.updated_at} row={t} kind="trade_in" data={data} save={save} />} amount={{ label: 'Your offer', value: t.offer, needed: { offered: 'Enter your offer first.' }, without: { accepted: noAmount, completed: noAmount } }}
           words={t.status === 'offered' && t.offer != null ? `we can give you ${money(Number(t.offer))} for your ${t.model} (${t.number}). Is that good for you? You can say yes or no here: ${followLink(t)}` : t.status === 'accepted' ? `we agreed on your ${t.model}${t.offer != null ? ` for ${money(Number(t.offer))}` : ''}. Please back it up and turn off Find My before you bring it. Your reference is ${t.number}.` : undefined} onSave={(status, amount) => save({ type: 'trade_in', number: t.number, status, amount })}>
           <h3>{t.model}, {t.storage}</h3>
           <dl class="dk-facts">
@@ -306,7 +307,7 @@ function Work<T extends Person>({ area, kind, data, rows, heads, stages, more = 
 
 interface Visit { date: string | null; time: string | null; others(day: string): string[] }
 interface PaneProps {
-  row: Person; close(): void; all: string; go: Screen['go']; side: string; steps: string[]; last: string[];
+  row: Person; data: Part['data']; close(): void; all: string; go: Screen['go']; side: string; steps: string[]; last: string[];
   /** `needed` says what to do before a status that makes no sense without an amount. `without` asks first. */
   amount?: { label: string; value: number | null; needed: Record<string, string>; without: Record<string, string> }; visit?: Visit; paper?: Paper;
   contact?: ComponentChildren; extra?: ComponentChildren; foot?: ComponentChildren;
@@ -318,7 +319,7 @@ interface PaneProps {
 }
 
 /** One order, repair or trade-in: what to do next first, then who it is for, what it is and what happened. */
-function Pane({ row, close, all, go, side, steps, last, amount, visit, paper, contact, extra, foot, words, asks, onSave, children }: PaneProps) {
+function Pane({ row, data, close, all, go, side, steps, last, amount, visit, paper, contact, extra, foot, words, asks, onSave, children }: PaneProps) {
   const at = steps.indexOf(row.status);
   const after = steps[at + 1];
   const [status, setStatus] = useState(row.status);
@@ -379,6 +380,7 @@ function Pane({ row, close, all, go, side, steps, last, amount, visit, paper, co
         <h3>{row.customer_name}</h3><p class="dk-phone">{row.phone}{!paper && `, ${niceDate(row.created_at)}`}</p>
         <p class="dk-links"><a class="btn small" href={chat(row.phone, hello)} target="_blank" rel="noopener">WhatsApp</a><a class="btn small quiet" href={`tel:${row.phone}`}>Call {row.phone}</a></p>
         {contact}
+        {row.phone && <KnownAs phone={row.phone} data={data} />}
         <Before phone={row.phone} go={go} />
       </section>
       <section>{children}</section>

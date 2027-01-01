@@ -9,7 +9,7 @@ import Buying from './DeskBuying';
 import Check, { differencesOf } from './DeskCheck';
 import Customers from './DeskCustomers';
 import Dashboard from './DeskDashboard';
-import Login from './DeskLogin';
+import Login, { SHARED } from './DeskLogin';
 import Products from './DeskProducts';
 import Scan from './DeskScan';
 import Search from './DeskSearch';
@@ -43,6 +43,18 @@ function Again({ onIn }: { onIn(): void }) {
   return <dialog class="dk-again" ref={box} aria-label="Sign in again" onCancel={(e) => e.preventDefault()}><Login again onIn={onIn} /></dialog>;
 }
 
+/** What the keys do, for whoever works at a computer all day. */
+function Keys({ onClose }: { onClose(): void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => { box.current?.showModal(); }, []);
+  return (
+    <dialog class="dk-move dk-keys" ref={box} aria-labelledby="dk-keys" onClose={onClose} onClick={(e) => { if (e.target === box.current) box.current?.close(); }}>
+      <div><header><h2 id="dk-keys">Keys</h2><button class="btn small quiet" type="button" onClick={() => box.current?.close()}>Close</button></header>
+        <dl>{[['N', 'Write down a new order'], ['/', 'Search everything'], [/Mac|iP/.test(navigator.platform) ? '⌘ K' : 'Ctrl K', 'Search, also while you type'], ['Esc', 'Close what is open'], ['?', 'This list']].map(([k, what]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{what}</dd></div>)}</dl></div>
+    </dialog>
+  );
+}
+
 export default function Desk() {
   const [data, setData] = useState<DeskData | null>(null);
   /** `again`: signed out by the clock while something is being written. The desk stays below the sign-in, so nothing is lost. */
@@ -57,6 +69,8 @@ export default function Desk() {
   const fresher = useRef<HTMLDivElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
 
+  /** The list of the keys, and whether the desk signed out because nobody was there. */
+  const [keys, setKeys] = useState(false), [idle, setIdle] = useState(false);
   const signedIn = useRef(false);
   /** Whose desk this is. */
   const who = useRef<number | null>(null);
@@ -143,18 +157,32 @@ export default function Desk() {
     const look = () => void load(true);
     const shut = (e: BeforeUnloadEvent) => { if (typed().length) e.preventDefault(); };
     const key = (e: KeyboardEvent) => {
-      const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]');
-      if (!(e.key.toLowerCase() === 'k' && (e.ctrlKey || e.metaKey)) && !(e.key === '/' && !typing)) return;
+      const typing = (e.target as HTMLElement).closest?.('input, textarea, select, [contenteditable]'), held = e.ctrlKey || e.metaKey || e.altKey, key = e.key.toLowerCase();
+      const search = (key === 'k' && (e.ctrlKey || e.metaKey)) || (key === '/' && !typing && !held), alone = !typing && !held && (key === 'n' || key === '?');
+      if (!search && !alone) return;
       if (!signedIn.current || document.querySelector('dialog[open]')) return;
       e.preventDefault();
-      setSearching(true);
+      if (search) setSearching(true); else if (key === 'n') location.hash = linkTo('Orders', '', 'add'); else setKeys(true);
     };
+    // A computer that several people use does not stay open when everybody has left.
+    let touch = Date.now();
+    const alive = () => { touch = Date.now(); };
+    const left = () => {
+      let many = false;
+      try { many = localStorage.getItem(SHARED) === '1'; } catch { /* Then it is nobody else's. */ }
+      if (!many || !signedIn.current || Date.now() - touch < 20 * 60_000) return;
+      setIdle(true);
+      void send('staff/logout', {}).catch(() => {});
+      out();
+      shown.current = ++asked.current;
+    };
+    for (const what of ['pointerdown', 'keydown', 'scroll'] as const) addEventListener(what, alive, { passive: true, capture: true });
     addEventListener('hashchange', moved);
     addEventListener('keydown', key);
     addEventListener('beforeunload', shut);
     document.addEventListener('visibilitychange', look);
-    const timer = setInterval(look, 60_000);
-    return () => { clearInterval(timer); removeEventListener('hashchange', moved); removeEventListener('keydown', key); removeEventListener('beforeunload', shut); document.removeEventListener('visibilitychange', look); };
+    const timer = setInterval(() => { left(); look(); }, 60_000);
+    return () => { clearInterval(timer); for (const what of ['pointerdown', 'keydown', 'scroll'] as const) removeEventListener(what, alive, { capture: true }); removeEventListener('hashchange', moved); removeEventListener('keydown', key); removeEventListener('beforeunload', shut); document.removeEventListener('visibilitychange', look); };
   }, []);
 
   // Alerts on this device: looked at whenever somebody signed in, and when they come back from the settings of their phone.
@@ -222,7 +250,7 @@ export default function Desk() {
     setState('out');
   };
 
-  if (state === 'out') return <Login onIn={() => { setState('loading'); void load(); }} />;
+  if (state === 'out') return <Login idle={idle} onIn={() => { setIdle(false); setState('loading'); void load(); }} />;
   if (!data) return <div class="dk-wait">{problem ? <><Note>{problem}</Note><button class="btn" type="button" onClick={() => load()}>Try again</button></> : <><Mark /><p role="status">Opening the desk</p></>}</div>;
 
   const name = data.staff.name || 'Staff', owner = data.staff.role === 'owner';
@@ -278,6 +306,7 @@ export default function Desk() {
         {area === 'Settings' && <Settings {...part} leave={leave} />}
       </div>
       {searching && <Search data={data} go={go} onClose={() => setSearching(false)} />}
+      {keys && <Keys onClose={() => setKeys(false)} />}
       {scanning && <Scan data={data} save={save} go={go} onClose={() => setScanning(false)} />}
       <Asker />
       <Said />

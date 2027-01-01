@@ -63,7 +63,7 @@ export function ManyPrices({ rows, data, save, onClose, start }: { rows: DeskPro
           </div>
           {under.length > 0 && <p class="notice">{count(under.length, 'product would', 'products would')} cost less than you paid: {under.slice(0, 3).map((c) => nameOf(c.p)).join(', ')}{under.length > 3 && ' and more'}.</p>}
           {changes.length > 0 && <ul class="dk-sum">{changes.slice(0, 200).map((c) => <li key={c.id}><span>{nameOf(c.p)}{Object.keys(c.sizes).length > 0 && <small>{Object.entries(c.sizes).map(([size, price]) => `${size} ${money(price)}`).join(', ')}</small>}</span><span class="num"><s>{money(c.was)}</s> {money(c.price)}</span></li>)}{changes.length > 200 && <li><span>And {changes.length - 200} more</span></li>}</ul>}
-          {message && <Note>{message}</Note>}
+          {message && !fields.until && <Note>{message}</Note>}
           <footer><span /><button class="btn lime" disabled={busy || !changes.length}>{busy ? 'Saving' : offer ? (changes.length ? `Start the offer on ${count(changes.length, 'product', 'products')}` : 'Start the offer') : changes.length ? `Change ${count(changes.length, 'price', 'prices')}` : 'Change the prices'}</button></footer>
         </>}
       </form>

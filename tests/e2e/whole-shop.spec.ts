@@ -594,7 +594,7 @@ test('when the database goes away, the shop stays open and says honestly what ha
   await expect(page.getByRole('heading', { name: 'We have your order' })).toBeVisible();
 });
 
-test('the shop is copied every week, and only the owner can see, make and take a copy', async ({ page, request, browser }) => {
+test('the shop is copied every day, and only the owner can see, make and take a copy', async ({ page, request, browser }) => {
   // The local stand-in for the private store at Cloudflare, and the job that runs every 15 minutes there.
   const stores = '/cdn-cgi/local/explorer/api/storage/kv/namespaces';
   const store = `${stores}/${(await (await request.get(stores)).json()).result[0].id}`;
@@ -674,7 +674,7 @@ test('the shop is copied every week, and only the owner can see, make and take a
   expect((await page.request.get(take)).ok()).toBe(true);
 
   await page.goto('/privacy');
-  await expect(page.locator('main')).toContainText('Once a week we save a copy');
+  await expect(page.locator('main')).toContainText('Every day we save a copy');
 });
 
 test('something that is no iPhone gets its own place in the shop, made in the same form', async ({ page }) => {

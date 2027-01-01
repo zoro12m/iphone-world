@@ -150,6 +150,9 @@ test.describe('ordering with trouble on the way', () => {
   test('a price that changed in between is never charged without a word', async ({ page, request }) => {
     const { p, orders } = await start(page, request);
     await expect(page.getByText('In the city').first()).toBeVisible();
+    // The old price has to be checked before it changes, or there is nothing to say about it.
+    await expect(page.locator('.co-sum .sum dt')).toHaveText('You pay in cash');
+    await expect(page.locator('.co-sum dl')).toHaveAttribute('aria-busy', 'false');
     await save(request, { type: 'product', id: p.id, product: { ...p.product, price: 25 } });
     await place(page).click();
     await expect(page.locator('.co').getByRole('alert').first()).toContainText('The total is now $28');

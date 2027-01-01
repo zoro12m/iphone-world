@@ -85,6 +85,7 @@ export function AlertSettings({ data, save, alerts }: Pick<Screen, 'data' | 'sav
             <button class="btn small quiet" type="button" aria-label={`Turn off on ${d.label || 'the other device'}`} onClick={() => attempt(() => save({ path: 'device', type: 'forget', id: d.id }), 'Alerts are off there')}>Turn off</button></div></li>
         ))}</ul></>}
       <p class="soft">An alert says what was ordered and the total. Names, phone numbers and addresses stay in the desk.</p>
+      {data.staff.role === 'owner' && data.pushKey && <Evening at={data.house.dayReport ?? ''} save={save} />}
     </section>
   );
 }
@@ -92,3 +93,17 @@ export function AlertSettings({ data, save, alerts }: Pick<Screen, 'data' | 'sav
 const stopHere = { title: 'Turn off alerts here?', text: 'New orders still wait for you in the desk, but nothing tells you about them here.', yes: 'Turn off', no: 'Keep them on' };
 /** Asked before somebody signs out. Whoever has this device next must not hear about the shop. */
 export const stopAndLeave = () => ask({ title: `Sign out and stop alerts on ${thisDevice()}?`, text: 'Alerts belong to whoever is signed in. If you stay signed in they go on, also when the desk is closed.', yes: 'Sign out', no: 'Stay signed in' });
+
+const hours = ['18:00', '19:00', '20:00', '21:00', '22:00', '23:00'];
+/** One alert at the end of the day with what it brought. Only an owner gets it, and only when they want it. */
+function Evening({ at, save }: { at: string } & Pick<Screen, 'save'>) {
+  return (
+    <div class="dk-evening"><h3>How the day was</h3>
+      <p>One alert each evening with what was collected, the orders and what still waits. Only owners get it.</p>
+      <label class="field"><span class="sr">When the alert about the day comes</span>
+        <select value={at} onChange={(e) => { const to = (e.target as HTMLSelectElement).value; attempt(() => save({ type: 'day_report', at: to }), to ? `You hear it at ${to}` : 'No alert in the evening'); }}>
+          <option value="">No, thanks</option>{[...new Set([...hours, ...(at ? [at] : [])])].sort().map((h) => <option key={h} value={h}>At {h}</option>)}
+        </select></label>
+    </div>
+  );
+}

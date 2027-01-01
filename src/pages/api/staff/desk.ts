@@ -20,7 +20,10 @@ import { shots } from '~/lib/proof';
 import { MOST_REVIEWS, WORDS } from '~/lib/reviews';
 import { readSettings, type SettingRow } from '~/lib/shop';
 import { backupsOn, lastCopy } from '~/lib/backup';
-import { readSession, requireOwner, requireStaff } from '~/lib/staff';
+import { readHouse } from '~/lib/house';
+import { isLeaked, LEAKED } from '~/lib/leaked';
+import { rowOf, saidOf, settingsSaid } from '~/lib/log';
+import { note, readSession, requireOwner, requireStaff } from '~/lib/staff';
 import { DbError, insert, remove, rpc, select, selectAll, update, upsert } from '~/lib/supabase';
 import { filmAddress } from '~/lib/video';
 import { newPassword } from './password';
@@ -43,7 +46,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   lookSoon(ctx);
   if (!some) return { staff, marks, link: ledgerOn() ? await ledgerState(owner) : null };
   const message = 'messages?select=id,name,phone,body,ref,read,created_at&order=created_at.desc,id.desc';
-  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts, people, wishes] = await Promise.all([
+  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts, people, wishes, notes] = await Promise.all([
     openAndRecent('orders'),
     openAndRecent('repairs'),
     openAndRecent('tradeIns'),
@@ -62,7 +65,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     select('promo_codes?select=id,code,type,value,min_subtotal,max_uses,used_count,expires_at,active,first_only&order=created_at.desc&limit=100'),
     select<SettingRow>('settings?select=key,value'),
     // Who works here too.
-    owner ? select('admins?select=id,email,name,role,active,last_login_at&order=id') : [],
+    owner ? select<{ second: { on_since: string | null } | null }>('admins?select=id,email,name,role,active,last_login_at,second:staff_second(on_since)&order=id') : [],
     // The desk works without this one, so a store that does not answer never closes it.
     owner ? lastCopy().catch((error) => { console.error(JSON.stringify({ event: 'backup_unknown', error: String(error) })); return undefined; }) : null,
     listening().catch((error) => { console.error(JSON.stringify({ event: 'devices_unknown', error: String(error) })); return []; }),
@@ -80,10 +83,12 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     select<{ name: string }>('admins?select=name&active=is.true&name=neq.&order=id'),
     // What people look for and the shop did not have for that price.
     selectAll('wishes?select=id,kind,phone,model,storage,product_id,most,created_at&done_at=is.null&order=created_at,id'),
+    // What the team wrote about a customer, next to their orders.
+    selectAll('customer_notes?select=phone_key,note,tags&order=phone_key'),
   ]);
   const fromLedger = new Set(phones.filter((f) => !f.gone_at).map((f) => f.product_id));
   return { staff, marks, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products?.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, wishes, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
-    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, people: [...new Set(people.map((m) => m.name))], ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, gifts, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
+    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), house: readHouse(settings, owner), notes, team: team.map(({ second, ...m }) => ({ ...m, second: Boolean(second?.on_since) })), people: [...new Set(people.map((m) => m.name))], ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, gifts, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
 });
 
 const amount = z.number('Enter a number.').min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.');
@@ -208,6 +213,12 @@ const change = z.discriminatedUnion('type', [
   z.object({ type: z.literal('product_delete'), id }),
   z.object({ type: z.literal('product_archive'), id, on: z.boolean() }),
   z.object({ type: z.literal('wish_done'), id }),
+  // One line for everybody who opens the desk. Empty takes it away.
+  z.object({ type: z.literal('team_note'), text: field.text(200) }),
+  z.object({ type: z.literal('customer_note'), phone: z.string().trim().min(6).max(30), note: field.text(1000), tags: z.array(z.string().trim().min(1).max(30, 'Keep a tag under 30 characters.')).max(6, 'Six tags at most.').default([]) }),
+  z.object({ type: z.literal('customer_erase'), phone: z.string().trim().min(6).max(30) }),
+  z.object({ type: z.literal('month_goal'), amount: z.number('Enter a number.').min(0).max(100_000_000, 'That is too much.') }),
+  z.object({ type: z.literal('day_report'), at: z.string().regex(/^(\d{2}:\d{2})?$/) }),
   z.object({ type: z.literal('barcode'), product_id: id, code: barcode, ...piece }),
   z.object({
     type: z.literal('settings'),
@@ -254,12 +265,12 @@ const change = z.discriminatedUnion('type', [
   }),
   z.object({
     type: z.literal('account'), id: id.nullable(), email: z.email('Check the email address.').max(200), name: field.text(80), role: z.enum(['owner', 'staff']), active: z.boolean(),
-    password: z.union([z.literal(''), newPassword]),
+    password: z.union([z.literal(''), newPassword]), /** For somebody who lost the phone with their codes. */ second_off: z.boolean().default(false),
   }),
 ]);
 
 /** Changes that no page of the shop shows. */
-const quiet = new Set(['wish_done', 'about', 'order_not_home', 'order_note', 'order_details', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete', 'barcode', 'gift_given', 'gift_undo']);
+const quiet = new Set(['wish_done', 'team_note', 'customer_note', 'customer_erase', 'month_goal', 'day_report', 'about', 'order_not_home', 'order_note', 'order_details', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete', 'barcode', 'gift_given', 'gift_undo']);
 
 export const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
@@ -285,7 +296,7 @@ export async function withSlug<T>(table: 'products' | 'categories', name: string
   }
 }
 
-const saveSettings = (settings: Record<string, unknown>) =>
+const putSettings = (settings: Record<string, unknown>) =>
   upsert('settings', 'key', Object.entries(settings).filter(([, value]) => value !== undefined).map(([key, value]) => ({ key, value, updated_at: new Date().toISOString() })));
 
 export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
@@ -297,6 +308,16 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
   const edit = async (query: string, patch: Record<string, unknown>) => {
     if (!(await update(query, patch)).length) throw new DbError('not_found', '', 404);
   };
+  /** Saves settings, and writes down what they said before. */
+  const saveSettings = async (settings: Record<string, unknown>) => {
+    const keys = Object.keys(settings).filter((key) => settings[key] !== undefined);
+    if (!keys.length) return;
+    const before = new Map((await select<SettingRow>(`settings?select=key,value&key=in.(${keys})`)).map((r) => [r.key, r.value]));
+    await putSettings(settings);
+    const said = settingsSaid(before, settings);
+    if (said) note(ctx, staff, 'Settings', said.about, said.was);
+  };
+  const where = rowOf(c), row = where ? (await select<Record<string, unknown>>(where))[0] : undefined;
   switch (c.type) {
     case 'order':
       await rpc('staff_set_order_status', { p_number: c.number, p_status: c.status, p_by: by });
@@ -431,6 +452,28 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       // Only what is gone: pieces in a box that nobody sees would be lost.
       if (!(await update(`products?id=eq.${c.id}${c.on ? '&stock=eq.0' : ''}`, { archived_at: c.on ? new Date().toISOString() : null, ...(c.on && { active: false, shows_from: null }), updated_at: new Date().toISOString() })).length) throw new ApiError(409, 'still_there', 'There are pieces of it in stock. Sell them or count them first.');
       break;
+    case 'team_note':
+      // An empty one means there is none: a setting always holds something.
+      await putSettings({ teamNote: { text: c.text, by: staff.name, at: new Date().toISOString() } });
+      break;
+    case 'customer_note':
+      await rpc('staff_note_customer', { p_phone: c.phone, p_note: c.note, p_tags: [...new Set(c.tags)], p_by: by });
+      break;
+    case 'customer_erase': {
+      requireOwner(staff);
+      const gone = await rpc<{ orders: number; repairs: number; trades: number }>('erase_customer', { p_phone: c.phone });
+      // Never who: that is what was forgotten.
+      note(ctx, staff, 'Forgot a customer who asked for it', [[gone.orders, 'orders'], [gone.repairs, 'repairs'], [gone.trades, 'trade-ins']].filter(([n]) => n).map(([n, what]) => `${n} ${what}`).join(', '));
+      return gone;
+    }
+    case 'month_goal':
+      requireOwner(staff);
+      await saveSettings({ monthGoal: c.amount });
+      break;
+    case 'day_report':
+      requireOwner(staff);
+      await saveSettings({ dayReport: c.at });
+      break;
     case 'wish_done':
       await edit(`wishes?id=eq.${c.id}`, { done_at: new Date().toISOString() });
       break;
@@ -478,11 +521,14 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
     case 'account': {
       requireOwner(staff);
       if (c.id === null && !c.password) throw new ApiError(422, 'check_fields', 'Choose a password for them.', { password: 'Choose a password for them.' });
+      if (c.password && await isLeaked(c.password)) throw new ApiError(422, 'check_fields', LEAKED, { password: LEAKED });
       const { type: _type, ...account } = c;
       await rpc('staff_save_account', { p_by: staff.id, p: account });
       break;
     }
   }
+  const said = saidOf(c, row);
+  if (said) note(ctx, staff, said.what, said.about, said.was);
   if (!quiet.has(c.type)) await clearPages(ctx);
   return { ok: true };
 });

@@ -165,13 +165,28 @@ function Home({ auth, user, onOut }: { auth: AuthConfig; user: { email: string; 
     }
   };
   useEffect(() => void load(), []);
-  const out = async () => {
-    await (await authClient(auth)).signOut({ scope: 'local' });
+  const [asks, setAsks] = useState(false), [told, setTold] = useState<string | null>(null), { busy, message, run } = useSubmit();
+  /** `global` ends it on every device they ever signed in on. */
+  const out = async (scope: 'local' | 'global' = 'local') => {
+    const { error } = await (await authClient(auth)).signOut({ scope });
+    if (error && scope === 'global') throw explain(error);
     onOut();
   };
+  const mine = () => void run(async () => {
+    const data = await send<object>('account', undefined, await accessToken(auth));
+    const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })), download: 'iphone-world-my-data.json' });
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    setTold('The file is in your downloads.');
+  });
+  const forget = () => void run(async () => {
+    await send('account', { sure: true }, await accessToken(auth));
+    await (await authClient(auth)).signOut({ scope: 'local' }).catch(() => {});
+    onOut();
+  });
   return (
     <div class="home">
-      <header><div><h1>{user.name ? `Hi, ${user.name.split(' ')[0]}` : 'Your account'}</h1><p class="soft">{user.email}</p></div><button class="btn quiet" type="button" onClick={out}>Sign out</button></header>
+      <header><div><h1>{user.name ? `Hi, ${user.name.split(' ')[0]}` : 'Your account'}</h1><p class="soft">{user.email}</p></div><button class="btn quiet" type="button" onClick={() => void out()}>Sign out</button></header>
       {error && <div class="home-err"><Note>{error}</Note><button class="btn small" type="button" onClick={load}>Try again</button></div>}
       {!list && !error && <p class="soft" role="status">Loading your orders and repairs</p>}
       {list?.length === 0 && (
@@ -186,6 +201,17 @@ function Home({ auth, user, onOut }: { auth: AuthConfig; user: { email: string; 
           ))}
         </ul>
       )}
+      <details class="home-own"><summary><h2>Your details and sign-in</h2></summary>
+        <div>
+          <p><button class="link" type="button" disabled={busy} onClick={mine}>Download what we keep about you</button><span class="soft">Your orders, repairs and trade-ins, as a file.</span></p>
+          <p><button class="link" type="button" disabled={busy} onClick={() => void run(() => out('global'))}>Sign out everywhere</button><span class="soft">Also on a phone or computer you do not have any more.</span></p>
+          {!asks ? <p><button class="link" type="button" onClick={() => setAsks(true)}>Delete your account</button><span class="soft">For good.</span></p>
+            : <div class="home-sure"><p><b>Delete your account for good?</b> Your email and your sign-in go away, and so do your name, number and address on everything that is finished. What you still have open with us stays until it is done, and you can follow it with its reference.</p>
+              <p><button class="btn" type="button" disabled={busy} onClick={forget}>{busy ? 'One moment' : 'Delete it'}</button><button class="btn quiet" type="button" onClick={() => setAsks(false)}>Keep it</button></p></div>}
+          {told && <p class="notice good" role="status">{told}</p>}
+          {message && <Note>{message}</Note>}
+        </div>
+      </details>
     </div>
   );
 }

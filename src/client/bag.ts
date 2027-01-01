@@ -1,4 +1,5 @@
 import type { BagLine } from '~/lib/types';
+import { countOnce } from './count';
 
 /** The shopping bag. Lives in this browser only; prices are always checked again on the server. */
 const KEY = 'iw-bag';
@@ -46,6 +47,7 @@ export const allInBag = (l: Pick<BagLine, 'slug' | 'storage' | 'color' | 'most'>
 export function addToBag(line: BagLine, { once = false } = {}) {
   const key = lineKey(line);
   const existing = lines.find((l) => lineKey(l) === key);
+  countOnce('put', line.slug);
   save(existing ? lines.map((l) => (lineKey(l) === key ? held({ ...l, price: line.price, most: line.most, qty: once ? Math.max(l.qty, line.qty) : l.qty + line.qty }) : l)) : [...lines, held(line)]);
 }
 

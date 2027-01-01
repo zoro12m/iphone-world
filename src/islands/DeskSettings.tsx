@@ -5,6 +5,8 @@ import { MOST_DAYS_OFF, sayDay, shopDay } from '~/lib/day';
 import { readHours, sayHours } from '~/lib/hours';
 import { AlertSettings } from './DeskAlerts';
 import { LedgerSettings } from './DeskLedger';
+import { Log, State } from './DeskLog';
+import { SignedIn, TwoSteps } from './DeskSignIn';
 import { Boxes, Rooms, say, touched, useSaved, type Room } from './desk-parts';
 import { justMade, type Member, type Part, type Screen } from './desk-types';
 import { Delivery, RepairPrices, TradeInValues } from './DeskPrices';
@@ -34,11 +36,13 @@ export default function Settings({ data, save, place, alerts, leave }: Screen & 
     ] },
     { name: 'This desk', rooms: [
       { key: 'alerts', icon: 'bell', name: 'Alerts', now: alerts.now?.state === 'on' ? 'On for this device' : data.alertsOn ? 'Off for this device' : 'Nobody hears about new work', missing: !data.alertsOn, body: () => <AlertSettings data={data} save={save} alerts={alerts} /> },
-      { key: 'password', icon: 'settings', name: 'Your password', body: () => <Password save={save} onChange={alerts.check} /> },
+      { key: 'password', icon: 'settings', name: 'Your sign-in', now: 'Password, second step, devices', body: () => <><Password save={save} onChange={alerts.check} /><TwoSteps save={save} /><SignedIn save={save} owner={owner} /></> },
       ...(owner ? [
         { key: 'team', icon: 'people', name: 'Who works here', now: count(team.filter((m) => m.active).length, 'account'), body: () => <Team {...part} /> },
         ...(ledger ? [{ key: 'ledger', icon: 'approve', name: 'Your ledger', now: ledger.link?.lookedAt ? 'Linked' : 'Not linked yet', body: () => <LedgerSettings {...part} /> }] : []),
-        { key: 'backups', icon: 'box', name: 'Backups', now: backup?.last ? `Last copy ${niceDate(backup.last)}` : 'Once a week', body: () => <Backups save={save} /> },
+        { key: 'backups', icon: 'box', name: 'Backups', now: backup?.last ? `Last copy ${niceDate(backup.last)}` : 'Every day', body: () => <Backups save={save} /> },
+        { key: 'log', icon: 'list', name: 'Who changed what', body: () => <Log /> },
+        { key: 'state', icon: 'check', name: 'Is everything working?', body: () => <State data={data} /> },
       ] as Room[] : []),
     ] },
   ];
@@ -180,7 +184,7 @@ function Team({ data, save }: Part) {
   return (
     <section><h2>Who works here</h2><p>Staff do the daily work: orders, repairs, stock, products and prices. They do not see what goods cost you, your profit or this list, and they cannot delete an order.</p>
       <ul class="dk-team">{data.team.map((m) => (
-        <li key={m.id}><div><p><b>{m.name || m.email}</b><small>{m.name && m.email}</small></p><p>{m.role === 'owner' ? 'Owner' : 'Staff'}{!m.active && ', cannot sign in'}<small>{m.last_login_at ? `Last here ${niceDate(m.last_login_at)}` : 'Never signed in'}</small></p>
+        <li key={m.id}><div><p><b>{m.name || m.email}</b><small>{m.name && m.email}</small></p><p>{m.role === 'owner' ? 'Owner' : 'Staff'}{!m.active && ', cannot sign in'}<small>{m.last_login_at ? `Last here ${niceDate(m.last_login_at)}` : 'Never signed in'}{m.second && ', with a second step'}</small></p>
           <button class="btn small quiet" type="button" aria-expanded={open === m.id} aria-label={`Change ${m.name || m.email}`} onClick={() => setOpen(open === m.id ? null : m.id)}>{open === m.id ? 'Close' : 'Change'}</button></div>
           {open === m.id && <Account member={m} self={m.id === data.staff.id} save={save} onDone={() => setOpen(null)} />}</li>
       ))}</ul>
@@ -195,7 +199,7 @@ function Account({ member: m, self, save, onDone }: { member?: Member; self?: bo
     e.preventDefault();
     const v = values(form.current!);
     void run(async () => {
-      await save({ type: 'account', id: m?.id ?? null, name: v.name, email: v.email.trim(), role: self ? m!.role : v.role, active: self ? true : v.active === 'on', password: v.password ?? '' });
+      await save({ type: 'account', id: m?.id ?? null, name: v.name, email: v.email.trim(), role: self ? m!.role : v.role, active: self ? true : v.active === 'on', password: v.password ?? '', second_off: v.second_off === 'on' });
       say(m ? 'The account is saved' : `${v.name || v.email} can sign in now`);
       onDone();
     });
@@ -207,6 +211,7 @@ function Account({ member: m, self, save, onDone }: { member?: Member; self?: bo
       {!self && <Field label="Can do" name="role" defaultValue={m?.role ?? 'staff'} error={fields.role}><option value="staff">Staff</option><option value="owner">Owner, everything</option></Field>}
       {!self && <Field label={m ? 'New password' : 'Password'} name="password" type="password" autocomplete="new-password" hint={m ? 'Leave it empty to keep the old one.' : 'At least 8 characters. Tell it to them in person.'} error={fields.password} />}
       {!self && <label class="dk-check dk-wide"><input type="checkbox" name="active" defaultChecked={m?.active ?? true} />Can sign in</label>}
+      {!self && m?.second && <label class="dk-check dk-wide"><input type="checkbox" name="second_off" />Turn off their second step, because they lost the phone with their codes</label>}
       {message && !Object.keys(fields).length && <Note>{message}</Note>}
       <p class="dk-links dk-wide"><button class="btn lime" disabled={busy}>{busy ? 'Saving' : m ? 'Save account' : 'Add account'}</button><button class="btn quiet" type="button" onClick={onDone}>Cancel</button></p>
     </form>
@@ -246,7 +251,7 @@ function Backups({ save }: { save: Part['save'] }) {
   const fetchOne = (c: Copy) => { setFetching(c.at); void run(() => download(c)).then(() => setFetching('')); };
   return (
     <section><h2>Backups</h2>
-      <p>Once a week the site saves a copy of everything in this desk: products, stock, orders, repairs, customers and settings. It keeps one for each of the last 12 weeks, in a private place away from the shop's own database. If something ever goes wrong, your developer can put a copy back.</p>
+      <p>Every day the site saves a copy of everything in this desk: products, stock, orders, repairs, customers and settings. It keeps one for each of the last 7 days and one for each of the last 12 weeks, in a private place away from the shop's own database. If something ever goes wrong, your developer can put a copy back.</p>
       {problem && <Note>{problem}</Note>}
       {!list && !problem && <p role="status">Looking for your copies</p>}
       {list?.length === 0 && <p class="dk-none">No copy yet. The site makes the first one by itself within 15 minutes.</p>}

@@ -70,6 +70,7 @@ const messages: Record<string, string> = {
   too_much_back: 'They paid $%s for it, so you cannot give back more.',
   say_more: 'Write a few words more, so we know what is wrong.',
   too_many_messages: 'We have your messages and answer as soon as we can. If it cannot wait, call us.',
+  customer_open: 'Something of this customer is still open. Finish or cancel it first, then you can forget them.',
   own_account: 'You cannot switch off your own account or stop being the owner. Ask another owner.',
   email_taken: 'Someone already uses that email.',
   short_password: 'Use at least 8 characters for the password.',

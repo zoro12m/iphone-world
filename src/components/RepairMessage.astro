@@ -25,7 +25,7 @@ const to = whatsappLink(shop, '')!.split('?')[0];
 <script>
   import { repairs } from '~/config/services';
   import { iphones } from '~/lib/fit';
-  import { countOnce } from '~/client/count';
+  import { countChat } from '~/client/count';
   import { myPhone } from '~/client/phone';
 
   /** What each problem sounds like when somebody says it, for whoever comes here from the search with one. */
@@ -50,7 +50,7 @@ const to = whatsappLink(shop, '')!.split('?')[0];
       const words = box.value.trim();
       // Which iPhone it is alone says nothing about what is wrong.
       if (words.replace(/^I have an iPhone[\w ]*\.\s*/, '').length < 5) { say('Write in a few words what is wrong.'); box.focus(); return; }
-      countOnce('chat');
+      countChat();
       window.open(`${form.action}?text=${encodeURIComponent(`Hello iPhone World, I need a repair. ${words}`)}`, '_blank', 'noopener');
     });
   });

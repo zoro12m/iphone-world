@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { body, endpoint } from '~/lib/api';
 import { isConfigured, rpc } from '~/lib/supabase';
 
-const schema = z.object({ event: z.enum(['search', 'search_none', 'bag', 'chat', 'visit', 'look', 'error']), label: z.string().trim().max(120).default('') });
+const schema = z.object({ event: z.enum(['search', 'search_none', 'bag', 'chat', 'visit', 'look', 'error', 'from', 'put', 'start', 'speed']), label: z.string().trim().max(120).default('') });
 
 /** Small counts without anybody in them. The database drops words that look like a phone number, an email or a reference. */
 export const POST = endpoint('LIMIT_LOOKUPS', async ({ request }) => {

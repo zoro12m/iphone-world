@@ -171,13 +171,13 @@ test('the people of the shop are not counted as visitors, on the device they use
   await page.exposeFunction('heard', (text: string) => { sent.push(text); });
   await page.addInitScript(() => { navigator.sendBeacon = (_, data) => { void (data as Blob).text().then((window as unknown as { heard(text: string): void }).heard); return true; }; });
   await page.goto('/shop/usb-c-cable');
-  await expect.poll(() => sent.map((s) => JSON.parse(s).event).sort()).toEqual(['look', 'visit']);
+  await expect.poll(() => sent.map((s) => JSON.parse(s).event).sort()).toEqual(['from', 'look', 'visit']);
   await signIn(page);
   await page.evaluate(() => sessionStorage.clear());
   await page.goto('/shop/magsafe-charger');
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => new Promise((done) => { requestIdleCallback(() => setTimeout(done, 100)); }));
-  expect(sent).toHaveLength(2);
+  expect(sent).toHaveLength(3);
 });
 
 test('a search without an answer and a visit to the bag are counted once, without anybody in it', async ({ page, request }) => {

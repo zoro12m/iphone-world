@@ -196,7 +196,7 @@ test('one tap turns alerts on, and signing out turns them off again', async ({ p
   // The desk remembers, and a new password ends them everywhere but here.
   await page.reload();
   await expect(page.getByText('Alerts are on for this computer')).toBeVisible();
-  await page.getByRole('link', { name: 'Your password' }).click();
+  await page.getByRole('link', { name: 'Your sign-in' }).click();
   await page.getByLabel('Password now').fill(who.password);
   await page.getByLabel('New password').fill('second-password');
   const known = page.waitForResponse((r) => r.url().endsWith('/api/staff/device'));

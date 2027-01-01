@@ -5,6 +5,7 @@ import { findProducts, type Barcode } from '~/lib/codes';
 import { fitUnknown, isAccessory, isPhone, kindOf } from '~/lib/kind';
 import { money } from '~/lib/money';
 import { listed, pieceName } from '~/lib/pieces';
+import type { House } from '~/lib/house';
 import type { LedgerState } from '~/lib/ledger';
 import type { LedgerRequest, Unsent } from '~/lib/ledger-check';
 import { proofLabels, proofValue } from '~/lib/proof';
@@ -54,7 +55,7 @@ export interface LedgerPhone {
 export interface DeskCategory { id: number; slug: string; name_en: string; sort_order: number; active: boolean }
 export interface DeskZone { id: number; name_en: string; fee: number; eta_en: string; active: boolean }
 export interface Promo { id: number; code: string; type: 'percent' | 'fixed'; value: number; min_subtotal: number; max_uses: number | null; used_count: number; expires_at: string | null; active: boolean; first_only: boolean }
-export interface Member { id: number; email: string; name: string; role: 'owner' | 'staff'; active: boolean; last_login_at: string | null }
+export interface Member { id: number; email: string; name: string; role: 'owner' | 'staff'; active: boolean; last_login_at: string | null; /** Signs in with a code of an app as well. */ second: boolean }
 export interface Alert { id: number; product_id: number; phone: string; storage: string | null; color: string | null; created_at: string }
 /** Somebody whose gift card is full, and what their six orders cost. */
 export interface GiftDue { phone: string; name: string; spent: number; gift: string }
@@ -68,7 +69,7 @@ export interface DeskData {
   orders: Order[]; repairs: Booking[]; tradeIns: Trade[]; messages: Message[]; products: DeskProduct[]; categories: DeskCategory[]; alerts: Alert[]; /** Who looks for a pre-owned iPhone or a lower price. */ wishes: Wanted[]; failed: Notice[];
   /** Whether anybody hears about new work, what a browser needs to turn that on, and where the person at this desk hears it. */
   alertsOn: boolean; pushKey: string | null; devices: { id: number; label: string; created_at: string }[];
-  repairPrices: RepairPrice[]; tradeInValues: TradeInValue[]; zones: DeskZone[]; promos: Promo[]; settings: ShopSettings; team: Member[]; /** The names of everybody who can sign in. */ people: string[];
+  repairPrices: RepairPrice[]; tradeInValues: TradeInValue[]; zones: DeskZone[]; promos: Promo[]; settings: ShopSettings; team: Member[]; /** The note for the team, and what only the owner set for the desk. */ house: House; /** What the team wrote about customers, by `phoneKey`. */ notes: { phone_key: string; note: string; tags: string[] }[]; /** The names of everybody who can sign in. */ people: string[];
   /** The link with the money ledger and its phones. Null where there is no ledger to link. */
   ledger: { link: LedgerState | null; phones: LedgerPhone[]; /** What the ledger was asked to write down. */ requests: LedgerRequest[]; /** Finished work it never heard of. */ missing: Unsent[] } | null;
   /** For the owner: what is due to suppliers within three days, or late. */
@@ -87,8 +88,8 @@ export interface Movement { id: number; product_id: number | null; product_name:
 interface Total { sales: number; deals: number; profit?: number; uncosted?: number; online: number; shop: number; repairs: number; fees: number }
 /** What visitors did, counted without knowing who they are. */
 interface Visitors { visits: number; looks: number; looked: { id: number; name: string; times: number }[]; /** Pages that broke, as the browser said it. */ errors: { what: string; times: number }[]; searches: number; none: number; bags: number; chats: number; orders: number; words: { words: string; times: number }[] }
-export interface Sales { visitors: Visitors; waiting: { orders: number; amount: number; unpriced: number }; totals: { now: Total; before: Total }; days: { day: string; sales: number; deals: number }[]; top: { name: string; quantity: number; sales: number }[]; kinds: SoldKind[] }
-export interface Customer { name: string; phone: string; city: string | null; orders: number; repairs: number; trades: number; spent: number; last: string; /** Orders that were cancelled, and whether they want to hear about offers. */ lost: number; offers: boolean; /** How many places of their gift card are full. Null without a card. */ card: number | null }
+export interface Sales { visitors: Visitors; /** How far this month is, for an owner who set a goal. */ month?: { goal: number; now: number }; waiting: { orders: number; amount: number; unpriced: number }; totals: { now: Total; before: Total }; days: { day: string; sales: number; deals: number }[]; top: { name: string; quantity: number; sales: number }[]; kinds: SoldKind[] }
+export interface Customer { name: string; phone: string; city: string | null; note: string; tags: string[]; orders: number; repairs: number; trades: number; spent: number; last: string; /** Orders that were cancelled, and whether they want to hear about offers. */ lost: number; offers: boolean; /** How many places of their gift card are full. Null without a card. */ card: number | null }
 
 /** Sends a change and loads the desk again, so the screen always shows what the database has. */
 export type Save = <T = void>(change: Record<string, unknown>) => Promise<T>;

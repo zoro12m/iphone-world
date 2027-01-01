@@ -352,7 +352,7 @@ test('staff have their own account, and a new password ends every other visit', 
 
   await open(here, 'Settings');
   await expect(here.locator('.dk-rooms nav')).not.toContainText('Who works here');
-  await room(here, 'Your password');
+  await room(here, 'Your sign-in');
   await here.getByLabel('Password now').fill('wrong-password');
   await here.getByLabel('New password').fill('second-password');
   await here.getByRole('button', { name: 'Change password' }).click();

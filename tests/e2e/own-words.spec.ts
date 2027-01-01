@@ -233,7 +233,7 @@ test('an offer for many products shows the old prices, and puts them back when i
     await page.getByLabel('Find a product').fill(word);
     await page.getByRole('button', { name: 'Change many prices' }).click();
     const form = page.getByRole('dialog');
-    await form.getByText('An offer that ends').click();
+    await form.getByRole('radio', { name: 'An offer that ends' }).check();
     await form.getByLabel('How much less').fill('10');
     await form.getByRole('button', { name: 'Start the offer on 2 products' }).click();
     await expect(form.getByText('Choose the last day of the offer.')).toBeVisible();
@@ -244,7 +244,7 @@ test('an offer for many products shows the old prices, and puts them back when i
     expect(await now()).toEqual([[18, 20], [27, 30]]);
     await page.goto(`/shop/${made[0].slug}`);
     await expect(page.locator('main')).toContainText('$18');
-    await expect(page.locator('main s, main del').first()).toHaveText('$20');
+    await expect(page.locator('main s, main del').first()).toContainText('$20');
     expect((await request.post('/api/staff/desk', { data: { type: 'sale_end' } })).ok()).toBe(true);
     expect(await now()).toEqual([[20, null], [30, null]]);
   } finally {
@@ -286,5 +286,62 @@ test('what the shop checks on a pre-owned phone is ticked on each one, and has a
   } finally {
     await request.delete(`${rest}/products?id=eq.${p.id}`, { headers });
     await empty(page, 'usedChecks,usedChecksHow');
+  }
+});
+
+test('a note for the team, a goal, the evening alert and who changed what', async ({ page, browser, baseURL, request }) => {
+  await signIn(page);
+  try {
+    await page.getByRole('button', { name: 'Leave a note for the team' }).click();
+    await page.getByLabel('A note for everybody here').fill('The driver comes at four today');
+    await page.getByRole('button', { name: 'Show it' }).click();
+    await expect(page.locator('.dk-told')).toContainText('The driver comes at four today');
+    await fine(page);
+
+    await page.getByRole('link', { name: 'All numbers' }).click();
+    const goal = page.locator('.dk-topic', { hasText: 'A goal for the month' });
+    await goal.locator('summary').click();
+    await goal.getByLabel('Goal in dollars').fill('4000');
+    await goal.getByRole('button', { name: 'Save the goal' }).click();
+    await expect(goal.locator('summary')).toContainText('$4,000');
+    for (const part of await page.locator('.dk-topic').all()) if (!(await part.getAttribute('open').then((v) => v !== null))) await part.locator('summary').click();
+    await expect(page.getByRole('heading', { name: 'Where they came from' })).toBeVisible();
+    await fine(page);
+    await page.setViewportSize({ width: 360, height: 780 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await open(page, 'Dashboard');
+    await expect(page.locator('.dk-goal')).toContainText('of this month’s $4,000');
+
+    await open(page, 'Settings');
+    await room(page, 'Who changed what');
+    await expect(page.locator('.dk-log > li').first()).toContainText('Goal of the month');
+    await expect(page.locator('.dk-log > li').first()).toContainText('Test owner');
+    await fine(page);
+    await room(page, 'Is everything working?');
+    await expect(page.locator('.dk-health li')).toHaveCount(5);
+    await expect(page.locator('.dk-health')).toContainText('No page broke');
+    await fine(page);
+
+    // Somebody of the team sees the note, and nothing of what belongs to the owner.
+    const who = { email: `w${crypto.randomUUID().slice(0, 8)}@example.test`, password: 'quiet-staff-words' };
+    expect((await page.request.post('/api/staff/desk', { data: { type: 'account', id: null, name: 'Sees Little', role: 'staff', active: true, ...who } })).ok()).toBe(true);
+    const other = await browser.newContext({ baseURL, extraHTTPHeaders: { 'CF-Connecting-IP': `2001:db8::${crypto.randomUUID().slice(0, 4)}` } });
+    expect((await other.request.post('/api/staff/login', { data: who })).ok()).toBe(true);
+    const desk = await (await other.request.get('/api/staff/desk')).json();
+    expect(desk.house).toEqual({ note: expect.objectContaining({ text: 'The driver comes at four today', by: 'Test owner' }) });
+    const [sales, numbers] = [await (await other.request.get('/api/staff/sales?days=7')).json(), await (await other.request.get('/api/staff/numbers?days=7')).json()];
+    expect(sales.month).toBeUndefined();
+    expect([numbers.people, numbers.stock.cost, numbers.stock.uncosted]).toEqual([undefined, undefined, undefined]);
+    expect(JSON.stringify(numbers.stock_days)).not.toContain('cost');
+    expect((await other.request.get('/api/staff/log')).status()).toBe(403);
+    for (const change of [{ type: 'month_goal', amount: 1 }, { type: 'day_report', at: '21:00' }]) expect((await other.request.post('/api/staff/desk', { data: change })).status()).toBe(403);
+    await other.close();
+
+    await open(page, 'Dashboard');
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.locator('.dk-told')).toHaveCount(0);
+  } finally {
+    await empty(page, 'teamNote,monthGoal,dayReport');
   }
 });

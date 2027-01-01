@@ -77,7 +77,7 @@ How it is set up, for the switch or a new account:
 2. The Worker is connected to this repository: branch `claude/charming-noether-s1we56`, build command `npm run build`, deploy
    command `npx cf deploy --prebuilt`, builds for other branches off. **Every push to that branch puts it online**, so test
    first. The file `.node-version` makes Cloudflare build with the version of Node that was tested
-3. The weekly copies go to the store `iphone-world-backups` under Workers KV, made on 25 December 2026. Its number is in `cloudflare.config.ts`.
+3. The daily copies go to the store `iphone-world-backups` under Workers KV, made on 25 December 2026. Its number is in `cloudflare.config.ts`.
    In another account, make a new one and change the number. The videos of products go to a second store, `FILMS`. It has no number in the file, so
    the first deploy with it makes the store by itself. Look afterwards that it is there and that a video plays
 4. The Worker's name has to be the `name` in `cloudflare.config.ts`. Extra addresses for each version are off
@@ -87,7 +87,7 @@ How it is set up, for the switch or a new account:
 | Name | What it is |
 | --- | --- |
 | `SUPABASE_SECRET_KEY` | From the project `iphone-world`: Project Settings, API Keys, secret key |
-| `STAFF_SESSION_SECRET` | Signs the staff in, and locks the login for the ledger. Any long random text, at least 32 characters. With another one, everybody signs in again and the owner links the ledger again. The `AUTH_SECRET` of the old Worker also works |
+| `STAFF_SESSION_SECRET` | Signs the staff in, and locks the login for the ledger. Any long random text, at least 32 characters. With another one, everybody signs in again, the owner links the ledger again, and a second step stops taking codes: turn it off before the change, or see step 8. The `AUTH_SECRET` of the old Worker also works |
 | `PUSH_KEY` | Signs the alerts on the phones of the staff. The command that makes one is in `.dev.vars.example`. Never change it without a reason: every phone would have to turn its alerts on again |
 | `LEDGER_URL` | Optional. The address of the owner's money ledger, whose phones then show in the desk: [ledger-link.md](ledger-link.md). It is a secret only so that it is not in this public repository |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional. A bot from @BotFather and the chat it writes to |
@@ -130,7 +130,7 @@ Cancelling an order puts the stock back.
 
 ## 7. If the data is lost
 
-A copy is made every week: [how-it-works.md](how-it-works.md), Backups. Everything after the newest copy is lost, up to a week of work. The alerts on
+A copy is made every day: [how-it-works.md](how-it-works.md), Backups. Everything after the newest copy is lost, up to a day of work. The alerts on
 the shop's phone and the chats help to write the last orders down again.
 
 Something small went wrong, like a deleted product: take those rows out of the file by hand. Do not put the whole copy back over a shop that is running.
@@ -162,3 +162,23 @@ The whole database is gone:
 6. Somebody who asked us to delete their details after that copy is in it again. Delete them once more
 
 `restore.sql` and the copy hold customers. Delete both when you are done, and never put them in this repository: everyone can read it.
+
+## 8. If somebody cannot get in, or something got out
+
+- **An owner lost the phone with their codes and the paper**: another owner turns the second step off under Settings, Who works here. When there is none, run this in the SQL Editor, with their email. Ask them in person first, not by chat
+
+  ```sql
+  delete from public.staff_second where admin_id = (select id from public.admins where email = 'you@example.com');
+  ```
+
+- **A password of the desk got out**: change it (Settings, Your sign-in). Every other device is signed out at once. Look under "Signed in now" and "Who changed what" at what happened since
+- **`SUPABASE_SECRET_KEY` got out**: Supabase, Project Settings, API Keys, make a new secret key, put it into the Worker, and then delete the old one there. The site keeps running in between
+- **`STAFF_SESSION_SECRET` got out**: put another long random text into the Worker. Everybody signs in again, the owner links the ledger again, and whoever has a second step needs it turned off with the line above and sets it up again
+- **The login of the site for the ledger got out**: the owner takes it away in the ledger, and links the shop again with a new one
+- **Data of customers got out**: write down what, whose and since when, close the way it got out, and tell the customers it is about, in plain words. Ask a lawyer in Lebanon what else has to be done
+
+## 9. Phones to try before something large goes live
+
+The tests run in Chromium with the size of a phone. Once in a while, and after a new look, try a whole order by hand on real ones: an iPhone with Safari, a small or older iPhone, a Samsung with its own browser, a Samsung or Huawei with Chrome,
+the browser inside Instagram and the one inside WhatsApp, and a computer. Look at the bag, the order, the picture of a product, the video, and the desk with its camera.
+

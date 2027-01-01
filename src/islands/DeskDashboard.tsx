@@ -3,6 +3,7 @@ import { send, SendError } from '~/client/send';
 import type { IconName } from '~/config/icons';
 import { repairName } from '~/config/services';
 import { shopDay } from '~/lib/day';
+import { feastAhead } from '~/lib/feasts';
 import { own } from '~/lib/bidi';
 import { money } from '~/lib/money';
 import { answers } from '~/lib/wishes';
@@ -12,6 +13,9 @@ import { AlertCard } from './DeskAlerts';
 import Cash from './DeskCash';
 import { differencesOf } from './DeskCheck';
 import { LedgerTrouble, ledgerWork } from './DeskLedger';
+import { Goal } from './DeskLog';
+import { FeastAhead, TeamNote } from './DeskNotes';
+import MoreNumbers from './DeskNumbers';
 import { clock, dayName, Status } from './desk-parts';
 import { fresh, isBack, justMade, linkTo, runsLow, saidTo, toFinish, tryPrice, waited, type Area, type DeskData, type Part, type Sales, type Screen } from './desk-types';
 import { Ico, niceDate, niceTime, Note, useCount, useSubmit } from './ui';
@@ -32,7 +36,7 @@ function useSales(data: DeskData) {
   }, [days, own, data]);
   const period = <div class="dk-seg" role="group" aria-label="Period">{spans.map(([d, label]) => <button key={d} type="button" aria-pressed={!own && d === days ? 'true' : 'false'} onClick={() => { setOwn(null); setDays(d); }}>{label}</button>)}</div>;
   const last = spans.find(([d]) => d === days)!, long = own ? Math.round((Date.parse(own.to) - Date.parse(own.from)) / 86_400_000) + 1 : days;
-  return { days: long, own, setOwn, sales, problem, period, than: own ? (long === 1 ? 'the day before' : `the ${long} days before`) : last[2], title: last[3], span: own ? (own.name ?? (long === 1 ? niceDate(own.from) : `${niceDate(own.from)} to ${niceDate(own.to)}`)) : last[1] };
+  return { days: long, own, setOwn, query: own ? String(new URLSearchParams({ from: own.from, to: own.to })) : `days=${days}`, sales, problem, period, than: own ? (long === 1 ? 'the day before' : `the ${long} days before`) : last[2], title: last[3], span: own ? (own.name ?? (long === 1 ? niceDate(own.from) : `${niceDate(own.from)} to ${niceDate(own.to)}`)) : last[1] };
 }
 interface Range { from: string; to: string; name?: string }
 /** This month so far, and the whole one before it, by the clock in Lebanon. */
@@ -82,15 +86,17 @@ const Glance = ({ data, save, alerts }: Screen) => {
 
   const now = sales?.totals.now, open = sales?.waiting, today = shopDay();
   const visits = data.repairs.filter((r) => r.status === 'visit_confirmed' && r.preferred_date && r.preferred_date >= today).sort((a, b) => `${a.preferred_date} ${a.preferred_time}`.localeCompare(`${b.preferred_date} ${b.preferred_time}`));
-  const lacks = shown.filter((p) => toFinish(p, owner).length).length;
+  const lacks = shown.filter((p) => toFinish(p, owner).length).length, feast = feastAhead(today);
   return (
     <>
+      {data.house.note && <TeamNote data={data} save={save} />}
       {/* The number that matters most is the largest one, with what is done all day right under it. Next to it: what waits. */}
       <div class="dk-now">
         <section class="dk-cash">
           <header><h2>Collected</h2>{period}</header>
           <Sum value={now?.sales} />
           {now && sales ? <Change now={now.sales} before={sales.totals.before.sales} than={than} /> : <small>{problem ? 'Not known right now' : 'Counting'}</small>}
+          <Goal month={sales?.month} />
           <nav class="dk-quick" aria-label="Start something">
             <a href={linkTo('Products')}><i><Ico name="cash" /></i>Counter sale</a>
             <a href={linkTo('Orders', '', 'add')}><i><Ico name="bag" /></i>New order</a>
@@ -121,11 +127,13 @@ const Glance = ({ data, save, alerts }: Screen) => {
         </section>}
         <Latest data={data} />
       </div>
-      {lacks > 0 && <p class="dk-nudge"><Ico name="box" size={20} /><span>{count(lacks, 'product misses', 'products miss')} something customers ask about.</span><a class="link" href={linkTo('Products', 'finish')}>See what is missing</a></p>}
+      {/* One thing to think about at a time. A feast does not wait, a missing photo does. */}
+      {feast ? <FeastAhead feast={feast} /> : lacks > 0 && <p class="dk-nudge"><Ico name="box" size={20} /><span>{count(lacks, 'product misses', 'products miss')} something customers ask about.</span><a class="link" href={linkTo('Products', 'finish')}>See what is missing</a></p>}
+      {!data.house.note && <TeamNote data={data} save={save} />}
     </>
   );
 };
-export default function Dashboard(all: Screen) { return all.place.show === 'numbers' ? <Numbers data={all.data} /> : all.place.show === 'cash' ? <Cash data={all.data} save={all.save} /> : <Glance {...all} />; }
+export default function Dashboard(all: Screen) { return all.place.show === 'numbers' ? <Numbers data={all.data} save={all.save} /> : all.place.show === 'cash' ? <Cash data={all.data} save={all.save} /> : <Glance {...all} />; }
 
 const Figures = ({ now, open }: { now: Sales['totals']['now']; open: Sales['waiting'] }) => (
   <dl class="dk-figures">
@@ -136,8 +144,8 @@ const Figures = ({ now, open }: { now: Sales['totals']['now']; open: Sales['wait
 );
 
 /** Everything the desk counts, for somebody who sits down to look at it. */
-function Numbers({ data }: { data: DeskData }) {
-  const { days, own: range, setOwn, sales, problem, period, than, span } = useSales(data), now = sales?.totals.now, today = shopDay();
+function Numbers({ data, save }: Part) {
+  const { days, own: range, setOwn, query, sales, problem, period, than, span } = useSales(data), now = sales?.totals.now, today = shopDay();
   return (
     <>
       <p class="dk-up"><a class="link" href={linkTo('Dashboard')}><Ico name="left" size={18} />Dashboard</a></p>
@@ -162,6 +170,7 @@ function Numbers({ data }: { data: DeskData }) {
             </section>
             <Visitors seen={sales.visitors} span={span} />
           </div>
+          <MoreNumbers query={query} data={data} save={save} />
         </>
       ) : !problem && <p role="status" class="soft">Counting</p>}
     </>
@@ -211,15 +220,15 @@ function Failed({ data, save }: Part) {
   );
 }
 
-/** The site makes a copy every week by itself. The owner hears about it only when that stopped. */
+/** The site makes a copy every day by itself. The owner hears about it only when that stopped. */
 function Unsaved({ data }: { data: DeskData }) {
   if (!data.backup || !(data.products.length || data.orders.length)) return null;
   const last = [data.backup.last ?? '', justMade.at].sort().pop()!;
   const days = last ? Math.floor((Date.now() - Date.parse(last)) / 86_400_000) : 0;
-  if (last && days < 8) return null;
+  if (last && days < 3) return null;
   return (
     <section class="dk-failed" data-slim><h2>{last ? `Your last backup is ${days} days old` : 'There is no backup of your shop yet'}</h2>
-      <p>{last ? 'The site makes one every week, and something stopped it.' : 'The site makes the first one by itself within 15 minutes.'} You can make one yourself now.</p>
+      <p>{last ? 'The site makes one every day, and something stopped it.' : 'The site makes the first one by itself within 15 minutes.'} You can make one yourself now.</p>
       <p class="dk-links"><a class="btn small" href={linkTo('Settings', 'backups')}>Open backups</a></p>
     </section>
   );

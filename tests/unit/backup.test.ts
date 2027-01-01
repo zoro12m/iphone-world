@@ -23,7 +23,7 @@ const store = {
 };
 const env = { BACKUPS: store as unknown, SUPABASE_URL: 'http://db.test', SUPABASE_SECRET_KEY: 'x' as string | undefined };
 vi.mock('../../src/lib/env', () => ({ env }));
-const { backupsOn, copies, makeCopy, openCopy, readEnd, tooOld, weeklyCopy } = await import('../../src/lib/backup');
+const { backupsOn, copies, dailyCopy, makeCopy, openCopy, readEnd, tooOld } = await import('../../src/lib/backup');
 
 const copyOf = (body = '"a":[]') => `{"shop":"iPhone World","tables":{${body}},\n"rows":{"orders":7,"products":3},"complete":true}`;
 let answer = () => new Response(copyOf());
@@ -39,22 +39,22 @@ beforeEach(() => {
   vi.useFakeTimers({ now, toFake: ['Date'] });
 });
 
-describe('the weekly copy', () => {
-  it('is made when there is none, and again only when a week has passed', async () => {
-    expect(await weeklyCopy()).toMatchObject({ orders: 7, products: 3, parts: 1 });
-    for (const [later, made] of [[0, false], [6.99 * DAY, false], [7 * DAY, true], [7.01 * DAY, false], [14 * DAY, true]] as const) {
+describe('the daily copy', () => {
+  it('is made when there is none, and again only when a day has passed', async () => {
+    expect(await dailyCopy()).toMatchObject({ orders: 7, products: 3, parts: 1 });
+    for (const [later, made] of [[0, false], [0.9 * DAY, false], [DAY, true], [1.01 * DAY, false], [2 * DAY, true]] as const) {
       vi.setSystemTime(now + later);
-      expect(Boolean(await weeklyCopy()), `${later / DAY} days later`).toBe(made);
+      expect(Boolean(await dailyCopy()), `${later / DAY} days later`).toBe(made);
     }
-    expect((await copies()).map((c) => c.at)).toEqual([14, 7, 0].map((d) => new Date(now + d * DAY).toISOString()));
+    expect((await copies()).map((c) => c.at)).toEqual([2, 1, 0].map((d) => new Date(now + d * DAY).toISOString()));
     expect(asked).toHaveBeenCalledTimes(3);
   });
 
   it('does nothing where the site runs on sample data or has no store', async () => {
     env.SUPABASE_SECRET_KEY = undefined;
-    expect([backupsOn(), await weeklyCopy()]).toEqual([false, null]);
+    expect([backupsOn(), await dailyCopy()]).toEqual([false, null]);
     env.SUPABASE_SECRET_KEY = 'x'; env.BACKUPS = undefined;
-    expect([backupsOn(), await weeklyCopy()]).toEqual([false, null]);
+    expect([backupsOn(), await dailyCopy()]).toEqual([false, null]);
     await expect(makeCopy()).rejects.toMatchObject({ status: 503, code: 'backups_off' });
     expect(asked).not.toHaveBeenCalled();
   });
@@ -66,10 +66,10 @@ describe('the weekly copy', () => {
       ['an error', () => new Response('{"message":"canceling statement due to statement timeout"}', { status: 500 })],
       ['no answer', () => { throw new TypeError('fetch failed'); }],
     ];
-    for (const [what, a] of bad) { answer = a; await expect(weeklyCopy(), what).rejects.toThrow(); }
+    for (const [what, a] of bad) { answer = a; await expect(dailyCopy(), what).rejects.toThrow(); }
     expect(done).toEqual([]);
     answer = () => new Response(copyOf());
-    expect(await weeklyCopy()).not.toBeNull();
+    expect(await dailyCopy()).not.toBeNull();
   });
 
   it('cuts a large one into parts, and gives it back byte for byte', async () => {
@@ -109,6 +109,14 @@ describe('which copies stay', () => {
     expect(tooOld([])).toEqual([]);
   });
 
+  it('one for each of the last 7 days as well, whatever was made by hand', () => {
+    const daily = Array.from({ length: 100 }, (_, i) => daysAgo(i)), gone = tooOld(daily), stays = daily.filter((c) => !gone.includes(c));
+    expect(stays.slice(0, 7)).toEqual(daily.slice(0, 7));
+    // A week of copies and one for each of the weeks before: never more than these 18 in the store, which is free up to a size.
+    expect(stays.length).toBeGreaterThanOrEqual(17);
+    expect(stays.length).toBeLessThanOrEqual(18);
+  });
+
   it('copies made by hand never push the weekly ones out', () => {
     const weekly = Array.from({ length: 12 }, (_, i) => daysAgo(i * 7 + 1));
     const byHand = Array.from({ length: 30 }, (_, i) => new Date(now - i * 60_000).toISOString());
@@ -121,7 +129,7 @@ describe('which copies stay', () => {
     for (let i = 1; i <= 14; i++) kept.set(`copy/${daysAgo(i * 7)}`, { value: copyOf(), metadata: { parts: i === 14 ? 3 : 1 } });
     for (const n of [1, 2]) kept.set(`part/${daysAgo(98)}/${n}`, { value: 'x', metadata: null });
     answer = () => new Response('half');
-    await expect(weeklyCopy()).rejects.toThrow();
+    await expect(dailyCopy()).rejects.toThrow();
     expect(await copies()).toHaveLength(14);
     answer = () => new Response(copyOf());
     const { at } = await makeCopy();

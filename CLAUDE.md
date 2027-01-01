@@ -56,6 +56,10 @@ same commit as the work.
 - The gift card belongs to a phone number. Anybody can order with the number of somebody else, so the whole card shows only for an order that was delivered. The gifts are what the owner typed.
   The shop never says which gift belongs to which amount, only that the gift grows with what somebody buys: the owner does not want "buy this, get that"
 - Counts of what visitors do never hold who it was. Anything new the site keeps also goes on the privacy page
+- Where a visit began and how quick it was are words from a fixed list, in `src/lib/visit.ts` and in `count_event` alike. Never an address
+- What the team writes about a customer never leaves the desk. A customer who asks is forgotten (`erase_customer`): their name goes, what was sold stays. Anything new that holds a name or a number belongs into that function too
+- A setting, a price or an account that changes goes into `staff_log` through `note()`. Who sold how much, the goal and the log are only for the role `owner`
+- The second step to sign in is a choice of each person. Its key is locked with the secret of the Worker, so it has to be off before that secret changes
 - The site never changes anything in the money ledger of the owner. With a login of its own it reads the phones and asks for a sale or a payment to be written down, and
   the owner approves or declines it there. Each request has one number for ever, so it cannot count twice. Test with the made-up one in `tests/support/gateway.mjs`, never with the real
   one. Its address, its logins and its figures never go into this repository

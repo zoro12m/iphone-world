@@ -10,6 +10,9 @@ export function fullNumber(phone: string): string {
   return phone.trim().startsWith('+') || digits.startsWith('961') || local.length > 8 ? digits : `961${local}`;
 }
 
+/** One number however it was written, the way `normalize_phone` in the database reads it: "+961 3 123 456" and "03 123 456" are both 3123456. */
+export const phoneKey = (phone: string) => plainDigits(phone).replace(/\D/g, '').replace(/^(00)?961/, '').replace(/^0+/, '');
+
 /** A Lebanese number in the groups people say it in: 71 240 086. One that somebody already wrote in groups stays as it is. */
 export const asSaid = (phone: string) => (/^\d{8}$/.test(phone) ? phone.replace(/^(\d\d)(\d{3})(\d{3})$/, '$1\u00a0$2\u00a0$3') : phone);
 

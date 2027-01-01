@@ -364,6 +364,8 @@ and shows once it is there.
    corrected became staff, and a review lost its stars
 3. **Goods**: what the shop checks on a pre-owned phone, goes up later, coming soon, an archive, too few for each size, where it lies, what goes with it, every price it ever had, an offer for many until a day, prices and pieces
    typed in one list, counting the shelf with the camera, and "did not find yours?". On the way: a form at the end of the shop lost its first tap, because leaving a field drew the list again
+4. **Numbers and the team**: where visits begin and where they end, days and hours, towns, returning customers, who sold what, what the stock is worth, a goal and an alert about the day, a note for everybody, notes about customers, who changed what,
+   where the desk is signed in, a second step to sign in, a computer of everybody, stolen passwords refused, a copy every day instead of every week, and forgetting a customer, or an account, when they ask
 
 ## Ready for 1,000 users?
 

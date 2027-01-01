@@ -92,11 +92,12 @@ const share = new URL(image ?? '/share.png', site);
     {!bare && <Footer shop={shop} />}
     {chat && <aside aria-label="Chat" data-chat data-away><a class="wa" href={chat} target="_blank" rel="noopener" aria-label="Message us on WhatsApp"><Icon name="whatsapp" size={26} /></a></aside>}
     <script>
-      import { watchChat, watchTrouble, watchVisit } from '~/client/count';
+      import { watchChat, watchSpeed, watchTrouble, watchVisit } from '~/client/count';
       import { keepCode } from '~/client/mine';
       watchTrouble();
       watchChat();
       watchVisit();
+      watchSpeed();
       keepCode();
       // The round button waits while something like it is on the screen, or something it would lie on: see `data-chat-waits`.
       const chat = document.querySelector('[data-chat]'), waits = new Set<Element>();

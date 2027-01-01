@@ -103,10 +103,10 @@ describe('what the desk has not seen yet', () => {
     }
   });
 
-  it('counts every table but three, and is closed to visitors', async () => {
+  it('counts every table but those the desk does not show, and is closed to visitors', async () => {
     // Whoever adds a table that the desk does not show can leave it out here and in the function.
     const { rows: [{ body }] } = await pool.query("select pg_get_functiondef('public.desk_marks'::regproc) as body");
-    expect(/not in \(([^)]*)\)/.exec(body)![1]).toBe("'ledger_link', 'site_counts', 'staff_login_attempts'");
+    expect(/not in \(([^)]*)\)/.exec(body)![1]).toBe("'ledger_link', 'site_counts', 'staff_login_attempts', 'staff_sessions', 'staff_second', 'staff_log', 'day_figures', 'price_book'");
     expect((await raw('rpc/desk_marks', {}, null)).ok).toBe(false);
   });
 });
@@ -1772,8 +1772,8 @@ describe('gift card', () => {
   });
 });
 
-describe('the weekly copy', () => {
-  const skipped = ['ledger_link', 'notifications', 'staff_devices', 'staff_login_attempts'];
+describe('the daily copy', () => {
+  const skipped = ['ledger_link', 'notifications', 'staff_devices', 'staff_login_attempts', 'staff_second', 'staff_sessions'];
   const tables = async (db: pg.Pool) => (await db.query("select relname as name from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' order by 1")).rows.map((r) => r.name as string);
   /** Everything in a table, without the passwords, in an order that does not depend on how it was written. */
   const all = async (db: pg.Pool, table: string) => (await db.query(`select to_jsonb(t) - 'password_hash' as row from public.${table} t order by (to_jsonb(t) - 'password_hash')::text`)).rows.map((r) => r.row);
@@ -2320,5 +2320,173 @@ describe('more about the goods', () => {
     for (const path of ['price_book?select=*', 'wishes?select=*']) expect((await raw(path, undefined, null)).ok).toBe(false);
     for (const f of ['add_wish', 'staff_set_offer']) expect((await raw(`rpc/${f}`, { p: {} }, null)).ok).toBe(false);
     for (const f of ['show_planned', 'save_more', 'price_changed', 'staff_save_list']) expect((await raw(`rpc/${f}`, {}, null)).ok).toBe(false);
+  });
+});
+
+describe('numbers and the team', () => {
+  const owner = async () => (await pool.query("select id, session_version from admins where email = 'owner@example.test'")).rows[0] as { id: number; session_version: number };
+  const place = async (over: object = {}) => {
+    const { ok, data } = await rpc('place_order', { p: order({ payment_method: 'pickup', zone_id: null, city: null, address: null, items: [{ slug: 'usb-c-cable', qty: 1, storage: null, color: null }], ...over }) });
+    expect(ok, JSON.stringify(data)).toBe(true);
+    return data as { number: string; link_key: string };
+  };
+  const status = (number: string, to: string) => pool.query('update orders set status = $2 where number = $1', [number, to]);
+  const numbers = async (days = 7, until: string | null = null) => (await rpc('staff_numbers', { p_days: days, p_until: until })).data;
+  beforeEach(() => pool.query("delete from site_counts; delete from staff_log; delete from staff_sessions; delete from staff_second; delete from customer_notes; delete from day_figures; delete from notifications where kind = 'day'; delete from settings where key in ('dayReport', 'monthGoal', 'teamNote')"));
+  afterAll(() => pool.query("delete from site_counts; delete from staff_log; delete from staff_sessions; delete from staff_second; delete from customer_notes; delete from day_figures; delete from notifications where kind = 'day'; delete from settings where key in ('dayReport', 'monthGoal', 'teamNote')"));
+
+  it('a visit counts in words from a fixed list, and nothing else gets in', async () => {
+    const say = (event: string, label: string) => rpc('count_event', { p_event: event, p_label: label });
+    const { rows: [cable] } = await pool.query("select id from products where slug = 'usb-c-cable'");
+    for (const [event, label] of [['from', 'instagram'], ['from', 'https://instagram.com/maya.h'], ['from', ''], ['put', 'usb-c-cable'], ['put', 'nothing-like-it'], ['put', '71234567'], ['start', 'Maya'], ['chat', 'product'], ['chat', '71 234 567'],
+      ['speed', 'good ok none'], ['speed', 'good ok'], ['speed', 'none good good'], ['speed', "good good good'; drop"]] as const) expect((await say(event, label)).ok).toBe(true);
+    const { rows } = await pool.query('select event, label, times from site_counts order by event, label');
+    expect(rows).toEqual([
+      { event: 'chat', label: '', times: 1 }, { event: 'chat', label: 'product', times: 1 }, { event: 'from', label: 'instagram', times: 1 }, { event: 'put', label: String(cable.id), times: 1 },
+      { event: 'speed', label: 'good ok none', times: 1 }, { event: 'start', label: '', times: 1 },
+    ]);
+    expect((await say('who', 'x')).ok).toBe(false);
+  });
+
+  it('the numbers of some days hold together', async () => {
+    const empty = await numbers();
+    expect(empty).toMatchObject({ hours: [], from: [], path: { visits: 0, looks: 0, puts: 0, starts: 0, orders: 0 }, chats: [], speed: {}, towns: [], orders: { n: 0, average: 0, several: 0 }, buyers: { n: 0, again: 0 }, codes: [], repairs: [], people: [] });
+    const { rows: [charger] } = await pool.query("select id from products where slug = 'magsafe-charger'");
+    await pool.query(`insert into site_counts (day, event, label, times) values (shop_day(), 'visit', '', 40), (shop_day(), 'look', $1, 9), (shop_day(), 'from', 'google', 5), (shop_day() - 30, 'visit', '', 999),
+      (shop_day(), 'speed', 'good ok none', 3), (shop_day(), 'speed', 'slow good good', 1)`, [String(charger.id)]);
+    const first = await place({ phone: '71 234 567' });
+    await place({ phone: '+961 71 234 567', items: [{ slug: 'usb-c-cable', qty: 2, storage: null, color: null }] });
+    await place({ phone: '03 999 888', payment_method: 'cod', zone_id: 1, city: ' mina ', address: 'Main street 1' });
+    await status((await place({ phone: '03 777 666' })).number, 'cancelled');
+    await pool.query("update orders set status = 'delivered', delivered_at = now(), responsible = 'Nour' where number = $1", [first.number]);
+    const n = await numbers();
+    expect(n.path).toEqual({ visits: 40, looks: 9, puts: 0, starts: 0, orders: 3 });
+    // A customer is one person, however the number was written, and a cancelled order is none.
+    expect([n.orders.n, n.orders.several, n.buyers]).toEqual([3, 0, { n: 2, again: 1 }]);
+    expect(n.hours.reduce((all: number, h: { n: number }) => all + h.n, 0)).toBe(3);
+    expect(n.towns).toMatchObject([{ name: 'mina', orders: 1 }]);
+    expect(n.people).toMatchObject([{ name: 'Nour', counter: 0, orders: 15, n: 1 }]);
+    // Opened often, and nobody took one. The cable was sold, so it is not there.
+    expect(n.unsold).toMatchObject([{ id: charger.id, looks: 9, puts: 0 }]);
+    expect(n.speed).toEqual({ show: { good: 3, slow: 1 }, jump: { ok: 3, good: 1 }, tap: { good: 1 } });
+    const shelfNow = (await pool.query('select sum(stock)::int as n from product_stock')).rows[0].n;
+    expect(n.stock.pieces).toBe(shelfNow);
+    // A time that is over has none of it.
+    expect((await numbers(3, '2026-01-10')).orders.n).toBe(0);
+    await pool.query('delete from orders');
+  });
+
+  it('somebody who sells at the counter stands there with what it brought, less what came back', async () => {
+    const { rows: [cable] } = await pool.query("select id from products where slug = 'usb-c-cable'");
+    const sale = await rpc('staff_move_stock', { p: { key: randomUUID(), product_id: cable.id, reason: 'sold', pieces: [{ storage: '', color: '', quantity: 2 }], unit_price: 14, by: 'Nour' } });
+    expect(sale.ok, JSON.stringify(sale.data)).toBe(true);
+    expect((await numbers()).people).toMatchObject([{ name: 'Nour', counter: 28, orders: 0, repairs: 0, n: 1 }]);
+  });
+
+  it('every evening one alert about the day, from the hour the owner chose, and the worth of the stock once a day', async () => {
+    const told = async () => (await pool.query("select ref, body from notifications where kind = 'day'")).rows;
+    await rpc('keep_house', {});
+    expect(await told()).toEqual([]);
+    await pool.query(`insert into settings (key, value) values ('dayReport', '"00:00"')`);
+    await rpc('keep_house', {}); await rpc('keep_house', {});
+    expect(await told()).toHaveLength(1);
+    expect((await told())[0].body).toMatch(/^Today: \$0\.00\n0 sold\. 0 still open\.$/);
+    const { rows } = await pool.query('select day = shop_day() as today, pieces, price::float from day_figures');
+    expect(rows).toHaveLength(1);
+    expect(rows[0].today).toBe(true);
+    // What is old goes.
+    await pool.query("insert into staff_log (at, what) values (now() - interval '401 days', 'Old'), (now(), 'New')");
+    await rpc('keep_house', {});
+    expect((await pool.query('select what from staff_log')).rows).toEqual([{ what: 'New' }]);
+  });
+
+  it('the second step takes a code once, rests after five wrong ones, and a code from paper is gone after one use', async () => {
+    const { id } = await owner();
+    const login = () => rpc('staff_login', { p_email: 'owner@example.test', p_password: 'local-password' }), step = (over: object) => rpc('staff_second_step', { p_id: id, ...over });
+    expect((await login()).data).toMatchObject({ ok: true, second: false });
+    expect((await step({ p_step: 5 })).ok).toBe(false);
+    await pool.query("insert into staff_second (admin_id, secret) values ($1, 'x')", [id]);
+    // Begun, and not finished: nobody is locked out by that.
+    expect((await login()).data.second).toBe(false);
+    await pool.query("update staff_second set on_since = now(), last_step = 10, recovery = '{one,two}' where admin_id = $1", [id]);
+    expect((await login()).data).toMatchObject({ ok: true, second: true });
+    expect((await step({ p_step: 11 })).data).toMatchObject({ ok: true, id, left: 2, paper: false });
+    expect((await step({ p_step: 11 })).data).toEqual({ ok: false });
+    expect((await step({ p_step: 9 })).data).toEqual({ ok: false });
+    expect((await step({ p_recovery: 'one' })).data).toMatchObject({ ok: true, left: 1, paper: true });
+    expect((await step({ p_recovery: 'one' })).data).toEqual({ ok: false });
+    for (let i = 0; i < 4; i++) await step({});
+    expect((await step({ p_step: 99 })).data).toEqual({ locked: true });
+    // Another owner can take it off, somebody cannot do it for themselves that way.
+    await rpc('staff_save_account', { p_by: id, p: { id, email: 'owner@example.test', name: 'Test owner', role: 'owner', active: true, second_off: true } });
+    expect((await pool.query('select 1 from staff_second')).rowCount).toBe(1);
+  });
+
+  it('a copy of the shop has neither the devices nor the keys of the second step, and has the notes', async () => {
+    const { tables } = (await rpc('export_shop', {})).data;
+    expect(Object.keys(tables)).toEqual(expect.arrayContaining(['customer_notes', 'staff_log', 'day_figures']));
+    for (const t of ['staff_sessions', 'staff_second', 'staff_devices', 'staff_login_attempts', 'ledger_link']) expect(Object.keys(tables)).not.toContain(t);
+    expect(JSON.stringify(tables.admins)).not.toContain('password_hash');
+  });
+
+  it('a note belongs to a number however it is written, and the desk hears about it', async () => {
+    await place({ phone: '03 123 456', name: 'Maya' });
+    await rpc('staff_note_customer', { p_phone: '+961 3 123 456', p_note: ' Call first ', p_tags: ['VIP'], p_by: 'Nour' });
+    expect((await rpc('staff_customers', { p_words: 'vip' })).data).toMatchObject([{ name: 'Maya', note: 'Call first', tags: ['VIP'] }]);
+    await rpc('staff_note_customer', { p_phone: '03123456', p_note: '', p_tags: [], p_by: 'Nour' });
+    expect((await pool.query('select 1 from customer_notes')).rowCount).toBe(0);
+  });
+
+  it('a customer who asks is forgotten, and what was sold stays in the books', async () => {
+    const phone = '03 555 444', old = await place({ phone, name: 'Karim', notes: 'The white door' });
+    await rpc('staff_note_customer', { p_phone: phone, p_note: 'x', p_tags: [], p_by: 'Nour' });
+    await pool.query("insert into messages (name, phone, body) values ('Karim', '+9613555444', 'Hello')");
+    const erase = () => rpc('erase_customer', { p_phone: phone });
+    // Nothing that is still open can be forgotten.
+    expect((await erase()).data.message).toBe('customer_open');
+    await status(old.number, 'delivered');
+    const fix = (await rpc('book_repair', { p: { key: randomUUID(), name: 'Karim', phone: '+961 3 555 444', model: 'iPhone 13', services: ['screen'], details: 'It fell' } })).data.number;
+    const swap = (await rpc('request_trade_in', { p: { key: randomUUID(), name: 'Karim', phone, model: 'iPhone 13', storage: '128GB', condition: 'good' } })).data.number;
+    expect((await erase()).data.message).toBe('customer_open');
+    await pool.query("update repair_bookings set status = 'collected' where number = $1", [fix]);
+    await pool.query("update trade_in_requests set status = 'declined' where number = $1", [swap]);
+    const before = (await pool.query('select total::float, status, created_at from orders where number = $1', [old.number])).rows[0];
+    expect((await erase()).data).toEqual({ orders: 1, repairs: 1, trades: 1 });
+    const { rows: [after] } = await pool.query('select customer_name, phone, notes, email, address, total::float, status, created_at, link_key from orders where number = $1', [old.number]);
+    expect(after).toMatchObject({ customer_name: 'Erased', phone: '', notes: null, email: null, address: '', ...before });
+    expect((await pool.query("select 1 from messages where phone like '%555444' union all select 1 from customer_notes")).rowCount).toBe(0);
+    expect((await pool.query('select count(*)::int as n from order_items i join orders o on o.id = i.order_id where o.number = $1', [old.number])).rows[0].n).toBe(1);
+    expect((await pool.query('select customer_name, phone, details from repair_bookings where number = $1', [fix])).rows).toEqual([{ customer_name: 'Erased', phone: '', details: null }]);
+    expect((await pool.query('select customer_name, phone from trade_in_requests where number = $1', [swap])).rows).toEqual([{ customer_name: 'Erased', phone: '' }]);
+    for (const number of [fix, swap]) expect((await rpc('track', { p_number: number, p_phone: '' })).data).toBeNull();
+    // Neither the old link nor an empty number opens it, and the list of customers does not know them.
+    const { rows: [f] } = await pool.query("select string_agg(p.proname, ',') as names from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname like 'track%'");
+    expect(f.names).toContain('track');
+    for (const ask of [{ p_number: old.number, p_phone: '' }, { p_number: old.number, p_phone: '+961' }, { p_number: old.number, p_phone: '0' }, { p_number: old.number, p_phone: phone }]) expect((await rpc('track', ask)).data, JSON.stringify(ask)).toBeNull();
+    expect(after.link_key).not.toBe(old.link_key);
+    expect((await rpc('staff_customers', { p_words: '' })).data).toEqual([]);
+    // No number at all forgets nobody.
+    expect((await rpc('erase_customer', { p_phone: '+961' })).ok).toBe(false);
+  });
+
+  it('somebody with an account gets what the shop has about them, and can take the account away', async () => {
+    const id = randomUUID(), done = await place({ phone: '70 111 222', name: 'Rana' }), open_ = await place({ phone: '70 111 222', name: 'Rana' }), other = await place({ phone: '70 999 222', name: 'Somebody else' });
+    await pool.query("insert into auth.users (id, email) values ($1, 'rana@example.test')", [id]);
+    await pool.query('update orders set user_id = $1 where number = any($2)', [id, [done.number, open_.number]]);
+    await pool.query("update orders set status = 'delivered', admin_note = 'Only for us' where number = $1", [done.number]);
+    const mine = (await rpc('my_data', { p_user: id })).data, text = JSON.stringify(mine);
+    expect(mine.orders.map((o: { number: string }) => o.number).sort()).toEqual([done.number, open_.number].sort());
+    for (const no of ['Somebody else', 'Only for us', done.link_key, 'cost']) expect(text).not.toContain(no);
+    await rpc('erase_account', { p_user: id });
+    const { rows } = await pool.query('select number, customer_name, user_id from orders order by created_at');
+    expect(rows).toEqual([{ number: done.number, customer_name: 'Erased', user_id: null }, { number: open_.number, customer_name: 'Rana', user_id: null }, { number: other.number, customer_name: 'Somebody else', user_id: null }]);
+    expect((await rpc('my_data', { p_user: id })).data).toEqual({ orders: [], repairs: [], trade_ins: [] });
+    await pool.query('delete from orders'); await pool.query('delete from auth.users where id = $1', [id]);
+  });
+
+  it('none of it is open to the public', async () => {
+    for (const t of ['staff_sessions', 'staff_second', 'staff_log', 'customer_notes', 'day_figures']) expect((await raw(`${t}?select=*`, undefined, null)).ok, t).toBe(false);
+    for (const [f, args] of [['staff_numbers', { p_days: 7 }], ['keep_house', {}], ['erase_customer', { p_phone: '03123456' }], ['erase_account', { p_user: randomUUID() }], ['my_data', { p_user: randomUUID() }], ['stock_worth', {}], ['staff_second_step', { p_id: 1, p_step: 1 }],
+      ['staff_note_customer', { p_phone: '1', p_note: '', p_tags: [], p_by: '' }], ['erase_rows', { p_orders: [], p_repairs: [], p_trades: [] }]] as const) expect((await raw(`rpc/${f}`, args, null)).ok, f).toBe(false);
   });
 });

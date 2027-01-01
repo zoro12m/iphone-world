@@ -121,6 +121,14 @@ export async function readPhoto(name: string): Promise<ReadableStream | null> {
   return null;
 }
 
+/** Closes the account of a customer with Supabase Auth. One that is gone already is as good. */
+export async function removeCustomer(id: string): Promise<void> {
+  const res = await fetch(`${env.SUPABASE_URL}/auth/v1/admin/users/${encodeURIComponent(id)}`, { method: 'DELETE', headers: headers(), signal: AbortSignal.timeout(8000) }).catch((error) => {
+    throw new DbError('unreachable', String(error), 503);
+  });
+  if (!res.ok && res.status !== 404) throw new DbError('account_not_closed', `HTTP ${res.status}`, 502);
+}
+
 /** Checks a customer's sign-in token with Supabase Auth. Returns null for guests. */
 export async function customerId(request: Request): Promise<string | null> {
   const auth = request.headers.get('Authorization');

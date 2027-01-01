@@ -3,7 +3,7 @@ import { env } from './env';
 import { isConfigured, rpcBytes } from './supabase';
 
 /**
- * A copy of the shop's data every week, because the free database plan makes none. The copies are kept in Cloudflare KV: private, and
+ * A copy of the shop's data every day, because the free database plan makes none. The copies are kept in Cloudflare KV: private, and
  * with another company than the database. The Worker never reads a copy into objects, so even a large one costs it almost no work.
  *
  *   last                        when the newest copy was made, so the job that runs every 15 minutes needs one small look
@@ -21,7 +21,9 @@ export interface Copy {
   orders: number;
 }
 
-const WEEK = 7 * 86_400_000;
+const DAY = 86_400_000, WEEK = 7 * DAY;
+/** A little less than a day, so the copy does not come later and later. */
+const EVERY = DAY - 20 * 60_000;
 /** One value in KV can be 25 MiB. */
 const PART = 20 * 1024 * 1024;
 
@@ -50,14 +52,15 @@ export function readEnd(bytes: Uint8Array): Record<string, number> {
   throw new Error('The copy did not arrive complete, so it was not kept.');
 }
 
-/** Copies that can go. Kept are the newest of each of the last 12 weeks that have one, and always the newest three. */
+/** Copies that can go. Kept are the newest of each of the last 7 days and of each of the last 12 weeks that have one, and always the newest three. */
 export function tooOld(all: string[]): string[] {
-  const weeks = new Set<number>();
+  const weeks = new Set<number>(), days = new Set<number>();
   return [...all].sort().reverse().filter((at, i) => {
-    const week = Math.floor(Date.parse(at) / WEEK);
-    const first = !weeks.has(week);
+    const week = Math.floor(Date.parse(at) / WEEK), day = Math.floor(Date.parse(at) / DAY);
+    const first = !weeks.has(week), ofDay = !days.has(day);
     weeks.add(week);
-    return i >= 3 && !(first && weeks.size <= 12);
+    days.add(day);
+    return i >= 3 && !(first && weeks.size <= 12) && !(ofDay && days.size <= 7);
   });
 }
 
@@ -73,7 +76,7 @@ export async function makeCopy(): Promise<Copy> {
   await kv.put(`copy/${at}`, part(0), { metadata: about });
   const copy = { at, ...about };
   await kv.put('last', JSON.stringify(copy));
-  // Only now, with a new good copy in place. If this fails, the old ones wait until next week.
+  // Only now, with a new good copy in place. If this fails, the old ones wait until tomorrow.
   try {
     const known = await copies();
     const old = new Set(tooOld([at, ...known.map((c) => c.at).filter((x) => x !== at)]));
@@ -88,11 +91,11 @@ export async function makeCopy(): Promise<Copy> {
   return copy;
 }
 
-/** For the job that runs every 15 minutes: makes a copy when the last one is a week old. */
-export async function weeklyCopy(now = Date.now()): Promise<Copy | null> {
+/** For the job that runs every 15 minutes: makes a copy when the last one is a day old. */
+export async function dailyCopy(now = Date.now()): Promise<Copy | null> {
   if (!backupsOn()) return null;
   const last = await lastCopy();
-  return last && now - Date.parse(last.at) < WEEK ? null : makeCopy();
+  return last && now - Date.parse(last.at) < EVERY ? null : makeCopy();
 }
 
 /** The whole file, one part after the other. */

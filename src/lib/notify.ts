@@ -39,8 +39,11 @@ export async function deliverNotifications(): Promise<number> {
   const gone = new Set<number>();
   await Promise.all(due.map(async (n) => {
     const alert = alertOf(n);
+    // How the day was is only for the owner. Without a phone of theirs there is nobody to tell.
+    const to = n.kind === 'day' ? devices.filter((d) => d.owner) : devices;
+    if (!to.length && !chat) return rpc('settle_notification', { p_id: n.id, p_error: null });
     const answers = await Promise.all([
-      ...devices.map((d) => writeTo(d, alert).then((a) => { if (a.gone) gone.add(d.id); return a.error; })),
+      ...to.map((d) => writeTo(d, alert).then((a) => { if (a.gone) gone.add(d.id); return a.error; })),
       ...(chat ? [telegram(n.body)] : []),
     ]);
     await rpc('settle_notification', { p_id: n.id, p_error: answers.includes(null) ? null : answers[0] });

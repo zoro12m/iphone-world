@@ -1,33 +1,34 @@
-import { z } from 'zod';
-import { ApiError, endpoint } from '~/lib/api';
+import { endpoint } from '~/lib/api';
+import { shopDay } from '~/lib/day';
 import { kindOf, type Kind } from '~/lib/kind';
+import { spanOf } from '~/lib/span';
 import { requireStaff } from '~/lib/staff';
-import { rpc } from '~/lib/supabase';
+import { rpc, select } from '~/lib/supabase';
 
-interface Total { profit?: number; uncosted?: number }
+interface Total { sales: number; profit?: number; uncosted?: number }
 interface Good { name: string; quantity: number; sales: number; profit: number | null }
+interface Counted { totals: Record<'now' | 'before', Total>; days: { day: string; sales: number }[]; goods?: Good[] }
 /** What was sold, by what it is. `profit` is for the owner, and leaves out what has no cost. */
 export interface SoldKind { kind: string; quantity: number; sales: number; profit?: number }
 
-const DAY = 86_400_000, names: Record<Kind, string> = { phone: 'Phones', audio: 'AirPods and audio', power: 'Chargers and cables', case: 'Cases and protection', other: 'Everything else' };
-const date = z.iso.date();
+const names: Record<Kind, string> = { phone: 'Phones', audio: 'AirPods and audio', power: 'Chargers and cables', case: 'Cases and protection', other: 'Everything else' };
 
-/** The last day and how many there are: the last 1, 7 or 30, or from one day to another. */
-function asked(q: URLSearchParams): { p_days: number; p_until?: string } {
-  if (!q.has('from')) { const days = Number(q.get('days')); return { p_days: [1, 7, 30].includes(days) ? days : 7 }; }
-  const from = date.safeParse(q.get('from')), to = date.safeParse(q.get('to'));
-  if (!from.success || !to.success) throw new ApiError(422, 'check_fields', 'Choose the first and the last day.');
-  const p_days = Math.round((Date.parse(to.data) - Date.parse(from.data)) / DAY) + 1;
-  if (p_days < 1) throw new ApiError(422, 'check_fields', 'The last day is before the first one.');
-  if (p_days > 366) throw new ApiError(422, 'check_fields', 'Choose a year at most.');
-  return { p_days, p_until: to.data };
+/** What was collected this month so far. The sales of every answer hold the last 30 days, so only the last day of a long month is asked for by itself. */
+async function monthSoFar(days: Counted['days']): Promise<number> {
+  const today = shopDay(), past = Number(today.slice(8));
+  if (past > 30) return Number((await rpc<Counted>('staff_sales', { p_days: past })).totals.now.sales);
+  return days.filter((d) => d.day.slice(0, 7) === today.slice(0, 7)).reduce((n, d) => n + Number(d.sales), 0);
 }
 
 /** Money that is in, what still has to come in, best sellers, and what visitors looked for. Added up in the database, so it stays quick. */
 export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   const staff = await requireStaff(ctx), owner = staff.role === 'owner';
-  const span = asked(ctx.url.searchParams);
-  const [{ goods = [], ...sales }, visitors] = await Promise.all([rpc<{ totals: Record<'now' | 'before', Total>; goods?: Good[] }>('staff_sales', span), rpc('staff_counts', span)]);
+  const span = spanOf(ctx.url.searchParams);
+  const [{ goods = [], ...sales }, visitors, goal] = await Promise.all([
+    rpc<Counted>('staff_sales', span), rpc('staff_counts', span),
+    // What the owner wants to reach is theirs alone.
+    owner && !span.p_until ? select<{ value: unknown }>('settings?select=value&key=eq.monthGoal').then(([s]) => Number(s?.value) || 0) : 0,
+  ]);
   // Profit says what the goods cost, so only the owner gets it.
   if (!owner) for (const total of Object.values(sales.totals)) { delete total.profit; delete total.uncosted; }
   const kinds = new Map<Kind, SoldKind>();
@@ -37,5 +38,5 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     if (owner) k.profit! += Number(g.profit ?? 0);
     kinds.set(kind, k);
   }
-  return { ...sales, kinds: [...kinds.values()].sort((a, b) => b.sales - a.sales), visitors };
+  return { ...sales, kinds: [...kinds.values()].sort((a, b) => b.sales - a.sales), visitors, ...(goal > 0 && { month: { goal, now: await monthSoFar(sales.days) } }) };
 });

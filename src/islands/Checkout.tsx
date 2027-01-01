@@ -292,7 +292,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
 
   const busy = phase !== 'ready';
   return (
-    <form method="post" class="co" onSubmit={submit} ref={form} noValidate>
+    <form method="post" class="co" onSubmit={submit} onInput={() => void countOnce('start')} ref={form} noValidate>
       <header class="top"><p class="eyebrow">Checkout</p><h1>Your bag</h1></header>
       <div class="co-main" inert={busy}>
         <section aria-labelledby="co-what"><h2 id="co-what" class="sr">What is in it</h2>

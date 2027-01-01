@@ -227,6 +227,13 @@ Six delivered orders fill a card, and a full card brings a gift. The phone numbe
 that the person is still active and that the password has not changed since. Five wrong passwords lock that email for 15 minutes.
 Only an owner can add or change staff accounts, and only an owner gets costs and profit: `/api/staff/*` leaves them out for the others.
 
+- **Signed in now** (Settings, Your sign-in): each sign-in is a line in `staff_sessions` with the kind of device. Ending it from another device works at once, and signing out ends it for good. An owner sees and ends those of everybody
+- **Others use this computer too**, on the sign-in page: the desk signs out after 20 minutes without a touch, and the server does it after 30
+- **The second step** is a choice of each person: six digits of an app, next to the password (`src/lib/totp.ts`, RFC 6238). A code works once, five wrong ones lock it for 15 minutes, and eight codes on paper help without the phone. The key is locked with the secret of the
+  Worker, so a stolen database or copy makes no codes. Whoever lost the phone and the paper asks an owner, who turns it off under Who works here. An owner who is alone asks the developer: [launch.md](launch.md)
+- A new password is looked up among stolen ones at Have I Been Pwned, with five letters of its print and never the password itself (`src/lib/leaked.ts`). When that service does not answer, the password is taken
+- Keys at a computer: N writes down an order, `/` searches, `?` lists them
+
 The menu has five places. Whatever belongs to one of them stands in a switch at its top, so nobody looks for something in ten (`menu` in `src/islands/desk-types.ts`).
 
 | Place | What is in it |
@@ -235,7 +242,7 @@ The menu has five places. Whatever belongs to one of them stands in a switch at 
 | Orders: orders, repairs, trade-ins, messages, customers | Lists with a tab for each stage. The one that is open stands next to its list: the next step first, then the customer, what it is, a note for the team, and what happened, when and by whom. Search also finds finished work of any age. Orders and repairs can be printed for the customer (`DeskPaper.tsx`), with the warranty from Settings, and chat or phone orders written down. Customers are one line per phone number |
 | Products: products, in and out, buying, ledger | **One list for the product and its stock**: photo, name, how many there are, the price, and two buttons, Sell and Receive. A touch on the line opens everything about it, with photos, copy and delete. "Show" asks one question of the list: what runs low, is sold out, has somebody waiting, misses something or is hidden. "In and out" is the stock book. Buying is for the owner only: purchases with what is paid and still owed, what to buy next, what stands still, suppliers. Ledger is there once it is linked: what the shop and the ledger do not say the same about |
 | Website | What customers see. The home page: the banner and the rows, the line at the top, brands and reviews. Offers: the sale and its last day, promo codes, the gift card. Each one says next to its name what it holds now |
-| Settings | The shop: contact and hours, warranty and returns, customer accounts. Prices: repairs, trade-in values, delivery. The desk: alerts, own password, team, the link with the ledger, backups |
+| Settings | The shop: contact and hours, warranty and returns, customer accounts. Prices: repairs, trade-in values, delivery. The desk: alerts, own sign-in, team, the link with the ledger, backups, who changed what, is everything working |
 
 Website and Settings are a list of parts on the left with the open one next to it (`Rooms` in `desk-parts.tsx`). On a phone the list comes first, and a part opens on its own. Each part saves only itself: the server keeps
 every setting that a form leaves out.
@@ -492,16 +499,16 @@ Two alerts in the owner's Cloudflare account, made on 31 December 2026 (Observab
 
 ## Backups
 
-The free database plan makes no copies, so the site does. `src/lib/backup.ts` looks every 15 minutes whether the newest copy is a week old and
+The free database plan makes no copies, so the site does. `src/lib/backup.ts` looks every 15 minutes whether the newest copy is a day old and
 then makes one. If that fails, it tries again 15 minutes later, and the logs of the Worker have a line `backup_failed`.
 
 - The database function `export_shop` writes every table into one text, all of it from the same moment. New tables come along by themselves. Left
-  out are the passwords of staff, wrong sign-ins, alerts that were sent already, the devices they go to, and the login for the ledger
+  out are the passwords of staff, wrong sign-ins, where they are signed in, the keys of their second step, alerts that were sent already, the devices they go to, and the login for the ledger
 - The copy goes to `BACKUPS`, a private store at Cloudflare. That is another company than the one with the database, so one accident cannot take
   both. A copy without its proper end is not kept
-- The newest copy of each of the last 12 weeks stays, and always the newest three. Old ones go only after a new one is safe
-- The owner sees them in the desk under Settings, Backups, takes one home or makes one now. The dashboard warns when the newest is 8 days old or
-  older. Other staff see none of it, because a copy holds what goods cost
+- The newest copy of each of the last 7 days and of each of the last 12 weeks stays, and always the newest three. Old ones go only after a new one is safe
+- The owner sees them in the desk under Settings, Backups, takes one home or makes one now. The dashboard warns when the newest is 3 days old or
+  older. Other staff see none of it, because a copy holds what goods cost. Whoever downloads one stands under "Who changed what"
 - `scripts/restore-backup.mjs` turns a copy into SQL for an empty database. The test "comes back complete" does the whole way with every change:
   copy, new database, compare every row, sign in, sell. The steps for a real emergency are in [launch.md](launch.md), step 7
 
@@ -509,10 +516,42 @@ Not in a copy: the photos the shop uploaded, which the owner keeps, and customer
 
 ## Counts
 
-`site_counts` holds how often, for each day: visits, which products were opened, searches, searches that found nothing and their words, visits to the bag, taps on WhatsApp, and pages of ours that broke, with what the browser said. A device where somebody signed in to the desk is left out, so the
+`site_counts` holds how often, for each day: visits and the kind of place they came from, which products were opened and put in the bag, searches, searches that found nothing and their words, visits to the bag, orders that were begun, taps on WhatsApp and the
+kind of page they were made on, how quick the site was, and pages of ours that broke, with what the browser said. A device where somebody signed in to the desk is left out, so the
 owner and staff are no visitors. What breaks for them still counts.
 `src/client/count.ts` sends each at most once in a visit. The database drops words that look like a phone number, an email or a
 reference, keeps at most 200 different words a day, and deletes everything after about 180 days.
+
+Where somebody came from and on what kind of page they were is one word from a fixed list (`src/lib/visit.ts`), and the database takes no other. A link the shop puts somewhere can say it by itself: `?utm_source=ig`, `fb`, `tiktok`, `whatsapp`, `google` or `gmb`.
+How quick the site was is three words, good, ok or slow, by the limits of [web.dev/vitals](https://web.dev/articles/vitals): when the largest part was there, whether the page jumped, and how soon it answered a tap.
+
+## The numbers
+
+"All numbers" on the dashboard shows the money first (`staff_sales`), and under it parts that stay closed until somebody opens them (`staff_numbers`, `DeskNumbers.tsx`): from a visit to an order, when and from where, orders and customers, repairs, who sold what, and what lies in the shop. For a
+member of staff who is no owner, costs and who sold how much never leave the server.
+
+- An order or a repair counts for whoever looks after it, a sale at the counter for whoever wrote it down
+- `keep_house` runs every 15 minutes with the alerts. It writes down what lies in the shop each day and what it is worth (`day_figures`), throws away what is old, and makes the alert about the day at the hour the owner chose under Settings, Alerts. Only devices of owners get that one
+- The goal of the month is the owner's alone. It stands under "Collected" on the dashboard
+- Two weeks before a feast the dashboard says so, once, until somebody taps "Not now" (`src/lib/feasts.ts`). Nothing of it shows to customers
+
+## Notes, and who changed what
+
+- One line for everybody who opens the desk stands at the top of the dashboard until somebody taps "Done" (setting `teamNote`)
+- What the team should know about a customer, in words and up to six tags (`customer_notes`), belongs to the phone number, however it was written: `phoneKey` in `src/lib/phone.ts` reads it like `normalize_phone` in the database. It shows next to the customer, their orders,
+  repairs and trade-ins, and never leaves the desk
+- `note()` in `src/lib/staff.ts` writes into `staff_log` who changed a setting, a price, a code or an account, downloaded a copy or a table, or forgot a customer, with what a setting said before. The owner reads it under Settings, Who changed what. Lines are never changed, and go after 400 days.
+  Orders, repairs and stock keep their own books
+- "Is everything working?" puts the site, the copies, the alerts, the ledger and broken pages into one list
+
+## Forgetting a customer
+
+Everybody can ask for it, and the privacy page says how. An owner does it under Customers, in the note of that person. Somebody with an account takes their data along or deletes the account under `/account`, "Your details and sign-in".
+
+- `erase_customer` refuses while something is still open, because the shop has to call them about it
+- Name, number, address, notes, messages, reminders and wishes go. What was sold, when and for how much stays without a name: the books need it
+- The link and the number of such an order open nothing any more. An empty number never counts as the same number
+- The copies still hold them for up to 12 weeks, and the privacy page says so. After a copy was put back, do it again for those who asked since
 
 ## Motion
 
