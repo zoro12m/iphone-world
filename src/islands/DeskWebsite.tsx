@@ -24,7 +24,7 @@ export default function Website({ data, save, place }: Screen) {
       row('deals', 'tag'), row('today', 'box'), row('phones', 'shop'),
       { key: 'news', icon: 'chat', name: 'Line at the top', now: !s.announcementEnabled || !s.announcementEn ? 'Off' : s.announcementUntil && s.announcementUntil < shopDay() ? 'Over, so nobody sees it' : s.announcementFrom > shopDay() ? `From ${niceDate(s.announcementFrom)}` : s.announcementEn, body: () => <News {...part} /> },
       { key: 'brands', icon: 'list', name: 'Brands', now: s.brands.split('\n').filter(Boolean).join(', ') || 'None, so the strip is gone', body: () => <Brands {...part} /> },
-      { key: 'reviews', icon: 'people', name: 'Reviews', now: s.reviews.length ? `${s.reviews.length} on the site` : 'None yet', missing: !s.reviews.length, body: () => <Reviews list={s.reviews} save={save} /> },
+      { key: 'reviews', icon: 'people', name: 'Reviews', now: s.reviews.length ? `${s.reviews.length} on the site` : 'None yet', missing: !s.reviews.length, body: () => <Reviews list={s.reviews} data={data} save={save} /> },
       { key: 'order', icon: 'screen', name: 'Order of the page', now: hidden ? `${hidden} hidden` : 'Every part shows', body: () => <Parts {...part} /> },
     ] },
     { name: 'In your words', rooms: [

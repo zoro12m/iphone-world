@@ -2,12 +2,19 @@ import { handle } from '@astrojs/cloudflare/handler';
 import { weeklyCopy } from './lib/backup';
 import { look } from './lib/ledger';
 import { deliverNotifications } from './lib/notify';
+import { isConfigured, rpc } from './lib/supabase';
+
+/** Reminders whose time has come go out with the other alerts. */
+async function alerts() {
+  if (isConfigured()) await rpc('send_reminders', {}).catch((error) => console.error(JSON.stringify({ event: 'reminders_failed', error: String(error) })));
+  return deliverNotifications();
+}
 
 export default {
   fetch: (request: Request, env: unknown, ctx: unknown) => handle(request as never, env as never, ctx as never),
   async scheduled() {
     // Side by side, so alerts that cannot be sent never stand in the way of the copy, or the other way round.
-    const [sent, copy, phones] = await Promise.allSettled([deliverNotifications(), weeklyCopy(), look({ every: 60 })]);
+    const [sent, copy, phones] = await Promise.allSettled([alerts(), weeklyCopy(), look({ every: 60 })]);
     if (sent.status === 'rejected') console.error(JSON.stringify({ event: 'notify_failed', error: String(sent.reason) }));
     else if (sent.value) console.log(JSON.stringify({ event: 'notifications_sent', count: sent.value }));
     // Tried again in 15 minutes. The owner sees it in the desk when the last copy gets too old.

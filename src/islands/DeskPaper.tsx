@@ -41,7 +41,7 @@ export function orderPaper(o: Order, settings: ShopSettings, products: DeskProdu
   const sold = o.order_items.map((i) => products.find((p) => p.id === i.product_id)?.condition);
   const both = sold.includes('new') && sold.some((c) => c && c !== 'new');
   return {
-    head: <Head settings={settings} title={`Order ${o.number}`} dates={[`Ordered ${day(o.created_at)}`, paid && ended(!o.has_price_on_request, o.payment_method === 'pickup' ? 'picked up' : 'delivered', paid), o.status === 'cancelled' && 'Cancelled']} />,
+    head: <Head settings={settings} title={`Order ${o.number}`} dates={[`Ordered ${day(o.created_at)}`, !paid && o.paid_on && `Paid ${day(o.paid_on)}`, paid && ended(!o.has_price_on_request, o.payment_method === 'pickup' ? 'picked up' : 'delivered', paid), o.status === 'cancelled' && 'Cancelled']} />,
     foot: <Foot follow={paid || o.status === 'cancelled' ? null : o.number} terms={o.status === 'cancelled' ? [] : [
       [both ? 'Warranty on new products' : 'Warranty', sold.includes('new') ? settings.warrantyNew : ''],
       [both ? 'Warranty on pre-owned phones' : 'Warranty', sold.some((c) => c && c !== 'new') ? settings.warrantyUsed : ''],

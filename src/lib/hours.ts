@@ -1,4 +1,4 @@
-import { sayDay, type DayOff } from './day';
+import { sayDay, shopDay, type DayOff } from './day';
 
 /**
  * The opening hours as the shop types them, one entry per line ("Monday to Saturday: 9:00 to 20:00", "Sunday: closed"), read for Google and for "open now".
@@ -120,4 +120,16 @@ export function openNow(days: Day[], { day, at }: { day: number; at: number }, o
     if (next) return { open: false, text: `${shut ? 'Closed today' : 'Closed now'}. Opens ${n === 1 ? 'tomorrow' : dayNames[next.day]} at ${clock(next.opens)}` };
   }
   return { open: false, text: 'Closed now' };
+}
+
+/** How long the shop was open between two moments, in minutes, so an order of the night does not look late in the morning. Without hours the site understands: from 9 to 21. */
+export function openMinutes(from: number, to: number, days: Day[] | null, off: { on: string }[] = []): number {
+  const step = 15, week = days ?? names.map((_, day) => ({ day, opens: 540, closes: 1260 })), closed = new Set(off.map((d) => d.on));
+  // After four days it is late in any case.
+  let all = 0;
+  for (let t = Math.max(from, to - 4 * 86_400_000); t < to; t += step * 60_000) {
+    const { day, at } = inLebanon(new Date(t));
+    if (week.some((d) => (d.day === day && at >= d.opens && at < d.closes) || (d.day === (day + 6) % 7 && at + 1440 < d.closes)) && !(closed.size && closed.has(shopDay(t)))) all += Math.min(step, (to - t) / 60_000);
+  }
+  return Math.floor(all);
 }

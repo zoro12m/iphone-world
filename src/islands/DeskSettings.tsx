@@ -28,6 +28,7 @@ export default function Settings({ data, save, place, alerts, leave }: Screen & 
     { name: 'Prices', rooms: [
       { key: 'repair-prices', icon: 'repair', name: 'Repair prices', now: models ? count(models, 'model') : 'None yet', missing: !models, body: () => <RepairPrices {...part} /> },
       { key: 'trade-in', icon: 'trade', name: 'Trade-in values', now: tradeInValues.length ? count(tradeInValues.length, 'phone') : 'None yet', missing: !tradeInValues.length, body: () => <TradeInValues {...part} /> },
+      { key: 'pay', icon: 'cash', name: 'Ways to pay', now: ['Cash', s.whishNumber && 'Whish', s.omtDetails && 'OMT'].filter(Boolean).join(', '), body: () => <WaysToPay {...part} /> },
       { key: 'delivery', icon: 'track', name: 'Delivery', now: offered ? count(offered, 'area') : 'No area yet', missing: !offered, body: () => <Delivery {...part} /> },
     ] },
     { name: 'This desk', rooms: [
@@ -99,6 +100,15 @@ function DaysOff({ data: { settings: s }, save }: Part) {
   );
 }
 
+const WaysToPay = ({ data: { settings: s }, save }: Part) => (
+  <section><h2>Ways to pay</h2><p>Cash is always there. Fill in one of these, and customers can send the money before they get their order. They see where to send it once the order is placed.</p>
+    <Boxes save={save} button="Save">{(fields) => <>
+      <Field label="Number for Whish" name="whishNumber" type="tel" inputMode="tel" placeholder="70 123 456" defaultValue={s.whishNumber} error={fields.whishNumber} />
+      <div class="dk-wide"><Field area label="What they need at OMT" name="omtDetails" maxLength={300} placeholder={'Full name of who collects it\nPhone number'} defaultValue={s.omtDetails} error={fields.omtDetails} /></div>
+    </>}</Boxes>
+  </section>
+);
+
 const SaleTerms = ({ data: { settings: s }, save }: Part) => (
   <section><h2>Company and conditions</h2><p>What a customer can read before they buy. Ask somebody who knows the law in Lebanon to read it once. Empty boxes stay off the site.</p>
     <Boxes save={save} button="Save">{(fields) => <>
@@ -110,11 +120,13 @@ const SaleTerms = ({ data: { settings: s }, save }: Part) => (
 
 const Promises = ({ data: { settings: s }, save }: Part) => (
   <section><h2>Warranty and returns</h2><p>Customers read this before they buy. Write only what you really do.</p>
-    <Boxes save={save} button="Save warranty and returns">{(fields) => <>
+    <Boxes save={save} button="Save warranty and returns" read={(v) => ({ ...v, ...Object.fromEntries(['warrantyMonthsNew', 'warrantyMonthsUsed', 'warrantyMonthsRepair'].map((k) => [k, Number(v[k]) || 0])) })}>{(fields) => <>
       <Field area label="Warranty on new products" name="warrantyNew" maxLength={400} hint="How long, and what it covers. It shows on every new product and in the bag." defaultValue={s.warrantyNew} error={fields.warrantyNew} />
       <Field area label="Warranty on pre-owned phones" name="warrantyUsed" maxLength={400} hint="It shows on every pre-owned phone." defaultValue={s.warrantyUsed} error={fields.warrantyUsed} />
       <Field area label="Warranty on repairs" name="warrantyRepair" maxLength={400} hint="It shows on the repairs page." defaultValue={s.warrantyRepair} error={fields.warrantyRepair} />
       <Field area label="Giving something back" name="returns" maxLength={400} hint="Until when, in what state, and how they get their money." defaultValue={s.returns} error={fields.returns} />
+      <div class="dk-wide"><p><b>For how many months?</b> Then every order and repair says by itself until which day it has a warranty. Empty: it says nothing.</p>
+        <div class="dk-3">{([['warrantyMonthsNew', 'New products'], ['warrantyMonthsUsed', 'Pre-owned phones'], ['warrantyMonthsRepair', 'Repairs']] as const).map(([name, label]) => <Field key={name} label={label} name={name} type="number" min="0" max="60" step="1" inputMode="numeric" defaultValue={s[name] || ''} error={fields[name]} />)}</div></div>
     </>}</Boxes>
   </section>
 );

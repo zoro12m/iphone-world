@@ -169,3 +169,54 @@ test('the guides read well and lead on', async ({ page }) => {
   await fine(page);
   expect((await page.goto('/guides/nothing'))!.status()).toBe(404);
 });
+
+test('a way to pay is there once the shop typed it, and says where to send the money', async ({ page }) => {
+  await signIn(page);
+  const phone = phoneNumber(), code = `FIRST${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
+  const save = async (data: object) => expect((await page.request.post('/api/staff/desk', { data })).ok(), JSON.stringify(data)).toBe(true);
+  const order = (over: object) => page.request.post('/api/orders', { data: { key: crypto.randomUUID(), name: 'Pays Before', phone, payment_method: 'pickup', items: [{ slug: 'usb-c-cable', qty: 1 }], expected_total: 15, ...over } });
+  try {
+    // Nobody can choose a way the shop does not have.
+    expect((await order({ pay_how: 'whish' })).status()).toBe(422);
+    await open(page, 'Settings');
+    await room(page, 'Ways to pay');
+    await page.getByLabel('Number for Whish').fill('70 111 222');
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByText('Saved').first()).toBeVisible();
+    await save({ type: 'settings', warrantyMonthsNew: 12 });
+    await save({ type: 'promo', id: null, code, kind: 'percent', value: 10, min_subtotal: 0, max_uses: null, until: null, active: true, first_only: true });
+    await page.goto('/shop/usb-c-cable');
+    await page.locator('.add').click();
+    await expect(page.locator('.add')).toHaveAttribute('data-added', 'true');
+    await page.goto('/checkout');
+    await page.locator('.choice', { hasText: 'I will pick it up' }).first().click();
+    await page.locator('.choice', { hasText: 'Whish' }).click();
+    await page.getByLabel('Full name').fill('Pays Before');
+    await page.getByLabel('Phone number').fill(phone);
+    await fine(page);
+    await page.getByRole('button', { name: /Place order/ }).click();
+    await expect(page.getByText('70 111 222')).toBeVisible();
+    const { orders } = await (await page.request.get('/api/staff/desk')).json(), mine = orders.find((o: { phone: string }) => o.phone.replaceAll(' ', '').endsWith(phone.slice(-8)));
+    expect(mine).toMatchObject({ pay_how: 'whish', paid_on: null });
+    for (const status of ['confirmed', 'ready', 'delivered']) await page.request.post('/api/staff/desk', { data: { type: 'order', number: mine.number, status } });
+    // A year after it was picked up, by the clock of the shop.
+    const found = await (await page.request.post('/api/track', { data: { number: mine.number, phone } })).json();
+    expect(found.items[0].warranty_until.slice(0, 4)).toBe(String(Number(day(0).slice(0, 4)) + 1));
+    // The code was for a first order. This number has one, so it comes off, and the bag says why.
+    await page.goto(`/?code=${code}`);
+    await page.goto('/shop/usb-c-cable');
+    await page.locator('.add').click();
+    await expect(page.locator('.add')).toHaveAttribute('data-added', 'true');
+    await page.goto('/checkout');
+    await page.locator('.choice', { hasText: 'I will pick it up' }).first().click();
+    await expect(page.getByText('for your first order')).toBeVisible();
+    await page.getByLabel('Full name').fill('Pays Before');
+    await page.getByLabel('Phone number').fill(phone);
+    await page.getByRole('button', { name: /Place order/ }).click();
+    await expect(page.getByText(/first order/).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Place order/ })).toContainText('$15');
+  } finally {
+    await page.request.delete(`${rest}/promo_codes?code=eq.${code}`, { headers });
+    await empty(page, 'whishNumber,warrantyMonthsNew');
+  }
+});

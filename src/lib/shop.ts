@@ -38,6 +38,15 @@ export interface ShopSettings {
   aboutPhotos: { url: string; alt: string }[];
   companyLine: string;
   saleTerms: string;
+  whishNumber: string;
+  omtDetails: string;
+  reviewUrl: string;
+  /** From this amount on, staff call before anything leaves the shop. 0 means never. */
+  callOver: number;
+  /** For how many months, so each thing that is delivered knows its last day. 0 means nobody has typed it. */
+  warrantyMonthsNew: number;
+  warrantyMonthsUsed: number;
+  warrantyMonthsRepair: number;
   freeDeliveryOver: number;
   saleTitle: string;
   warrantyNew: string;
@@ -60,6 +69,7 @@ export function readSettings(rows: SettingRow[]): ShopSettings {
     const value = saved.get(key);
     return typeof value === 'string' && !example.test(value.replace(/\D/g, '')) ? value.trim() : '';
   };
+  const number = (key: string) => Number(saved.get(key)) || 0;
   const day = (key: string) => (/^\d{4}-\d{2}-\d{2}$/.test(text(key)) ? text(key) : '');
   return {
     whatsapp: text('whatsapp'), phoneDisplay: text('phoneDisplay'), email: text('email'), addressEn: text('addressEn'), mapsUrl: text('mapsUrl'), hoursEn: text('hoursEn'),
@@ -71,7 +81,9 @@ export function readSettings(rows: SettingRow[]): ShopSettings {
     // Until somebody saves this box the names the site starts with count. An empty box means no strip.
     brands: saved.has('brands') ? text('brands') : start.brands.join('\n'),
     reviews: readReviews(saved.get('reviews')), home: readHome((key) => saved.get(key)),
-    freeDeliveryOver: Number(saved.get('freeDeliveryOver')) || 0, saleTitle: text('saleTitle'),
+    whishNumber: text('whishNumber'), omtDetails: text('omtDetails'), reviewUrl: text('reviewUrl'), callOver: number('callOver'),
+    warrantyMonthsNew: number('warrantyMonthsNew'), warrantyMonthsUsed: number('warrantyMonthsUsed'), warrantyMonthsRepair: number('warrantyMonthsRepair'),
+    freeDeliveryOver: number('freeDeliveryOver'), saleTitle: text('saleTitle'),
     warrantyNew: text('warrantyNew'), warrantyUsed: text('warrantyUsed'), warrantyRepair: text('warrantyRepair'), returns: text('returns'), accountsOn: saved.get('accountsOn') === true, giftCard: readGiftCard(saved.get('giftCard')),
     saleEnds: Number.isNaN(Date.parse(text('saleEnds'))) ? '' : text('saleEnds'),
   };
@@ -93,6 +105,7 @@ function toShop(s: ShopSettings): Shop {
     address: s.addressEn ? lines(s.addressEn).map(place) : start.address, hours: s.hoursEn ? lines(s.hoursEn) : start.hours,
     instagram: s.instagram || start.instagram, facebook: s.facebook || start.facebook, tiktok: s.tiktok || start.tiktok,
     announcement: lineShows(s, today) ? s.announcementEn : start.announcement, daysOff: s.daysOff.filter((d) => d.on >= today), answers: s.answers, company: s.companyLine || null, saleTerms: orNothing(s.saleTerms),
+    pay: { whish: s.whishNumber || null, omt: orNothing(s.omtDetails) }, reviewUrl: s.reviewUrl || null,
     about: s.aboutEn ? { text: lines(s.aboutEn), photos: s.aboutPhotos, team: lines(s.aboutTeam) } : null, brands: brandsFrom(s.brands), reviews: s.reviews, home: s.home, freeDeliveryOver: s.freeDeliveryOver || start.freeDeliveryOver,
     terms: { warrantyNew: orNothing(s.warrantyNew), warrantyUsed: orNothing(s.warrantyUsed), warrantyRepair: orNothing(s.warrantyRepair), returns: orNothing(s.returns) },
     accounts: s.accountsOn,

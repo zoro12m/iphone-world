@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { body, endpoint, field } from '~/lib/api';
 import { clearPages } from '~/lib/catalog';
 import { like, searchWords } from '~/lib/desk-rows';
+import { payNames } from '~/lib/pay';
 import { requireStaff } from '~/lib/staff';
 import { rpc, select } from '~/lib/supabase';
 
@@ -12,7 +13,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   const words = searchWords(ctx.url.searchParams.get('q') ?? '');
   const only = field.id.safeParse(product).success && product > 0 ? `&product_id=eq.${product}` : '';
   const about = words ? `&or=(product_name.ilike.${like(words)},storage.ilike.${like(words)},color.ilike.${like(words)},note.ilike.${like(words)},ref.ilike.${like(words)},by_name.ilike.${like(words)})` : '';
-  return select(`stock_movements?select=id,product_id,product_name,storage,color,change,stock_after,reason,unit_price,note,ref,by_name,created_at${only}${about}&order=created_at.desc,id.desc&limit=${only ? 40 : 100}`);
+  return select(`stock_movements?select=id,product_id,product_name,storage,color,change,stock_after,reason,unit_price,pay_how,note,ref,by_name,created_at${only}${about}&order=created_at.desc,id.desc&limit=${only ? 40 : 100}`);
 });
 
 const price = z.number().min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.').nullable().default(null);
@@ -28,6 +29,8 @@ const move = z.object({
   unit_price: price,
   unit_cost: price,
   note: field.text(300),
+  /** How they paid at the counter, or how they got their money back. */
+  pay_how: z.enum(payNames).nullable().default(null),
   /** Whether the owner's money ledger is asked to write this sale down too. */
   ledger: z.boolean().default(false),
 }).refine((m) => m.reason === 'counted' || m.pieces.every((x) => x.quantity > 0), { path: ['pieces'], message: 'Enter how many.' });

@@ -21,6 +21,10 @@ const messages: Record<string, string> = {
   price_changed: 'The total is now $%s, because a price changed. Nothing was ordered. Look at your bag, then place the order again.',
   zone_gone: 'That delivery area is not available any more. Choose another one.',
   promo_invalid: 'That code is not valid or has expired.',
+  promo_over: 'That code has ended.',
+  promo_soon: 'That code does not count yet.',
+  promo_used: 'That code was used up.',
+  promo_first: 'That code is only for a first order.',
   promo_minimum: 'That code needs an order of at least $%s.',
   prices_changed: 'Somebody changed one of these prices just now, so nothing was saved. Look at the new prices and try again.',
   sale_day_past: 'That day is already over. Choose today or a later day.',
@@ -57,6 +61,15 @@ const messages: Record<string, string> = {
   too_many_imeis: 'There are more IMEI numbers than phones. Check the numbers.',
   pieces_sold: 'Some pieces of %s are not on the shelf any more, so this purchase cannot be undone. Correct the number under Products.',
   card_not_full: 'That gift card is not full any more. Reload the page to see how it is.',
+  // Changing an order, and what comes back of it.
+  order_changed: 'Somebody changed this order just now, so nothing was saved. Look at it again.',
+  order_closed: 'This order is finished, so it stays as it is.',
+  order_empty: 'An order needs at least one thing. Cancel it if they want nothing any more.',
+  not_delivered: 'Only what was delivered can come back. Change or cancel the order instead.',
+  too_many_back: 'There are only %s of them left to take back.',
+  too_much_back: 'They paid $%s for it, so you cannot give back more.',
+  say_more: 'Write a few words more, so we know what is wrong.',
+  too_many_messages: 'We have your messages and answer as soon as we can. If it cannot wait, call us.',
   own_account: 'You cannot switch off your own account or stop being the owner. Ask another owner.',
   email_taken: 'Someone already uses that email.',
   short_password: 'Use at least 8 characters for the password.',
@@ -94,6 +107,8 @@ export function endpoint(limiter: Limiter, handler: (ctx: APIContext) => Promise
       return result instanceof Response ? result : json(result);
     } catch (error) {
       if (error instanceof ApiError) return json({ error: error.code, message: error.message, fields: error.fields }, error.status);
+      // Why a code does not count: it has ended, it is used up. The bag only has to know that it does not.
+      if (error instanceof DbError && error.reason === 'promo_invalid') return json({ error: 'promo_invalid', message: messages[`promo_${error.detail}`] ?? messages.promo_invalid }, error.status);
       if (error instanceof DbError && messages[error.reason] && error.reason !== 'unreachable') {
         // `about` says which product or size, so the bag can point at the right line.
         return json({ error: error.reason, about: error.detail || undefined, message: messages[error.reason].replace('%s', error.detail || 'this item') }, error.status);

@@ -34,15 +34,21 @@ export const orderSteps = ['pending', 'confirmed', 'out_for_delivery', 'delivere
 export const repairSteps = ['booked', 'visit_confirmed', 'received', 'diagnosing', 'waiting_approval', 'repairing', 'ready', 'collected'];
 export const tradeInSteps = ['requested', 'offered', 'accepted', 'completed'];
 
+/** What stands in the history without being a step on the way. */
+export const asides = ['price_yes', 'price_no', 'changed', 'not_home', 'returned'];
+
 export const statusText: Record<string, string> = {
   pending: 'Order received',
   confirmed: 'Confirmed',
   out_for_delivery: 'Out for delivery',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
-  // What a customer answered. It stands in the history only, never as the status of the repair.
+  // These stand in the history only, never as the status itself. First what a customer answered.
   price_yes: 'You said yes to the price',
   price_no: 'You said no to the price',
+  changed: 'Order changed',
+  not_home: 'Nobody was there',
+  returned: 'Something came back',
   booked: 'Visit requested',
   visit_confirmed: 'Visit confirmed',
   received: 'Phone received',

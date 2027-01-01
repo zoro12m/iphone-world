@@ -18,12 +18,14 @@ type FieldProps = {
 
 /** A labelled input, select (when it has children) or textarea, with its error read out by screen readers. */
 export function Field({ label, error, hint, children, area, ...rest }: FieldProps) {
-  const id = useId();
+  const id = useId(), list = useRef<HTMLSelectElement>(null);
+  // A list begins with its first choice by itself. This one begins with what was saved.
+  useLayoutEffect(() => { if (list.current && rest.defaultValue != null) list.current.value = String(rest.defaultValue); }, []);
   const props = { ...rest, 'aria-invalid': error ? ('true' as const) : undefined, 'aria-describedby': error || hint ? id : undefined };
   return (
     <label class="field">
       <span>{label}</span>
-      {children ? <select {...(props as JSX.IntrinsicElements['select'])}>{children}</select> : area ? <textarea {...(props as JSX.IntrinsicElements['textarea'])} /> : <input {...(props as JSX.IntrinsicElements['input'])} />}
+      {children ? <select ref={list} {...({ ...props, defaultValue: undefined } as JSX.IntrinsicElements['select'])}>{children}</select> : area ? <textarea {...(props as JSX.IntrinsicElements['textarea'])} /> : <input {...(props as JSX.IntrinsicElements['input'])} />}
       {(error || hint) && <span id={id} class={error ? 'error' : 'hint'}>{error ?? hint}</span>}
     </label>
   );
@@ -181,5 +183,6 @@ export function useKept(form: RefObject<HTMLFormElement | null>, name: string, f
 }
 
 export const values = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>;
-export const niceDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00` : iso).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'long' });
+/** "Fri 1 January", and with its year as soon as that is another one: a warranty until 1 January is not over tomorrow. */
+export const niceDate = (iso: string) => { const d = new Date(iso.length === 10 ? `${iso}T12:00` : iso); return d.toLocaleDateString('en-GB', d.getFullYear() === new Date().getFullYear() ? { weekday: 'short', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' }); };
 export const niceTime = (iso: string) => `${niceDate(iso)}, ${new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`;

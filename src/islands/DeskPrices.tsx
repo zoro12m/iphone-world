@@ -70,8 +70,8 @@ export const Delivery = ({ data, save }: Part) => (
         <td><button class="link" type="button" aria-label={`Delete ${z.name_en}`} onClick={() => sure({ title: `Delete the area ${z.name_en}?`, text: 'To stop delivering there for a while, untick "Offered" instead.', yes: 'Delete it' }, () => save({ type: 'zone_delete', id: z.id }), `${z.name_en} is deleted`)}>Delete</button></td></tr>
       ))}</tbody></table></div>}
       <AddLine fields={[['name', 'Area', 'North'], ['fee', 'Fee in $', '4', true], ['eta', 'Time', '2 to 3 days']]} label="Add area" onAdd={(v) => save({ type: 'zone', id: null, name_en: v.name, fee: num(v.fee) ?? 0, eta_en: v.eta, active: true })} />
-      <table class="dk-free"><tbody><tr><th scope="row">Free delivery for orders over, in $</th><Cell label="Free delivery for orders over, in $" value={data.settings.freeDeliveryOver || null} onSave={(v) => save({ type: 'free_delivery', over: v ?? 0 })} /></tr></tbody></table>
-      <p class="soft">Leave it empty and delivery always costs the fee of the area.</p>
+      <table class="dk-free"><tbody><tr><th scope="row">Free delivery for orders over, in $</th><Cell label="Free delivery for orders over, in $" value={data.settings.freeDeliveryOver || null} onSave={(v) => save({ type: 'free_delivery', over: v ?? 0 })} /></tr><tr><th scope="row">Call first when an order is from, in $</th><Cell label="Call first when an order is from, in $" value={data.settings.callOver || null} onSave={(v) => save({ type: 'settings', callOver: v ?? 0 })} /></tr></tbody></table>
+      <p class="soft">Leave the first one empty and delivery always costs the fee of the area. The second one is for the desk only: a large order says that somebody should call before it leaves.</p>
     </section>
 );
 
@@ -109,13 +109,13 @@ export function Promos({ data, save }: Part) {
   const [kind, setKind] = useState<Promo['type']>('percent');
   const today = shopDay();
   const state = (p: Promo) => (!p.active ? 'Off' : p.expires_at && new Date(p.expires_at) < new Date() ? 'Over' : p.max_uses != null && p.used_count >= p.max_uses ? 'Used up' : 'On');
-  const terms = (p: Promo) => [Number(p.min_subtotal) > 0 && `orders over ${money(Number(p.min_subtotal))}`, p.expires_at && `until ${niceDate(p.expires_at)}`].filter(Boolean).join(', ') || 'Every order';
-  const on = (p: Promo) => save({ type: 'promo', id: p.id, code: p.code, kind: p.type, value: Number(p.value), min_subtotal: Number(p.min_subtotal), max_uses: p.max_uses, until: p.expires_at && shopDay(new Date(p.expires_at)), active: !p.active });
+  const terms = (p: Promo) => [Number(p.min_subtotal) > 0 && `orders over ${money(Number(p.min_subtotal))}`, p.expires_at && `until ${niceDate(p.expires_at)}`, p.first_only && 'first order only'].filter(Boolean).join(', ') || 'Every order';
+  const on = (p: Promo) => save({ type: 'promo', id: p.id, code: p.code, kind: p.type, value: Number(p.value), min_subtotal: Number(p.min_subtotal), max_uses: p.max_uses, until: p.expires_at && shopDay(new Date(p.expires_at)), active: !p.active, first_only: p.first_only });
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     const v = values(form.current!);
     void run(async () => {
-      await save({ type: 'promo', id: null, code: v.code, kind, value: Number(v.value), min_subtotal: num(v.min_subtotal) ?? 0, max_uses: num(v.max_uses), until: v.until || null, active: true });
+      await save({ type: 'promo', id: null, code: v.code, kind, value: Number(v.value), min_subtotal: num(v.min_subtotal) ?? 0, max_uses: num(v.max_uses), until: v.until || null, active: true, first_only: v.first_only === 'on' });
       say(`${v.code.trim().toUpperCase()} works now`);
       form.current?.reset();
     });
@@ -135,6 +135,7 @@ export function Promos({ data, save }: Part) {
         <Field label="Only for orders over $" name="min_subtotal" type="number" min="0" step="any" inputMode="decimal" placeholder="Any order" error={fields.min_subtotal} />
         <Field label="Last day" name="until" type="date" min={today} error={fields.until} />
         <Field label="How many times" name="max_uses" type="number" min="1" inputMode="numeric" placeholder="No limit" error={fields.max_uses} />
+        <label class="dk-check"><input type="checkbox" name="first_only" />Only for a first order</label>
         <button class="btn small" disabled={busy}>Add code</button>{message && !Object.keys(fields).length && <Note>{message}</Note>}
       </form>
     </section>

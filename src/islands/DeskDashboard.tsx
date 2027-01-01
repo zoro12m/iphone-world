@@ -6,7 +6,9 @@ import { shopDay } from '~/lib/day';
 import { own } from '~/lib/bidi';
 import { money } from '~/lib/money';
 import { unlisted } from '~/lib/pieces';
+import { askNow, isDue, unhappy, useMinute } from './DeskAbout';
 import { AlertCard } from './DeskAlerts';
+import Cash from './DeskCash';
 import { differencesOf } from './DeskCheck';
 import { LedgerTrouble, ledgerWork } from './DeskLedger';
 import { clock, dayName, Status } from './desk-parts';
@@ -42,13 +44,20 @@ const kept: { days: 1 | 7 | 30 } = { days: 7 };
 
 /** The day at a glance: the money, what waits, and who comes. Everything that is only read now and then is one tap further, under "All numbers". */
 const Glance = ({ data, save, alerts }: Screen) => {
+  useMinute();
   const owner = data.staff.role === 'owner', { sales, problem, period, than, title } = useSales(data);
 
   const low = data.products.filter(runsLow), back = data.alerts.filter((a) => isBack(data.products, a));
   const isNew = (rows: { status: string }[]) => rows.filter((r) => fresh.has(r.status)).length;
   const late = (rows: Parameters<typeof waited>[0][]) => rows.filter((r) => waited(r)).length;
   const ledger = ledgerWork(data), shown = data.products.filter((p) => p.active);
+  const due = (rows: Parameters<typeof isDue>[0][]) => rows.filter(isDue).length;
   const todo = ([
+    ['bell', due(data.orders), 'reminder about an order', 'reminders about orders', 'Orders', 'remind'],
+    ['bell', due(data.repairs), 'reminder about a repair', 'reminders about repairs', 'Repairs', 'remind'],
+    ['bell', due(data.tradeIns), 'reminder about a trade-in', 'reminders about trade-ins', 'Trade-ins', 'remind'],
+    ['call', data.orders.filter(unhappy).length, 'customer is not happy', 'customers are not happy', 'Orders', 'ask'],
+    ['call', data.repairs.filter(unhappy).length, 'customer is not happy with a repair', 'customers are not happy with a repair', 'Repairs', 'ask'],
     ['bag', isNew(data.orders), 'new order to confirm', 'new orders to confirm', 'Orders'],
     ['repair', isNew(data.repairs), 'repair visit to confirm', 'repair visits to confirm', 'Repairs'],
     ['repair', data.repairs.filter((r) => saidTo(r) === 'yes').length, 'repair to start: they said yes', 'repairs to start: they said yes', 'Repairs', 'shop'],
@@ -66,6 +75,7 @@ const Glance = ({ data, save, alerts }: Screen) => {
     ['call', back.length, 'person to tell it is back', 'people to tell it is back', 'Products', 'waiting'],
     ['box', shown.filter((p) => unlisted(p).length).length, 'product with pieces nobody can order', 'products with pieces nobody can order', 'Products', 'loose'],
     ['box', low.length, 'product running low', 'products running low', 'Products', 'low'],
+    ['chat', data.orders.filter(askNow).length, 'customer to ask how it is', 'customers to ask how it is', 'Orders', 'ask'],
   ] as [IconName, number, string, string, Area, string?][]).filter(([, n]) => n > 0);
 
   const now = sales?.totals.now, open = sales?.waiting, today = shopDay();
@@ -100,7 +110,7 @@ const Glance = ({ data, save, alerts }: Screen) => {
 
       {problem && <Note>{problem}</Note>}
       {now && open && (
-        <section class="dk-glance"><header><h2>{title}</h2><a class="link" href={linkTo('Dashboard', 'numbers')}>All numbers</a></header>
+        <section class="dk-glance"><header><h2>{title}</h2><span class="dk-links"><a class="link" href={linkTo('Dashboard', 'cash')}>Count the drawer</a><a class="link" href={linkTo('Dashboard', 'numbers')}>All numbers</a></span></header>
           <Figures now={now} open={open} /></section>
       )}
       <div class="dk-pair">
@@ -113,7 +123,7 @@ const Glance = ({ data, save, alerts }: Screen) => {
     </>
   );
 };
-export default function Dashboard(all: Screen) { return all.place.show === 'numbers' ? <Numbers data={all.data} /> : <Glance {...all} />; }
+export default function Dashboard(all: Screen) { return all.place.show === 'numbers' ? <Numbers data={all.data} /> : all.place.show === 'cash' ? <Cash data={all.data} save={all.save} /> : <Glance {...all} />; }
 
 const Figures = ({ now, open }: { now: Sales['totals']['now']; open: Sales['waiting'] }) => (
   <dl class="dk-figures">

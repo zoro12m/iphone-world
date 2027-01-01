@@ -3,7 +3,7 @@ import { body, endpoint, field } from '~/lib/api';
 import { clearPages } from '~/lib/catalog';
 import { placeOrder } from '~/lib/ledger';
 import { requireStaff } from '~/lib/staff';
-import { items } from '../quote';
+import { notedItems } from '../quote';
 
 const schema = z.object({
   key: field.key,
@@ -15,7 +15,7 @@ const schema = z.object({
   address: field.text(300),
   admin_note: field.text(2000),
   expected_total: z.number().min(0).max(10_000_000),
-  items,
+  items: notedItems,
 }).refine((o) => o.payment_method === 'pickup' || o.city.length > 1, { path: ['city'], message: 'Enter the town or city.' });
 
 /**

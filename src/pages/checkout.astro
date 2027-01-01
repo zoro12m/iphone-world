@@ -19,7 +19,7 @@ const extras = products.filter((p) => isAccessory(p) && isAvailable(p) && !p.pre
 ---
 <Page title="Your bag" description="Review your bag and place your order." noindex>
   <div class="wrap page">
-    <Checkout client:load zones={zones} freeOver={shop.freeDeliveryOver} auth={publicAuth(shop)} shop={{ whatsapp: shop.whatsapp, address: shop.address, hours: shop.hours, mapUrl: shop.mapUrl, terms: shop.terms }} site={(Astro.site ?? Astro.url).origin} extras={extras} giftCard={Boolean(shop.giftCard)} />
+    <Checkout client:load zones={zones} freeOver={shop.freeDeliveryOver} auth={publicAuth(shop)} shop={{ whatsapp: shop.whatsapp, address: shop.address, hours: shop.hours, mapUrl: shop.mapUrl, terms: shop.terms, pay: shop.pay }} site={(Astro.site ?? Astro.url).origin} extras={extras} giftCard={Boolean(shop.giftCard)} />
     {ideas.length > 0 && (
       <section class="part ideas">
         <Head eyebrow="In stock" title="In the shop today" href="/shop" />

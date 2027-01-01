@@ -6,7 +6,7 @@
 @keyframes journey-in { from { opacity: 0; transform: translateY(16px); } }
 .journey h2 { font-size: var(--f-part); } .journey-ref { font-weight: 600; color: var(--text-soft); } .journey-next { font-size: 1.1875rem; }
 .journey dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 12px; max-width: 640px; }
-.journey dl > div { display: flex; justify-content: space-between; gap: 24px; padding-block: 12px; border-top: 1px solid var(--line); } .journey :is(dt, dd) { min-width: 0; } .journey dt { font-weight: 600; } .journey dd { text-align: end; } .journey dd .num { display: block; font-weight: 600; } .journey dd:empty { display: none; }
+.journey dl > div { display: flex; justify-content: space-between; gap: 24px; padding-block: 12px; border-top: 1px solid var(--line); } .journey :is(dt, dd) { min-width: 0; } .journey dt { font-weight: 600; min-width: 5.5em; } .journey dd > .link { display: block; width: max-content; margin-inline-start: auto; } .journey dd { text-align: end; } .journey dd .num { display: block; font-weight: 600; } .journey dd:empty { display: none; }
 /* One step is one column; the vehicle and the painted road share the same position. */
 .road { --p: calc((var(--at) + 0.5) / var(--n) * 100%); position: relative; display: grid; grid-template-columns: repeat(var(--n), 1fr); margin-block: 40px 12px; padding-top: 74px; }
 .road::before, .road-done { content: ''; position: absolute; top: 56px; left: 0; right: 0; height: 12px; border-radius: 6px; background: #dfe2d8; }
@@ -28,4 +28,15 @@
 }
 .tr-mine { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; color: var(--text-soft); } .tr-mine ul { display: flex; flex-wrap: wrap; gap: 8px; } .tr form .tr-mine .btn { min-width: 0; margin: 0; } .tr-mine .link { min-height: 44px; }
 .tr-say .row { max-width: none; } .tr .tr-say { margin-top: 24px; } .tr-say h3 { margin-bottom: 16px; font-size: var(--f-sub); } .tr-say[data-asks] { padding: 24px; border-radius: var(--r3); background: var(--lime-wash); } .tr-say .link { min-height: 44px; } .tr-say .notice { margin-top: 16px; }
+.journey dt small { display: block; color: var(--text-soft); font-weight: 400; font-size: 0.9063rem; }
+.tr-tells { display: grid; gap: 8px; justify-items: start; } .tr .tr-tells:empty { margin-top: 0; } .tr-tells .link { min-height: 44px; }
+.tr-tell { display: grid; gap: 16px; width: 100%; padding: 24px; border-radius: var(--r3); background: var(--mist); } .tr-tell h3 { font-size: var(--f-sub); letter-spacing: -0.035em; } .tr .tr-tell form { grid-template-columns: minmax(0, 1fr); max-width: 560px; } .tr .tr-tell form .btn { margin-top: 0; }
+.tr-rate { background: var(--lime-wash); } .tr-faces { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 420px; }
+.tr-faces button { display: grid; justify-items: center; gap: 8px; padding: 16px 8px; border: 0; border-radius: var(--r2); background: #fff; color: var(--ink); font-weight: 600; font-size: 0.9375rem; line-height: 1.2; transition: transform 140ms var(--out); } .tr-faces button:active { transform: scale(0.96); } .tr-faces button:disabled { opacity: 0.55; }
+.tr .co-keep { display: flex; align-items: center; gap: 12px; min-height: 44px; cursor: pointer; } .tr .co-keep input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
+/* Printed, it is a receipt: the name of the shop, what it was, and what it cost. */
+@media print {
+  html.site :is(.road, .tr-tells, .tr-say, .tr-next, .tr > form, .journey-next, .gc-line, .gc, .top, .part) { display: none !important; }
+  html.site .journey { padding: 0; border: 0; animation: none; } html.site .journey dl { max-width: none; }
+}
 .tr-next { display: grid; gap: 16px; } .tr .tr-next { margin-top: 24px; } .tr-next .row { max-width: none; }

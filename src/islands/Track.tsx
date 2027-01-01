@@ -4,10 +4,12 @@ import { linkCard } from '~/client/card';
 import { dropRefs, keepRef, myDetails, myRefs, type Ref } from '~/client/mine';
 import { send, type SendError } from '~/client/send';
 import { whatsappLink } from '~/config/shop';
-import { orderSteps, repairName, repairSteps, statusText, tradeInSteps } from '~/config/services';
+import { asides, orderSteps, repairName, repairSteps, statusText, tradeInSteps } from '~/config/services';
 import { money } from '~/lib/money';
+import { payName, whyCancelled } from '~/lib/pay';
 import { plainDigits } from '~/lib/phone';
 import { CardLine } from './GiftCard';
+import { ChangeIt, HowWasIt, NotRight, type Asked } from './TrackTell';
 import { Field, Ico, need, niceDate, Note, useKept, useSubmit, values } from './ui';
 import './track.css';
 
@@ -24,7 +26,17 @@ export interface Found {
   total?: number;
   has_price_on_request?: boolean;
   payment_method?: string;
-  items?: { name: string; qty: number; storage: string | null; color: string | null; unit_price: number; price_on_request: boolean }[];
+  /** How they pay, and since when it is paid. */
+  pay_how?: string;
+  paid_on?: string | null;
+  /** When it comes, in the words of the shop, and where the courier shows it. */
+  expected?: string;
+  courier_url?: string;
+  cancel_reason?: string;
+  best_time?: string | null;
+  rating?: number | null;
+  warranty_until?: string | null;
+  items?: { name: string; qty: number; storage: string | null; color: string | null; unit_price: number; price_on_request: boolean; note?: string; returned?: number; refunded?: number; warranty_until?: string | null }[];
   model?: string;
   storage?: string;
   services?: string[];
@@ -63,6 +75,9 @@ const next: Record<string, string> = {
 const answered = (f: Found) => { const last = f.history.findLast((h) => h.status.startsWith('price_')); return f.status === 'waiting_approval' && last && Number(last.amount) === Number(f.quote) ? last.status : null; };
 const word = (f: Found) => {
   if (f.has_price_on_request && f.status === 'pending') return 'We call you first with the price that is still open. Nothing is final until you say yes.';
+  if (f.status === 'cancelled' && whyCancelled(f.cancel_reason)) return whyCancelled(f.cancel_reason);
+  if (f.status === 'confirmed' && f.history.at(-1)?.status === 'not_home') return 'We came, and nobody was there. Choose another time, and we come again.';
+  if (f.status === 'out_for_delivery' && (f.paid_on || (f.pay_how && f.pay_how !== 'cash'))) return 'It is on its way. Keep your phone near you.';
   const said = answered(f);
   return said === 'price_yes' ? 'You said yes to the price. We start, and you see here when it is ready.' : said === 'price_no' ? 'You said no to the price, so we do not repair it. Did you change your mind? Write to us.' : next[f.status];
 };
@@ -70,7 +85,7 @@ const word = (f: Found) => {
 /** Steps that only some customers pass through are left out until they happen. */
 function stepsFor(f: Found): string[] {
   const seen = new Set(f.history.map((h) => h.status));
-  if (f.status === 'cancelled' || f.status === 'declined') return [...new Set([...f.history.map((h) => h.status).filter((s) => !s.startsWith('price_')), f.status])];
+  if (f.status === 'cancelled' || f.status === 'declined') return [...new Set([...f.history.map((h) => h.status).filter((s) => !asides.includes(s)), f.status])];
   if (f.kind === 'order') return f.payment_method === 'pickup' ? orderSteps.filter((s) => s !== 'out_for_delivery' || seen.has(s)) : orderSteps;
   if (f.kind === 'repair') return repairSteps.filter((s) => seen.has(s) || f.status === s || (s !== 'waiting_approval' && (s !== 'visit_confirmed' || f.status === 'booked')));
   return tradeInSteps;
@@ -93,7 +108,7 @@ export function Journey({ found: f, children }: { found: Found; /** A question t
   const now = Math.max(0, steps.indexOf(f.status));
   const stopped = f.status === 'cancelled' || f.status === 'declined';
   const unpriced = f.items?.filter((i) => i.price_on_request) ?? [];
-  const paid = f.status === 'delivered';
+  const paid = f.status === 'delivered' || Boolean(f.paid_on), back = f.items?.reduce((n, i) => n + Number(i.refunded ?? 0), 0) ?? 0, before = f.pay_how && f.pay_how !== 'cash' ? payName(f.pay_how) : '';
   const at = (s: string) => f.history.findLast((h) => h.status === s)?.at;
   const [moved, setMoved] = useState(false);
   useEffect(() => {
@@ -116,14 +131,18 @@ export function Journey({ found: f, children }: { found: Found; /** A question t
         ))}
       </ol>
       <dl>
-        {f.items?.map((i) => <div key={i.name + i.storage + i.color}><dt>{i.qty > 1 ? `${i.qty} × ` : ''}{i.name}</dt><dd>{[i.storage, i.color].filter(Boolean).join(', ')} <span class="num">{i.price_on_request ? 'Price to agree' : money(Number(i.unit_price) * i.qty)}</span></dd></div>)}
+        {f.expected && !over.has(f.status) && <div><dt>It comes</dt><dd>{f.expected}{f.courier_url && f.status === 'out_for_delivery' && <> <a class="link" href={f.courier_url} target="_blank" rel="noopener">See where it is</a></>}</dd></div>}
+        {!f.expected && f.courier_url && f.status === 'out_for_delivery' && <div><dt>On the way</dt><dd><a class="link" href={f.courier_url} target="_blank" rel="noopener">See where it is</a></dd></div>}
+        {f.best_time && !over.has(f.status) && <div><dt>A good time for you</dt><dd>{f.best_time}</dd></div>}
+        {f.items?.map((i, n) => <div key={`${n}${i.name}`}><dt>{i.qty > 1 ? `${i.qty} × ` : ''}{i.name}{i.note && <small>{i.note}</small>}{Number(i.returned) > 0 && <small>{i.returned === i.qty ? 'Came back' : `${i.returned} came back`}</small>}{i.warranty_until && <small>Warranty until {niceDate(i.warranty_until)}</small>}</dt><dd>{[i.storage, i.color].filter(Boolean).join(', ')} <span class="num">{i.price_on_request ? 'Price to agree' : Number(i.unit_price) === 0 ? 'A gift' : money(Number(i.unit_price) * i.qty)}</span></dd></div>)}
         {Number(f.discount) > 0 && <div><dt>Discount</dt><dd class="num">{money(-Number(f.discount))}</dd></div>}
         {Number(f.delivery_fee) > 0 && <div><dt>Delivery</dt><dd class="num">{money(Number(f.delivery_fee))}</dd></div>}
-        {f.total != null && !(unpriced.length && unpriced.length === f.items?.length) && f.status !== 'cancelled' && <div><dt>{unpriced.length ? 'So far, without the open price' : paid ? 'Paid' : f.payment_method === 'pickup' ? 'To pay at the shop' : 'To pay in cash'}</dt><dd class="num">{money(Number(f.total))}</dd></div>}
+        {f.total != null && !(unpriced.length && unpriced.length === f.items?.length) && f.status !== 'cancelled' && <div><dt>{unpriced.length ? 'So far, without the open price' : paid ? 'Paid' : before ? `To send with ${before}` : f.payment_method === 'pickup' ? 'To pay at the shop' : 'To pay in cash'}</dt><dd class="num">{money(Number(f.total))}</dd></div>}
+        {back > 0 && <div><dt>You got back</dt><dd class="num">{money(back)}</dd></div>}
         {f.model && <div><dt>Phone</dt><dd>{[f.model, f.storage].filter(Boolean).join(', ')}</dd></div>}
         {f.services && <div><dt>Repair</dt><dd>{f.services.map(repairName).join(', ')}</dd></div>}
         {f.kind === 'repair' && f.preferred_date && <div><dt>{f.status === 'booked' ? 'Day you asked for' : 'Your visit'}</dt><dd>{niceDate(f.preferred_date)}{f.preferred_time ? `, ${f.preferred_time.toLowerCase()}` : ''}</dd></div>}
-        {f.quote != null ? <div><dt>Price</dt><dd class="num">{money(Number(f.quote))}</dd></div> : f.estimate != null && <div><dt>Estimate</dt><dd class="num">{money(Number(f.estimate))}</dd></div>}
+        {f.quote != null ? <div><dt>Price{f.warranty_until && <small>Warranty until {niceDate(f.warranty_until)}</small>}</dt><dd class="num">{money(Number(f.quote))}</dd></div> : f.estimate != null && <div><dt>Estimate</dt><dd class="num">{money(Number(f.estimate))}</dd></div>}
         {f.wanted && <div><dt>You would like</dt><dd>{f.wanted}</dd></div>}
         {f.offer != null ? <div><dt>Our offer</dt><dd class="num">{money(Number(f.offer))}</dd></div> : f.estimate_high != null && Number(f.estimate_high) > 0 && <div><dt>Estimate</dt><dd class="num">{money(Number(f.estimate_low))} to {money(Number(f.estimate_high))}</dd></div>}
       </dl>
@@ -171,9 +190,8 @@ const over = new Set(['delivered', 'collected', 'completed', 'cancelled', 'decli
 const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const tidy = (ref: string) => ref.trim().toUpperCase().replace(/^(IW|RP|TI)[\s-]*/, '$1-');
 
-type Asked = { number: string; phone: string | null; key: string | null };
 /** `opened`: what the link of a customer opened, already drawn by the server. Then nobody has to type anything. */
-export default function Track({ giftCard, whatsapp, opened }: { giftCard: boolean; whatsapp: string | null; opened: { found: Found; key: string } | null }) {
+export default function Track({ giftCard, whatsapp, review, opened }: { giftCard: boolean; whatsapp: string | null; /** Where they can write a review on Google. */ review: string | null; opened: { found: Found; key: string } | null }) {
   const [ref, setRef] = useState('');
   const [found, setFound] = useState<Found | null>(opened?.found ?? null);
   const [typing, setTyping] = useState(!opened);
@@ -245,6 +263,12 @@ export default function Track({ giftCard, whatsapp, opened }: { giftCard: boolea
         {message && <Note>{message} <a class="link" href="/contact">Lost your reference? Ask us</a></Note>}
       </form>}
       <div aria-live="polite">{found && <Journey found={found} key={found.number + found.updated_at}>{first && answer}</Journey>}</div>
+      {found && asked.current && <div class="tr-tells" key={found.number}>
+        <HowWasIt found={found} asked={asked.current} onSaid={show} review={review} />
+        <ChangeIt found={found} asked={asked.current} onSaid={show} />
+        <NotRight found={found} asked={asked.current} onSaid={show} />
+        {['delivered', 'collected'].includes(found.status) && <p><button class="link" type="button" onClick={() => window.print()}>Print it, or save it as a receipt</button></p>}
+      </div>}
       {!first && answer}
       {found && (
         <div class="tr-next">

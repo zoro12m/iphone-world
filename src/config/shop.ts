@@ -40,6 +40,10 @@ export interface Shop {
   company: string | null;
   /** The conditions of a sale, one entry per line. Without them there is no such page. */
   saleTerms: string[] | null;
+  /** Where money can be sent before the goods come: the number for Whish, and what somebody needs at OMT, one entry per line. */
+  pay: { whish: string | null; omt: string[] | null };
+  /** Where customers can write a review on Google. */
+  reviewUrl: string | null;
   /** Delivery is free from this amount. 0 means never. The database applies it to the order. */
   freeDeliveryOver: number;
   /** A sale with a last day. When `ends` has passed, the database puts the old prices back: see src/middleware.ts. */
@@ -78,6 +82,8 @@ export const shop: Shop = {
   about: null,
   company: null,
   saleTerms: null,
+  pay: { whish: null, omt: null },
+  reviewUrl: null,
   freeDeliveryOver: 0,
   sale: null,
   terms: { warrantyNew: null, warrantyUsed: null, warrantyRepair: null, returns: null },

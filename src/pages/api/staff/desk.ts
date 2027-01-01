@@ -10,6 +10,7 @@ import { env } from '~/lib/env';
 import { openAndRecent } from '~/lib/desk-rows';
 import { ledgerOn, ledgerState, lookSoon } from '~/lib/ledger';
 import { deliverNotifications } from '~/lib/notify';
+import { cancelNames, payNames } from '~/lib/pay';
 import { homeParts, LINE, MOST_SLIDES, places, TITLE, WORD } from '~/lib/home';
 import { ANSWER, MOST_ABOUT, MOST_ANSWERS, MOST_HOME, QUESTION, topics } from '~/lib/answers';
 import { fullNumber } from '~/lib/phone';
@@ -40,8 +41,8 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   // While the desk opens, the site looks whether the ledger changed. What it finds is on the screen the next time the desk loads.
   lookSoon(ctx);
   if (!some) return { staff, marks, link: ledgerOn() ? await ledgerState(owner) : null };
-  const message = 'messages?select=id,name,phone,body,read,created_at&order=created_at.desc,id.desc';
-  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts] = await Promise.all([
+  const message = 'messages?select=id,name,phone,body,ref,read,created_at&order=created_at.desc,id.desc';
+  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts, people] = await Promise.all([
     openAndRecent('orders'),
     openAndRecent('repairs'),
     openAndRecent('tradeIns'),
@@ -57,7 +58,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     select('repair_prices?select=model,service,price,minutes&order=id'),
     select('trade_in_values?select=model,storage,value&order=id'),
     select('delivery_zones?select=id,name_en,fee,eta_en,active&order=sort_order,id'),
-    select('promo_codes?select=id,code,type,value,min_subtotal,max_uses,used_count,expires_at,active&order=created_at.desc&limit=100'),
+    select('promo_codes?select=id,code,type,value,min_subtotal,max_uses,used_count,expires_at,active,first_only&order=created_at.desc&limit=100'),
     select<SettingRow>('settings?select=key,value'),
     // Who works here too.
     owner ? select('admins?select=id,email,name,role,active,last_login_at&order=id') : [],
@@ -74,10 +75,12 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     // Money for suppliers that is due in the next days, or is late.
     owner ? select(`purchases?select=number,owed,pay_by,supplier:suppliers(name)&owed=gt.0&pay_by=lte.${shopDay(Date.now() + 3 * 86_400_000)}&order=pay_by`) : [],
     rpc('staff_gifts', {}),
+    // Names only, so an order can say who looks after it.
+    select<{ name: string }>('admins?select=name&active=is.true&name=neq.&order=id'),
   ]);
   const fromLedger = new Set(phones.filter((f) => !f.gone_at).map((f) => f.product_id));
   return { staff, marks, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products?.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
-    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, gifts, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
+    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, people: [...new Set(people.map((m) => m.name))], ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, gifts, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
 });
 
 const amount = z.number('Enter a number.').min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.');
@@ -92,6 +95,9 @@ const photo = z.string().max(500).regex(/^(https:\/\/|http:\/\/(127\.0\.0\.1|loc
 const dayOrNone = z.union([z.literal(''), z.iso.date('Choose the day.')]);
 /** A text of the settings. Left out, it stays what it was. */
 const words = (max: number) => z.string().trim().max(max, `Keep this under ${max} characters.`).optional();
+
+/** How long something has a warranty. 0 means that the shop has not said it. */
+const months = z.number('Enter the months.').int('Enter whole months.').min(0).max(60, 'That is more than five years.').optional();
 
 /** What a scanner read, the way it is kept. */
 const barcode = z.string().transform(cleanCode).refine((v) => v.length >= 4 && v.length <= 200, 'That is not a whole barcode. Scan it again.');
@@ -134,7 +140,18 @@ export const product = z.object({
 }).refine((p) => p.compare_at_price === null || p.compare_at_price > p.price, 'The old price must be higher than the price now. Leave it empty if there is no discount.');
 
 const change = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('order'), number: z.string(), status: z.enum([...orderSteps, 'cancelled']) }),
+  z.object({ type: z.literal('order'), number: z.string(), status: z.enum([...orderSteps, 'cancelled']), /** Only with a cancelled one. The customer reads it. */ reason: z.enum(cancelNames).optional() }),
+  z.object({ type: z.literal('order_not_home'), number: z.string() }),
+  z.object({
+    type: z.literal('order_return'), number: z.string(), key: field.key, item: id, qty: z.number().int().min(1, 'Enter how many.').max(10), to: z.enum(['shelf', 'broken', 'ledger']),
+    amount, pay_how: z.enum(payNames), note: field.text(300), ledger: z.boolean().default(false),
+  }),
+  // What the desk keeps next to an order, a repair or a trade-in. Whatever is left out stays.
+  z.object({
+    type: z.literal('about'), kind: z.enum(['order', 'repair', 'trade_in']), number: z.string(),
+    expected: field.text(80).optional(), courier_url: link.optional(), pay_how: z.enum(payNames).optional(), paid_on: z.iso.date('Choose the day.').nullable().optional(), cancel_reason: z.enum(cancelNames).optional(),
+    responsible: field.text(80).optional(), remind_at: z.iso.datetime({ offset: true }).nullable().optional(), remind_text: field.text(200).optional(), asked: z.literal(true).optional(),
+  }),
   z.object({ type: z.literal('order_note'), number: z.string(), note: field.text(2000) }),
   z.object({ type: z.literal('order_details'), number: z.string(), name: field.name, phone: field.phone, city: field.text(80), address: field.text(300) }),
   z.object({ type: z.literal('order_delete'), number: z.string() }),
@@ -164,7 +181,7 @@ const change = z.discriminatedUnion('type', [
     type: z.literal('promo'), id: id.nullable(),
     code: z.string().transform((v) => v.replace(/\s+/g, '').toUpperCase()).pipe(z.string().regex(/^[A-Z0-9_-]{3,30}$/, 'Use 3 to 30 letters and numbers for the code.')),
     kind: z.enum(['percent', 'fixed']), value: z.number('Enter how much comes off.').gt(0, 'Enter how much comes off.').max(100_000), min_subtotal: amount,
-    max_uses: z.number().int().min(1).max(1_000_000).nullable(), until: z.iso.date('Choose a date.').nullable(), active: z.boolean(),
+    max_uses: z.number().int().min(1).max(1_000_000).nullable(), until: z.iso.date('Choose a date.').nullable(), active: z.boolean(), first_only: z.boolean().default(false),
   }),
   z.object({ type: z.literal('promo_delete'), id }),
   z.object({
@@ -192,6 +209,8 @@ const change = z.discriminatedUnion('type', [
     daysOff: z.array(z.object({ on: z.iso.date('Choose the day.'), why: field.text(40) })).max(MOST_DAYS_OFF, 'That is a lot of days. Take out the ones that are over.').optional(),
     brands: z.string().trim().transform((v) => brandsFrom(v)).refine((v) => v.length <= 30, 'Keep it to 30 names.').refine((v) => v.every((n) => n.length <= 30), 'Write one name on each line, or put commas between them.').transform((v) => v.join('\n')).optional(),
     warrantyNew: words(400), warrantyUsed: words(400), warrantyRepair: words(400), returns: words(400), accountsOn: z.boolean().optional(),
+    warrantyMonthsNew: months, warrantyMonthsUsed: months, warrantyMonthsRepair: months, callOver: amount.optional(), reviewUrl: link.optional(),
+    whishNumber: z.union([z.literal(''), field.anyPhone]).optional(), omtDetails: words(300),
   }),
   // The home page: what stands in the banner, with which photo and words, and what stands first in a row. Prices and stock always come from the product.
   z.object({
@@ -227,7 +246,7 @@ const change = z.discriminatedUnion('type', [
 ]);
 
 /** Changes that no page of the shop shows. */
-const quiet = new Set(['order_note', 'order_details', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete', 'barcode', 'gift_given', 'gift_undo']);
+const quiet = new Set(['about', 'order_not_home', 'order_note', 'order_details', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete', 'barcode', 'gift_given', 'gift_undo']);
 
 export const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
@@ -268,7 +287,26 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
   switch (c.type) {
     case 'order':
       await rpc('staff_set_order_status', { p_number: c.number, p_status: c.status, p_by: by });
+      if (c.status === 'cancelled' && c.reason) await edit(`orders?number=eq.${encodeURIComponent(c.number)}&status=eq.cancelled`, { cancel_reason: c.reason });
       break;
+    case 'order_not_home':
+      await rpc('staff_not_home', { p_number: c.number, p_by: by });
+      break;
+    case 'order_return': {
+      const { type: _type, ...p } = c;
+      await rpc('staff_return_item', { p: { ...p, by } });
+      break;
+    }
+    case 'about': {
+      const { type: _type, kind, number, asked, ...given } = c, table = { order: 'orders', repair: 'repair_bookings', trade_in: 'trade_in_requests' }[kind];
+      const own = { order: ['expected', 'courier_url', 'pay_how', 'paid_on', 'cancel_reason', 'responsible', 'remind_at', 'remind_text'], repair: ['pay_how', 'responsible', 'remind_at', 'remind_text'], trade_in: ['responsible', 'remind_at', 'remind_text'] }[kind];
+      const patch: Record<string, unknown> = Object.fromEntries(Object.entries(given).filter(([name, value]) => own.includes(name) && value !== undefined));
+      // Another time rings again.
+      if ('remind_at' in patch) patch.reminded = false;
+      if (asked && kind !== 'trade_in') patch.asked_at = new Date().toISOString();
+      if (Object.keys(patch).length) await edit(`${table}?number=eq.${encodeURIComponent(number)}`, patch);
+      break;
+    }
     case 'order_note':
       await edit(`orders?number=eq.${encodeURIComponent(c.number)}`, { admin_note: c.note || null });
       break;
@@ -337,7 +375,7 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       break;
     case 'promo': {
       if (c.kind === 'percent' && c.value > 100) throw new ApiError(422, 'check_fields', 'A percentage cannot be more than 100.', { value: 'A percentage cannot be more than 100.' });
-      const promo = { code: c.code, type: c.kind, value: c.value, min_subtotal: c.min_subtotal, max_uses: c.max_uses, expires_at: c.until && `${c.until} 23:59:59 Asia/Beirut`, active: c.active };
+      const promo = { code: c.code, type: c.kind, value: c.value, min_subtotal: c.min_subtotal, max_uses: c.max_uses, expires_at: c.until && `${c.until} 23:59:59 Asia/Beirut`, active: c.active, first_only: c.first_only };
       const [same] = await select<{ id: number }>(`promo_codes?select=id&code=ilike.${c.code.replace(/_/g, '\\_')}&id=neq.${c.id ?? 0}`);
       if (same) throw new ApiError(409, 'taken', 'You already have that code.', { code: 'You already have that code.' });
       if (c.id === null) await insert('promo_codes', promo);

@@ -26,6 +26,27 @@ The order carries `expected_total`, the total on the customer's screen. If the d
 answer, the bag says "About" and offers to check again. Something with a price on request is "Price to agree": the total is "So far"
 until staff type the agreed price into the order (`staff_agree_price`).
 
+## After an order is placed
+
+Everything here came in January 2027 (`supabase/migrations/20270101090000_more_about_orders.sql`).
+
+- **What a customer adds only when it matters** (`orders.facts`): another number, a good time, change for a large note, the name and number of somebody else, and whether they want to hear about offers. It is behind one line in the
+  bag. A line of the bag can have a note (`order_items.note`)
+- **Ways to pay** (`src/lib/pay.ts`): cash, Whish, OMT, card, another way. A customer sees Whish or OMT only when the owner typed where the money goes (Settings, Ways to pay). `pay_how` is how, `paid_on` is the day when it came
+  before the goods. What is paid is not in the cash the driver collects
+- **Changing an order** (`staff_edit_order`, `api/staff/change.ts`): items, prices, a gift, delivery area and way, until it is with the customer. Without `seen` and `expected_total` the database only works it out (`order_after`), so the
+  desk shows the new total first. A price that staff typed stays, and the rest keeps the price of the day it was ordered
+- **Nobody was there** (`staff_not_home`) puts it back to confirmed and says so in the history. The customer can choose another time on the page of the order (`customer_tells`, `api/tell.ts`), where they can also correct the
+  address as long as it has not left
+- **Something comes back** (`staff_return_item`): which line, how many, to the shelf, broken, or back in the ledger, and the money. That money is taken off the sales of the day it was given back, like goods that come back at the counter
+- **How was it** (`rating` 1 to 3): one tap on the page of the order, then words, then the yes to show them with a first name. Only the owner puts them on the home page, under Website, Reviews. Who is not happy is a line on the dashboard.
+  A week after somebody got it, the desk offers to ask them, once (`askNow`)
+- **Until when it has a warranty**: the months are under Settings, Warranty and returns. The database writes the last day on each line when it is delivered (`warranty_from`), so another number later changes nothing of the past
+- **Who looks after it, and a reminder** (`responsible`, `remind_at`): `send_reminders` runs every 15 minutes with the other alerts and says the reference, never who it is
+- **How long somebody waits** is counted in opening hours (`openMinutes`): yellow after two hours, red after a day. A repair that is ready turns yellow after three days
+- **Count the drawer** (`#Dashboard/cash`, `cash_day`, table `cash_days`): what came in as cash on a day, what was taken out, what lies there, and what is missing
+- **An order somebody began to write down** stays in the tab (`sessionStorage`) until it is saved, thrown away or somebody signs out
+
 ## The link of a customer
 
 Every order, repair and trade-in has a `link_key`. `/track?ref=IW-ABC234&key=…` opens it without a phone number: the thank-you page leads there, and every ready message of the desk has it (`followLink`). Staff see the key, the public never does: no page, list or answer

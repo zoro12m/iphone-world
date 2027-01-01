@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clock, inLebanon, openNow, readHours, sayHours } from '~/lib/hours';
+import { clock, inLebanon, openMinutes, openNow, readHours, sayHours } from '~/lib/hours';
 
 const days = (lines: string[]) => readHours(lines)?.map((d) => `${d.day} ${clock(d.opens)} ${clock(d.closes)}`) ?? null;
 
@@ -40,5 +40,19 @@ describe('the opening hours as the owner types them', () => {
   });
   it('goes by the clock in Lebanon', () => {
     expect(inLebanon(new Date('2026-12-31T22:30:00Z'))).toEqual({ day: 5, at: 30 });
+  });
+});
+
+describe('how long somebody waited while the shop was open', () => {
+  const week = readHours(['Monday to Saturday: 9:00 to 20:00'])!, at = (iso: string) => Date.parse(`${iso}+02:00`);
+  it('does not count the night, a closed day or a day off', () => {
+    // Saturday 19:00 until Monday 10:00: an hour on Saturday and an hour on Monday.
+    expect(openMinutes(at('2027-01-09T19:00:00'), at('2027-01-11T10:00:00'), week)).toBe(120);
+    expect(openMinutes(at('2027-01-09T19:00:00'), at('2027-01-11T10:00:00'), week, [{ on: '2027-01-11' }])).toBe(60);
+    expect(openMinutes(at('2027-01-09T22:00:00'), at('2027-01-10T23:00:00'), week)).toBe(0);
+  });
+  it('without hours it counts the day, and a very old one is late in any case', () => {
+    expect(openMinutes(at('2027-01-12T20:00:00'), at('2027-01-13T10:00:00'), null)).toBe(120);
+    expect(openMinutes(at('2026-12-01T09:00:00'), at('2027-01-13T10:00:00'), week)).toBeGreaterThan(1200);
   });
 });

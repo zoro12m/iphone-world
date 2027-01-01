@@ -359,6 +359,9 @@ On 1 January 2027 the owner asked for the rest of the ideas of the report, in th
 and shows once it is there.
 
 1. **The words of the owner**: questions and answers, a page about the shop, conditions of sale, the name of the company, a list of days off, the order of the home page, days for a slide of the banner, and five guides
+2. **Orders and daily work**: changing an order with the new total first, "nobody was there", returns with money back, ways to pay, notes, a second number, a gift for somebody else, the day a warranty ends, how it was, reminders,
+   who looks after what, the drawer at the end of the day, and codes for a first order. On the way a mistake of before was found and put right: a list in the desk always opened with its first choice, so an owner whose name was
+   corrected became staff, and a review lost its stars
 
 ## Ready for 1,000 users?
 

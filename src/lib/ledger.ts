@@ -189,15 +189,19 @@ const FRESH = 60, STILL_GOOD = 1800;
  * Places an order. When it holds a phone of the ledger, the ledger is asked first whether the phone is still there, so one that was sold
  * at the counter a minute ago is not sold again. The database knows which orders those are: see place_order.
  */
-export async function placeOrder(order: Record<string, unknown>): Promise<Receipt> {
-  if (!ledgerOn()) return rpc<Receipt>('place_order', { p: order });
+export const placeOrder = (order: Record<string, unknown>) => askedFirst<Receipt>('place_order', order);
+/** Changes what is in an order. A phone of the ledger that comes in is asked about first as well. */
+export const editOrder = (order: Record<string, unknown>) => askedFirst<Receipt>('staff_edit_order', order);
+
+async function askedFirst<T>(name: 'place_order' | 'staff_edit_order', p: Record<string, unknown>): Promise<T> {
+  if (!ledgerOn()) return rpc<T>(name, { p });
   try {
-    return await rpc<Receipt>('place_order', { p: { ...order, ledger_age: FRESH } });
+    return await rpc<T>(name, { p: { ...p, ledger_age: FRESH } });
   } catch (error) {
     if (!(error instanceof DbError && error.reason === 'look_first')) throw error;
   }
   await look({ seconds: 5, talk: false });
-  return rpc<Receipt>('place_order', { p: { ...order, ledger_age: STILL_GOOD } });
+  return rpc<T>(name, { p: { ...p, ledger_age: STILL_GOOD } });
 }
 
 // ---------------------------------------------------------------- linking the two

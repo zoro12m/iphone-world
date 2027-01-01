@@ -204,6 +204,8 @@ export default function Desk() {
     return result;
   };
   const leave = async () => {
+    // Who uses this browser next does not find a half written order with somebody's number.
+    try { sessionStorage.removeItem('iw-desk-order'); } catch { /* Nothing was kept. */ }
     if (alerts?.state === 'on') {
       if (!(await stopAndLeave())) return;
       await turnOff((change) => send('staff/device', change)).catch(() => {});

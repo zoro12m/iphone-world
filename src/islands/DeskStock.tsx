@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import { send, SendError } from '~/client/send';
 import { shopDay } from '~/lib/day';
 import { money } from '~/lib/money';
+import { payName, payWays } from '~/lib/pay';
 import { listed, pieceName, unlisted } from '~/lib/pieces';
 import { nameLedgerPhone } from '~/lib/ledger-names';
 import type { Piece } from '~/lib/types';
@@ -45,6 +46,7 @@ export function Move({ product: p, reason: first, piece, data, save, onClose }: 
   // The price of the size, until somebody types another one.
   const [typedPrice, setPrice] = useState<string | null>(null);
   const price = typedPrice ?? String(Number(p.storage_prices[one?.storage ?? ''] ?? p.price));
+  const [payHow, setPayHow] = useState('cash');
   const [ledger, setLedger] = useState(toLedger.get);
   const [note, setNote] = useState('');
   // One key for this window, so a second try after a lost connection is not counted twice.
@@ -79,7 +81,7 @@ export function Move({ product: p, reason: first, piece, data, save, onClose }: 
       if (!several && after < 0) throw wrong('quantity', `You only have ${there} in stock.`);
       await save({
         path: 'stock', key, product_id: p.id, reason, note, pieces: pieces.map(({ storage, color, quantity }) => ({ storage, color, quantity })),
-        unit_price: paid && price.trim() ? Number(price) : null, ledger: canTell && ledger,
+        unit_price: paid && price.trim() ? Number(price) : null, pay_how: paid ? payHow : null, ledger: canTell && ledger,
       });
       say(`${p.name_en}: stock is saved`);
       onClose();
@@ -115,6 +117,7 @@ export function Move({ product: p, reason: first, piece, data, save, onClose }: 
           <div class="dk-3">
             <label class="field"><span>{question}</span><input name="quantity" type="number" min="0" step="1" inputMode="numeric" value={amount} aria-invalid={fields.quantity ? 'true' : undefined} onInput={(e) => setAmount((e.target as HTMLInputElement).value)} />{fields.quantity && <span class="error">{fields.quantity}</span>}</label>
             {paid && <label class="field"><span>Price for one, in $</span><input name="unit_price" type="number" min="0" step="any" inputMode="decimal" value={price} onInput={(e) => setPrice((e.target as HTMLInputElement).value)} /></label>}
+            {paid && <label class="field"><span>{reason === 'sold' ? 'How they paid' : 'How they got it back'}</span><select name="pay_how" value={payHow} onChange={(e) => setPayHow((e.target as HTMLSelectElement).value)}>{Object.entries(payWays).map(([k, name]) => <option key={k} value={k}>{name}</option>)}</select></label>}
           </div>
         )}
         <label class="field"><span>Note (optional)</span><input name="note" maxLength={200} placeholder={paid ? 'IMEI, or who bought it' : reason === 'received' ? 'Supplier or IMEI' : 'What happened'} value={note} onInput={(e) => setNote((e.target as HTMLInputElement).value)} /></label>
@@ -178,7 +181,7 @@ export function Book({ data, first }: { data: Part['data']; /** What to look for
       {problem && <Note>{problem}</Note>}
       {rows && (rows.length ? (
         <div class="dk-scroll"><table class="dk-book"><thead><tr><th scope="col">When</th><th scope="col">Product</th><th scope="col">What</th><th scope="col">Pieces</th><th scope="col">Then in stock</th></tr></thead>
-          <tbody>{rows.slice(0, shown).map((m) => <tr key={m.id}><td>{niceTime(m.created_at)}<small>{m.by_name ?? (m.reason === 'order' ? 'The website' : m.reason === 'ledger' ? 'By itself' : '')}</small></td><th scope="row">{m.product_name}<small>{pieceName({ storage: m.storage ?? '', color: m.color ?? '' })}</small></th><td>{whatHappened(m)}<small>{m.ref && (isRef(m.ref) && canOpen(place(m.ref), data) ? <a class="link" href={linkTo(place(m.ref), '', m.ref)}>{m.ref}</a> : m.ref)}{m.ref && (m.unit_price != null || m.note) && ', '}{[m.unit_price != null && `${money(Number(m.unit_price))} each`, m.note].filter(Boolean).join(', ')}</small></td><td class="num" data-in={m.change > 0 || undefined}>{m.change > 0 ? `+${m.change}` : m.change === 0 ? '0' : `−${-m.change}`}</td><td class="num">{m.stock_after}</td></tr>)}</tbody></table></div>
+          <tbody>{rows.slice(0, shown).map((m) => <tr key={m.id}><td>{niceTime(m.created_at)}<small>{m.by_name ?? (m.reason === 'order' ? 'The website' : m.reason === 'ledger' ? 'By itself' : '')}</small></td><th scope="row">{m.product_name}<small>{pieceName({ storage: m.storage ?? '', color: m.color ?? '' })}</small></th><td>{whatHappened(m)}<small>{m.ref && (isRef(m.ref) && canOpen(place(m.ref), data) ? <a class="link" href={linkTo(place(m.ref), '', m.ref)}>{m.ref}</a> : m.ref)}{m.ref && (m.unit_price != null || m.note) && ', '}{[m.unit_price != null && `${money(Number(m.unit_price))} each`, m.pay_how && m.pay_how !== 'cash' && payName(m.pay_how), m.note].filter(Boolean).join(', ')}</small></td><td class="num" data-in={m.change > 0 || undefined}>{m.change > 0 ? `+${m.change}` : m.change === 0 ? '0' : `−${-m.change}`}</td><td class="num">{m.stock_after}</td></tr>)}</tbody></table></div>
       ) : <p class="dk-none">{text ? 'Nothing matches that.' : 'Nothing yet. The next piece that comes in or goes out is written down here.'}</p>)}
       {rows && rows.length > shown && <p><button class="btn small quiet" type="button" onClick={() => setShown(shown + 40)}>Show more</button></p>}
     </>

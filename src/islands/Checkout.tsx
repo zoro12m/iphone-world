@@ -17,14 +17,18 @@ import { bagTerms } from '~/lib/terms';
 import type { BagLine, Quote, Receipt, Zone } from '~/lib/types';
 import { CardLine } from './GiftCard';
 import Truck, { type TruckPhase } from './Truck';
-import { Field, Ico, need, Note, PhoneField, useKept, useSubmit, values, who } from './ui';
+import { phoneProblem } from '~/lib/phone';
+import { Field, Ico, need, niceDate, Note, PhoneField, useKept, useSubmit, values, who } from './ui';
 import './checkout.css';
 
 /** An accessory that can go straight into the bag. `fit` is "*" for every iPhone, models between bars, or "?" when nobody has checked. */
 export interface Extra extends BagLine { fit: string }
-interface Props { zones: Zone[]; freeOver: number; auth: AuthConfig | null; shop: Pick<Shop, 'whatsapp' | 'address' | 'hours' | 'mapUrl' | 'terms'>; site: string; extras: Extra[]; giftCard: boolean }
+interface Props { zones: Zone[]; freeOver: number; auth: AuthConfig | null; shop: Pick<Shop, 'whatsapp' | 'address' | 'hours' | 'mapUrl' | 'terms' | 'pay'>; site: string; extras: Extra[]; giftCard: boolean }
 
 const key = submissionKey('order');
+/** What only some orders need. It lies behind one line, so the form stays as short as it was. */
+const MORE = ['second_phone', 'best_time', 'change_for', 'for_name', 'for_phone'];
+type How = 'cash' | 'whish' | 'omt';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const nameOf = (l: { name: string; storage: string | null; color: string | null }) => [l.name, l.storage, l.color].filter(Boolean).join(', ');
 /** The answer about this line of the bag. */
@@ -50,6 +54,10 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
   const [lines, setLines] = useState<BagLine[]>([]);
   const [ready, setReady] = useState(false);
   const [how, setHow] = useState<'cod' | 'pickup'>('cod');
+  const [payHow, setPayHow] = useState<How>('cash');
+  const [more, setMore] = useState(false);
+  /** What somebody wrote next to an item, by its line in the bag. */
+  const [notes, setNotes] = useState<Record<string, string>>({});
   const [zone, setZone] = useState<number | null>(zones.length === 1 ? zones[0].id : null);
   const [code, setCode] = useState('');
   const [codeNote, setCodeNote] = useState<string | null>(null);
@@ -82,7 +90,10 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
     return onBag(() => { if (!ordered.current) setLines(bagLines()); });
   }, []);
 
-  const cleared = useKept(form, 'order', ['name', 'phone', 'city', 'address', 'notes'], [ready, how, lines.length > 0], { ...myDetails() });
+  const cleared = useKept(form, 'order', ['name', 'phone', 'city', 'address', 'notes', ...MORE], [ready, how, payHow, lines.length > 0], { ...myDetails() });
+  // Something typed there before shows again, and so does a mistake in it.
+  useEffect(() => { if (MORE.some((n) => fields[n] || (form.current?.elements.namedItem(n) as HTMLInputElement | null)?.value)) setMore(true); }, [ready, lines.length > 0, fields]);
+  const ways = ([['cash', 'Cash', how === 'cod' ? 'At your door' : 'At the shop'], ...(shop.pay.whish ? [['whish', 'Whish', 'You send it first']] : []), ...(shop.pay.omt ? [['omt', 'OMT', 'You send it first']] : [])] as [How, string, string][]);
 
   const items = useMemo(() => lines.map(({ slug, qty, storage, color }) => ({ slug, qty, storage, color })), [lines]);
   const question = { items, payment_method: how, zone_id: how === 'cod' ? zone : null, promo_code: code };
@@ -186,6 +197,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
       need({
         zone_id: deliver && zones.length > 0 && !zone && 'Choose a delivery area.', city: deliver && (v.city ?? '').trim().length < 2 && 'Enter your town or city.',
         address: deliver && (v.address ?? '').trim().length < 5 && 'Enter the street and building.', ...who(v),
+        second_phone: Boolean(v.second_phone?.trim()) && phoneProblem(v.second_phone), for_phone: Boolean(v.for_phone?.trim()) && phoneProblem(v.for_phone),
       });
       // Never an order at a price nobody has checked, or at another one than they see on this page.
       const checked = now ?? (await refresh());
@@ -199,7 +211,8 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         const work = accessToken(auth).then((token) =>
           send<Receipt>('orders', {
             key: key.get(), name: v.name, phone: v.phone, email: '', payment_method: how, zone_id: how === 'cod' ? zone : null,
-            city: v.city ?? '', address: v.address ?? '', notes: [v.notes, how === 'cod' && spot && mapLink(spot)].filter(Boolean).join('\n'), promo_code: code, items, expected_total: Number(checked.total),
+            city: v.city ?? '', address: v.address ?? '', notes: [v.notes, how === 'cod' && spot && mapLink(spot)].filter(Boolean).join('\n'), promo_code: code, expected_total: Number(checked.total),
+            items: lines.map((l, i) => ({ ...items[i], note: notes[lineKey(l)] ?? '' })), pay_how: payHow, offers: v.offers === 'on', ...Object.fromEntries(MORE.map((n) => [n, v[n] ?? ''])),
           }, token),
         );
         // The truck needs a second to get its wheels on. The order is already on its way meanwhile.
@@ -224,6 +237,8 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         // Nothing was ordered, so the next try is a new order with the corrected details.
         const answered = error instanceof SendError && !['offline', 'server_error', 'unreachable'].includes(error.code);
         if (answered) key.done();
+        // A code can be for a first order only, and that is known by the phone number. Then it is taken off, and the total is asked again.
+        if (error instanceof SendError && error.code.startsWith('promo')) { setCodeNote(error.message); setCode(''); dropCode(); void refresh(''); }
         // Someone was quicker, or a price changed. Ask again, so the bag shows how it is now.
         if (error instanceof SendError && ['out_of_stock', 'price_changed', 'product_gone'].includes(error.code)) void refresh();
         // The order may have arrived and only the answer got lost. The key makes sure it stays one order.
@@ -260,13 +275,13 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
     const open = o.has_price_on_request;
     const follow = `/track?ref=${o.number}${o.link_key ? `&key=${o.link_key}` : ''}`;
     const keepIt = `https://wa.me/?text=${encodeURIComponent(['My order at iPhone World', `Reference: ${o.number}`, ...what, ...(!open || priced ? [`${open ? 'So far' : 'Total'}: ${money(Number(o.total))}${feeUnknown ? ', plus delivery' : ''}`] : []), `${site}${follow}`].join('\n'))}`;
-    const sum = <strong class="num">{money(Number(o.total))}</strong>;
+    const sum = <strong class="num">{money(Number(o.total))}</strong>, sends = o.pay_how === 'whish' || o.pay_how === 'omt';
     return (
       <div class="co done">
         <div><Truck phase="gone" label="" price="" number={o.number} eta={o.eta ?? undefined} onGone={() => {}} /></div>
         <h1 ref={thanks} tabIndex={-1}>We have your order</h1>
         <p>Keep the reference <strong class="num">{o.number}</strong>. {open ? 'We call you first with the price that is still open. Nothing is final until you say yes.' : `We will call you to confirm${pickup ? ' when it is ready to collect' : ' before we deliver'}.`}</p>
-        {(!open || priced) && <p>{open ? 'Everything else comes to ' : 'You pay '}{sum}{pickup ? ' at the shop' : ' in cash when it arrives'}{feeUnknown ? ', plus delivery. We tell you that price when we call' : ''}.</p>}
+        {sends ? <SendMoney how={o.pay_how!} pay={shop.pay} amount={open || feeUnknown ? null : Number(o.total)} number={o.number} /> : (!open || priced) && <p>{open ? 'Everything else comes to ' : 'You pay '}{sum}{pickup ? ' at the shop' : ' in cash when it arrives'}{feeUnknown ? ', plus delivery. We tell you that price when we call' : ''}.</p>}
         <ul class="co-got" aria-label="What you ordered">{what.map((w) => <li key={w}>{w}</li>)}</ul>
         {pickup && <Pickup shop={shop} />}
         <div class="co-actions"><a class="btn" href={follow}>Track this order</a><a class="btn line" href={keepIt} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />Send it to yourself</a><a class="btn quiet" href="/shop">Keep shopping</a></div>
@@ -293,7 +308,8 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
                 <Thumb line={l} />
                 <div><a href={linkOf(l)}>{l.name}</a><span class="soft">{[l.storage, l.color].filter(Boolean).join(', ')}</span>
                   {moved && <span class="moved">Now {money(unit)}. It was {money(l.price)} when you added it.</span>}
-                  {q?.preorder && <span class="soft">Pre-order{q.arrives ? `, expected ${q.arrives}` : ''}</span>}</div>
+                  {q?.preorder && <span class="soft">Pre-order{q.arrives ? `, expected ${q.arrives}` : ''}</span>}
+                  <LineNote name={l.name} note={notes[k]} onNote={(text) => setNotes((all) => ({ ...all, [k]: text }))} /></div>
                 <div class="qty">
                   <button type="button" aria-label={l.qty === 1 ? `Remove ${l.name}` : `One less ${l.name}`} onClick={() => { setFewer(null); setTaken(l.qty === 1 ? l : null); setQty(k, l.qty - 1); }}>
                     <svg viewBox="0 0 24 24"><path d={l.qty === 1 ? 'M7 7l10 10M17 7 7 17' : 'M6 12h12'} /></svg>
@@ -334,6 +350,11 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
             <Here at={spot} onAt={setSpot} />
           </div>
         )}
+        {ways.length > 1 && <fieldset class="co-pay">
+          <legend class="label">How do you pay?</legend>
+          <div class="choices">{ways.map(([way, name, when]) => <label class="choice" key={way}><input type="radio" name="pay" checked={payHow === way} onChange={() => setPayHow(way)} /><span>{name}<small>{when}</small></span></label>)}</div>
+          {payHow !== 'cash' && <p class="hint">You see where to send it when the order is placed. We prepare it once the money is here.</p>}
+        </fieldset>}
         </section>
 
         <section aria-labelledby="co-who"><h2 id="co-who">Who is it for?</h2>
@@ -341,6 +362,17 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
           <Field label="Full name" name="name" autocomplete="name" error={fields.name} required />
           <PhoneField error={fields.phone} hint="We call this number to confirm." />
           <Field label="Note for us (optional)" name="notes" maxLength={400} error={fields.notes} />
+          <details class="full co-more" open={more} onToggle={(e) => setMore((e.target as HTMLDetailsElement).open)}>
+            <summary>{how === 'cod' ? 'Another number, a good time, or for somebody else' : 'When you come, or for somebody else'}</summary>
+            <div class="co-fields">
+              <Field label={how === 'cod' ? 'A good time for you' : 'When will you come?'} name="best_time" maxLength={80} placeholder={how === 'cod' ? 'After 5, or Saturday morning' : 'Today around 6'} error={fields.best_time} />
+              <PhoneField label="Another number" name="second_phone" required={false} autocomplete="off" hint="If nobody answers on the first one." error={fields.second_phone} />
+              {how === 'cod' && payHow === 'cash' && <Field label="Change for" name="change_for" maxLength={30} inputMode="numeric" placeholder="$100" hint="The driver brings it." error={fields.change_for} />}
+              <Field label="It is for somebody else: their name" name="for_name" maxLength={80} autocomplete="off" hint={how === 'cod' ? 'Whoever opens the door pays, unless you paid before.' : undefined} error={fields.for_name} />
+              <PhoneField label="Their number" name="for_phone" required={false} autocomplete="off" error={fields.for_phone} />
+              <label class="co-keep full"><input type="checkbox" name="offers" /><span>Write to me on WhatsApp when there is an offer</span></label>
+            </div>
+          </details>
           <label class="co-keep full"><input type="checkbox" checked={remember} onChange={(e) => { const on = (e.target as HTMLInputElement).checked; setRemember(on); if (!on) keepDetails(null); }} /><span>Remember this on my device for next time</span></label>
         </div>
         </section>
@@ -354,18 +386,18 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
           {discount > 0 && <div><dt>Discount</dt><dd class="num">{money(-discount)}</dd></div>}
           <div><dt>{how === 'pickup' ? 'Pick up' : 'Delivery'}</dt><dd class="num">{feeUnknown ? 'We tell you by phone' : toFree === 0 && fee === 0 ? 'Free' : chooseArea ? 'Choose an area' : money(fee)}</dd></div>
           {allAsked ? <div class="sum"><dt>Total</dt><dd class="words">We agree it first</dd></div>
-            : <div class="sum"><dt>{estimate ? 'About' : asked.length ? 'So far' : feeUnknown || chooseArea ? 'Before delivery' : how === 'pickup' ? 'You pay at the shop' : 'You pay in cash'}</dt><dd class="num">{money(total)}</dd></div>}
+            : <div class="sum"><dt>{estimate ? 'About' : asked.length ? 'So far' : feeUnknown || chooseArea ? 'Before delivery' : payHow !== 'cash' ? `You pay with ${payHow === 'omt' ? 'OMT' : 'Whish'}` : how === 'pickup' ? 'You pay at the shop' : 'You pay in cash'}</dt><dd class="num">{money(total)}</dd></div>}
         </dl>
         {asked.length > 0 && <p class="soft">We call you with the price of {asked.length === 1 ? `the ${asked[0].name}` : 'these items'} first. Nothing is final until you say yes.</p>}
         {failed && !asking && failed.code !== 'not_configured' && !bagNote && (
           <div class="co-check"><p role="status">We could not check the prices just now, so this is an estimate. Your bag is safe.</p><button class="btn small" type="button" onClick={() => void refresh()}>Check again</button></div>
         )}
         {toFree !== null && toFree > 0 && !lostFree && !allAsked && <div class="co-free"><p class="soft">Add {money(toFree)} more and delivery is free.</p><progress max={freeOver} value={freeOver - toFree} aria-hidden="true" /></div>}
-        <Promo applied={now?.promo_code ?? null} problem={codeNote} lostFree={lostFree ? freeOver : 0} onApply={(c) => { setCodeNote(null); if (c === code) void refresh(c); else setCode(c); }} />
+        <Promo applied={now?.promo_code ?? null} terms={now && [now.promo_until && `until ${niceDate(now.promo_until)}`, Number(now.promo_from) > 0 && `from ${money(Number(now.promo_from))}`, now.promo_first && 'for your first order'].filter(Boolean).join(', ')} problem={codeNote} lostFree={lostFree ? freeOver : 0} onApply={(c) => { setCodeNote(null); if (c === code) void refresh(c); else setCode(c); }} />
         {message && phase === 'ready' && <Note>{message}</Note>}
         <Truck phase={phase} label="Place order" price={allAsked ? '' : money(total)} disabled={Boolean(bagNote)} number={receipt?.order.number} eta={receipt?.order.eta ?? undefined} onGone={gone} />
         {chat && <a class="btn line wide" href={chat} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />Ask about this on WhatsApp</a>}
-        <p class="soft">No account and no card needed. You pay when you get it.{chat && ' A message is a question: only an order keeps these for you.'}</p>
+        <p class="soft">No account and no card needed.{payHow === 'cash' && ' You pay when you get it.'}{chat && ' A message is a question: only an order keeps these for you.'}</p>
         {terms.length > 0 && <details class="co-terms"><summary>{terms.some((t) => t.name.startsWith('Warranty')) ? 'Warranty and returns' : 'Returns'}</summary>{terms.map((t) => <div key={t.name}><b>{t.name}</b>{t.text.map((line) => <p key={line}>{line}</p>)}</div>)}</details>}
       </aside>
     </form>
@@ -407,13 +439,31 @@ function Pickup({ shop: { address, hours, mapUrl } }: { shop: Props['shop'] }) {
   );
 }
 
-function Promo({ applied, problem, lostFree, onApply }: { applied: string | null; problem: string | null; lostFree: number; onApply(code: string): void }) {
+/** A note for one thing in the bag: the colour of a case, or a name for the box. Behind a tap, because most people need none. */
+function LineNote({ name, note, onNote }: { name: string; note: string | undefined; onNote(text: string): void }) {
+  const box = useRef<HTMLInputElement>(null), [open, setOpen] = useState(false);
+  useEffect(() => { if (open) box.current?.focus(); }, [open]);
+  if (!open && !note) return <button class="link co-note" type="button" aria-label={`Add a note for ${name}`} onClick={() => setOpen(true)}>Add a note</button>;
+  return <label class="co-note"><span class="sr">Note for {name}</span><input ref={box} maxLength={160} placeholder="Your note" value={note ?? ''} onInput={(e) => onNote((e.target as HTMLInputElement).value)} /></label>;
+}
+
+/** Where the money goes when somebody pays before they get it. Only what the shop typed. */
+function SendMoney({ how, pay, amount, number }: { how: string; pay: Shop['pay']; amount: number | null; number: string }) {
+  return (
+    <div class="co-where co-send">
+      <p><b>{amount === null ? 'We call you first with the whole price.' : `Send ${money(amount)} with ${how === 'omt' ? 'OMT' : 'Whish'}.`}</b></p>
+      <p>{how === 'whish' ? <span>To the number <b class="num">{pay.whish}</b></span> : pay.omt?.map((line) => <span key={line}>{line}</span>)}<span>Write <b class="num">{number}</b> with it, so we know whose it is.</span></p>
+    </div>
+  );
+}
+
+function Promo({ applied, terms, problem, lostFree, onApply }: { applied: string | null; terms: string | null; problem: string | null; lostFree: number; onApply(code: string): void }) {
   const [open, setOpen] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   if (applied) {
     return (
       <div class="promo-on">
-        <p role="status"><b>{applied} applied.</b>{lostFree > 0 && ` With it your items come to less than ${money(lostFree)}, so delivery is no longer free.`}</p>
+        <p role="status"><b>{applied} applied.</b>{lostFree > 0 && ` With it your items come to less than ${money(lostFree)}, so delivery is no longer free.`}{terms && <small class="soft">It counts {terms}.</small>}</p>
         <button class="link" type="button" onClick={() => onApply('')}>Take the code off</button>
       </div>
     );

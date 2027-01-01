@@ -1,18 +1,22 @@
 import { useState } from 'preact/hooks';
 import { MOST_REVIEWS, WORDS, type Review } from '~/lib/reviews';
 import { ask, say, touched } from './desk-parts';
-import type { Part } from './desk-types';
+import type { DeskData, Part } from './desk-types';
+import { Boxes } from './desk-parts';
 import { Field, Note, useSubmit, values } from './ui';
 
 /** What customers wrote. The home page shows it exactly as it stands here, so only real words belong in it. */
-export function Reviews({ list, save }: { list: Review[]; save: Part['save'] }) {
+export function Reviews({ list, save, data }: { list: Review[]; data: DeskData; save: Part['save'] }) {
   const [open, setOpen] = useState<number | 'new' | null>(null);
   const { busy, message, run } = useSubmit();
   // Somebody who opens the next one while this one is saved keeps it open.
   const keep = (reviews: Review[], said: string) => run(async () => { await save({ type: 'reviews', reviews }); setOpen((now) => (now === open ? null : now)); say(said); });
   const stars = (n: number) => <span role="img" aria-label={`${n} of 5 stars`}>{'★'.repeat(n)}{'☆'.repeat(5 - n)}</span>;
+  // What customers wrote on the page of their order, with their yes to show it. Three faces there, five stars here: the owner sees both before it goes up.
+  const written = [...data.orders.map((o) => ({ row: o, about: o.order_items[0]?.name ?? '' })), ...data.repairs.map((r) => ({ row: r, about: `Repair of ${r.model}` }))]
+    .filter(({ row }) => row.rating && row.rating > 1 && row.rating_said && row.rating_name && !list.some((r) => r.words === row.rating_said)).slice(0, 5);
   return (
-    <section><h2>Reviews</h2><p>Type only what a customer really wrote to you, and only when they said yes. From four reviews on, they pass by slowly.</p>
+    <><section><h2>Reviews</h2><p>Type only what a customer really wrote to you, and only when they said yes. From four reviews on, they pass by slowly.</p>
       {list.length > 0 && <ul class="dk-team">{list.map((r, i) => (
         <li key={`${r.name}|${r.words}`}><div><p><b>{r.name}</b><small>{stars(r.stars)}{r.about && ` ${r.about}`}</small></p><p>{r.words}</p>
           <button class="btn small quiet" type="button" aria-expanded={open === i} aria-label={`Change the review of ${r.name}`} onClick={() => setOpen(open === i ? null : i)}>{open === i ? 'Close' : 'Change'}</button></div>
@@ -21,9 +25,16 @@ export function Reviews({ list, save }: { list: Review[]; save: Part['save'] }) 
       ))}</ul>}
       {!list.length && open !== 'new' && <p class="dk-none">No review yet. Until there is one, the home page asks customers to write the first.</p>}
       {message && <Note>{message}</Note>}
+      {written.length > 0 && list.length < MOST_REVIEWS && <><h3>Customers wrote these, and said you may show them</h3><ul class="dk-team">{written.map(({ row, about }) => (
+        <li key={row.number}><div><p><b>{row.rating_name}</b><small>{about}</small></p><p>{row.rating_said}</p>
+          <button class="btn small" type="button" disabled={busy} aria-label={`Put it on the site: what ${row.rating_name} wrote`} onClick={() => void keep([{ name: row.rating_name, stars: row.rating === 3 ? 5 : 4, words: row.rating_said.slice(0, WORDS), about: about.slice(0, 40) }, ...list], 'The review is on the site')}>Put it on the site</button></div></li>
+      ))}</ul><p class="soft">“Very good” becomes 5 stars and “All right” 4. You can change it after.</p></>}
       {open === 'new' ? <ReviewForm busy={busy} onCancel={() => setOpen(null)} onSave={(one) => keep([one, ...list], 'The review is on the site')} />
         : list.length < MOST_REVIEWS ? <button class="btn" type="button" onClick={() => setOpen('new')}>Add a review</button> : <p class="soft">The home page shows {MOST_REVIEWS} at most. Take one off to add another.</p>}
     </section>
+    <section><h2>Your reviews on Google</h2><p>With the link, customers who were happy can write one there too. In Google Maps open your shop, tap “Ask for reviews” and copy the link.</p>
+      <Boxes save={save} button="Save the link">{(fields) => <div class="dk-wide"><Field label="Link to write a review" name="reviewUrl" inputMode="url" placeholder="https://g.page/r/" defaultValue={data.settings.reviewUrl} error={fields.reviewUrl} /></div>}</Boxes>
+    </section></>
   );
 }
 

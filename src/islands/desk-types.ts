@@ -14,12 +14,16 @@ import type { Color, Piece, ProductImage, RepairPrice, TradeInValue } from '~/li
 
 /** What happened, oldest first. `by` is the member of staff, and is empty when the customer did it on the site. */
 export interface Step { status: string; at: string; by?: string; /** The price somebody said yes or no to. */ amount?: number }
-interface Person { number: string; /** For the link of the customer: it opens this one without typing anything. */ link_key?: string; customer_name: string; phone: string; status: string; history: Step[]; created_at: string; updated_at: string }
-export interface Order extends Person { email: string | null; city: string | null; address: string | null; notes: string | null; admin_note: string | null; subtotal: number; discount: number; promo_code: string | null; total: number; zone_id: number | null; delivery_fee: number; payment_method: string; source: string; has_price_on_request: boolean; order_items: { id: number; product_id: number | null; name: string; quantity: number; storage: string | null; color: string | null; unit_price: number; price_on_request: boolean }[] }
-export interface Booking extends Person { model: string; services: string[]; details: string | null; preferred_date: string | null; preferred_time: string | null; estimate: number | null; quote: number | null }
+interface Person { number: string; /** For the link of the customer: it opens this one without typing anything. */ link_key?: string; customer_name: string; phone: string; status: string; history: Step[]; created_at: string; updated_at: string; /** Who looks after it, and when the desk reminds the shop of what. */ responsible: string; remind_at: string | null; remind_text: string }
+/** What a customer said about it, from 1 to 3, and since when somebody of the shop asked. The name is there only with their yes to show it. */
+interface Rated { asked_at: string | null; rating: number | null; rating_said: string; rating_name: string }
+/** What only some customers write down with an order. */
+export interface OrderFacts { second_phone?: string; best_time?: string; change_for?: string; for_name?: string; for_phone?: string; offers?: boolean }
+export interface Order extends Person, Rated { facts: OrderFacts; pay_how: string; paid_on: string | null; expected: string; courier_url: string; cancel_reason: string; delivered_at: string | null; email: string | null; city: string | null; address: string | null; notes: string | null; admin_note: string | null; subtotal: number; discount: number; promo_code: string | null; total: number; zone_id: number | null; delivery_fee: number; payment_method: string; source: string; has_price_on_request: boolean; order_items: { id: number; product_id: number | null; name: string; quantity: number; storage: string | null; color: string | null; unit_price: number; price_on_request: boolean; note: string; returned: number; refunded: number; warranty_until: string | null }[] }
+export interface Booking extends Person, Rated { pay_how: string; warranty_until: string | null; model: string; services: string[]; details: string | null; preferred_date: string | null; preferred_time: string | null; estimate: number | null; quote: number | null }
 export interface Trade extends Person { model: string; storage: string; condition: string; battery: string | null; estimate_low: number | null; estimate_high: number | null; offer: number | null; wanted: string | null }
 export type { Person };
-export interface Message { id: number; name: string; phone: string; body: string; read: boolean; created_at: string }
+export interface Message { id: number; name: string; phone: string; body: string; /** The order or repair it is about, when it was written on that page. */ ref: string; read: boolean; created_at: string }
 export interface DeskProduct {
   /** A short word for the desk, like AP2, and the barcodes on its boxes. */
   code: string | null; codes: Barcode[];
@@ -43,7 +47,7 @@ export interface LedgerPhone {
 }
 export interface DeskCategory { id: number; slug: string; name_en: string; sort_order: number; active: boolean }
 export interface DeskZone { id: number; name_en: string; fee: number; eta_en: string; active: boolean }
-export interface Promo { id: number; code: string; type: 'percent' | 'fixed'; value: number; min_subtotal: number; max_uses: number | null; used_count: number; expires_at: string | null; active: boolean }
+export interface Promo { id: number; code: string; type: 'percent' | 'fixed'; value: number; min_subtotal: number; max_uses: number | null; used_count: number; expires_at: string | null; active: boolean; first_only: boolean }
 export interface Member { id: number; email: string; name: string; role: 'owner' | 'staff'; active: boolean; last_login_at: string | null }
 export interface Alert { id: number; product_id: number; phone: string; storage: string | null; color: string | null; created_at: string }
 /** Somebody whose gift card is full, and what their six orders cost. */
@@ -58,7 +62,7 @@ export interface DeskData {
   orders: Order[]; repairs: Booking[]; tradeIns: Trade[]; messages: Message[]; products: DeskProduct[]; categories: DeskCategory[]; alerts: Alert[]; failed: Notice[];
   /** Whether anybody hears about new work, what a browser needs to turn that on, and where the person at this desk hears it. */
   alertsOn: boolean; pushKey: string | null; devices: { id: number; label: string; created_at: string }[];
-  repairPrices: RepairPrice[]; tradeInValues: TradeInValue[]; zones: DeskZone[]; promos: Promo[]; settings: ShopSettings; team: Member[];
+  repairPrices: RepairPrice[]; tradeInValues: TradeInValue[]; zones: DeskZone[]; promos: Promo[]; settings: ShopSettings; team: Member[]; /** The names of everybody who can sign in. */ people: string[];
   /** The link with the money ledger and its phones. Null where there is no ledger to link. */
   ledger: { link: LedgerState | null; phones: LedgerPhone[]; /** What the ledger was asked to write down. */ requests: LedgerRequest[]; /** Finished work it never heard of. */ missing: Unsent[] } | null;
   /** For the owner: what is due to suppliers within three days, or late. */
@@ -72,13 +76,13 @@ export interface DeskData {
 export type DeskNews = Pick<DeskData, 'staff' | 'marks'> & Partial<DeskData> & { link?: LedgerState | null };
 /** A copy this screen just made. The desk itself can take a minute to hear about it. */
 export const justMade = { at: '' };
-export interface Movement { id: number; product_id: number | null; product_name: string; storage: string | null; color: string | null; change: number; stock_after: number; reason: string; unit_price: number | null; note: string | null; ref: string | null; by_name: string | null; created_at: string }
+export interface Movement { id: number; product_id: number | null; product_name: string; storage: string | null; color: string | null; change: number; stock_after: number; reason: string; unit_price: number | null; pay_how: string | null; note: string | null; ref: string | null; by_name: string | null; created_at: string }
 /** `profit` and `uncosted` are for the owner. `uncosted` is how many sold lines have no cost, so they are not in the profit. */
 interface Total { sales: number; deals: number; profit?: number; uncosted?: number; online: number; shop: number; repairs: number; fees: number }
 /** What visitors did, counted without knowing who they are. */
 interface Visitors { visits: number; looks: number; looked: { id: number; name: string; times: number }[]; /** Pages that broke, as the browser said it. */ errors: { what: string; times: number }[]; searches: number; none: number; bags: number; chats: number; orders: number; words: { words: string; times: number }[] }
 export interface Sales { visitors: Visitors; waiting: { orders: number; amount: number; unpriced: number }; totals: { now: Total; before: Total }; days: { day: string; sales: number; deals: number }[]; top: { name: string; quantity: number; sales: number }[]; kinds: SoldKind[] }
-export interface Customer { name: string; phone: string; city: string | null; orders: number; repairs: number; trades: number; spent: number; last: string; /** How many places of their gift card are full. Null without a card. */ card: number | null }
+export interface Customer { name: string; phone: string; city: string | null; orders: number; repairs: number; trades: number; spent: number; last: string; /** Orders that were cancelled, and whether they want to hear about offers. */ lost: number; offers: boolean; /** How many places of their gift card are full. Null without a card. */ card: number | null }
 
 /** Sends a change and loads the desk again, so the screen always shows what the database has. */
 export type Save = <T = void>(change: Record<string, unknown>) => Promise<T>;
@@ -127,7 +131,7 @@ export interface Place { area: Area; show: string; pick: string; n: number }
 export const fresh = new Set(['pending', 'booked', 'requested']);
 export const closed = new Set(['delivered', 'collected', 'completed', 'cancelled', 'declined']);
 /** The same steps the customer sees, in the words of the shop. */
-export const statusName = (status: string) => ({ pending: 'New order', requested: 'New request', out_for_delivery: 'On its way', waiting_approval: 'Waiting for approval', price_yes: 'They said yes to the price', price_no: 'They said no to the price' })[status] ?? statusText[status] ?? status;
+export const statusName = (status: string) => ({ pending: 'New order', requested: 'New request', out_for_delivery: 'On its way', waiting_approval: 'Waiting for approval', price_yes: 'They said yes to the price', price_no: 'They said no to the price', changed: 'The order was changed', not_home: 'Nobody was there', returned: 'Something came back' })[status] ?? statusText[status] ?? status;
 /** The page that shows a customer how it stands. With the key of the row it opens by itself, and they can answer there. */
 export const followLink = (row: Person) => `${location.origin}/track?ref=${row.number}${row.link_key ? `&key=${row.link_key}` : ''}`;
 /** What the customer said to the price that stands there now. */

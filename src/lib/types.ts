@@ -111,6 +111,10 @@ export interface Quote {
   delivery_fee: number;
   total: number;
   promo_code: string | null;
+  /** Until when the code counts, from which amount on, and whether it is for a first order only. */
+  promo_until?: string | null;
+  promo_from?: number | null;
+  promo_first?: boolean | null;
   /** The code took the bag below the amount for free delivery. */
   lost_free_delivery: boolean;
 }
@@ -121,6 +125,8 @@ export interface Receipt {
   total: number;
   payment_method: string;
   has_price_on_request: boolean;
+  /** cash, whish or omt, as they chose it. */
+  pay_how?: string;
   eta: string | null;
   /** Opens this order without typing anything. */
   link_key?: string;
