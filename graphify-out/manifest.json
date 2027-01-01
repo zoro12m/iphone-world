@@ -1260,9 +1260,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798838728.8713355,
-    "seen": 1798839665.6793613,
-    "ast_hash": "529e4d65ed8ae511b9d6398325cc70b3",
+    "mtime": 1798839749.4595387,
+    "seen": 1798839751.6933959,
+    "ast_hash": "24b00df7d9c9b0cf5136cb9a4cf83802",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {
