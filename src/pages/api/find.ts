@@ -1,6 +1,8 @@
 import { json } from '~/lib/api';
 import { getCatalog, isAvailable, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { repairName, repairs } from '~/config/services';
+import { answerLink, wordsOf } from '~/lib/answers';
+import { guides } from '~/lib/guides';
 import { fitsList } from '~/lib/fit';
 import { groupName, onSale } from '~/lib/kind';
 import { lowestPrice, money, priceLabel } from '~/lib/money';
@@ -57,6 +59,9 @@ export const GET: APIRoute = async ({ cache }) => {
     { t: 'Help', n: 'Delivery, payment and warranty', d: 'How buying from us works', h: '/help', k: 'delivery shipping payment cash installment warranty return refund pickup exchange' },
     { t: 'Help', n: 'Help me choose', d: 'Three questions, then what suits you', h: '/choose', k: 'recommend advice gift present which suggest guide budget cheap' },
     { t: 'Help', n: 'Contact the shop', d: shop.hours ? shop.hours[0] : 'Write to us and we reply', h: '/contact', k: 'ask question help phone number call whatsapp address hours open location support icloud unlock locked' },
+    ...shop.answers.map((x): Answer => ({ t: 'Help', n: x.q, d: x.a.split('\n')[0].slice(0, 110), h: answerLink(x.id), k: wordsOf(x.id) })),
+    ...guides.map((g): Answer => ({ t: 'Help', n: g.title, d: g.short, h: `/guides/${g.slug}`, k: 'guide how' })),
+    ...(shop.about ? [{ t: 'Help', n: 'About the shop', d: 'Who we are and where', h: '/about', k: 'story team who' } as const] : []),
     ...(shop.accounts ? [{ t: 'Help', n: 'Your account', d: 'Orders, repairs and trade-ins in one place', h: '/account', k: 'login sign in password' } as const] : []),
   ];
   return json(answers, 200, { 'Cache-Control': 'public, max-age=60' });

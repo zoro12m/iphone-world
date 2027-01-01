@@ -1,0 +1,29 @@
+---
+import { answerLink, type Answer } from '~/lib/answers';
+
+/** Questions with the answer the owner wrote, each behind one tap. Nothing stands here that nobody answered. */
+interface Props { answers: Answer[]; /** On the help page every answer has an address of its own. */ here?: boolean }
+const { answers, here = false } = Astro.props;
+---
+{answers.length > 0 && (
+  <div class="asks">
+    {answers.map((x) => (
+      <details id={here ? answerLink(x.id).split('#')[1] : undefined}>
+        <summary>{x.q}</summary>
+        <div>{x.a.split('\n').filter((l) => l.trim()).map((l) => <p>{l}</p>)}</div>
+      </details>
+    ))}
+  </div>
+)}
+<style>
+  .asks { border-top: 1px solid var(--line); } details { border-bottom: 1px solid var(--line); scroll-margin-top: calc(var(--header) + 24px); }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; padding-block: 12px; color: var(--ink); font-weight: 600; line-height: 24px; list-style: none; cursor: pointer; } summary::-webkit-details-marker { display: none; }
+  summary::after { content: '+'; flex: none; color: var(--text-soft); font-size: 1.5rem; font-weight: 500; line-height: 24px; } details[open] summary::after { content: '\2212'; }
+  details div { display: grid; gap: 8px; max-width: 64ch; padding-bottom: 20px; }
+</style>
+<script>
+  // A link to one answer opens it.
+  const open = () => { const d = location.hash.startsWith('#a-') && document.getElementById(location.hash.slice(1)); if (d && d instanceof HTMLDetailsElement) { d.open = true; d.scrollIntoView({ block: 'start' }); } };
+  open();
+  addEventListener('hashchange', open);
+</script>

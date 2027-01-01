@@ -4,7 +4,8 @@ import { arrange, type Row } from '~/lib/home';
 import { Boxes, Rooms, type Room } from './desk-parts';
 import type { Part, Screen } from './desk-types';
 import { GiftCards } from './DeskGifts';
-import { Banner, nameOfRow, RowOf, seenBy } from './DeskHome';
+import { About, Answers } from './DeskAnswers';
+import { Banner, nameOfRow, Parts, RowOf, seenBy } from './DeskHome';
 import { Promos, SaleTime } from './DeskPrices';
 import { Reviews } from './DeskReviews';
 import { Field, niceDate } from './ui';
@@ -15,6 +16,7 @@ export default function Website({ data, save, place }: Screen) {
   const goods = useMemo(() => seenBy(products), [products]), now = useMemo(() => arrange(goods, s.home), [goods, s.home]);
   const chosen = (own: number, shown: number) => (own ? `${own} chosen by you` : shown ? 'The shop chooses' : 'Not on the page now');
   const row = (key: Row, icon: Room['icon']): Room => ({ key, icon, name: nameOfRow(key), now: chosen(s.home[key].length, now[key].length), body: () => <RowOf {...part} key={key} row={key} goods={goods} /> });
+  const hidden = s.home.parts.filter((p) => !p.on).length;
   const working = promos.filter((p) => p.active && !(p.expires_at && new Date(p.expires_at) < new Date())).length;
   const groups: { name: string; rooms: Room[] }[] = [
     { name: 'On the home page', rooms: [
@@ -23,6 +25,11 @@ export default function Website({ data, save, place }: Screen) {
       { key: 'news', icon: 'chat', name: 'Line at the top', now: !s.announcementEnabled || !s.announcementEn ? 'Off' : s.announcementUntil && s.announcementUntil < shopDay() ? 'Over, so nobody sees it' : s.announcementFrom > shopDay() ? `From ${niceDate(s.announcementFrom)}` : s.announcementEn, body: () => <News {...part} /> },
       { key: 'brands', icon: 'list', name: 'Brands', now: s.brands.split('\n').filter(Boolean).join(', ') || 'None, so the strip is gone', body: () => <Brands {...part} /> },
       { key: 'reviews', icon: 'people', name: 'Reviews', now: s.reviews.length ? `${s.reviews.length} on the site` : 'None yet', missing: !s.reviews.length, body: () => <Reviews list={s.reviews} save={save} /> },
+      { key: 'order', icon: 'screen', name: 'Order of the page', now: hidden ? `${hidden} hidden` : 'Every part shows', body: () => <Parts {...part} /> },
+    ] },
+    { name: 'In your words', rooms: [
+      { key: 'answers', icon: 'help', name: 'Questions and answers', now: s.answers.length ? `${s.answers.length} answered` : 'None yet', missing: !s.answers.length, body: () => <Answers list={s.answers} save={save} /> },
+      { key: 'about', icon: 'pin', name: 'About the shop', now: s.aboutEn ? 'On the site' : 'No text yet, so there is no page', missing: !s.aboutEn, body: () => <About {...part} /> },
     ] },
     { name: 'Offers', rooms: [
       { key: 'sale', icon: 'clock', name: 'Sale', now: s.saleEnds ? `Until ${niceDate(s.saleEnds)}` : now.deals.length ? 'Running, without a last day' : 'None now', body: () => <SaleTime {...part} /> },

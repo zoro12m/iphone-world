@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import type { Copy } from '~/lib/backup';
-import { shopDay } from '~/lib/day';
+import { MOST_DAYS_OFF, sayDay, shopDay } from '~/lib/day';
 import { readHours, sayHours } from '~/lib/hours';
 import { AlertSettings } from './DeskAlerts';
 import { LedgerSettings } from './DeskLedger';
@@ -21,6 +21,8 @@ export default function Settings({ data, save, place, alerts, leave }: Screen & 
     { name: 'The shop', rooms: [
       { key: 'contact', icon: 'pin', name: 'Contact and hours', now: contact ?? s.phoneDisplay, missing: Boolean(contact), body: () => <Contact {...part} /> },
       { key: 'promises', icon: 'check', name: 'Warranty and returns', now: promises ?? 'Filled in', missing: Boolean(promises), body: () => <Promises {...part} /> },
+      { key: 'days-off', icon: 'clock', name: 'Days off', now: s.daysOff.find((d) => d.on >= shopDay()) ? `Next: ${sayDay(s.daysOff.find((d) => d.on >= shopDay())!.on)}` : 'None ahead', body: () => <DaysOff {...part} /> },
+      { key: 'terms', icon: 'list', name: 'Company and conditions', now: still(!s.companyLine && 'company', !s.saleTerms && 'conditions') ?? 'Filled in', body: () => <SaleTerms {...part} /> },
       { key: 'accounts', icon: 'user', name: 'Customer accounts', now: s.accountsOn ? 'On' : 'Off', body: () => <Accounts {...part} /> },
     ] },
     { name: 'Prices', rooms: [
@@ -58,10 +60,50 @@ const Contact = ({ data: { settings: s }, save }: Part) => (
       <Field label="Google Maps link" name="mapsUrl" inputMode="url" placeholder="https://maps.app.goo.gl/..." defaultValue={s.mapsUrl} error={fields.mapsUrl} />
       <Field area label="Address" name="addressEn" hint="One line for the street, one for the town." defaultValue={s.addressEn} error={fields.addressEn} />
       <Hours now={s.hoursEn} error={fields.hoursEn} />
-      <Field label="Closed on this day (optional)" name="closedOn" type="date" hint="For a holiday or today. It is over by itself the day after." defaultValue={s.closedOn >= shopDay() ? s.closedOn : ''} error={fields.closedOn} />
+
       <Field label="Instagram link" name="instagram" inputMode="url" placeholder="instagram.com/yourshop" hint={`For your page there: ${location.host}/links has everything of the shop behind one link.`} defaultValue={s.instagram} error={fields.instagram} />
       <Field label="Facebook link" name="facebook" inputMode="url" placeholder="facebook.com/yourshop" defaultValue={s.facebook} error={fields.facebook} />
       <Field label="TikTok link" name="tiktok" inputMode="url" placeholder="tiktok.com/@yourshop" defaultValue={s.tiktok} error={fields.tiktok} />
+    </>}</Boxes>
+  </section>
+);
+
+/** Holidays and other days off. Each is over by itself the day after. */
+function DaysOff({ data: { settings: s }, save }: Part) {
+  const today = shopDay(), ahead = s.daysOff.filter((d) => d.on >= today), { busy, message, fields, form, run } = useSubmit();
+  const keep = (daysOff: { on: string; why: string }[], said: string) => run(async () => { await save({ type: 'settings', daysOff }); form.current?.reset(); say(said); });
+  const submit = (e: SubmitEvent) => {
+    e.preventDefault();
+    const v = values(form.current!);
+    void run(async () => {
+      if (!v.on) throw new SendError('Choose the day.', 'day', { on: 'Choose the day.' });
+      if (v.on < today) throw new SendError('This day is over.', 'day', { on: 'This day is over.' });
+      // From one day to another: each of them is a line of its own.
+      const last = v.until && v.until > v.on ? v.until : v.on, all: { on: string; why: string }[] = [];
+      for (let t = Date.parse(`${v.on}T12:00:00Z`); t <= Date.parse(`${last}T12:00:00Z`) && all.length <= MOST_DAYS_OFF; t += 86_400_000) all.push({ on: new Date(t).toISOString().slice(0, 10), why: v.why.trim() });
+      await save({ type: 'settings', daysOff: [...ahead.filter((d) => !all.some((a) => a.on === d.on)), ...all].sort((a, b) => a.on.localeCompare(b.on)) });
+      form.current?.reset();
+      say(all.length > 1 ? `${all.length} days are saved` : 'The day is saved');
+    });
+  };
+  return (
+    <section><h2>Days off</h2><p>Holidays, or a day you stay closed. The site says “Closed today” by itself, and nobody can choose the day for a repair.</p>
+      {ahead.length > 0 && <ul class="dk-team">{ahead.map((d) => <li key={d.on}><div><p><b>{sayDay(d.on)}</b>{d.why && <small>{d.why}</small>}</p><button class="btn small quiet" type="button" disabled={busy} aria-label={`Open on ${sayDay(d.on)} after all`} onClick={() => void keep(ahead.filter((x) => x !== d), 'The shop is open that day')}>Take out</button></div></li>)}</ul>}
+      <form method="post" class="dk-form" ref={form} noValidate onSubmit={submit} onInput={touched}>
+        <Field label="Closed on" name="on" type="date" error={fields.on} /><Field label="Until (optional)" name="until" type="date" hint="For more than one day." error={fields.until} />
+        <div class="dk-wide"><Field label="What for (optional)" name="why" maxLength={40} placeholder="Eid al-Fitr" error={fields.why} /></div>
+        {message && !Object.keys(fields).length && <Note>{message}</Note>}
+        <p class="dk-links dk-wide"><button class="btn lime" disabled={busy}>{busy ? 'Saving' : 'Add'}</button></p>
+      </form>
+    </section>
+  );
+}
+
+const SaleTerms = ({ data: { settings: s }, save }: Part) => (
+  <section><h2>Company and conditions</h2><p>What a customer can read before they buy. Ask somebody who knows the law in Lebanon to read it once. Empty boxes stay off the site.</p>
+    <Boxes save={save} button="Save">{(fields) => <>
+      <div class="dk-wide"><Field label="Name and number of the company" name="companyLine" maxLength={160} hint="As it is registered. It stands at the end of every page." defaultValue={s.companyLine} error={fields.companyLine} /></div>
+      <div class="dk-wide"><Field area label="Conditions of sale" name="saleTerms" maxLength={6000} hint="One sentence on each line. A line that starts with # is a heading. It gets a page of its own." defaultValue={s.saleTerms} error={fields.saleTerms} /></div>
     </>}</Boxes>
   </section>
 );

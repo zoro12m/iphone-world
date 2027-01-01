@@ -1,0 +1,18 @@
+---
+import Top from '~/components/Top.astro';
+import Page from '~/layouts/Page.astro';
+import { pageCache } from '~/lib/catalog';
+import { getShop } from '~/lib/shop';
+// The owner writes them in the desk, with somebody who knows the law. Until then the help page says what counts.
+const shop = await getShop();
+if (!shop.saleTerms) return Astro.redirect('/help', 307);
+Astro.cache.set(pageCache);
+---
+<Page title="Conditions of sale" description={`What counts when you buy from ${shop.name}.`} trail={[['Conditions of sale', '/terms']]}>
+  <div class="wrap page">
+    <Top eyebrow="Information" title="Conditions of sale" />
+    <div class="sheet-card terms">{shop.saleTerms.map((line) => (/^#\s*/.test(line) ? <h2>{line.replace(/^#\s*/, '')}</h2> : <p>{line}</p>))}
+      <p class="soft">See also <a class="link" href="/help">delivery, payment and warranty</a> and <a class="link" href="/privacy">your privacy</a>.</p></div>
+  </div>
+</Page>
+<style>.terms { display: grid; gap: 16px; } .terms > * { max-width: 68ch; } h2 { margin-top: 16px; font-size: 1.25rem; letter-spacing: -0.03em; } .soft { margin-top: 16px; color: var(--text-soft); }</style>

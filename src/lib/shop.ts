@@ -1,6 +1,7 @@
 import { shop as start, type Shop } from '~/config/shop';
 import { brandsFrom } from './brands';
-import { shopDay } from './day';
+import { MOST_ABOUT, readAnswers, type Answer } from './answers';
+import { readDaysOff, shopDay, type DayOff } from './day';
 import { offerOf, readGiftCard, type GiftRules } from './gift';
 import { readHome, type Home } from './home';
 import { readReviews, type Review } from './reviews';
@@ -24,13 +25,19 @@ export interface ShopSettings {
   /** The first and the last day the line shows, as 2026-12-31. Empty: from now on, and until somebody takes it away. */
   announcementFrom: string;
   announcementUntil: string;
-  /** The day the shop said it stays closed. It is over by itself. */
-  closedOn: string;
+  /** Days the shop said it stays closed. They are over by themselves. */
+  daysOff: DayOff[];
   /** One brand on each line. */
   brands: string;
   reviews: Review[];
   /** What the owner chose for the home page. */
   home: Home;
+  answers: Answer[];
+  aboutEn: string;
+  aboutTeam: string;
+  aboutPhotos: { url: string; alt: string }[];
+  companyLine: string;
+  saleTerms: string;
   freeDeliveryOver: number;
   saleTitle: string;
   warrantyNew: string;
@@ -56,7 +63,11 @@ export function readSettings(rows: SettingRow[]): ShopSettings {
   const day = (key: string) => (/^\d{4}-\d{2}-\d{2}$/.test(text(key)) ? text(key) : '');
   return {
     whatsapp: text('whatsapp'), phoneDisplay: text('phoneDisplay'), email: text('email'), addressEn: text('addressEn'), mapsUrl: text('mapsUrl'), hoursEn: text('hoursEn'),
-    instagram: text('instagram'), facebook: text('facebook'), tiktok: text('tiktok'), announcementEnabled: saved.get('announcementEnabled') === true, announcementEn: text('announcementEn'), announcementFrom: day('announcementFrom'), announcementUntil: day('announcementUntil'), closedOn: day('closedOn'),
+    instagram: text('instagram'), facebook: text('facebook'), tiktok: text('tiktok'), announcementEnabled: saved.get('announcementEnabled') === true, announcementEn: text('announcementEn'), announcementFrom: day('announcementFrom'), announcementUntil: day('announcementUntil'),
+    // One day had a box of its own before there was a list.
+    daysOff: readDaysOff(saved.get('daysOff'), day('closedOn')),
+    answers: readAnswers(saved.get('answers')), aboutEn: text('aboutEn'), aboutTeam: text('aboutTeam'), companyLine: text('companyLine'), saleTerms: text('saleTerms'),
+    aboutPhotos: (Array.isArray(saved.get('aboutPhotos')) ? (saved.get('aboutPhotos') as { url?: unknown; alt?: unknown }[]) : []).flatMap((p) => (typeof p?.url === 'string' && p.url ? [{ url: p.url, alt: typeof p.alt === 'string' ? p.alt : '' }] : [])).slice(0, MOST_ABOUT),
     // Until somebody saves this box the names the site starts with count. An empty box means no strip.
     brands: saved.has('brands') ? text('brands') : start.brands.join('\n'),
     reviews: readReviews(saved.get('reviews')), home: readHome((key) => saved.get(key)),
@@ -81,7 +92,8 @@ function toShop(s: ShopSettings): Shop {
     whatsapp: s.whatsapp || start.whatsapp, phone: s.phoneDisplay || start.phone, email: s.email || start.email, mapUrl: s.mapsUrl || start.mapUrl,
     address: s.addressEn ? lines(s.addressEn).map(place) : start.address, hours: s.hoursEn ? lines(s.hoursEn) : start.hours,
     instagram: s.instagram || start.instagram, facebook: s.facebook || start.facebook, tiktok: s.tiktok || start.tiktok,
-    announcement: lineShows(s, today) ? s.announcementEn : start.announcement, closedOn: s.closedOn >= today ? s.closedOn : null, brands: brandsFrom(s.brands), reviews: s.reviews, home: s.home, freeDeliveryOver: s.freeDeliveryOver || start.freeDeliveryOver,
+    announcement: lineShows(s, today) ? s.announcementEn : start.announcement, daysOff: s.daysOff.filter((d) => d.on >= today), answers: s.answers, company: s.companyLine || null, saleTerms: orNothing(s.saleTerms),
+    about: s.aboutEn ? { text: lines(s.aboutEn), photos: s.aboutPhotos, team: lines(s.aboutTeam) } : null, brands: brandsFrom(s.brands), reviews: s.reviews, home: s.home, freeDeliveryOver: s.freeDeliveryOver || start.freeDeliveryOver,
     terms: { warrantyNew: orNothing(s.warrantyNew), warrantyUsed: orNothing(s.warrantyUsed), warrantyRepair: orNothing(s.warrantyRepair), returns: orNothing(s.returns) },
     accounts: s.accountsOn,
     // Without a gift there is nothing to promise.

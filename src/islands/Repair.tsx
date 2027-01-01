@@ -4,6 +4,8 @@ import { myPhone } from '~/client/phone';
 import { send, submissionKey } from '~/client/send';
 import { icons } from '~/config/icons';
 import { lastVisitDay, repairModels, repairName, repairs, visitTimes } from '~/config/services';
+import type { Shop } from '~/config/shop';
+import { noVisit } from '~/lib/hours';
 import { money } from '~/lib/money';
 import type { Term } from '~/lib/terms';
 import { brokenValue } from '~/lib/trade-in';
@@ -15,9 +17,9 @@ import './repair.css';
 const key = submissionKey('repair');
 interface Booked { number: string; estimate: number | null }
 
-interface Props { prices: RepairPrice[]; values: TradeInValue[]; terms: Term[]; auth: AuthConfig | null }
+interface Props { prices: RepairPrice[]; values: TradeInValue[]; terms: Term[]; auth: AuthConfig | null; /** When the shop is open, and its days off. */ open: Pick<Shop, 'hours' | 'daysOff'> }
 
-export default function Repair({ prices, values: tradeIn, terms, auth }: Props) {
+export default function Repair({ prices, values: tradeIn, terms, auth, open }: Props) {
   const [model, setModel] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [date, setDate] = useState('');
@@ -43,12 +45,15 @@ export default function Repair({ prices, values: tradeIn, terms, auth }: Props) 
   const worth = useMemo(() => brokenValue(tradeIn, model), [tradeIn, model]);
   const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 
+  // Said as soon as the day is chosen, not after the form was sent.
+  const shut = date ? noVisit(open, date) : null;
+
   const sent = useKept(form, 'repair', ['name', 'phone', 'details']);
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     const v = values(form.current!);
     void run(async () => {
-      need({ model: !model && 'Choose your model.', services: !picked.length && 'Choose what needs fixing.', ...who(v) });
+      need({ model: !model && 'Choose your model.', services: !picked.length && 'Choose what needs fixing.', date: shut ?? false, ...who(v) });
       const result = await send<Booked>('repairs', { key: key.get(), name: v.name, phone: v.phone, model, services: picked, details: v.details, date, time }, await accessToken(auth));
       key.done();
       sent();
@@ -109,7 +114,7 @@ export default function Repair({ prices, values: tradeIn, terms, auth }: Props) 
         </fieldset>
         <Field label="Anything else we should know? (optional)" name="details" area placeholder="It fell yesterday and the top half stopped responding." error={fields.details} />
         <div class="rp-pair">
-          <Field label="Day you would like (optional)" hint="We call you to confirm it." name="date" type="date" min={today} max={lastVisitDay()} value={date} error={fields.date} onInput={(e) => setDate((e.target as HTMLInputElement).value)} />
+          <Field label="Day you would like (optional)" hint="We call you to confirm it." name="date" type="date" min={today} max={lastVisitDay()} value={date} error={shut ?? fields.date} onInput={(e) => setDate((e.target as HTMLInputElement).value)} />
           <fieldset>
             <legend class="label">Time of day</legend>
             <div class="choices">{visitTimes.map((t) => <label class="choice" key={t}><input type="radio" name="time" checked={time === t} onChange={() => setTime(t)} /><span>{t}</span></label>)}</div>

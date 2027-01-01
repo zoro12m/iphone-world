@@ -1,4 +1,5 @@
 ---
+import Answers from '~/components/Answers.astro';
 import Arrivals from '~/components/Arrivals.astro';
 import Brands from '~/components/Brands.astro';
 import Head from '~/components/Head.astro';
@@ -42,34 +43,41 @@ const ways = [
   { name: 'Trade in', href: '/trade-in', text: found.tradeInValues.length ? 'Get an estimate' : 'Ask for an offer', photo: '/photos/tile-owned-500.webp' },
 ];
 
+const asked = shop.answers.filter((x) => x.home);
 const base = String(Astro.site ?? Astro.url.origin);
 const schema = [storeSchema(shop, base), siteSchema(shop, base)];
 ---
 <Page title={shop.name} description="Buy new and pre-owned iPhones, get a price for a repair or trade in your old iPhone at iPhone World in Tripoli, Lebanon. Pay cash when you get it." schema={schema}>
   <Hero next={goods.some(isAccessory) ? 'fits' : !chat && found.repairPrices.length ? 'prices' : 'repair'} />
   {shop.brands.length > 0 && <Brands names={shop.brands} />}
-  <Arrivals items={banner} />
+  {shop.home.parts.filter((p) => p.on).map(({ key }) => <>
+  {key === 'banner' && <Arrivals items={banner} />}
 
-  <section class="wrap part">
+  {key === 'ways' && <section class="wrap part">
     <Head eyebrow="Browse" title="What do you need?" />
     <ul class:list={['ways', { four: ways.length % 3 && ways.length % 4 !== 1 && ways.length % 4 !== 2 }]}>{ways.map((w) => <li><a href={w.href}><span class:list={['shot', { full: !w.photo || !isCut(w.photo) }]}>{w.photo && <img class="photo" src={w.photo} alt="" width="500" height="500" loading="lazy" decoding="async" />}</span><b>{w.name}</b><small>{w.text}</small></a></li>)}</ul>
-  </section>
+  </section>}
 
-  <Sale items={deals} sale={shop.sale} />
-  <Today products={goods} items={today} shown={shown} />
+  {key === 'deals' && <Sale items={deals} sale={shop.sale} />}
+  {key === 'today' && <Today products={goods} items={today} shown={shown} />}
 
-  {phones.length > 0 && <section class="wrap part">
+  {key === 'phones' && phones.length > 0 && <section class="wrap part">
     <Head eyebrow="iPhones" title={some ? 'Choose your next iPhone' : 'Sold out for now'} text={some ? undefined : 'Leave your number on one, and we will message you when it is back.'} href="/shop" all="See all iPhones" />
     <ul class="shelf swipe of-4">{phones.map((p) => <li><ProductCard product={p} /></li>)}</ul>
   </section>}
 
-  <section class="wrap part">
+  {key === 'repair' && <section class="wrap part">
     <div class="fixit">
       <div class="say"><p class="eyebrow">Repairs</p><h2>Tell us the problem. We tell you the price.</h2><p class="lead">{chat ? 'One message is enough. We answer with what it may be and what it costs.' : 'Say what broke and choose a day. You approve the price before we open the phone.'}</p></div>
       {chat ? <RepairMessage shop={shop} id="home-problem" /> : <a class="btn" href="/repair">Book a repair</a>}
     </div>
-  </section>
-  <Reviews shop={shop} />
+  </section>}
+  {key === 'answers' && asked.length > 0 && <section class="wrap part">
+    <Head eyebrow="Good to know" title="Questions people ask" href="/help" all="All answers" />
+    <div class="sheet-card"><Answers answers={asked} /></div>
+  </section>}
+  {key === 'reviews' && <Reviews shop={shop} />}
+  </>)}
   <div class="last"></div>
 </Page>
 

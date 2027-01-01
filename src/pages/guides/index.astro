@@ -1,0 +1,13 @@
+---
+import Guides from '~/components/Guides.astro';
+import Top from '~/components/Top.astro';
+import Page from '~/layouts/Page.astro';
+import { pageCache } from '~/lib/catalog';
+Astro.cache.set(pageCache);
+---
+<Page title="Guides for your iPhone" description="Short steps for everybody with an iPhone: before you sell it, before a repair, when it got wet, moving to a new one, and checking a pre-owned one." trail={[['Guides', '/guides']]}>
+  <div class="wrap page">
+    <Top eyebrow="Guides" title="Good to know about your iPhone" text="Short steps you can do yourself, wherever you bought it." />
+    <Guides />
+  </div>
+</Page>

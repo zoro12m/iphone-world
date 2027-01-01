@@ -275,6 +275,8 @@
 .dk-level { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 18px; } .dk-pane .dk-gift { background: var(--lime-wash); } .dk-room > section > .dk-team { max-width: 780px; } .dk-team small { display: block; color: var(--text-soft); }
 .dk-team { width: min(100%, 780px); } .dk-team > li > div { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 8px 20px; align-items: center; padding: 11px 8px; } .dk-account { padding: 20px 22px 22px; margin-bottom: 14px; border-radius: 18px; background: var(--mist); }
 
+.dk-sub { margin-top: 14px; font-size: 1.0625rem; font-weight: 640; } .dk-wrap { flex-wrap: wrap; } .dk-file { cursor: pointer; } .dk-file:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 3px; } .dk-file:has(:disabled) { opacity: 0.6; } .dk-places.dk-parts > li { grid-template-columns: minmax(0, 1fr) auto; } .dk-parts li[data-off] b { color: var(--text-soft); font-weight: 480; } .dk-places .dk-title input { width: 100%; }
+
 /* ---------------------------------------------------------------- less room */
 
 @media (max-width: 1100px) {
@@ -308,7 +310,7 @@
   .dk-find-goods { display: grid; grid-template-columns: 1fr 1fr; } .dk-find-goods > .field:first-child, .dk-find-goods > .btn { grid-column: 1 / -1; } .dk-find-goods > .dk-short:nth-last-child(2):nth-child(2) { grid-column: 1 / -1; } .dk .dk-find-goods .field { min-width: 0; }
   .dk-scene { min-height: 158px; } .dk-scene p { width: 56%; padding: 14px 0 14px 16px; } .dk-scene b { font-size: 1.1875rem; } .dk-scene span { font-size: 0.875rem; } .dk-scene > div { width: 44%; }
   .dk-keep .soft { display: none; } .dk-keep .btn.lime { flex: 1; }
-  .dk-places > li { grid-template-columns: 44px minmax(0, 1fr) auto; padding-inline: 0; } .dk-places .dk-moves { grid-column: 1 / -1; } .dk-dress .dk-3 { grid-template-columns: 1fr; } .dk-nudge { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; } .dk .dk-nudge .link { grid-column: 2; justify-self: start; margin: 0; }
+  .dk-places:not(.dk-parts) > li { grid-template-columns: 44px minmax(0, 1fr) auto; padding-inline: 0; } .dk-places:not(.dk-parts) .dk-moves { grid-column: 1 / -1; } .dk-dress .dk-3 { grid-template-columns: 1fr; } .dk-nudge { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; } .dk .dk-nudge .link { grid-column: 2; justify-self: start; margin: 0; }
   .dk-bell { grid-template-columns: auto minmax(0, 1fr); } .dk-bell > .dk-links { grid-column: 2; } .dk .dk-here { padding: 18px 18px 20px; }
   .dk-cash { padding: 20px 20px 22px; border-radius: 24px; } .dk-grand { margin-top: 14px; } .dk-quick { margin-top: 22px; } .dk-wants { padding: 18px 20px 12px; border-radius: 24px; } .dk-wants[data-many] .dk-todo { grid-template-columns: minmax(0, 1fr); }
   .dk-ready ul { grid-template-columns: 1fr; padding-inline: 20px; } .dk-ready summary { padding-inline: 20px; } .dk-ready > p { padding-inline: 20px; } .dk-ready > .btn { width: calc(100% - 40px); margin-inline: 20px; } .dk-meter { order: 3; flex: 1 0 100%; }

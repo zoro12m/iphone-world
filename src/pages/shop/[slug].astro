@@ -1,4 +1,5 @@
 ---
+import Answers from '~/components/Answers.astro';
 import Head from '~/components/Head.astro';
 import Icon from '~/components/Icon.astro';
 import Photo from '~/components/Photo.astro';
@@ -7,6 +8,7 @@ import Buy from '~/islands/Buy';
 import GiftCard from '~/islands/GiftCard';
 import { place } from '~/config/shop';
 import Page from '~/layouts/Page.astro';
+import { aboutTopic } from '~/lib/answers';
 import { conditionLabel, getCatalog, isAvailable, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { held } from '~/lib/card';
 import { choiceQuery } from '~/lib/choice';
@@ -111,7 +113,8 @@ const delivery = [
     : [['Delivery', `${shop.announcement ? `${shop.announcement}. ` : ''}${shop.freeDeliveryOver > 0 ? `Free from ${money(shop.freeDeliveryOver)}. ` : ''}We tell you the price when we call.`]]),
   ['Pick up', `Free at the shop${shop.address ? `, ${shop.address.join(', ')}` : ''}. Wait for our call before you come.`],
 ];
-const tabs = [...(product.description_en ? [['story', 'Description']] : []), ['facts', 'Specifications'], ['delivery', 'Delivery'], ...(terms.length ? [['terms', terms.some((t) => t.name === 'Warranty') ? 'Warranty' : 'Returns']] : [])];
+const asked = [...(used && phone ? aboutTopic(shop.answers, 'used') : []), ...aboutTopic(shop.answers, 'returns')];
+const tabs = [...(product.description_en ? [['story', 'Description']] : []), ['facts', 'Specifications'], ['delivery', 'Delivery'], ...(terms.length ? [['terms', terms.some((t) => t.name === 'Warranty') ? 'Warranty' : 'Returns']] : []), ...(asked.length ? [['asks', 'Questions']] : [])];
 const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
 ---
 <Page title={`${named} in ${place.city}`} shareTitle={named} description={words.length > 300 ? `${words.slice(0, 297).replace(/\s+\S*$/, '')}\u2026` : words} schema={isSample ? undefined : schema} image={photos[0]?.wall ?? photos[0]?.url} imageAlt={[product.name_en, photos[0]?.color].filter(Boolean).join(', ')}
@@ -156,6 +159,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
             <h2>This exact {phone ? 'phone' : 'item'}</h2>
             {proof.length > 0 && <dl>{proof.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
             {phone && !proof.some((f) => f.label === 'Battery health') && <p>We have not written down the battery reading yet. <a class="link" href="/contact">Ask us for it</a> before you buy.</p>}
+            {phone && <p><a class="link" href="/guides/buy-a-pre-owned-iphone">How to check a pre-owned iPhone yourself</a></p>}
           </section>
         )}
         <dl class="sure">
@@ -177,6 +181,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
       <div role="tabpanel" id="facts" aria-labelledby="tab-facts" tabindex="0" hidden={tabs[0][0] !== 'facts'}><dl class="facts">{facts.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl></div>
       <div role="tabpanel" id="delivery" aria-labelledby="tab-delivery" tabindex="0" hidden><dl class="facts">{delivery.map(([label, value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}</dl></div>
       {terms.length > 0 && <div role="tabpanel" id="terms" aria-labelledby="tab-terms" tabindex="0" hidden><div class="terms">{terms.map((t) => <div><h3>{t.name}</h3>{t.text.map((line) => <p>{line}</p>)}</div>)}</div></div>}
+      {asked.length > 0 && <div role="tabpanel" id="asks" aria-labelledby="tab-asks" tabindex="0" hidden><Answers answers={asked} /></div>}
     </section>
 
     {/* The photo as large as it is. The page behind it stays where it was. */}

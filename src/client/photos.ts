@@ -118,13 +118,16 @@ async function within<T>(image: Picture, f: Frame | undefined, job: (part: Pictu
   try { return await job(part); } finally { part.close(); }
 }
 
-/** Gets a photo ready in both ways. With a frame, only what lies in it can be the product: for a photo with other things in it. */
-export async function prepare(taken: Blob, frame?: Frame): Promise<Shot> {
+/**
+ * Gets a photo ready in both ways. With a frame, only what lies in it can be the product: for a photo with other things in it.
+ * `studio` is off only for photos of the shop itself, where the background is what people want to see.
+ */
+export async function prepare(taken: Blob, frame?: Frame, studio = true): Promise<Shot> {
   const { image, file } = await openPhoto(taken);
   try {
     const side = Math.min(image.width, image.height);
     if (side < SMALLEST) throw new SendError(`That photo is only ${side} pixels on its short side, so it looks blurry in the shop. Choose one of ${SMALLEST} or more.`, 'photo');
-    const [original, cut] = await Promise.all([shrink(image), within(image, frame, (part) => clear(part, !!frame))]);
+    const [original, cut] = await Promise.all([shrink(image), studio ? within(image, frame, (part) => clear(part, !!frame)) : { picture: null, note: null }]);
     return { source: file, original, clear: cut.picture && await shrink(cut.picture, 0.9), note: cut.note };
   } finally {
     image.close();

@@ -7,7 +7,7 @@ const moved: Record<string, string> = { '/cart': '/checkout', '/deals': '/shop?s
 const typed: [string, string][] = [
   ['/checkout', 'bag basket'], ['/', 'home index.html index.php'], ['/shop', 'store products search catalog'], ['/shop?q=phone', 'iphone iphones phones phone'], ['/shop?show=accessories', 'accessories'], ['/shop?show=pre-owned', 'used pre-owned preowned refurbished'],
   ['/shop?show=new', 'new'], ['/shop?show=case', 'cases covers'], ['/shop?show=power', 'chargers cables'], ['/shop?show=audio', 'airpods'], ['/sale', 'sales offers offer discounts'], ['/repair', 'fix service'], ['/trade-in', 'tradein trade sell'],
-  ['/track', 'order orders tracking status'], ['/account', 'login signin sign-in register signup profile'], ['/contact', 'about about-us contact-us location map whatsapp'], ['/help', 'faq terms info'], ['/help#delivery', 'delivery shipping'], ['/help#payment', 'payment'],
+  ['/track', 'order orders tracking status'], ['/account', 'login signin sign-in register signup profile'], ['/contact', 'about-us contact-us location map whatsapp'], ['/help', 'faq info'], ['/help#delivery', 'delivery shipping'], ['/help#payment', 'payment'],
   ['/help#warranty', 'warranty'], ['/help#returns', 'returns return refund'],
 ];
 for (const [to, words] of typed) for (const word of words.split(' ')) moved[`/${word}`] = to;

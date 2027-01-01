@@ -1,9 +1,13 @@
 ---
+import Answers from '~/components/Answers.astro';
+import Guides from '~/components/Guides.astro';
+import Head from '~/components/Head.astro';
 import Steps from '~/components/Steps.astro';
 import Top from '~/components/Top.astro';
 import TradeIn from '~/islands/TradeIn';
 import Page from '~/layouts/Page.astro';
 import { getCatalog, isAvailable, isPreOwned, pageCache } from '~/lib/catalog';
+import { aboutTopic } from '~/lib/answers';
 import { choiceQuery, choicesOf } from '~/lib/choice';
 import { isPhone } from '~/lib/kind';
 import { getShop } from '~/lib/shop';
@@ -17,6 +21,7 @@ const phones = products.filter((p) => isPhone(p) && isAvailable(p) && !p.price_o
     return { name: isPreOwned(p) ? `${p.name_en} pre-owned` : p.name_en, storage, price: c.price!, href: `/shop/${p.slug}?${choiceQuery(c)}` };
   });
 }).filter((p, i, all) => all.findIndex((x) => x.name === p.name && x.storage === p.storage) === i);
+const asked = aboutTopic(shop.answers, 'trade-in');
 Astro.cache.set(pageCache);
 ---
 <Page title="Trade in your iPhone" description="See what your old iPhone is worth and ask for an offer.">
@@ -31,6 +36,8 @@ Astro.cache.set(pageCache);
       ['Turn off Find My', 'In Settings, tap your name, then Find My. We cannot take a phone that is still locked to an account.'],
       ['Erase it last', 'In Settings, tap General, then Transfer or Reset iPhone. If you want help moving your data, bring both phones.'],
     ]} />
+    {asked.length > 0 && <section class="part"><Head eyebrow="Good to know" title="Questions about trading in" /><div class="sheet-card"><Answers answers={asked} /></div></section>}
+    <section class="part"><Head eyebrow="Guides" title="Do it right at home" href="/guides" all="All guides" /><Guides only={['sell-your-iphone', 'move-to-a-new-iphone']} /></section>
   </div>
 </Page>
 <style>

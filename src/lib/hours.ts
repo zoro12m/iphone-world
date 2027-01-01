@@ -1,3 +1,5 @@
+import { sayDay, type DayOff } from './day';
+
 /**
  * The opening hours as the shop types them, one entry per line ("Monday to Saturday: 9:00 to 20:00", "Sunday: closed"), read for Google and for "open now".
  * A line nobody can be sure about makes the whole thing unknown: a wrong "open" is worse than none.
@@ -85,14 +87,28 @@ export function sayHours(days: Day[]): string {
 
 export const clock = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
+/** Everything a page needs to say whether the shop is open, small enough to stand in the page: the hours, and the days off as 2026-12-31. */
+export type OpenFacts = [[number, number, number][], string[]];
+export const openFacts = (hours: string[] | null, off: { on: string }[]): string | null => { const days = readHours(hours); return days && JSON.stringify([days.map((d) => [d.day, d.opens, d.closes]), off.map((d) => d.on)] satisfies OpenFacts); };
+export const openFrom = ([days, off]: OpenFacts, now = new Date()) =>
+  openNow(days.map(([day, opens, closes]) => ({ day, opens, closes })), inLebanon(now), (ahead) => off.includes(new Date(now.getTime() + ahead * 86_400_000).toLocaleDateString('en-CA', { timeZone: 'Asia/Beirut' })));
+
+/** Why nobody can come on this day, or null. Without hours the site understands, any day that is not a day off will do. */
+export function noVisit({ hours, daysOff }: { hours: string[] | null; daysOff: DayOff[] }, on: string): string | null {
+  const off = daysOff.find((d) => d.on === on), days = readHours(hours), day = new Date(`${on}T12:00:00Z`).getUTCDay();
+  if (off) return `We are closed on ${sayDay(on)}${off.why ? ` for ${off.why}` : ''}. Choose another day.`;
+  return days && !days.some((d) => d.day === day) ? `We are closed on ${dayNames[day]}s. Choose another day.` : null;
+}
+
 /** Day and minute in Lebanon, wherever the phone of the visitor thinks it is. */
 export function inLebanon(now = new Date()): { day: number; at: number } {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Beirut', weekday: 'long', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).formatToParts(now).map((x) => [x.type, x.value]));
   return { day: dayOf(p.weekday), at: Number(p.hour) * 60 + Number(p.minute) };
 }
 
-/** "Open now, until 20:00", or when it opens again. `shut`: the shop said that it is closed today. */
-export function openNow(days: Day[], { day, at }: { day: number; at: number }, shut = false): { open: boolean; text: string } {
+/** "Open now, until 20:00", or when it opens again. `off`: the shop said that it is closed today, or for each day from today on whether it is. */
+export function openNow(days: Day[], { day, at }: { day: number; at: number }, off: boolean | ((ahead: number) => boolean) = false): { open: boolean; text: string } {
+  const isOff = typeof off === 'function' ? off : (ahead: number) => off && ahead === 0, shut = isOff(0);
   // Yesterday can end after midnight.
   const late = days.find((d) => d.day === (day + 6) % 7 && at + 1440 < d.closes);
   const today = shut ? [] : days.filter((d) => d.day === day);
@@ -100,7 +116,7 @@ export function openNow(days: Day[], { day, at }: { day: number; at: number }, s
   if (now) return { open: true, text: `Open now, until ${clock(now.closes)}` };
   if (soon) return { open: false, text: `Closed now. Opens today at ${clock(soon.opens)}` };
   for (let n = 1; n < 8; n++) {
-    const next = days.find((d) => d.day === (day + n) % 7);
+    const next = !isOff(n) && days.find((d) => d.day === (day + n) % 7);
     if (next) return { open: false, text: `${shut ? 'Closed today' : 'Closed now'}. Opens ${n === 1 ? 'tomorrow' : dayNames[next.day]} at ${clock(next.opens)}` };
   }
   return { open: false, text: 'Closed now' };

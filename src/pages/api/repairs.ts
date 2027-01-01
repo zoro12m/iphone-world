@@ -1,6 +1,8 @@
 import { z } from 'zod';
 import { lastVisitDay, repairModels, repairs, visitTimes } from '~/config/services';
-import { body, endpoint, field } from '~/lib/api';
+import { ApiError, body, endpoint, field } from '~/lib/api';
+import { noVisit } from '~/lib/hours';
+import { getShop } from '~/lib/shop';
 import { notifySoon } from '~/lib/notify';
 import { customerId, rpc } from '~/lib/supabase';
 
@@ -19,7 +21,8 @@ const schema = z.object({
 });
 
 export const POST = endpoint('LIMIT_WRITES', async ({ request, locals }) => {
-  const booking = await body(request, schema);
+  const booking = await body(request, schema), shut = booking.date && noVisit(await getShop(), booking.date);
+  if (shut) throw new ApiError(400, 'closed', shut, { date: shut });
   const result = await rpc('book_repair', { p: { ...booking, user_id: await customerId(request) } });
   notifySoon(locals);
   return result;

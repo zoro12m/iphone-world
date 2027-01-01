@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aboutSlide, arrange, MOST_SLIDES, readHome, slideOf, type Good, type Home } from '~/lib/home';
+import { aboutSlide, arrange, homeParts, MOST_SLIDES, readHome, readParts, slideOf, type Good, type Home } from '~/lib/home';
 
 let next = 0;
 const good = (name_en: string, over: Partial<Good> = {}): Good => ({
@@ -13,7 +13,7 @@ const bannerOf = (all: Good[], home: Home) => arrange(all, home).banner.map((b) 
 
 describe('what somebody chose for the home page', () => {
   it('reads nothing from a shop where nobody chose anything', () => {
-    expect(nothing).toEqual({ banner: [], deals: [], today: [], phones: [] });
+    expect(nothing).toEqual({ banner: [], deals: [], today: [], phones: [], parts: homeParts.map(({ key }) => ({ key, on: true })) });
   });
 
   it('keeps only what makes sense, once each, and no more than there is room for', () => {
@@ -23,9 +23,25 @@ describe('what somebody chose for the home page', () => {
     };
     const home = readHome((key) => saved[key]);
     expect(home.banner).toHaveLength(MOST_SLIDES);
-    expect(home.banner[0]).toEqual({ id: 4, url: '/cut/a.webp', free: true, row: 3, word: 'Just in', title: '', text: '' });
+    expect(home.banner[0]).toEqual({ id: 4, url: '/cut/a.webp', free: true, row: 3, word: 'Just in', title: '', text: '', from: '', until: '' });
     expect(home.banner[1]).toEqual(slideOf(5));
     expect(home).toMatchObject({ deals: [3, 1, 8], today: [], phones: [1, 2, 3, 4] });
+  });
+});
+
+describe('the parts of the home page', () => {
+  it('keeps the order of the owner, and puts a part that is newer than it where the shop has it', () => {
+    const parts = readParts([{ key: 'reviews', on: true }, { key: 'banner', on: false }, { key: 'reviews' }, { key: 'nonsense' }, null]);
+    expect(parts.map((p) => p.key).sort()).toEqual(homeParts.map((p) => p.key).sort());
+    expect(parts.findIndex((p) => p.key === 'reviews')).toBeLessThan(parts.findIndex((p) => p.key === 'banner'));
+    expect(parts.find((p) => p.key === 'banner')!.on).toBe(false);
+    expect(parts.filter((p) => !p.on)).toHaveLength(1);
+  });
+  it('shows a slide only on its days, and chooses by itself when none of them has its day', () => {
+    const all = [good('iPhone 16'), good('iPhone 17')], [a, b] = ids(all), on = (from: string, until: string, today: string) => arrange(all, { ...nothing, banner: [{ ...slideOf(a), from, until }] }, today).banner.map((x) => x.product.id);
+    expect(on('2027-03-18', '2027-03-22', '2027-03-20')).toEqual([a]);
+    expect(on('2027-03-18', '', '2027-03-17')).toEqual([a, b]);
+    expect(on('', '2027-03-22', '2027-03-23')).toEqual([a, b]);
   });
 });
 

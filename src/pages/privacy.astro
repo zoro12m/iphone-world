@@ -6,7 +6,7 @@ import { env } from '~/lib/env';
 import { ledgerOn } from '~/lib/ledger';
 import { getShop } from '~/lib/shop';
 import { pageCache } from '~/lib/catalog';
-import { whatsappLink } from '~/config/shop';
+import { place, whatsappLink } from '~/config/shop';
 
 Astro.cache.set(pageCache);
 const shop = await getShop();
@@ -41,6 +41,7 @@ const parts: [string, string[]][] = [
         {parts.map(([title, lines], i) => <section id={`part-${i}`}><h2>{title}</h2>{lines.length > 1 ? <ul class="bullets">{lines.map((l) => <li>{l}</li>)}</ul> : <p>{lines[0]}</p>}</section>)}
         <section id={`part-${parts.length}`}>
           <h2>Your choice</h2>
+          <p>Responsible for your details: {shop.company ?? `${shop.name}, ${place.city}`}. This page is from 1 January 2027.</p>
           <p>To see, correct or delete what we have about you, <a class="link" href="/contact">write to us</a>{whatsapp && <> or <a class="link" href={whatsapp}>send a WhatsApp message</a></>} from the phone number you used.</p>
         </section>
       </div>

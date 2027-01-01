@@ -1,0 +1,29 @@
+---
+import Guides from '~/components/Guides.astro';
+import Head from '~/components/Head.astro';
+import Top from '~/components/Top.astro';
+import Page from '~/layouts/Page.astro';
+import { pageCache } from '~/lib/catalog';
+import { guideAt } from '~/lib/guides';
+const guide = guideAt(Astro.params.slug ?? '');
+if (!guide) return Astro.rewrite('/404');
+Astro.cache.set(pageCache);
+const schema = { '@context': 'https://schema.org', '@type': 'HowTo', name: guide.title, description: guide.text, step: guide.steps.map(([name, text], i) => ({ '@type': 'HowToStep', position: i + 1, name, text })) };
+---
+<Page title={guide.title} description={`${guide.short} ${guide.steps.length} steps.`} trail={[['Guides', '/guides'], [guide.title, `/guides/${guide.slug}`]]} schema={schema}>
+  <div class="wrap page">
+    <Top eyebrow="Guide" title={guide.title} text={guide.text} />
+    <div class="sheet-card">
+      <ol>{guide.steps.map(([name, text], i) => <li><span aria-hidden="true">{i + 1}</span><div><h2>{name}</h2><p>{text}</p></div></li>)}</ol>
+      {guide.note && <p class="notice">{guide.note}</p>}
+      <p><a class="btn" href={guide.next[0]}>{guide.next[1]}</a></p>
+      <p class="from">From the support pages of Apple: {guide.source.map(([name, href], i) => <>{i > 0 && ', '}<a class="link" href={href} rel="noopener">{name}</a></>)}. Names of settings can differ a little between versions of iOS.</p>
+    </div>
+    <section class="part"><Head eyebrow="Guides" title="More guides" /><Guides but={guide.slug} /></section>
+  </div>
+</Page>
+<style>
+  .sheet-card { display: grid; gap: 24px; } ol { display: grid; gap: 24px; max-width: 72ch; padding: 0; list-style: none; } li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 16px; }
+  li > span { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--lime-wash); color: var(--deep); font: 700 1.25rem/1 var(--head); } h2 { font-size: 1.1875rem; letter-spacing: -0.02em; }
+  li p { margin-top: 4px; } .notice { max-width: 72ch; } .from { max-width: 72ch; color: var(--text-soft); font-size: 0.9375rem; line-height: 24px; }
+</style>

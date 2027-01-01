@@ -17,12 +17,13 @@ export default defineConfig({
   reporter: 'list',
   use: { baseURL: `http://127.0.0.1:${port}`, trace: 'retain-on-failure', launchOptions, actionTimeout: 6_000 },
   projects: [
-    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } }, testIgnore: /(whole-shop|alerts|ledger)\.spec/ },
+    { name: 'desktop', use: { viewport: { width: 1440, height: 900 } }, testIgnore: /(whole-shop|own-words|alerts|ledger)\.spec/ },
     { name: 'phone', use: { ...devices['iPhone 15'], defaultBrowserType: 'chromium', launchOptions }, testMatch: /(pages|order)\.spec/ },
     // These change the whole shop, so they wait for the others.
     { name: 'whole shop', use: { viewport: { width: 1440, height: 900 } }, testMatch: /whole-shop\.spec/, dependencies: ['desktop', 'phone'] },
+    { name: 'own words', use: { viewport: { width: 1440, height: 900 } }, testMatch: /own-words\.spec/, dependencies: ['whole shop'] },
     // These hear every order of the shop, so they come last and one after the other.
-    { name: 'alerts', use: { viewport: { width: 1440, height: 900 } }, testMatch: /alerts\.spec/, dependencies: ['whole shop'] },
+    { name: 'alerts', use: { viewport: { width: 1440, height: 900 } }, testMatch: /alerts\.spec/, dependencies: ['own words'] },
     // There is one ledger, so these come after each other too.
     { name: 'ledger', use: { viewport: { width: 1440, height: 900 } }, testMatch: /ledger\.spec/, dependencies: ['alerts'] },
   ],

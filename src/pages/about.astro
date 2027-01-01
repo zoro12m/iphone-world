@@ -1,0 +1,27 @@
+---
+import Reach from '~/components/Reach.astro';
+import Top from '~/components/Top.astro';
+import { place } from '~/config/shop';
+import Page from '~/layouts/Page.astro';
+import { pageCache } from '~/lib/catalog';
+import { srcset } from '~/lib/photos';
+import { getShop } from '~/lib/shop';
+// The words and the photos are the owner's. Until there are some, the contact page is what there is.
+const shop = await getShop(), { about } = shop;
+if (!about) return Astro.redirect('/contact', 307);
+Astro.cache.set(pageCache);
+---
+<Page title="About the shop" description={`Who stands behind ${shop.name} in ${place.city}, and where to find us.`} trail={[['About the shop', '/about']]} image={about.photos[0]?.url} imageAlt={about.photos[0]?.alt || shop.name}>
+  <div class="wrap page">
+    <Top eyebrow="About us" title={`${shop.name} in ${place.city}`} />
+    <div class="sheet-card story">{about.text.map((line) => <p>{line}</p>)}
+      {about.team.length > 0 && <div><h2>Who you meet here</h2><ul>{about.team.map((name) => <li>{name}</li>)}</ul></div>}</div>
+    {about.photos.length > 0 && <ul class="views" data-many={about.photos.length > 1 || undefined}>{about.photos.map((p, i) => <li><figure><img src={p.url} srcset={srcset(p.url)} sizes="(max-width: 700px) 100vw, 50vw" alt={p.alt ? '' : `The shop, photo ${i + 1}`} width="1000" height="750" loading={i ? 'lazy' : 'eager'} decoding="async" />{p.alt && <figcaption>{p.alt}</figcaption>}</figure></li>)}</ul>}
+    <section class="part"><h2 class="sr">Reach the shop</h2><Reach at="page" /></section>
+  </div>
+</Page>
+<style>
+  .story { display: grid; gap: 16px; } .story p { max-width: 64ch; font-size: 1.0625rem; line-height: 28px; } .story h2 { margin-top: 16px; font-size: 1.25rem; } .story ul { display: grid; gap: 4px; margin-top: 8px; padding: 0; list-style: none; }
+  .views { display: grid; gap: 16px; margin-top: 24px; padding: 0; list-style: none; } img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r3); } figcaption { margin-top: 8px; color: var(--text-soft); font-size: 0.9375rem; }
+  @media (min-width: 700px) { .views[data-many] { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; } }
+</style>

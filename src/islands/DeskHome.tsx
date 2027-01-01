@@ -4,7 +4,8 @@ import { fetchPhoto, ownAddress, prepare, standFree, upload } from '~/client/pho
 import { SendError } from '~/client/send';
 import { cutOf } from '~/data/cuts';
 import type { Frame } from '~/lib/cutout';
-import { aboutSlide, arrange, belongs, canStand, LINE, MOST_SLIDES, places, slideOf, TITLE, WORD, type Good, type Row, type Slide } from '~/lib/home';
+import { shopDay } from '~/lib/day';
+import { aboutSlide, arrange, belongs, canStand, hasItsDay, homeParts, LINE, MOST_SLIDES, places, slideOf, TITLE, WORD, type Good, type Row, type Slide } from '~/lib/home';
 import { isAvailable, isGone } from '~/lib/kind';
 import { money, priceLabel } from '~/lib/money';
 import { small } from '~/lib/photo-size';
@@ -12,7 +13,7 @@ import { count, listed } from '~/lib/pieces';
 import { FindBox, say, useMore } from './desk-parts';
 import { FrameWindow } from './DeskFrame';
 import { find, linkTo, nameOf, type DeskProduct, type Part } from './desk-types';
-import { Ico, Note, useSubmit } from './ui';
+import { Ico, niceDate, Note, useSubmit } from './ui';
 
 /** A product the way the page sees it: only pieces that can be sold count, and the photo customers see comes first. */
 export type Seen = Good & Pick<DeskProduct, 'storage_options' | 'storage_prices' | 'pieces'> & { desk: DeskProduct };
@@ -20,7 +21,7 @@ export const seenBy = (products: DeskProduct[]): Seen[] => products.filter((p) =
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 /** A list somebody works on before it is saved. When a colleague saved another one meanwhile, that one shows, unless something here was changed. */
-function useDraft<T>(saved: T) {
+export function useDraft<T>(saved: T) {
   const [now, setNow] = useState(saved), was = useRef(saved);
   useEffect(() => { if (same(now, was.current)) setNow(saved); was.current = saved; }, [JSON.stringify(saved)]);
   return { now, setNow, changed: !same(now, saved), undo: () => setNow(saved) };
@@ -38,17 +39,17 @@ const whyNot = (id: number, products: DeskProduct[], goods: Seen[], row?: Row): 
 };
 
 /** The buttons that change the place of something in its list. */
-const Moves = ({ name, i, n, onMove, onOut, children }: { name: string; i: number; n: number; onMove(to: number): void; onOut(): void; children?: ComponentChildren }) => (
+export const Moves = ({ name, i, n, onMove, onOut, children }: { name: string; i: number; n: number; onMove(to: number): void; onOut?(): void; children?: ComponentChildren }) => (
   <p class="dk-links dk-moves">
     <button class="dk-round" type="button" aria-label={`Move ${name} up`} disabled={i === 0} onClick={() => onMove(i - 1)}><Ico name="up" size={20} /></button>
     <button class="dk-round" type="button" aria-label={`Move ${name} down`} disabled={i === n - 1} onClick={() => onMove(i + 1)}><Ico name="down" size={20} /></button>
-    {children}<button class="link" type="button" aria-label={`Take out ${name}`} onClick={onOut}>Take out</button>
+    {children}{onOut && <button class="link" type="button" aria-label={`Take out ${name}`} onClick={onOut}>Take out</button>}
   </p>
 );
-const moveTo = <T,>(list: T[], from: number, to: number) => { const next = [...list]; next.splice(to, 0, ...next.splice(from, 1)); return next; };
+export const moveTo = <T,>(list: T[], from: number, to: number) => { const next = [...list]; next.splice(to, 0, ...next.splice(from, 1)); return next; };
 
 /** Stays at the bottom while something is not saved yet. */
-const Keep = ({ busy, message, onSave, onUndo, button }: { busy: boolean; message: string | null; onSave(): void; onUndo(): void; button: string }) => (
+export const Keep = ({ busy, message, onSave, onUndo, button }: { busy: boolean; message: string | null; onSave(): void; onUndo(): void; button: string }) => (
   <div class="dk-keep" data-dirty>{message && <Note>{message}</Note>}<p class="dk-links"><button class="btn lime" type="button" disabled={busy} onClick={onSave}>{busy ? 'Saving' : button}</button><button class="btn quiet" type="button" disabled={busy} onClick={onUndo}>Undo</button><span class="soft">Customers see it once you save.</span></p></div>
 );
 
@@ -92,7 +93,7 @@ export function Banner({ data, save, goods }: Part & { goods: Seen[] }) {
   const { home } = data.settings, { now, setNow, changed, undo } = useDraft(home.banner);
   const [open, setOpen] = useState<number | null>(null), [adding, setAdding] = useState(false);
   const { busy, message, run } = useSubmit();
-  const byId = new Map(goods.map((p) => [p.id, p]));
+  const byId = new Map(goods.map((p) => [p.id, p])), today = shopDay();
   // What the shop chose by itself can be changed right where it stands. From then on it is the choice of the owner.
   const list = now.length ? now : arrange(goods, { ...home, banner: [] }).banner.map((b) => b.slide);
   const change = (next: Slide[]) => setNow(next);
@@ -102,7 +103,7 @@ export function Banner({ data, save, goods }: Part & { goods: Seen[] }) {
     <section><h2>New arrivals</h2><p>The large banner of the home page. It shows one after the other, in this order. The price and what is in stock come from the product by themselves.</p>
       <p class="dk-says" data-own={now.length > 0 || undefined}><Ico name={now.length ? 'check' : 'shop'} size={20} /><span>{now.length ? 'You chose these.' : 'The shop chose these by itself: new iPhones with a photo, and first the ones you have. Change anything, and the choice is yours.'}</span>{now.length > 0 && <button class="link" type="button" onClick={() => { setOpen(null); change([]); }}>Let the shop choose</button>}</p>
       <ol class="dk-slides">{list.map((s, i) => {
-        const p = byId.get(s.id), name = s.title || p?.name_en || data.products.find((x) => x.id === s.id)?.name_en || 'This product', why = whyNot(s.id, data.products, goods) ?? (p && !canStand(p, s) ? 'It has no photo yet, so it does not show' : null);
+        const p = byId.get(s.id), name = s.title || p?.name_en || data.products.find((x) => x.id === s.id)?.name_en || 'This product', why = whyNot(s.id, data.products, goods) ?? (p && !canStand(p, s) ? 'It has no photo yet, so it does not show' : hasItsDay(s, today) ? null : s.from > today ? `It shows from ${niceDate(s.from)}` : 'Its last day is over, so it does not show');
         return (
           <li key={s.id}>
             {p && <Scene p={p} s={s} />}
@@ -160,6 +161,7 @@ function Dress({ p, s, onChange }: { p: Seen; s: Slide; onChange(over: Partial<S
   // A picture of the free library is of the same model, but not a photo of the shop, so nothing on it is changed.
   const ours = own.length > 0 || s.url !== '', now = asked ?? (at.free ? at.row : 0);
   const ways: [0 | 1 | 3, string][] = [...(at.cut || bare ? [] : [[0, 'With its wall'] as [0, string]]), [1, 'On its own'], [3, 'Three in a row']];
+  const day = (key: 'from' | 'until', label: string) => <label class="field"><span>{label}</span><input type="date" value={s[key]} onInput={(e) => onChange({ [key]: (e.target as HTMLInputElement).value })} /></label>;
   const text = (key: 'word' | 'title' | 'text', label: string, most: number, usual: string) => <label class="field"><span>{label}</span><input maxLength={most} value={s[key]} placeholder={usual} onInput={(e) => onChange({ [key]: (e.target as HTMLInputElement).value })} /></label>;
   return (
     <div class="dk-dress">
@@ -174,8 +176,24 @@ function Dress({ p, s, onChange }: { p: Seen; s: Slide; onChange(over: Partial<S
         {message && <Note>{message}</Note>}
       </fieldset>
       <div class="dk-3">{text('word', 'Small words on top', WORD, 'New arrivals')}{text('title', 'Name', TITLE, p.name_en)}{text('text', 'Line under it', LINE, aboutSlide(p.desk) || 'Colour and size')}</div>
+      <div class="dk-3">{day('from', 'First day (optional)')}{day('until', 'Last day (optional)')}</div>
       <p class="soft">What you leave empty comes from the product. <a class="link" href={linkTo('Products', '', String(p.id))}>Open the product</a> to change its price or its own photos.</p>
     </div>
+  );
+}
+
+/* ---------------------------------------------------------------- the order of the page */
+/** The first screen and the brands stay where they are. Everything below can change places or be hidden. */
+export function Parts({ data, save }: Part) {
+  const { now, setNow, changed, undo } = useDraft(data.settings.home.parts), { busy, message, run } = useSubmit();
+  const nameOfPart = (key: string) => homeParts.find((p) => p.key === key)!.name;
+  return (
+    <section><h2>Order of the page</h2><p>The first screen stays at the top. Put below it what matters most to you. A part with nothing in it leaves the page by itself.</p>
+      <ol class="dk-places dk-parts">{now.map((p, i) => (
+        <li key={p.key} data-off={p.on ? undefined : ''}><label class="dk-check dk-title"><input type="checkbox" checked={p.on} onChange={() => setNow(now.map((x) => (x === p ? { ...x, on: !x.on } : x)))} /><b>{nameOfPart(p.key)}</b></label><Moves name={nameOfPart(p.key)} i={i} n={now.length} onMove={(to) => setNow(moveTo(now, i, to))} /></li>
+      ))}</ol>
+      {changed && <Keep busy={busy} message={message} button="Save the order" onSave={() => void run(async () => { await save({ type: 'home_parts', parts: now }); say('The home page is saved'); })} onUndo={undo} />}
+    </section>
   );
 }
 

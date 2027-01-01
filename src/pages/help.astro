@@ -1,9 +1,12 @@
 ---
+import Answers from '~/components/Answers.astro';
 import Reach from '~/components/Reach.astro';
 import Top from '~/components/Top.astro';
 import { place } from '~/config/shop';
 import Page from '~/layouts/Page.astro';
+import { aboutTopic, type Topic } from '~/lib/answers';
 import { getCatalog, pageCache } from '~/lib/catalog';
+import { sayDay } from '~/lib/day';
 import { money } from '~/lib/money';
 import { getShop } from '~/lib/shop';
 
@@ -12,19 +15,21 @@ Astro.cache.set(pageCache);
 const [{ zones, products }, shop] = await Promise.all([getCatalog().catch(() => ({ zones: [], products: [] })), getShop()]);
 const { terms: t } = shop, at = shop.address?.join(', '), used = products.some((p) => p.condition !== 'new');
 /** Only what the shop really does and what the owner typed in the desk. What nobody has typed yet is a question to the shop, never a guess. */
-interface Section { id: string; title: string; lines: string[]; ask?: string }
+interface Section { id: string; title: string; lines: string[]; ask?: string; /** The answers of the owner that belong here. */ topic?: Topic; link?: [string, string] }
+const has = (topic: Topic) => aboutTopic(shop.answers, topic).length > 0;
 const sections: Section[] = [
-  { id: 'order', title: 'How an order goes', lines: ['Put what you want in the bag and leave your name, your number and where it should go. You need no account.', 'We call you to confirm it. Nothing is on its way before that.', 'You get a reference. With it and your phone number you see where your order is.'] },
-  { id: 'payment', title: 'Payment', lines: ['Cash, when you get it: at your door, or at the shop when you pick it up.', `Prices are in US dollars.${zones.length ? ' The total you see before you order is what you pay.' : ''}`] },
+  { id: 'order', title: 'How an order goes', lines: ['Put what you want in the bag and leave your name, your number and where it should go. You need no account.', 'We call you to confirm it. Nothing is on its way before that.', 'You get a reference. With it and your phone number you see where your order is.'], topic: 'order', link: shop.saleTerms ? ['/terms', 'Our conditions of sale'] : undefined },
+  { id: 'payment', title: 'Payment', lines: ['Cash, when you get it: at your door, or at the shop when you pick it up.', `Prices are in US dollars.${zones.length ? ' The total you see before you order is what you pay.' : ''}`], topic: 'payment' },
   { id: 'delivery', title: 'Delivery', lines: [
     ...(shop.announcement && /deliver/i.test(shop.announcement) ? [`${shop.announcement}.`.replace(/([.!])\.$/, '$1')] : []),
     ...(shop.freeDeliveryOver > 0 ? [`Free from ${money(shop.freeDeliveryOver)}.`] : []), ...(zones.length ? [] : ['We tell you the price and the day when we call to confirm your order.']),
-  ] },
-  { id: 'pick-up', title: 'Pick up at the shop', lines: [`Free${at ? `, at ${at}` : ` at our shop in ${place.city}`}. Wait for our call before you come, so it is ready for you.`] },
+  ], topic: 'delivery' },
+  { id: 'pick-up', title: 'Pick up at the shop', lines: [`Free${at ? `, at ${at}` : ` at our shop in ${place.city}`}. Wait for our call before you come, so it is ready for you.`, ...shop.daysOff.slice(0, 3).map((d) => `Closed on ${sayDay(d.on)}${d.why ? `: ${d.why}` : ''}.`)] },
   { id: 'warranty', title: 'Warranty', lines: [], ask: t.warrantyNew || t.warrantyUsed || t.warrantyRepair ? undefined : 'Ask us how long the warranty of a phone or a repair is before you buy.' },
-  { id: 'returns', title: 'If you want to give something back', lines: t.returns ?? [], ask: t.returns ? undefined : 'Look at it when you get it. If something is not right, tell us straight away.' },
-  { id: 'repairs', title: 'Repairs', lines: ['Tell us what is wrong and we tell you what it may be and what it costs. We start only after you say yes to the price.', 'Back your phone up first, if it still turns on.'] },
-  { id: 'trade-in', title: 'Trading in your old iPhone', lines: ['Bring the phone in. We check it in front of you and agree the price.', 'Turn off Find My before you hand it over. We cannot take a phone that is still locked to an account.'] },
+  { id: 'returns', title: 'If you want to give something back', lines: t.returns ?? [], ask: t.returns ? undefined : 'Look at it when you get it. If something is not right, tell us straight away.', topic: 'returns', link: ['/guides/move-to-a-new-iphone', 'Move everything to a new iPhone'] },
+  ...(has('used') ? [{ id: 'pre-owned', title: 'Pre-owned phones', lines: [], topic: 'used' as const, link: ['/guides/buy-a-pre-owned-iphone', 'How to check a pre-owned iPhone'] as [string, string] }] : []),
+  { id: 'repairs', title: 'Repairs', lines: ['Tell us what is wrong and we tell you what it may be and what it costs. We start only after you say yes to the price.', 'Back your phone up first, if it still turns on.'], topic: 'repairs', link: ['/guides/before-a-repair', 'What to do before you bring it'] },
+  { id: 'trade-in', title: 'Trading in your old iPhone', lines: ['Bring the phone in. We check it in front of you and agree the price.', 'Turn off Find My before you hand it over. We cannot take a phone that is still locked to an account.'], topic: 'trade-in', link: ['/guides/sell-your-iphone', 'How to erase it, step by step'] },
 ];
 const warranties = [['New products', t.warrantyNew], ...(used || t.warrantyUsed ? [['Pre-owned phones', t.warrantyUsed]] : []), ['Repairs', t.warrantyRepair]].filter((x): x is [string, string[]] => Boolean(x[1]));
 ---
@@ -41,6 +46,8 @@ const warranties = [['New products', t.warrantyNew], ...(used || t.warrantyUsed 
             {s.id === 'warranty' && warranties.map(([name, lines]) => <div><h3>{name}</h3>{lines.map((l) => <p>{l}</p>)}</div>)}
             {s.lines.length > 1 ? <ul class="bullets">{s.lines.map((l) => <li>{l}</li>)}</ul> : s.lines.map((l) => <p>{l}</p>)}
             {s.ask && <p>{s.ask} <a class="link" href="/contact">Ask us</a></p>}
+            {s.topic && <Answers answers={aboutTopic(shop.answers, s.topic)} here />}
+            {s.link && <p><a class="link" href={s.link[0]}>{s.link[1]}</a></p>}
           </section>
         ))}
       </div>

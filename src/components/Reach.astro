@@ -2,7 +2,7 @@
 import Icon from './Icon.astro';
 import type { IconName } from '~/config/icons';
 import { phoneLink, whatsappLink } from '~/config/shop';
-import { readHours } from '~/lib/hours';
+import { openFacts } from '~/lib/hours';
 import { asSaid } from '~/lib/phone';
 import { getShop } from '~/lib/shop';
 
@@ -13,7 +13,7 @@ const shop = await getShop();
 const whatsapp = whatsappLink(shop, 'Hello iPhone World, I have a question');
 /** The name somebody has there, read from the address the desk keeps. */
 const handle = (url: string, label: string) => { const name = URL.canParse(url) && new URL(url).pathname.split('/').filter(Boolean).at(0)?.replace(/^@/, ''); return name && !/\.php$/.test(name) ? `@${name}` : label; };
-const days = readHours(shop.hours);
+
 const ways = [
   shop.address && { icon: 'pin', label: shop.mapUrl ? 'Address, open the map' : 'Address', text: shop.address.join(', '), href: shop.mapUrl },
   whatsapp && { icon: 'whatsapp', label: 'WhatsApp', text: 'Send us a message', href: whatsapp },
@@ -22,7 +22,7 @@ const ways = [
   shop.instagram && { icon: 'instagram', label: 'Instagram', text: handle(shop.instagram, 'Our page'), href: shop.instagram },
   shop.facebook && { icon: 'facebook', label: 'Facebook', text: handle(shop.facebook, 'Our page'), href: shop.facebook },
   shop.tiktok && { icon: 'tiktok', label: 'TikTok', text: handle(shop.tiktok, 'Our page'), href: shop.tiktok },
-  shop.hours && { icon: 'clock', label: 'Opening hours', text: shop.hours.join('\n'), href: null, open: days && JSON.stringify([days.map((d) => [d.day, d.opens, d.closes]), shop.closedOn]) },
+  shop.hours && { icon: 'clock', label: 'Opening hours', text: shop.hours.join('\n'), href: null, open: openFacts(shop.hours, shop.daysOff) },
 ].filter(Boolean) as { icon: IconName; label: string; text: string; href: string | null; open?: string | null }[];
 ---
 {ways.length > 0 && (
@@ -45,13 +45,5 @@ const ways = [
   @media (min-width: 700px) { .at-end { grid-template-columns: repeat(2, minmax(0, 1fr)); } .at-end li:first-child:nth-last-child(odd) { grid-column: 1 / -1; } }
 </style>
 <script>
-  import { shopDay } from '~/lib/day';
-  import { inLebanon, openNow } from '~/lib/hours';
-  // The page is kept for a while, so whether the shop is open is worked out here, in the time of Lebanon.
-  document.querySelectorAll<HTMLElement>('[data-open]').forEach((el) => {
-    const [days, shut] = JSON.parse(el.dataset.open!) as [[number, number, number][], string | null];
-    const say = () => { el.textContent = openNow(days.map(([day, opens, closes]) => ({ day, opens, closes })), inLebanon(), shut === shopDay()).text; };
-    say();
-    setInterval(say, 60_000);
-  });
+  import '~/client/open-now';
 </script>

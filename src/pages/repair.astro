@@ -2,10 +2,14 @@
 import { repairModels, repairs } from '~/config/services';
 import { money } from '~/lib/money';
 import RepairMessage from '~/components/RepairMessage.astro';
+import Answers from '~/components/Answers.astro';
+import Guides from '~/components/Guides.astro';
+import Head from '~/components/Head.astro';
 import Steps from '~/components/Steps.astro';
 import Top from '~/components/Top.astro';
 import Repair from '~/islands/Repair';
 import Page from '~/layouts/Page.astro';
+import { aboutTopic } from '~/lib/answers';
 import { getCatalog, pageCache } from '~/lib/catalog';
 import { modelPage } from '~/lib/fit';
 import { publicAuth } from '~/lib/public-auth';
@@ -17,7 +21,7 @@ Astro.cache.set(pageCache);
 const chat = Boolean(shop.whatsapp);
 // Only what the owner typed in the desk, newest phone first. Without prices this part is not there.
 const priced = repairModels.map((model) => ({ model, prices: repairs.flatMap((r) => { const p = repairPrices.find((x) => x.model === model && x.service === r.slug); return p ? [`${r.name} ${money(Number(p.price))}`] : []; }) })).filter((m) => m.prices.length);
-const terms = repairTerms(shop);
+const terms = repairTerms(shop), asked = aboutTopic(shop.answers, 'repairs');
 const steps: [string, string][] = chat ? [
   ['Send the message', 'Say what is wrong. A photo in the chat helps us too.'],
   ['Get your price', 'We tell you what it may be and what it costs.'],
@@ -42,10 +46,12 @@ const steps: [string, string][] = chat ? [
     ) : (
       <>
         <Top eyebrow="Repairs" title="Tell us what broke" text="Pick the problem, choose a day, and bring it in. You approve the price before we open the phone." />
-        <Repair client:load prices={repairPrices} values={tradeInValues} terms={terms} auth={publicAuth(shop)} />
+        <Repair client:load prices={repairPrices} values={tradeInValues} terms={terms} auth={publicAuth(shop)} open={{ hours: shop.hours, daysOff: shop.daysOff }} />
       </>
     )}
     <Steps eyebrow="Step by step" title="How a repair goes" steps={steps} />
+    {asked.length > 0 && <section class="part"><Head eyebrow="Good to know" title="Questions about repairs" /><div class="sheet-card"><Answers answers={asked} /></div></section>}
+    <section class="part"><Head eyebrow="Guides" title="Do it right at home" href="/guides" all="All guides" /><Guides only={['before-a-repair', 'wet-iphone']} /></section>
   </div>
 </Page>
 <style>

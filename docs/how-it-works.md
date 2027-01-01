@@ -53,7 +53,7 @@ Somebody who comes in for the first time has to understand it at once. The owner
 - The question leads to what fits that iPhone. In a shop without accessories it leads to a repair, and only speaks of prices when the
   owner has typed some
 - Below the names of the brands is the banner with up to three new iPhones, then "What do you need?": every part of the shop on a card of the same size, with a photo of something that is really in it
-- Then what costs less, what else is in the shop today, the other iPhones, the message for a repair and the reviews. A part without anything in it is not there
+- Then what costs less, what else is in the shop today, the other iPhones, the message for a repair, the questions the owner answered and the reviews. A part without anything in it is not there. The owner can change this order
 - No product is there twice. What costs less is in the sale, and the other rows leave it out. Only when nothing else fits the visitor's
   iPhone does a sale product come back in "For your iPhone"
 - One form, the message for a repair. Trade-in, the guide and questions have pages of their own, and the end of the page leads there
@@ -377,6 +377,26 @@ same, an IMEI that is there twice. Each difference says what to do about it, and
 
 Phone, address, hours, links and the line above every page are in the `settings` table, under the names the old shop used.
 `src/lib/shop.ts` reads them for every page and keeps them for a minute. What is missing is left out of the page.
+
+- **Days off** are the setting `daysOff`, in the desk under Settings: each day with what it is for. "Open now" jumps over them (`openFrom` in `src/lib/hours.ts`), the help page names the next three, and nobody can ask for a
+  repair on one, or on a weekday without hours (`noVisit`). The browser says it at once and the server checks it again. The one day of before (`closedOn`) still counts until a list is saved
+
+## In the words of the owner
+
+Everything here is written in the desk, and nothing of it stands on the site before that.
+
+- **Questions and answers** (`src/lib/answers.ts`, setting `answers`, desk: Website): 35 questions people ask a phone shop, sorted by seven topics, each with a hint what an answer should say. They are suggestions for the
+  owner. Only one with an answer is on the site: on `/help`, on the page it belongs to (repairs, trading in, a pre-owned phone, after you buy), in the search with the words people use for it ("whish", "taqsit", "mjamrak"), and on
+  the home page when the owner ticks it, five at most. `/help#a-whish` opens one answer, so a link to it can go into a chat
+- **About the shop** (`/about`) has a story, who works there, and up to six photos. These photos keep their background: here it is what people want to see. Without a story the address leads to the contact page
+- **Conditions of sale** (`/terms`) and the name of the company, in the desk under Settings. Without conditions the address leads to the help page
+- **The order of the home page** (setting `homeParts`, desk: Website): which parts there are below the first screen, and in which order. A part that is added to the code later stands where the code has it. A slide of the banner can
+  have a first and a last day, so a banner for a feast is ready weeks before
+
+## Guides
+
+`/guides` has five short ones everybody with an iPhone can use: before you sell it, before a repair, when it got wet, moving to a new one, and how to check a pre-owned one. They say how a phone works, never what the shop does.
+Each step was checked against the support pages of Apple on 1 January 2027, and each guide names them (`src/lib/guides.ts`). Look at them again when a new iOS comes out.
 
 ## Old links
 

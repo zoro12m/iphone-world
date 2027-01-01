@@ -4,13 +4,14 @@ import { ApiError, body, endpoint, field } from '~/lib/api';
 import { brandsFrom } from '~/lib/brands';
 import { clearPages } from '~/lib/catalog';
 import { cleanCode } from '~/lib/codes';
-import { shopDay } from '~/lib/day';
+import { MOST_DAYS_OFF, shopDay } from '~/lib/day';
 import { listening, pushKey } from '~/lib/devices';
 import { env } from '~/lib/env';
 import { openAndRecent } from '~/lib/desk-rows';
 import { ledgerOn, ledgerState, lookSoon } from '~/lib/ledger';
 import { deliverNotifications } from '~/lib/notify';
-import { LINE, MOST_SLIDES, places, TITLE, WORD } from '~/lib/home';
+import { homeParts, LINE, MOST_SLIDES, places, TITLE, WORD } from '~/lib/home';
+import { ANSWER, MOST_ABOUT, MOST_ANSWERS, MOST_HOME, QUESTION, topics } from '~/lib/answers';
 import { fullNumber } from '~/lib/phone';
 import { photosFor, small } from '~/lib/photos';
 import type { Product } from '~/lib/types';
@@ -185,7 +186,10 @@ const change = z.discriminatedUnion('type', [
     whatsapp: z.string().max(30).transform(fullNumber).refine((v) => !v || /^\d{10,15}$/.test(v), 'Enter a mobile number, like 70 123 456.').optional(),
     phoneDisplay: z.union([z.literal(''), field.anyPhone]).optional(), email: z.union([z.literal(''), z.email('Check the email address.')]).optional(),
     addressEn: words(300), mapsUrl: link.optional(), hoursEn: words(300), instagram: link.optional(), facebook: link.optional(), tiktok: link.optional(),
-    announcementEnabled: z.boolean().optional(), announcementEn: words(140), announcementFrom: dayOrNone.optional(), announcementUntil: dayOrNone.optional(), closedOn: dayOrNone.optional(),
+    announcementEnabled: z.boolean().optional(), announcementEn: words(140), announcementFrom: dayOrNone.optional(), announcementUntil: dayOrNone.optional(),
+    aboutEn: words(2000), aboutTeam: words(600), companyLine: words(160), saleTerms: words(6000),
+    aboutPhotos: z.array(z.object({ url: photo, alt: field.text(100) })).max(MOST_ABOUT).optional(),
+    daysOff: z.array(z.object({ on: z.iso.date('Choose the day.'), why: field.text(40) })).max(MOST_DAYS_OFF, 'That is a lot of days. Take out the ones that are over.').optional(),
     brands: z.string().trim().transform((v) => brandsFrom(v)).refine((v) => v.length <= 30, 'Keep it to 30 names.').refine((v) => v.every((n) => n.length <= 30), 'Write one name on each line, or put commas between them.').transform((v) => v.join('\n')).optional(),
     warrantyNew: words(400), warrantyUsed: words(400), warrantyRepair: words(400), returns: words(400), accountsOn: z.boolean().optional(),
   }),
@@ -194,8 +198,18 @@ const change = z.discriminatedUnion('type', [
     type: z.literal('home_banner'),
     slides: z.array(z.object({
       id, url: z.union([z.literal(''), photo]), free: z.boolean(), row: z.union([z.literal(0), z.literal(1), z.literal(3)]),
-      word: field.text(WORD), title: field.text(TITLE), text: field.text(LINE),
+      word: field.text(WORD), title: field.text(TITLE), text: field.text(LINE), from: dayOrNone.default(''), until: dayOrNone.default(''),
     })).max(MOST_SLIDES, `The banner shows ${MOST_SLIDES} at most.`),
+  }),
+  // Which parts the home page has, and in which order.
+  z.object({ type: z.literal('home_parts'), parts: z.array(z.object({ key: z.enum(homeParts.map((p) => p.key)), on: z.boolean() })).max(20) }),
+  // Only the owner of the answers writes them. What has no answer is not kept.
+  z.object({
+    type: z.literal('answers'),
+    answers: z.array(z.object({
+      id: z.string().regex(/^[a-z0-9-]{2,40}$/), topic: z.enum(topics.map((t) => t.slug)), q: z.string().trim().min(5, 'Write the question.').max(QUESTION, `Keep the question under ${QUESTION} characters.`),
+      a: z.string().trim().min(2, 'Write the answer.').max(ANSWER, `Keep the answer under ${ANSWER} characters.`), home: z.boolean().default(false),
+    })).max(MOST_ANSWERS, `The site has room for ${MOST_ANSWERS} answers.`).refine((list) => list.filter((x) => x.home).length <= MOST_HOME, `The home page has room for ${MOST_HOME} of them.`),
   }),
   z.object({ type: z.literal('home_row'), row: z.enum(['deals', 'today', 'phones']), ids: z.array(id).max(20) })
     .refine((r) => r.ids.length <= places[r.row], 'There is no room for more here.'),
@@ -391,6 +405,12 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
       break;
     case 'reviews':
       await saveSettings({ reviews: c.reviews });
+      break;
+    case 'home_parts':
+      await saveSettings({ homeParts: c.parts });
+      break;
+    case 'answers':
+      await saveSettings({ answers: c.answers });
       break;
     case 'settings': {
       const { type: _type, ...settings } = c;

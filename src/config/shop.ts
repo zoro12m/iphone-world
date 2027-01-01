@@ -1,3 +1,5 @@
+import type { Answer } from '~/lib/answers';
+import type { DayOff } from '~/lib/day';
 import type { GiftOffer } from '~/lib/gift';
 import { readHome, type Home } from '~/lib/home';
 import type { Review } from '~/lib/reviews';
@@ -17,8 +19,8 @@ export interface Shop {
   mapUrl: string | null;
   /** One entry per line, e.g. "Monday to Saturday: 9:00 to 20:00". */
   hours: string[] | null;
-  /** A day the shop stays closed although its hours say otherwise, as 2026-12-31. */
-  closedOn: string | null;
+  /** Days the shop stays closed although its hours say otherwise, as 2026-12-31, each with its name when it has one. From today on, the next one first. */
+  daysOff: DayOff[];
   instagram: string | null;
   facebook: string | null;
   tiktok: string | null;
@@ -30,6 +32,14 @@ export interface Shop {
   reviews: Review[];
   /** What the owner chose for the banner and the rows of the home page. Nothing chosen: the shop chooses. */
   home: Home;
+  /** Questions customers ask, with the answer the owner wrote. */
+  answers: Answer[];
+  /** The story of the shop in the words of the owner, its photos, and who works there. Without words there is no such page. */
+  about: { text: string[]; photos: { url: string; alt: string }[]; team: string[] } | null;
+  /** The name and the number the company is registered under. */
+  company: string | null;
+  /** The conditions of a sale, one entry per line. Without them there is no such page. */
+  saleTerms: string[] | null;
   /** Delivery is free from this amount. 0 means never. The database applies it to the order. */
   freeDeliveryOver: number;
   /** A sale with a last day. When `ends` has passed, the database puts the old prices back: see src/middleware.ts. */
@@ -55,7 +65,7 @@ export const shop: Shop = {
   address: null,
   mapUrl: null,
   hours: null,
-  closedOn: null,
+  daysOff: [],
   instagram: null,
   facebook: null,
   tiktok: null,
@@ -64,6 +74,10 @@ export const shop: Shop = {
   brands: ['Apple', 'Samsung', 'Tecno'],
   reviews: [],
   home: readHome(() => undefined),
+  answers: [],
+  about: null,
+  company: null,
+  saleTerms: null,
   freeDeliveryOver: 0,
   sale: null,
   terms: { warrantyNew: null, warrantyUsed: null, warrantyRepair: null, returns: null },
