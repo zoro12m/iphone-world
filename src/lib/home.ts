@@ -8,7 +8,10 @@ import type { Product } from './types';
  * chooses by itself. The desk works it out with the same lines as the page, so what it shows is what customers see.
  */
 export interface Slide {
+  /** The product it is about. Below zero: the owner made this one without a product, with a picture and words of their own. */
   id: number;
+  /** Only for one of their own: the product its button opens. 0: none yet, so the button asks the shop. */
+  to: number;
   /** A photo of its own for the large banner. Without one it is the first photo of the product. */
   url: string;
   /** The wall behind that photo was taken away, so the item stands on the ground of the banner. */
@@ -37,7 +40,11 @@ const SLIDES = 3;
 export const places: Record<Row, number> = { deals: 3, today: 4, phones: 4 };
 export const WORD = 24, TITLE = 40, LINE = 60;
 
-export const slideOf = (id: number): Slide => ({ id, url: '', free: false, row: 0, word: '', title: '', text: '', from: '', until: '' });
+export const slideOf = (id: number): Slide => ({ id, to: 0, url: '', free: false, row: 0, word: '', title: '', text: '', from: '', until: '' });
+/** One the owner made without a product. It has no price: customers see that on the page of the product it opens. */
+export const isOwn = (s: Pick<Slide, 'id'>) => s.id < 0;
+/** What one of their own still needs before it shows. */
+export const stillNeeds = (s: Pick<Slide, 'url' | 'title'>): 'picture' | 'name' | null => (!s.url ? 'picture' : !s.title.trim() ? 'name' : null);
 /** Whether a slide has its days today. */
 export const hasItsDay = (s: Pick<Slide, 'from' | 'until'>, today: string) => (!s.from || s.from <= today) && (!s.until || today <= s.until);
 
@@ -59,10 +66,10 @@ export function readHome(saved: (key: string) => unknown): Home {
   return {
     parts: readParts(saved('homeParts')),
     banner: list('homeBanner').flatMap((s): Slide[] => {
-      const { id, url, free, row: stand, word, title, text: line, from, until } = (s ?? {}) as Record<string, unknown>;
-      if (!whole(id) || seen.has(id)) return [];
-      seen.add(id);
-      return [{ id, url: typeof url === 'string' ? url : '', free: free === true, row: stand === 1 || stand === 3 ? stand : 0, word: text(word, WORD), title: text(title, TITLE), text: text(line, LINE), from: date(from), until: date(until) }];
+      const { id, to, url, free, row: stand, word, title, text: line, from, until } = (s ?? {}) as Record<string, unknown>;
+      if (!(whole(id) || (whole(-(id as number)))) || seen.has(id as number)) return [];
+      seen.add(id as number);
+      return [{ id: id as number, to: (id as number) < 0 && whole(to) ? to : 0, url: typeof url === 'string' ? url : '', free: free === true, row: stand === 1 || stand === 3 ? stand : 0, word: text(word, WORD), title: text(title, TITLE), text: text(line, LINE), from: date(from), until: date(until) }];
     }).slice(0, MOST_SLIDES),
     deals: row('homeDeals', places.deals), today: row('homeToday', places.today), phones: row('homePhones', places.phones),
   };
@@ -85,7 +92,7 @@ export const best = <P extends Good>(list: P[]): P[] => [...list].sort((a, b) =>
 /** Whether a product can be in the banner: with a photo, of its own or one chosen for it. */
 export const canStand = (p: Good, slide?: Slide) => !isGone(p) && Boolean(slide?.url || p.images.length);
 
-export interface Arranged<P> { banner: { product: P; slide: Slide }[]; deals: P[]; today: P[]; phones: P[] }
+export interface Arranged<P> { /** `product` is what the button opens. Only one the owner made by hand may have none. */ banner: { product: P | null; slide: Slide }[]; deals: P[]; today: P[]; phones: P[] }
 /** `all` is what the shop offers, in the order of the shop. */
 export function arrange<P extends Good>(all: P[], home: Home, today = shopDay()): Arranged<P> {
   const goods = all.filter((p) => !isGone(p)), byId = new Map(goods.map((p) => [p.id, p]));
@@ -93,11 +100,16 @@ export function arrange<P extends Good>(all: P[], home: Home, today = shopDay())
   // Something that has a place of its own does not also fill an empty one, so no product is on the page twice by itself.
   const picked = { deals: chosen('deals'), today: chosen('today'), phones: chosen('phones') };
   const shown = new Set<P>([...picked.deals, ...picked.today, ...picked.phones]);
-  const own = home.banner.flatMap((slide) => { const product = byId.get(slide.id); return product && canStand(product, slide) && hasItsDay(slide, today) ? [{ product, slide }] : []; });
-  const banner = own.length ? own : goods.filter((p) => isPhone(p) && p.condition === 'new' && p.images.length && !shown.has(p)).map((p, i) => ({ p, i }))
+  const own = home.banner.flatMap((slide): Arranged<P>['banner'] => {
+    if (!hasItsDay(slide, today)) return [];
+    if (isOwn(slide)) return stillNeeds(slide) ? [] : [{ product: byId.get(slide.to) ?? null, slide }];
+    const product = byId.get(slide.id);
+    return product && canStand(product, slide) ? [{ product, slide }] : [];
+  });
+  const banner: Arranged<P>['banner'] = own.length ? own : goods.filter((p) => isPhone(p) && p.condition === 'new' && p.images.length && !shown.has(p)).map((p, i) => ({ p, i }))
     .sort((a, b) => Number(isAvailable(b.p)) - Number(isAvailable(a.p)) || Number(isCut(b.p.images[0].url)) - Number(isCut(a.p.images[0].url)) || rank(b.p) - rank(a.p) || a.i - b.i)
     .slice(0, SLIDES).map(({ p }) => ({ product: p, slide: slideOf(p.id) }));
-  banner.forEach(({ product }) => shown.add(product));
+  banner.forEach(({ product }) => product && shown.add(product));
   const fill = (row: Row) => {
     const more = best(goods.filter((p) => !shown.has(p) && belongs[row](p))).slice(0, places[row] - picked[row].length);
     more.forEach((p) => shown.add(p));

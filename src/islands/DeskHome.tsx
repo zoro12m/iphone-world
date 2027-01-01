@@ -4,7 +4,7 @@ import { fetchPhoto, ownAddress, prepare, standFree, upload } from '~/client/pho
 import { cutOf } from '~/data/cuts';
 import type { Frame } from '~/lib/cutout';
 import { shopDay } from '~/lib/day';
-import { aboutSlide, arrange, belongs, canStand, hasItsDay, homeParts, LINE, MOST_SLIDES, places, slideOf, TITLE, WORD, type Good, type Row, type Slide } from '~/lib/home';
+import { aboutSlide, arrange, belongs, canStand, hasItsDay, homeParts, isOwn, LINE, MOST_SLIDES, places, slideOf, stillNeeds, TITLE, WORD, type Good, type Row, type Slide } from '~/lib/home';
 import { isAvailable, isGone } from '~/lib/kind';
 import { money, priceLabel } from '~/lib/money';
 import { small } from '~/lib/photo-size';
@@ -76,17 +76,17 @@ function Choose({ title, note, goods, onPick, onClose }: { title: string; note?:
 
 /* ---------------------------------------------------------------- the large banner */
 /** The photo of a slide as the page shows it: its address here, whether it stands without a wall, and how many of it. The first photo of a product comes small already. */
-function pictureOf(p: Seen, s: Slide) {
-  const url = s.url || p.images[0]?.url || '', cut = url ? cutOf(url) : undefined, free = s.free || Boolean(cut);
+function pictureOf(p: Seen | undefined, s: Slide) {
+  const url = s.url || p?.images[0]?.url || '', cut = url ? cutOf(url) : undefined, free = s.free || Boolean(cut);
   return { src: cut ? `/cut/${cut.file}.webp` : ownAddress(!s.url || free ? url : small(url)), free, row: free ? s.row || cut?.row || 1 : 1, cut: Boolean(cut) };
 }
 
 /** The banner, small: the same words, the same photo, in the same places. */
-function Scene({ p, s }: { p: Seen; s: Slide }) {
+function Scene({ p, s }: { p?: Seen; s: Slide }) {
   const { src, free, row } = pictureOf(p, s);
   return (
     <div class="dk-scene" data-free={free || undefined}>
-      <p><small>{s.word || 'New arrivals'}</small><b>{s.title || p.name_en}</b><span>{s.text || aboutSlide(p.desk)}</span><strong class="num">{priceLabel(p)}</strong>{!isAvailable(p) && <span>Sold out for now</span>}</p>
+      <p><small>{s.word || 'New arrivals'}</small><b>{s.title || p?.name_en || 'Write a name'}</b><span>{s.text || (p && aboutSlide(p.desk))}</span>{p && <strong class="num">{priceLabel(p)}</strong>}{p && !isAvailable(p) && <span>Sold out for now</span>}</p>
       {src && <div data-row={row} aria-hidden="true">{Array.from({ length: row }, (_, k) => <img key={k} src={src} alt="" style={`--k:${row - 1 - k}`} />)}</div>}
     </div>
   );
@@ -101,25 +101,28 @@ export function Banner({ data, save, goods }: Part & { goods: Seen[] }) {
   const list = now.length ? now : arrange(goods, { ...home, banner: [] }).banner.map((b) => b.slide);
   const change = (next: Slide[]) => setNow(next);
   const patch = (id: number, over: Partial<Slide>) => setNow((was) => (was.length ? was : list).map((s) => (s.id === id ? { ...s, ...over } : s)));
+  /** One without a product: a picture, a name, and a button that opens the product once there is one. */
+  const addOwn = () => { const id = Math.min(0, ...list.map((s) => s.id)) - 1; change([...list, slideOf(id)]); setOpen(id); };
   const keep = () => void run(async () => { await save({ type: 'home_banner', slides: now }); setOpen(null); say(now.length ? 'The banner is on the home page' : 'The shop chooses the banner again'); });
   return (
-    <section><h2>New arrivals</h2><p>The large banner of the home page. It shows one after the other, in this order. The price and what is in stock come from the product by themselves.</p>
+    <section><h2>New arrivals</h2><p>The large banner of the home page. It shows one after the other, in this order. Add a product, or make one of your own with any picture and words.</p>
       <p class="dk-says" data-own={now.length > 0 || undefined}><Ico name={now.length ? 'check' : 'shop'} size={20} /><span>{now.length ? 'You chose these.' : 'The shop chose these by itself: new iPhones with a photo, and first the ones you have. Change anything, and the choice is yours.'}</span>{now.length > 0 && <button class="link" type="button" onClick={() => { setOpen(null); change([]); }}>Let the shop choose</button>}</p>
       <ol class="dk-slides">{list.map((s, i) => {
-        const p = byId.get(s.id), name = s.title || p?.name_en || data.products.find((x) => x.id === s.id)?.name_en || 'This product', why = whyNot(s.id, data.products, goods) ?? (p && !canStand(p, s) ? 'It has no photo yet, so it does not show' : hasItsDay(s, today) ? null : s.from > today ? `It shows from ${niceDate(s.from)}` : 'Its last day is over, so it does not show');
+        const own = isOwn(s), p = byId.get(s.id), name = s.title || p?.name_en || data.products.find((x) => x.id === s.id)?.name_en || (own ? 'Your own' : 'This product'), needs = own && stillNeeds(s);
+        const why = needs ? `Add a ${needs}, then it shows` : (own ? null : whyNot(s.id, data.products, goods)) ?? (p && !canStand(p, s) ? 'It has no photo yet, so it does not show' : hasItsDay(s, today) ? null : s.from > today ? `It shows from ${niceDate(s.from)}` : 'Its last day is over, so it does not show');
         return (
           <li key={s.id}>
-            {p && <Scene p={p} s={s} />}
+            {(p || own) && <Scene p={p} s={s} />}
             {why && <p class="dk-why"><b>{name}</b>{why}</p>}
             <Moves name={name} i={i} n={list.length} onMove={(to) => change(moveTo(list, i, to))} onOut={() => { setOpen(null); change(list.filter((x) => x.id !== s.id)); }}>
-              {p && <button class="btn small quiet" type="button" aria-expanded={open === s.id} aria-label={`${open === s.id ? 'Close' : 'Picture and words'}, ${name}`} onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? 'Close' : 'Picture and words'}</button>}
+              {(p || own) && <button class="btn small quiet" type="button" aria-expanded={open === s.id} aria-label={`${open === s.id ? 'Close' : 'Picture and words'}, ${name}`} onClick={() => setOpen(open === s.id ? null : s.id)}>{open === s.id ? 'Close' : 'Picture and words'}</button>}
             </Moves>
-            {p && open === s.id && <Dress p={p} s={s} onChange={(over) => patch(s.id, over)} />}
+            {(p || own) && open === s.id && <Dress p={p} s={s} goods={goods} onChange={(over) => patch(s.id, over)} />}
           </li>
         );
       })}</ol>
-      {!list.length && <p class="dk-none">Nothing is in the banner, so the home page leaves it out. Choose a product, or add a new iPhone with a photo.</p>}
-      {list.length < MOST_SLIDES ? <p><button class="btn" type="button" onClick={() => setAdding(true)}><Ico name="plus" size={20} />Add a product</button></p> : <p class="soft">The banner shows {MOST_SLIDES} at most. Take one out to add another.</p>}
+      {!list.length && <p class="dk-none">Nothing is in the banner, so the home page leaves it out. Add a product with a photo, or make one of your own.</p>}
+      {list.length < MOST_SLIDES ? <p class="dk-links"><button class="btn" type="button" onClick={addOwn}><Ico name="plus" size={20} />Make your own</button><button class="btn quiet" type="button" onClick={() => setAdding(true)}>Add a product</button></p> : <p class="soft">The banner shows {MOST_SLIDES} at most. Take one out to add another.</p>}
       {adding && <Choose title="Add to the banner" note="Only products with a photo can stand here." goods={goods.filter((p) => canStand(p) && !list.some((s) => s.id === p.id))} onPick={(id) => change([...list, slideOf(id)])} onClose={() => setAdding(false)} />}
       {changed && <Keep busy={busy} message={message} button="Save the banner" onSave={keep} onUndo={() => { setOpen(null); undo(); }} />}
     </section>
@@ -127,7 +130,8 @@ export function Banner({ data, save, goods }: Part & { goods: Seen[] }) {
 }
 
 /** The picture and the words of one slide. What it shows changes right above, in the banner itself. */
-function Dress({ p, s, onChange }: { p: Seen; s: Slide; onChange(over: Partial<Slide>): void }) {
+function Dress({ p, s, goods, onChange }: { p?: Seen; s: Slide; goods: Seen[]; onChange(over: Partial<Slide>): void }) {
+  const [choosing, setChoosing] = useState(false), opens = s.to ? goods.find((x) => x.id === s.to && !isGone(x)) : undefined;
   const [doing, setDoing] = useState(''), [asked, setAsked] = useState<0 | 1 | 3 | null>(null), [note, setNote] = useState<string | null>(null);
   const { busy, message, run } = useSubmit();
   /** The photo with its wall, for each one that lost it here. */
@@ -135,7 +139,7 @@ function Dress({ p, s, onChange }: { p: Seen; s: Slide; onChange(over: Partial<S
   const [framing, setFraming] = useState(false);
   // Of one that was saved without its wall, nothing else is left.
   const at = pictureOf(p, s), wall = walls.current.get(s.url), before = wall?.url ?? s.url, bare = s.free && !wall;
-  const own = p.desk.images.map((i) => i.url), choices = [...new Set(['', ...own.slice(1), ...(before ? [before] : [])])];
+  const own = p?.desk.images.map((i) => i.url) ?? [], choices = [...new Set([...(p ? ['', ...own.slice(1)] : []), ...(before ? [before] : [])])];
   const work = (what: string, job: () => Promise<void>) => void run(async () => { setDoing(what); setNote(null); try { await job(); } finally { setDoing(''); setAsked(null); } });
   /** A new photo loses its background like every other one of the shop. */
   const add = (file?: File) => file && work('Preparing the photo', async () => {
@@ -169,18 +173,22 @@ function Dress({ p, s, onChange }: { p: Seen; s: Slide; onChange(over: Partial<S
   return (
     <div class="dk-dress">
       <fieldset><legend class="label">Picture</legend>
-        <ul class="dk-thumbs">{choices.map((url, i) => <li key={url}><label><input class="sr" type="radio" name={`photo-${p.id}`} checked={before === url} disabled={busy} onChange={() => { setNote(null); onChange({ url, free: false, row: 0 }); }} /><img src={ownAddress(url ? small(url) : p.images[0]?.url ?? '')} alt={i ? `Photo ${i + 1}` : 'The first photo of the product'} /></label></li>)}
-          <li class="dk-add"><label><input type="file" accept="image/*" disabled={busy} onChange={(e) => { const input = e.target as HTMLInputElement; add(input.files?.[0]); input.value = ''; }} /><span>Another photo</span></label></li></ul>
-        {ours && <div class="choices" role="group" aria-label="How it stands">{ways.map(([row, label]) => <label class="choice" key={row}><input type="radio" name={`row-${p.id}`} checked={now === row} disabled={busy} onChange={() => stand(row)} /><span>{label}</span></label>)}</div>}
+        <ul class="dk-thumbs">{choices.map((url, i) => <li key={url}><label><input class="sr" type="radio" name={`photo-${s.id}`} checked={before === url} disabled={busy} onChange={() => { setNote(null); onChange({ url, free: false, row: 0 }); }} /><img src={ownAddress(url ? small(url) : p?.images[0]?.url ?? '')} alt={url ? `Photo ${i + 1}` : 'The first photo of the product'} /></label></li>)}
+          <li class="dk-add"><label><input type="file" accept="image/*" disabled={busy} onChange={(e) => { const input = e.target as HTMLInputElement; add(input.files?.[0]); input.value = ''; }} /><span>{choices.length ? 'Another photo' : 'Add a photo'}</span></label></li></ul>
+        {ours && <div class="choices" role="group" aria-label="How it stands">{ways.map(([row, label]) => <label class="choice" key={row}><input type="radio" name={`row-${s.id}`} checked={now === row} disabled={busy} onChange={() => stand(row)} /><span>{label}</span></label>)}</div>}
         {ours && !at.cut && !bare && <p><button class="btn small quiet" type="button" disabled={busy} onClick={() => setFraming(true)}>Frame the item</button></p>}
         {framing && <FrameWindow photo={wall?.source ?? ownAddress(before || own[0])} onFrame={(f) => stand(now === 3 ? 3 : 1, f)} onClose={() => setFraming(false)} />}
         {doing && <p class="dk-making" role="status"><b>{doing}</b></p>}
         {note && <p class="soft" role="status">{note}</p>}
         {message && <Note>{message}</Note>}
       </fieldset>
-      <div class="dk-3">{text('word', 'Small words on top', WORD, 'New arrivals')}{text('title', 'Name', TITLE, p.name_en)}{text('text', 'Line under it', LINE, aboutSlide(p.desk) || 'Colour and size')}</div>
+      <div class="dk-3">{text('word', 'Small words on top', WORD, 'New arrivals')}{text('title', 'Name', TITLE, p?.name_en ?? 'iPhone 18 Pro Max')}{text('text', 'Line under it', LINE, (p && aboutSlide(p.desk)) || 'Colour and size')}</div>
       <div class="dk-3">{day('from', 'First day (optional)')}{day('until', 'Last day (optional)')}</div>
-      <p class="soft">What you leave empty comes from the product. <a class="link" href={linkTo('Products', '', String(p.id))}>Open the product</a> to change its price or its own photos.</p>
+      {p ? <p class="soft">What you leave empty comes from the product. <a class="link" href={linkTo('Products', '', String(p.id))}>Open the product</a> to change its price or its own photos.</p> : <div class="dk-goes">
+        <p><b>{opens ? `“Buy now” opens ${nameOf(opens.desk)}` : 'The button opens no product yet'}</b><small class="soft">{opens ? 'Customers see the price there, with its colours and sizes.' : s.to ? 'The one you chose is sold or hidden. Until you choose another, customers ask you about it.' : 'Until you choose one, it says “Ask us about it” and customers write to you.'}</small></p>
+        <p class="dk-links"><button class="btn small quiet" type="button" onClick={() => setChoosing(true)}>{opens ? 'Another product' : 'Choose the product'}</button>{s.to > 0 && <button class="link" type="button" onClick={() => onChange({ to: 0 })}>No product</button>}</p>
+        {choosing && <Choose title="What “Buy now” opens" goods={goods.filter((x) => !isGone(x))} onPick={(id) => onChange({ to: id })} onClose={() => setChoosing(false)} />}
+      </div>}
     </div>
   );
 }

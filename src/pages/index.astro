@@ -25,10 +25,10 @@ const [found, shop] = await Promise.all([getCatalog(), getShop()]);
 const goods = found.products.filter((p) => !isGone(p));
 // The owner says in the desk what stands where. Every other place is filled by the shop: src/lib/home.ts.
 const { banner, deals, today, phones } = arrange(goods, shop.home), some = phones.some(isAvailable);
-const shown = new Set([...banner.map((b) => b.product), ...deals, ...today, ...phones]);
+const shown = new Set([...banner.flatMap((b) => b.product ?? []), ...deals, ...today, ...phones]);
 
 /** Everything the shop does, on cards of the same size. Each photo is one that stands nowhere else on this page, as long as there are enough of them. */
-const used = new Set<Product>(), first = new Set([...banner.slice(0, 1).map((b) => b.product), ...deals]);
+const used = new Set<Product>(), first = new Set([...banner.slice(0, 1).flatMap((b) => b.product ?? []), ...deals]);
 const count = (n: number) => (n === 1 ? '1 product' : `${n} products`);
 const photo = (list: Product[]) => { const all = best(list).filter((p) => p.images.length), p = all.find((x) => !used.has(x) && !first.has(x)) ?? all.find((x) => !used.has(x)) ?? all[0]; if (p) used.add(p); return p ? small(p.images[0].url) : null; };
 const parts = [
@@ -56,7 +56,7 @@ const schema = [storeSchema(shop, base), siteSchema(shop, base)];
   {/* Only for somebody who came back and left something in the bag. */}
   <div class="wrap left" data-left hidden><p><span>In your bag</span><b></b></p><a class="btn" href="/checkout">Go to my bag</a></div>
   {shop.home.parts.filter((p) => p.on).map(({ key }) => <>
-  {key === 'banner' && <Arrivals items={banner} />}
+  {key === 'banner' && <Arrivals items={banner} shop={shop} />}
 
   {key === 'ways' && <section class="wrap part">
     <Head eyebrow="Browse" title="What do you need?" />

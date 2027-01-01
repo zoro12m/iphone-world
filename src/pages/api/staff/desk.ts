@@ -243,7 +243,8 @@ const change = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('home_banner'),
     slides: z.array(z.object({
-      id, url: z.union([z.literal(''), photo]), free: z.boolean(), row: z.union([z.literal(0), z.literal(1), z.literal(3)]),
+      // One made by hand has a number below zero, and says which product its button opens.
+      id: id.refine((n) => n !== 0 && n > -1000, 'Refresh the page and try again.'), to: id.refine((n) => n >= 0, 'Refresh the page and try again.').default(0), url: z.union([z.literal(''), photo]), free: z.boolean(), row: z.union([z.literal(0), z.literal(1), z.literal(3)]),
       word: field.text(WORD), title: field.text(TITLE), text: field.text(LINE), from: dayOrNone.default(''), until: dayOrNone.default(''),
     })).max(MOST_SLIDES, `The banner shows ${MOST_SLIDES} at most.`),
   }),

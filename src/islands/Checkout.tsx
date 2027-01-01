@@ -82,6 +82,9 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
   const [spot, setSpot] = useState('');
   /** The order could not go out because there is no connection. It goes as soon as there is one, unless they say no. */
   const [waits, setWaits] = useState(false);
+  /** The same, known at once: whoever says no while the question is on its way is heard before the answer comes. */
+  const waiting = useRef(false);
+  const holdIt = (on: boolean) => { waiting.current = on; setWaits(on); };
   /** The order is placed. The bag is empty from then on, and only the picture of it stays until the truck has left. */
   const ordered = useRef(false);
   const thanks = useRef<HTMLHeadingElement>(null);
@@ -163,15 +166,16 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
   }, [failed, signature]);
 
   // Whoever changes something meanwhile taps again themselves.
-  useEffect(() => setWaits(false), [signature]);
+  useEffect(() => holdIt(false), [signature]);
   useEffect(() => {
     if (!waits) return;
     let tries = 0;
     // A phone often believes it is online when it is not, so a quiet question goes ahead of the order.
     const again = async () => {
-      if (++tries > 40) return setWaits(false);
+      if (!waiting.current) return;
+      if (++tries > 40) return holdIt(false);
       const q = await refresh();
-      if (q && !(q instanceof SendError)) form.current?.requestSubmit();
+      if (waiting.current && q && !(q instanceof SendError)) form.current?.requestSubmit();
     };
     addEventListener('online', again);
     const t = setInterval(() => { if (navigator.onLine) void again(); }, 15_000);
@@ -224,7 +228,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     const v = values(form.current!);
-    setWaits(false);
+    holdIt(false);
     const place = async () => {
       const deliver = how === 'cod';
       need({
@@ -280,7 +284,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         throw error;
       }
     };
-    void run(() => place().catch((error) => { setWaits(error instanceof SendError && error.code === 'offline'); throw error; }));
+    void run(() => place().catch((error) => { holdIt(error instanceof SendError && error.code === 'offline'); throw error; }));
   };
 
   const gone = () => setPhase('gone');
@@ -328,7 +332,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
 
   const busy = phase !== 'ready';
   return (
-    <form method="post" class="co" onSubmit={submit} onInput={() => { countOnce('start'); setWaits(false); }} ref={form} noValidate>
+    <form method="post" class="co" onSubmit={submit} onInput={() => { countOnce('start'); holdIt(false); }} ref={form} noValidate>
       <header class="top"><p class="eyebrow">Checkout</p><h1>Your bag</h1></header>
       <div class="co-main" inert={busy}>
         <SentBag own />
@@ -433,7 +437,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         )}
         {toFree !== null && toFree > 0 && !lostFree && !allAsked && <div class="co-free"><p class="soft">Add {money(toFree)} more and delivery is free.</p><progress max={freeOver} value={freeOver - toFree} aria-hidden="true" /></div>}
         <Promo applied={now?.promo_code ?? null} terms={now && [now.promo_until && `until ${niceDate(now.promo_until)}`, Number(now.promo_from) > 0 && `from ${money(Number(now.promo_from))}`, now.promo_first && 'for your first order'].filter(Boolean).join(', ')} problem={codeNote} lostFree={lostFree ? freeOver : 0} onApply={(c) => { setCodeNote(null); if (c === code) void refresh(c); else setCode(c); }} />
-        {phase === 'ready' && (waits ? <Note>There is no connection just now. Your order waits here and goes out by itself when you are online again. Keep this page open. <button class="link" type="button" onClick={() => setWaits(false)}>Do not send it by itself</button></Note> : message && <Note>{message}</Note>)}
+        {phase === 'ready' && (waits ? <Note>There is no connection just now. Your order waits here and goes out by itself when you are online again. Keep this page open. <button class="link" type="button" onClick={() => holdIt(false)}>Do not send it by itself</button></Note> : message && <Note>{message}</Note>)}
         <Truck phase={phase} label="Place order" price={allAsked ? '' : money(total)} disabled={Boolean(bagNote)} number={receipt?.order.number} eta={receipt?.order.eta ?? undefined} onGone={gone} />
         {chat && <a class="btn line wide" href={chat} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />Ask about this on WhatsApp</a>}
         <p class="soft">No account and no card needed.{payHow === 'cash' && ' You pay when you get it.'}{chat && ' A message is a question: only an order keeps these for you.'}</p>

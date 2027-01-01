@@ -220,6 +220,8 @@ test.describe('text with more space', () => {
 test('nothing is cut off for somebody whose phone shows larger letters', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 780 });
   await page.addInitScript((lines) => localStorage.setItem('iw-bag', JSON.stringify(lines)), bag);
+  // A card without a price says it in words, which are longer than any price.
+  await page.route('**/shop', async (route) => { const r = await route.fetch(); await route.fulfill({ response: r, body: (await r.text()).replace(/(<p class="price num"><strong>)[^<]*/, '$1Ask for price') }); });
   for (const path of ['/', '/shop', '/shop/iphone-15-pro', '/checkout', '/repair', '/trade-in', '/contact', '/track']) {
     await page.goto(path);
     // One and a half times as large, what most people who change it choose.

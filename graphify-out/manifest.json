@@ -144,9 +144,9 @@
     "semantic_hash": ""
   },
   "src/islands/Checkout.tsx": {
-    "mtime": 1798791964.42997,
-    "seen": 1798794744.716938,
-    "ast_hash": "39f20325ed5ac6401386a47addf3f9d2",
+    "mtime": 1798798208.1573014,
+    "seen": 1798798673.4779923,
+    "ast_hash": "287eb47fa549e4c9b9a4e7a6087aca4c",
     "semantic_hash": ""
   },
   "src/islands/Desk.tsx": {
@@ -216,9 +216,9 @@
     "semantic_hash": ""
   },
   "src/islands/desk.css": {
-    "mtime": 1798790642.315298,
-    "seen": 1798794744.7170205,
-    "ast_hash": "a644098e80eed536253c045ad8cd24cd",
+    "mtime": 1798798019.0990727,
+    "seen": 1798798673.4780645,
+    "ast_hash": "a8d348387437fe11c1416bda7514ffa0",
     "semantic_hash": ""
   },
   "src/islands/repair.css": {
@@ -372,9 +372,9 @@
     "semantic_hash": ""
   },
   "src/pages/api/staff/desk.ts": {
-    "mtime": 1798791206.1565018,
-    "seen": 1798794744.7171643,
-    "ast_hash": "24ddc1360debaf846dab18f51315b65b",
+    "mtime": 1798797979.5703208,
+    "seen": 1798798673.4782014,
+    "ast_hash": "87cd2c31156b365b0709ea39a798d845",
     "semantic_hash": ""
   },
   "src/pages/api/staff/login.ts": {
@@ -420,9 +420,9 @@
     "semantic_hash": ""
   },
   "src/pages/index.astro": {
-    "mtime": 1798792318.1579256,
-    "seen": 1798794744.7172072,
-    "ast_hash": "76ca0c5dfcf2121adb178ac127f3d9e4",
+    "mtime": 1798797783.4546435,
+    "seen": 1798798673.4782438,
+    "ast_hash": "f554f4c744030f4067f33115a7fb600d",
     "semantic_hash": ""
   },
   "src/pages/repair.astro": {
@@ -528,9 +528,9 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1798791470.5466921,
-    "seen": 1798794744.7174127,
-    "ast_hash": "6c8b1e07c52d8d0bec1d65fa7f79a99f",
+    "mtime": 1798798019.0994728,
+    "seen": 1798798673.47841,
+    "ast_hash": "347d04d56ee3b4ade06f3d103a523607",
     "semantic_hash": ""
   },
   "README.md": {
@@ -540,9 +540,9 @@
     "semantic_hash": ""
   },
   "docs/how-it-works.md": {
-    "mtime": 1798794190.7698433,
-    "seen": 1798794744.717415,
-    "ast_hash": "9b3446bbdf500db338cf102a6a590bf4",
+    "mtime": 1798797846.5479474,
+    "seen": 1798798673.4784124,
+    "ast_hash": "8a3afb44e3d3a35ea4669f923db40743",
     "semantic_hash": ""
   },
   "docs/launch.md": {
@@ -552,9 +552,9 @@
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798794397.7110415,
-    "seen": 1798794744.717419,
-    "ast_hash": "3497a53f76b21d1c0211d3be9f3bd9cd",
+    "mtime": 1798798254.4054945,
+    "seen": 1798798673.4784157,
+    "ast_hash": "291b39c1c115a6725f7b451120d82464",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -1248,9 +1248,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/whole-shop.spec.ts": {
-    "mtime": 1798791868.0696695,
-    "seen": 1798794744.717297,
-    "ast_hash": "e04be000458117a7f75c7b0f237384dd",
+    "mtime": 1798797917.8658044,
+    "seen": 1798798673.4783318,
+    "ast_hash": "620c6e48eb3e72ba99a74f72a7b2caef",
     "semantic_hash": ""
   },
   "supabase/migrations/20261224085027_sale_with_an_end.sql": {
@@ -1260,9 +1260,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798794731.512133,
-    "seen": 1798794744.7174203,
-    "ast_hash": "dcf8eb21f2c059757d2f5e8d6c1a5780",
+    "mtime": 1798798073.343452,
+    "seen": 1798798673.478417,
+    "ast_hash": "f0a338bd1155fff955616b2b8e56a26b",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {
@@ -1410,9 +1410,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/edges.spec.ts": {
-    "mtime": 1798792594.8539748,
-    "seen": 1798794744.7172785,
-    "ast_hash": "305428c346cba1832a5461f871be7d18",
+    "mtime": 1798798208.1578443,
+    "seen": 1798798673.4783134,
+    "ast_hash": "9dd13c21760582d9a154c1fc60f770ef",
     "semantic_hash": ""
   },
   "tests/unit/phone.test.ts": {
@@ -2094,9 +2094,9 @@
     "semantic_hash": ""
   },
   "src/components/CardLook.astro": {
-    "mtime": 1798717547.9284902,
-    "seen": 1798724406.7014472,
-    "ast_hash": "6b86d24f0d6ddf009b6cc02288d21522",
+    "mtime": 1798798199.9077344,
+    "seen": 1798798673.4779449,
+    "ast_hash": "ddf0c090fedd01e209acccdb2944f669",
     "semantic_hash": ""
   },
   "src/lib/bidi.ts": {
@@ -2220,9 +2220,9 @@
     "semantic_hash": ""
   },
   "src/components/Arrivals.astro": {
-    "mtime": 1798703906.2134576,
-    "seen": 1798705915.4038012,
-    "ast_hash": "d59fd4a59db70126e0a76344d80d02ce",
+    "mtime": 1798797846.5464015,
+    "seen": 1798798673.4779415,
+    "ast_hash": "30ed59fd2dc007fd252f706ab7ff8de9",
     "semantic_hash": ""
   },
   "src/components/Head.astro": {
@@ -2370,9 +2370,9 @@
     "semantic_hash": ""
   },
   "src/islands/DeskHome.tsx": {
-    "mtime": 1798791563.8938708,
-    "seen": 1798794744.7169573,
-    "ast_hash": "51bc22136f5adcce4e8ced0e82b50c5d",
+    "mtime": 1798797783.4561496,
+    "seen": 1798798673.4780111,
+    "ast_hash": "e830d6b0585ee2f97374bf4ca8613013",
     "semantic_hash": ""
   },
   "src/islands/DeskReviews.tsx": {
@@ -2388,9 +2388,9 @@
     "semantic_hash": ""
   },
   "src/lib/home.ts": {
-    "mtime": 1798783620.1547337,
-    "seen": 1798794744.717072,
-    "ast_hash": "301a0fba1545417df5725ea613066cfd",
+    "mtime": 1798797783.4543598,
+    "seen": 1798798673.4781125,
+    "ast_hash": "e531dba56ae9c78228525300c28273d7",
     "semantic_hash": ""
   },
   "tests/unit/desk-places.test.ts": {
@@ -2400,9 +2400,9 @@
     "semantic_hash": ""
   },
   "tests/unit/home.test.ts": {
-    "mtime": 1798783931.5305114,
-    "seen": 1798794744.7173555,
-    "ast_hash": "9bf285d19de3bc51c4f8f15180d2e3b3",
+    "mtime": 1798797828.024004,
+    "seen": 1798798673.4783587,
+    "ast_hash": "e3754a154288b1d913e3c6c0ef1e9979",
     "semantic_hash": ""
   },
   "src/client/planets.ts": {
@@ -2652,9 +2652,9 @@
     "semantic_hash": ""
   },
   "tests/e2e/journeys.spec.ts": {
-    "mtime": 1798792039.426122,
-    "seen": 1798794744.717283,
-    "ast_hash": "31f42d38add1a748f2088df0931c691e",
+    "mtime": 1798798208.1575863,
+    "seen": 1798798673.478318,
+    "ast_hash": "f2a9dcbd7b1f85e8ecd9e584d23ecf6b",
     "semantic_hash": ""
   },
   "tests/unit/find.test.ts": {

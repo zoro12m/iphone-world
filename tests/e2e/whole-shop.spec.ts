@@ -1131,3 +1131,52 @@ test('the gift card: small while people shop, theirs by phone number, and one gi
     await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } });
   }
 });
+
+test('the owner makes a new arrival of their own: a picture and words first, the product later', async ({ page, request }) => {
+  const mine = page.locator('.dk-slides > li').last(), saved = page.locator('.dk-said');
+  const own = page.locator('[data-arrivals] li', { has: page.getByRole('heading', { name: 'iPhone 18 Pro Max' }) });
+  const save = async () => { const b = page.getByRole('button', { name: 'Save the banner' }); await b.click(); await expect(saved).toHaveText('The banner is on the home page'); await expect(b).toHaveCount(0); };
+  try {
+    await signIn(page);
+    await open(page, 'Website');
+    await page.getByRole('button', { name: 'Make your own' }).click();
+    await expect(mine.locator('.dk-why')).toContainText('Add a picture, then it shows');
+    const photo = Buffer.from(await page.evaluate(() => {
+      const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 1600 }), pen = c.getContext('2d')!;
+      pen.fillStyle = '#30343a'; pen.fillRect(400, 300, 400, 860);
+      return c.toDataURL('image/png').split(',')[1];
+    }), 'base64');
+    await page.route('**/api/staff/cutout', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: photo }));
+    await mine.locator('input[type=file]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: photo });
+    await expect(mine.getByRole('radio', { name: 'On its own' })).toBeChecked({ timeout: 20_000 });
+    await expect(mine.locator('.dk-why')).toContainText('Add a name, then it shows');
+    await mine.getByLabel('Name', { exact: true }).fill('iPhone 18 Pro Max');
+    await mine.getByLabel('Line under it').fill('Three new colours');
+    await expect(mine.locator('.dk-why')).toHaveCount(0);
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await save();
+
+    // No product and no price yet, so the button asks the shop.
+    await page.goto('/');
+    await expect(own.locator('.new-about')).toHaveText('Three new colours');
+    await expect(own.locator('.new-price')).toHaveCount(0);
+    await expect(own.getByRole('link', { name: /^Ask us about it ?: iPhone 18 Pro Max/ })).toHaveAttribute('href', /wa\.me|\/contact/);
+    expect((await new AxeBuilder({ page }).include('[data-arrivals]').analyze()).violations).toEqual([]);
+
+    // Now the product is there. Its price stands on its own page, not in the banner.
+    await page.goto('/admin#Website/banner');
+    await page.getByRole('button', { name: 'Picture and words, iPhone 18 Pro Max' }).click();
+    await mine.getByRole('button', { name: 'Choose the product' }).click();
+    const list = page.getByRole('dialog', { name: 'What “Buy now” opens' });
+    await list.getByLabel('Find a product').fill('airpods pro');
+    await list.getByRole('button', { name: /AirPods Pro/ }).first().click();
+    await expect(mine.locator('.dk-goes')).toContainText('“Buy now” opens AirPods Pro');
+    await save();
+    await page.goto('/');
+    await expect(own.locator('.new-price b')).toHaveCount(0);
+    await own.getByRole('link', { name: /^Buy now ?: AirPods Pro/ }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('AirPods Pro');
+  } finally {
+    await letShopChoose(page, request);
+  }
+});

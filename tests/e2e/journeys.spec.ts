@@ -149,6 +149,19 @@ test.describe('ordering with trouble on the way', () => {
       await page.waitForTimeout(600);
       expect(await orders()).toHaveLength(0);
     }
+    // The connection is back and the prices are being asked again. Whoever says no in that moment is heard as well.
+    await expect(place(page)).toBeEnabled();
+    await context.setOffline(true);
+    await place(page).click();
+    await expect(page.getByText('Your order waits here')).toBeVisible();
+    let asked = 0;
+    await page.route('**/api/quote', async (route) => { asked++; await new Promise((done) => setTimeout(done, 900)); await route.continue(); });
+    await context.setOffline(false);
+    await expect.poll(() => asked).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Do not send it by itself' }).click();
+    await page.waitForTimeout(1600);
+    expect(await orders()).toHaveLength(0);
+    await page.unroute('**/api/quote');
     await place(page).click();
     await expect.poll(async () => (await orders()).length, { timeout: 10_000 }).toBe(1);
   });

@@ -87,6 +87,9 @@ Somebody who comes in for the first time has to understand it at once. The owner
   and the desk keeps the choice and says why it does not show
 - A picture of the banner is one of three kinds: a photo with its wall, a product on its own, or the same three times in a row. A new one loses its wall in the browser (`wall = false` in `src/lib/studio.ts`) and keeps
   nothing but the item. It belongs to the banner only: the product keeps its own photos, its name and its price, and the price is never typed there
+- **A new arrival of the owner's own** ("Make your own", 1 January 2027) needs no product: a picture, a name, a line. It has a number below zero, and says no price, because the same iPhone can have several. Its "Buy now" opens the
+  product that was chosen for it (`to`), where the price stands. Until one is chosen, and when that one is sold or hidden, the button says "Ask us about it" and opens WhatsApp, or the contact page. Without a picture or a
+  name it does not show, and the desk says what is missing
 - **Reviews** are the setting `reviews`, typed in the desk under Website, Reviews: a name, stars, their words, and what it was about. `src/lib/reviews.ts` reads them and leaves out what is not whole. From four on they pass by,
   before that they stand. Without one there is only the invitation to write the first, which opens WhatsApp
 

@@ -130,6 +130,8 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 
 ## 4. What changed
 
+**1 January 2027, midday: a new arrival of the owner's own.** The owner wanted to put something under New arrivals without choosing a product or a price first, with a picture and words of their own, and "Buy now" going to the page of the product, because the same iPhone can have several prices. They asked for it live at once, **without the trial copy**, to save work. In the desk: Website, New arrivals, "Make your own". No database change: it is part of the setting `homeBanner`, a slide with a number below zero and `to`, the product it opens. Before one is chosen the button says "Ask us about it". The trial copy does not have it yet: build it again with the next larger change.
+
 **1 January 2027, morning: the rest of the ideas of the report. Live since 09:04 UTC, with the owner's yes.** The owner wrote: do the rest of the ideas of the report in the trial copy, and make them live. All 587 ideas were read and sorted.
 What was built: [docs/roadmap.md](docs/roadmap.md), "The rest of the ideas, January 2027". How it works: [docs/how-it-works.md](docs/how-it-works.md). Which idea is done, and why each of the others is not, stands in the report in the owner's account. Things to know:
 

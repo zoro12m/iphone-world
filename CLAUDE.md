@@ -112,7 +112,8 @@ same commit as the work.
 - **The desk has five places and no more**: Dashboard, Orders, Products, Website, Settings. The owner asked on 31 December 2026 for a desk that is simple, professional and has everything. Something new goes into one of the
   five, as a part of a switch or a list, never as a sixth. A product and its stock are one line of one list. Something read only now and then is one tap further
 - **What stands on the home page is the owner's choice**, under Website: which products, in which order, their picture and words. What the desk shows there is what customers see, from the same function (`src/lib/home.ts`).
-  Without a choice the shop chooses. Prices and stock are never typed there
+  Without a choice the shop chooses. Prices and stock are never typed there. A new arrival may stand there without a product, with the owner's own picture and words. Then it says no price, and its "Buy now" opens the product
+  chosen for it: the owner asked for that on 1 January 2027
 - A form of the desk saves only its own part. What it leaves out stays as it was
 - The desk opens with the money collected as the largest number, what staff do all day right under it, and what waits next to it. Notices come after that. The owner chose it on 30 December 2026
 - The curve from the logo is the one shared gesture. Reuse it instead of adding a new effect

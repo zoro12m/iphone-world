@@ -372,6 +372,10 @@ and shows once it is there.
 6. **Small ones at the end**: the next page is fetched while somebody rests on its link, the state a phone was in when it came for a repair, customers found by what they bought and by their yes to offers, and a test that fails when a page grows heavy.
    On the way a mistake was found and put right: what somebody typed in the moment a box of the desk was drawn could disappear again (`useFollow`).
    And when a total grew in the very moment somebody tapped “Place order”, the order went out with a number nobody had read. Within a second of such a change the bag now asks first (`Checkout.tsx`)
+7. **A new arrival of the owner's own**, later the same day, straight to the live site because the owner asked for it that way: a picture and words first, without a product and without a price, and "Buy now" opens the product once one is
+   chosen. The price of an iPhone can differ by storage size. By colour it cannot yet: each colour with a price of its own would have to be a product of its own
+   Found by the tests on the way, both older than this: with much larger letters "Ask for price" ran out of its card, and an order that waited for the internet could still go out when somebody said no in the very moment the
+   connection came back
 
 Tried with 5,000 made-up products and 50,000 orders on this machine (`tests/big/many.sql`): every page and every part of the desk answers in less than a second. Only "All numbers" did not answer at all, and was put right before it went
 live. What to change before the shop really gets there: the page with all products then weighs 150 KB packed, and the copy of every day 75 MB, which is more than one request of the Worker should hold.
