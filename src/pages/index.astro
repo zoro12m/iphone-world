@@ -60,7 +60,7 @@ const schema = [storeSchema(shop, base), siteSchema(shop, base)];
 
   {key === 'ways' && <section class="wrap part">
     <Head eyebrow="Browse" title="What do you need?" />
-    <ul class:list={['ways', { four: ways.length % 3 && ways.length % 4 !== 1 && ways.length % 4 !== 2 }]}>{ways.map((w) => <li><a href={w.href}><span class:list={['shot', { full: !w.photo || !isCut(w.photo) }]}>{w.photo && <img class="photo" src={w.photo} alt="" width="500" height="500" loading="lazy" decoding="async" />}</span><b>{w.name}</b><small>{w.text}</small></a></li>)}</ul>
+    <ul class:list={['ways', { four: ways.length % 3 && ways.length % 4 !== 1 && ways.length % 4 !== 2, two: ways.length === 2 }]}>{ways.map((w) => <li><a href={w.href}><span class:list={['shot', { full: !w.photo || !isCut(w.photo) }]}>{w.photo && <img class="photo" src={w.photo} alt="" width="500" height="500" loading="lazy" decoding="async" />}</span><b>{w.name}</b><small>{w.text}</small></a></li>)}</ul>
   </section>}
 
   {key === 'deals' && <Sale items={deals} sale={shop.sale} />}
@@ -109,6 +109,7 @@ const schema = [storeSchema(shop, base), siteSchema(shop, base)];
   .ways .shot { aspect-ratio: 1.25; } .ways .shot:not(.full) .photo { padding: 8%; } .ways b { margin-top: 16px; padding-inline: 8px; color: var(--ink); font: 600 1rem/24px var(--head); letter-spacing: -0.02em; } .ways small { padding-inline: 8px; color: var(--text-soft); font-size: 0.875rem; line-height: 20px; }
   .fixit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 32px 24px; border-radius: var(--r4); background: #fff; box-shadow: var(--low); } .fixit > .btn { justify-self: start; align-self: center; }
   @media (min-width: 700px) { .ways { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; } .ways b { font-size: 1.125rem; padding-inline: 16px; } .ways small { padding-inline: 16px; } .ways a { padding-bottom: 24px; } }
+  @media (min-width: 700px) { .two { grid-template-columns: repeat(2, minmax(0, 1fr)); } .two .shot { aspect-ratio: 2; } }
   @media (min-width: 1100px) { .four { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (min-width: 900px) { .fixit { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 64px; padding: 56px; } }
   @media (hover: hover) and (pointer: fine) { .ways a:hover { transform: translateY(-4px); box-shadow: var(--high); } .ways a:hover .photo { transform: scale(1.04); } }

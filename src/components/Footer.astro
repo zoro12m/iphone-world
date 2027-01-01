@@ -2,9 +2,11 @@
 import Logo from './Logo.astro';
 import Reach from './Reach.astro';
 import { whatsappLink, type Shop } from '~/config/shop';
+import { emptyPages } from '~/lib/links';
 
 /** The end of every page: how to reach the shop, then where everything is. On black, in the same letters and corners as the rest. */
 const { shop, asks } = Astro.props as { shop: Shop; asks: string };
+const empty = await emptyPages();
 const known = Boolean(shop.address || shop.phone || whatsappLink(shop, '') || shop.email || shop.hours || shop.instagram || shop.facebook || shop.tiktok);
 // The page to contact the shop has all of this already.
 const reach = known && !/^\/contact\/?$/.test(Astro.url.pathname);
@@ -24,7 +26,7 @@ const ends: [string, [string, string][]][] = [
     )}
     <div class="end-links">
       <a class="end-logo" href="/" aria-label={`${shop.name}, home`}><Logo /></a>
-      {ends.map(([title, links]) => <nav aria-label={title}><h2 class="group">{title}</h2><ul>{links.map(([href, name]) => <li><a href={href}>{name}</a></li>)}</ul></nav>)}
+      {ends.map(([title, links]) => <nav aria-label={title}><h2 class="group">{title}</h2><ul>{links.filter(([href]) => !empty.has(href)).map(([href, name]) => <li><a href={href}>{name}</a></li>)}</ul></nav>)}
     </div>
     <p class="legal">{shop.name} is an independent shop. It is not affiliated with, sponsored by or approved by Apple Inc., and it is not an official dealer of Samsung or Huawei. iPhone, AirPods and MagSafe are trademarks of Apple Inc. Other brand names and marks belong to their owners.{shop.company && <><br />{shop.company}</>}</p>
   </div>

@@ -380,6 +380,13 @@ and shows once it is there.
 9. **Every photo in high resolution**, the same night, because the owner asked for it: always better, always sharp. All photos of products now come out with 2000 pixels instead of at most 1600, however small they came. A small one
    is made sharp by a network of Cloudflare, free of charge, and then held against the photo it came from, so nothing is on it that was not there. A phone gets a size of its own in the middle, so no page became heavier.
    How: [how-it-works.md](how-it-works.md)
+10. **A look at the live site as a customer**, the same night: the owner asked for what else could be better, and to have it live at once. The shop had no products that day, and that showed in several places:
+    - "Browse the shop" led to an empty page. It now shows the new arrivals of the home page and a button to WhatsApp, in the shop and under "Help me choose". The menu and the end of the page leave out "On sale" and
+      "Help me choose" while there is nothing behind them
+    - Trade in only knew iPhones with a price, so the iPhone from a link or from the first question was lost. Every iPhone can be chosen now, with its storage in one tap, and its name goes into the WhatsApp message
+    - "IPhone duo" and "xiaomi" are shown as "iPhone Duo" and "Xiaomi", however a phone wrote them: products, new arrivals and brands (`src/lib/spelling.ts`)
+    - Smaller: one green button in the offer instead of two, an empty bag without a tall empty card, two tiles on the home page fill the row, fewer single words on a last line
+
    Found by the tests on the way, both older than this: with much larger letters "Ask for price" ran out of its card, and an order that waited for the internet could still go out when somebody said no in the very moment the
    connection came back
 

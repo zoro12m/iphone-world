@@ -2,9 +2,10 @@
 import Icon from './Icon.astro';
 import LitLogo from './LitLogo.astro';
 import Finder from '~/islands/Finder';
+import { emptyPages } from '~/lib/links';
 import { getShop } from '~/lib/shop';
 
-const shop = await getShop();
+const [shop, empty] = await Promise.all([getShop(), emptyPages()]);
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 const at = (page: string) => (path === page || (page !== '/' && path.startsWith(`${page}/`)) ? 'page' : undefined);
 const nav = [
@@ -34,7 +35,7 @@ const pages = [['/', 'Home'], ['/shop', 'Shop'], ['/sale', 'On sale'], ['/choose
       <button class="tool menu-btn" type="button" aria-label="Menu" aria-expanded="false" aria-controls="menu" data-menu-button hidden={path === '/'}><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span></button>
     </div>
   </div>
-  <div class="unfold" id="menu" inert><div><nav class="wrap menu" aria-label="All pages">{pages.map(([href, label]) => <a href={href} aria-current={at(href)}>{label}</a>)}</nav></div></div>
+  <div class="unfold" id="menu" inert><div><nav class="wrap menu" aria-label="All pages">{pages.filter(([href]) => !empty.has(href)).map(([href, label]) => <a href={href} aria-current={at(href)}>{label}</a>)}</nav></div></div>
 </header>
 {path !== '/shop' && <div class:list={['look-row wrap', { home: path === '/' }]} data-look-row><div><Finder client:media="(max-width: 760px)" whatsapp={shop.whatsapp} words={shop.searchWords} /></div></div>}
 

@@ -93,6 +93,8 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
   const prices = await Promise.all(priced.map(async (t) => await (await request.get(`${rest}/${t}?select=*`, { headers })).json() as object[]));
   const clear = () => Promise.all(priced.map(async (t) => expect((await request.delete(`${rest}/${t}?id=gt.0`, { headers })).ok()).toBe(true)));
   const ids = (await (await request.get(`${table}?select=id&active=is.true`, { headers })).json()).map((p: { id: number }) => p.id);
+  const shopSays = 'key=in.(whatsapp,homeBanner)', said = await (await request.get(`${rest}/settings?select=key,value&${shopSays}`, { headers })).json() as object[];
+  const keep = (data: object[]) => request.post(`${rest}/settings?on_conflict=key`, { headers: { ...headers, Prefer: 'resolution=merge-duplicates' }, data });
   await show(request, ids, false);
   try {
     // Saving something in the desk makes the site read its products again.
@@ -127,12 +129,46 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
     await page.goto('/trade-in');
     await expect(page.getByText('We will price it for you')).toBeVisible();
     await expect(page.getByText('This is an estimate')).toHaveCount(0);
+    // Every iPhone can still be chosen, and the page of an iPhone hands its own over.
+    await page.evaluate(() => localStorage.clear());
+    await page.goto('/trade-in');
+    await expect(page.getByLabel('Your iPhone')).toHaveValue('');
+    await page.getByRole('button', { name: 'Ask for an offer' }).click();
+    await expect(page.getByText('Choose your iPhone.', { exact: true }).first()).toBeVisible();
+    await page.goto('/iphone/14-pro');
+    await page.getByRole('link', { name: 'Get an offer' }).click();
+    await expect(page.getByLabel('Your iPhone')).toHaveValue('iPhone 14 Pro');
+    await page.getByRole('radio', { name: /^Good/ }).check();
+    await page.getByLabel('Your name').fill('Trades Fourteen');
+    await page.getByLabel('Phone number').fill(phoneNumber());
+    await page.getByRole('button', { name: 'Ask for an offer' }).click();
+    await expect(page.getByText(/^Choose the storage/).first()).toBeVisible();
+    await page.getByRole('radio', { name: '256GB' }).check();
+    expect((await new AxeBuilder({ page }).include('.ti').analyze()).violations).toEqual([]);
+    const asks = page.waitForRequest('**/api/trade-ins');
+    await page.getByRole('button', { name: 'Ask for an offer' }).click();
+    expect((await asks).postDataJSON()).toMatchObject({ model: 'iPhone 14 Pro', storage: '256GB', condition: 'good' });
+    await expect(page.getByRole('heading', { name: 'We have your request' })).toBeVisible();
     await page.goto('/contact');
     await expect(page.locator('.helps a')).toHaveCount(3);
     await expect(page.locator('.helps').getByText(/prices|estimate|choose/)).toHaveCount(0);
     await page.goto('/choose');
     await expect(page.getByText('nothing in the shop to choose from today')).toBeVisible();
     await expect(page.locator('main').getByRole('link', { name: 'Ask us' })).toBeVisible();
+
+    // No link leads to a page with nothing on it.
+    for (const name of ['On sale', 'Help me choose']) await expect(page.locator('footer, #menu').getByRole('link', { name, includeHidden: true }), name).toHaveCount(0);
+    await expect(page.locator('footer').getByRole('link', { name: 'All products' })).toBeVisible();
+
+    // What the owner announces on the home page shows in the empty shop too, and the button leads to a chat. The name is written as Apple writes it.
+    await keep([{ key: 'whatsapp', value: '96170555123' }, { key: 'homeBanner', value: [{ id: -1, url: '/photos/iphone-16-pro-natural.webp', title: 'IPhone duo' }] }]);
+    expect((await page.request.post('/api/staff/desk', { data: { type: 'free_delivery', over: 0 } })).ok()).toBe(true);
+    await page.goto('/shop');
+    await expect(page.locator('.none').getByRole('link', { name: 'Ask on WhatsApp' })).toHaveAttribute('href', /wa\.me\/96170555123/);
+    await expect(page.locator('[data-arrivals] h3')).toHaveText('iPhone Duo');
+    expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+    await page.goto('/choose');
+    await expect(page.locator('.none').getByRole('link', { name: 'Ask on WhatsApp' })).toBeVisible();
 
     // The footer is close here, so anything that arrives late pushes it around. Google calls up to 0.1 good.
     for (const path of ['/shop', '/checkout']) {
@@ -141,6 +177,8 @@ test('a shop without products still makes sense to a visitor', async ({ page, re
       await fresh.close();
     }
   } finally {
+    await request.delete(`${rest}/settings?${shopSays}`, { headers });
+    if (said.length) await keep(said);
     await clear();
     for (const [i, t] of priced.entries()) expect((await request.post(`${rest}/${t}`, { headers, data: prices[i] })).ok()).toBe(true);
     await show(request, ids, true);

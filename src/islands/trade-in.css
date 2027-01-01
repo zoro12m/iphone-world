@@ -14,7 +14,8 @@
 .ti-price span { font: 500 0.42em/1 var(--font); letter-spacing: 0; color: #c4c7bc; }
 .ti-next { display: grid; gap: 8px; padding-block: 16px; border-block: 1px solid var(--graphite-line); } .ti-next p { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; } .ti-next b { font: 700 1.25rem/1.4 var(--head); color: var(--lime-bright); } .ti-next .link { justify-self: start; color: #fff; }
 .ti-small { color: #c4c7bc; font-size: 0.9375rem; }
-.ti-offer .btn { --bg: var(--lime); --fg: var(--moss); --sweep: #fff; --sweep-fg: var(--ink); }
+.ti-offer .btn.line { --fg: #fff; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / 0.36); }
+.ti-offer .btn:not(.line) { --bg: var(--lime); --fg: var(--moss); --sweep: #fff; --sweep-fg: var(--ink); }
 .ti-done { display: grid; gap: 24px; justify-items: start; max-width: 800px; padding: clamp(24px, 4vw, 48px); border-radius: var(--r4); background: #fff; box-shadow: var(--low); font-size: var(--f-lead); animation: ti-in 420ms var(--out); }
 @keyframes ti-in { from { opacity: 0; transform: translateY(14px); } }
 @media (min-width: 900px) { .ti-ask, .ti-offer { padding: 48px; } }

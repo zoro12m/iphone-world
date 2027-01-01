@@ -179,6 +179,7 @@ A repair starts as `booked`, shown as "Visit requested". Staff set the day and t
 then does tracking say "Visit confirmed". A repair without a known price says "After a check", never a made-up total. The repair page
 shows what the broken phone is worth, and the trade-in page takes the estimate off the price of another iPhone. Both are ranges and
 are called estimates.
+Every iPhone can be chosen for a trade-in. Those without a price under Settings come after the others, and the shop makes its offer when it has read the answers.
 
 - **The phone when it came in** (`repair_bookings.came_in`): scratches and cracks it had already. It stands on the paper of the repair, for the day somebody asks who made them
 - **A last day for an offer** (`trade_in_requests.offer_until`): staff type it, the customer sees it, and a yes after that day is refused (`customer_answer`). A no always counts. The dashboard says which offers end soon
@@ -414,6 +415,9 @@ stays out, and the others go in.
 **Not mjamrak.** Since 30 December 2026 the ledger can say that no customs were paid for a phone (`noCustoms` there, `no_customs` here). No word means mjamrak. The desk writes "Not mjamrak" wherever
 the phone shows. Such a phone is never counted together with those that are, never gets the tap "Add to …" of a product that holds the others, and is handed over last when a product holds both. The order says "Tell the
 customer before they take it". The shop itself says nothing: whether customers read it is for the owner to decide. The short note of a phone stays in the ledger, which shows it to its owner only.
+
+Names that Apple writes its own way are put right in one place, `spell` in `src/lib/spelling.ts`: when a product is saved, and whenever a product or a new arrival is shown. What the owner typed for a new arrival stays in the
+database as it is. A brand without any capital gets its first.
 
 Names in the ledger are typed by hand. `src/lib/ledger-names.ts` reads "17promax, 256, orange" as an iPhone 17 Pro Max with 256GB in Cosmic
 orange. New phones that are the same go in together, a pre-owned one always becomes a product of its own. When the

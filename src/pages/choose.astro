@@ -1,17 +1,20 @@
 ---
+import Icon from '~/components/Icon.astro';
 import Top from '~/components/Top.astro';
 import Guide, { type Packed } from '~/islands/Guide';
 import Page from '~/layouts/Page.astro';
-import { getCatalog, isAvailable, isPreOwned, pageCache } from '~/lib/catalog';
+import { whatsappLink } from '~/config/shop';
+import { getCatalog, isPreOwned, pageCache } from '~/lib/catalog';
 import { choicesOf, pack } from '~/lib/choice';
 import { fitsList } from '~/lib/fit';
-import { needs, type Need } from '~/lib/guide';
+import { canHelp, type Need } from '~/lib/guide';
 import { kindOf } from '~/lib/kind';
 import { small } from '~/lib/photos';
 import { proofValue } from '~/lib/proof';
-const { products } = await getCatalog();
+import { getShop } from '~/lib/shop';
+const [{ products }, shop] = await Promise.all([getCatalog(), getShop()]), chat = whatsappLink(shop, 'Hello iPhone World, I am looking for ');
 Astro.cache.set(pageCache);
-const options = products.filter((p) => isAvailable(p) && !p.preorder && !p.price_on_request && needs.some((n) => n.slug === kindOf(p.name_en))).map((p): Packed => ({
+const options = products.filter(canHelp).map((p): Packed => ({
   slug: p.slug, name: p.name_en, image: p.images[0] ? small(p.images[0].url) : null, need: kindOf(p.name_en) as Need, fit: fitsList(p), used: isPreOwned(p), battery: proofValue(p, 'Battery health'),
   best: p.best_seller, choices: pack(choicesOf(p).filter((c) => c.left > 0)),
 }));
@@ -20,7 +23,7 @@ const options = products.filter((p) => isAvailable(p) && !p.preorder && !p.price
   <div class="wrap page">
     <Top eyebrow="Help me choose" title="Find the right one" />
     {options.length ? <Guide client:load options={options} asked={Astro.url.search} /> : (
-      <div class="none"><h2>There is nothing in the shop to choose from today</h2><p>Tell us what you need, and we answer on the number you leave.</p><div class="row"><a class="btn" href="/contact">Ask us</a><a class="btn quiet" href="/repair">Get a repair</a></div></div>
+      <div class="none"><h2>There is nothing in the shop to choose from today</h2><p>{chat ? 'Tell us what you need. We answer on WhatsApp.' : 'Tell us what you need, and we answer on the number you leave.'}</p><div class="row">{chat ? <a class="btn" href={chat} target="_blank" rel="noopener"><Icon name="whatsapp" size={21} />Ask on WhatsApp</a> : <a class="btn" href="/contact">Ask us</a>}<a class="btn quiet" href="/repair">Get a repair</a></div></div>
     )}
   </div>
 </Page>

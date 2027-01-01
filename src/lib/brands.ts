@@ -1,7 +1,7 @@
-/** The names as the owner typed them under Website: one on each line, or with commas between them. No name counts twice. */
+/** The names as the owner typed them under Website: one on each line, or with commas between them. No name counts twice, and one typed without any capital gets its first. */
 export const brandsFrom = (text: string): string[] => {
   const names = text.split(/[\n,]/).map((n) => n.trim().replace(/\s+/g, ' ')).filter(Boolean);
-  return names.filter((n, i) => names.findIndex((x) => x.toLowerCase() === n.toLowerCase()) === i);
+  return names.filter((n, i) => names.findIndex((x) => x.toLowerCase() === n.toLowerCase()) === i).map((n) => (n === n.toLowerCase() ? n[0].toUpperCase() + n.slice(1) : n));
 };
 
 /**

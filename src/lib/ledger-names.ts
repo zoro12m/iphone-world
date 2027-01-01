@@ -1,5 +1,6 @@
 import { colourFamilies } from './colour';
 import { plain, readyIphones, type ReadyIphone } from './ready';
+import { spell } from './spelling';
 
 /** A phone the way somebody typed it in the ledger. */
 export interface Typed { name: string; storage: string; color: string; battery: string }
@@ -44,10 +45,8 @@ export function colourName(typed: string, model: ReadyIphone | null): Named['col
   return { name: name[0].toUpperCase() + name.slice(1).toLowerCase(), hex: shades[word.split(' ').at(-1)!] ?? '#8a8a8e' };
 }
 
-/** Names that Apple writes its own way. */
-const spelled = ['iPad', 'iMac', 'MacBook', 'AirPods', 'AirTag'];
 /** "s25 ultra" as a customer reads it: "S25 ultra". What somebody wrote with care stays. */
-const tidy = (name: string) => spelled.reduce((n, word) => n.replace(new RegExp(`\\b${word}\\b`, 'gi'), word), name).replace(/^(?!i[A-Z])[a-z]/, (x) => x.toUpperCase());
+const tidy = (name: string) => spell(name).replace(/^(?!i[A-Z])[a-z]/, (x) => x.toUpperCase());
 
 /** "17 pro", "IPhone 17 Pro 256" and "17promax" are all in the list of the desk. A name it does not know stays the way it was typed, with a capital in front. */
 export function nameLedgerPhone(typed: Typed): Named {

@@ -6,6 +6,7 @@ import { priceLabel } from '~/lib/money';
 import { type Shop, whatsappLink } from '~/config/shop';
 import { aboutSlide, isOwn, type Slide } from '~/lib/home';
 import { isCut, photoAt, small, srcset } from '~/lib/photos';
+import { spell } from '~/lib/spelling';
 import type { Product } from '~/lib/types';
 
 /**
@@ -16,9 +17,9 @@ interface Props { items: { product: Product | null; slide: Slide }[]; shop: Shop
 const { shop } = Astro.props;
 const items = Astro.props.items.map(({ product: p, slide: s }) => {
   const own = isOwn(s), image = s.url || !p ? photoAt(s.url) : p.images[0], free = s.free || isCut(image.url);
-  const there = !p || isAvailable(p), title = s.title || p?.name_en || '';
+  const there = !p || isAvailable(p), title = spell(s.title) || p?.name_en || '';
   return {
-    image, free, there, title, row: free ? s.row || image.row || 1 : 1, word: s.word || 'New arrivals', text: s.text || (own || !p ? '' : aboutSlide(p)),
+    image, free, there, title, row: free ? s.row || image.row || 1 : 1, word: s.word || 'New arrivals', text: spell(s.text) || (own || !p ? '' : aboutSlide(p)),
     // One the owner made by hand says no price: the same iPhone can have several. It stands on the page that opens.
     price: own || !p ? '' : priceLabel(p), href: p ? `/shop/${p.slug}` : whatsappLink(shop, `Hello iPhone World, I would like to know more about ${title}`) ?? '/contact',
     button: !p ? 'Ask us about it' : p.preorder ? 'Order before it arrives' : there ? 'Buy now' : 'Tell me when it is back', about: p?.name_en ?? title,

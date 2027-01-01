@@ -1,4 +1,5 @@
 ---
+import Arrivals from '~/components/Arrivals.astro';
 import Icon from '~/components/Icon.astro';
 import CardLook from '~/components/CardLook.astro';
 import ShopParts from '~/components/ShopParts.astro';
@@ -10,6 +11,8 @@ import { type Choice, anything } from '~/lib/choice';
 import { colourFamilies } from '~/lib/colour';
 import { families, iphones, modelPage } from '~/lib/fit';
 import { goodsOf } from '~/lib/goods';
+import { whatsappLink } from '~/config/shop';
+import { arrange } from '~/lib/home';
 import { plugNames } from '~/lib/power';
 import { teach } from '~/lib/words';
 import { partPath } from '~/lib/kind';
@@ -22,13 +25,15 @@ import { type Asked, askedIn, dress, find, PAGE, soldFrom, upTo } from '~/lib/sh
 import { partTitles } from '~/lib/titles';
 import { getShop } from '~/lib/shop';
 
-const [{ products: every }, { giftCard, whatsapp, searchWords }] = await Promise.all([getCatalog(), getShop()]);
+const [{ products: every }, shop] = await Promise.all([getCatalog(), getShop()]), { giftCard, whatsapp, searchWords } = shop;
 teach(searchWords);
 const moved = oldShopLink(Astro.url, every);
 if (moved) return Astro.redirect(moved, 308);
 Astro.cache.set(pageCache);
 
 const { items, parts, data } = goodsOf(every), all = items.length;
+/** An empty shop still shows what the owner announces on the home page, and leads to a person. */
+const announced = all ? [] : arrange([], shop.home).banner, chat = all ? null : whatsappLink(shop, 'Hello iPhone World, I am looking for ');
 const accessories = items.some((x) => x.fit);
 /** Every address that opens a part of the shop. Those without products are left out. */
 const tabs = parts.map((t) => ({ ...t, n: items.filter((x) => x.parts.includes(t.slug)).length })).filter((t) => t.slug === 'all' || t.n > 0);
@@ -76,7 +81,7 @@ const shows = { tone: (n: string) => asked.families.includes(n) || has((c) => c.
 const chosen = Number(Boolean(phone)) + asked.sizes.length + asked.families.length + Number(wished > 0) + Number(from > 0) + asked.plugs!.length + Number(strong > 0) + Number(asked.inStock) + asked.brands!.length + Number(Boolean(asked.state)) + Number(Boolean(asked.model)) + Number(asked.battery! > 0);
 const phonesHere = inTab.some((x) => x.model), usedHere = inTab.some((x) => x.battery), plugsHere = plugs.filter((p) => asked.plugs!.includes(p) || inTab.some((x) => x.plugs.includes(p))), powerHere = strong > 0 || new Set(inTab.map((x) => x.watts).filter(Boolean)).size > 1;
 /** With a handful of products, filters and a search line are only in the way. Unless a link came with one of them. */
-const bare = all < 5 && ![...link.keys()].some((k) => k !== 'show' && k !== 'n');
+const bare = !all || (all < 5 && ![...link.keys()].some((k) => k !== 'show' && k !== 'n'));
 const plural = here.length === 1 ? '1 product' : `${here.length} products`, count = typed.instead ? `${plural} for \u201c${typed.instead}\u201d` : plural;
 const about = partTitles(tab.slug, tab.name);
 ---
@@ -172,8 +177,8 @@ const about = partTitles(tab.slug, tab.name);
             <div class="row"><button class="btn" type="button" data-everything>Show everything</button><a class="btn quiet" href="/choose">Help me choose</a><a class="btn quiet" href="/contact" data-ask>Ask us</a></div>
           ) : (
             <h2>No products here yet</h2>
-            <p>Tell us which phone or accessory you are looking for, and we will answer on the number you leave.</p>
-            <div class="row"><a class="btn" href="/contact">Ask us</a><a class="btn quiet" href="/repair">Book a repair</a></div>
+            <p>{chat ? 'Tell us which phone or accessory you are looking for. We answer on WhatsApp.' : 'Tell us which phone or accessory you are looking for, and we will answer on the number you leave.'}</p>
+            <div class="row">{chat ? <a class="btn" href={chat} target="_blank" rel="noopener"><Icon name="whatsapp" size={21} />Ask on WhatsApp</a> : <a class="btn" href="/contact">Ask us</a>}<a class="btn quiet" href="/repair">Book a repair</a></div>
           )}
         </div>
       </div>
@@ -181,11 +186,13 @@ const about = partTitles(tab.slug, tab.name);
     {/* Everything the list knows about every product, in short. The script draws the other cards from it when somebody gets to them. */}
     <script is:inline type="application/json" data-goods data-words={searchWords || undefined} set:html={data} />
   </div>
+  {announced.length > 0 && <div class="announced"><Arrivals items={announced} shop={shop} /></div>}
   <CardLook />
   {giftCard && all > 0 && <GiftCard client:idle as="float" rules={giftCard} shop={{ whatsapp }} />}
 </Page>
 
 <style>
+  .announced { padding-bottom: var(--part); }
   .only-row { display: flex; flex-wrap: wrap; gap: 0 24px; max-width: none; } .only-row:not(:has(> :not([hidden]))) { display: none; } .only { display: inline-flex; align-items: center; min-height: 48px; padding: 0; border: 0; background: none; text-align: start; } .only[hidden] { display: none; }
   .gift { width: fit-content; max-width: none; margin-top: 16px; padding: 12px 16px; border-radius: var(--r2); background: #fff; box-shadow: var(--low); }
   .shop { margin-top: 8px; } .bare :is(.side, .tools-row) { display: none; }

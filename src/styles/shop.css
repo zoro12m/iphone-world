@@ -76,7 +76,7 @@
   .unfold[data-open] { grid-template-rows: 1fr; visibility: visible; opacity: 1; transition: grid-template-rows 280ms var(--drawer), opacity 160ms, visibility 0s; }
 
   /* ---------------------------------------------------------------- pages and their parts */
-  .page { padding-block: clamp(32px, 4vw, 64px) var(--part); }
+  .page { padding-block: clamp(32px, 4vw, 64px) var(--part); } :is(small, li, dd) { text-wrap: pretty; }
   .part { padding-top: var(--part); }
   .top { margin-bottom: clamp(32px, 3.4vw, 48px); } .top h1 { max-width: 20ch; }
   .head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px 24px; margin-bottom: clamp(24px, 2.6vw, 40px); } .head > div { flex: 1 1 0; min-width: min(100%, 9rem); } .head .link { flex: none; margin-bottom: -10px; } .head .eyebrow { max-width: none; color: var(--deep); }

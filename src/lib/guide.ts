@@ -1,5 +1,6 @@
 import { anything, match, type Choice } from './choice';
 import { colourFamilies } from './colour';
+import { isAvailable, kindOf } from './kind';
 import { money } from './money';
 
 /** One product, as the guide compares it. */
@@ -22,6 +23,8 @@ export const needs = [
   { slug: 'phone', name: 'Replace it', what: 'New and pre-owned iPhones', photo: 'tile-new' },
 ] as const;
 export type Need = (typeof needs)[number]['slug'];
+/** What the guide can offer: it is here, it has a price, and it is for one of the four. */
+export const canHelp = (p: { name_en: string; stock: number; preorder: boolean; price_on_request: boolean }) => isAvailable(p) && !p.preorder && !p.price_on_request && needs.some((n) => n.slug === kindOf(p.name_en));
 
 export interface Answers {
   /** The iPhone it is for. Empty when there is none yet. */

@@ -9,6 +9,7 @@ import { isAvailable, isGone } from '~/lib/kind';
 import { money, priceLabel } from '~/lib/money';
 import { small } from '~/lib/photo-size';
 import { count, listed } from '~/lib/pieces';
+import { spell } from '~/lib/spelling';
 import { FindBox, say, useMore } from './desk-parts';
 import { FrameWindow } from './DeskFrame';
 import { find, linkTo, nameOf, type DeskProduct, type Part } from './desk-types';
@@ -86,7 +87,7 @@ function Scene({ p, s }: { p?: Seen; s: Slide }) {
   const { src, free, row } = pictureOf(p, s);
   return (
     <div class="dk-scene" data-free={free || undefined}>
-      <p><small>{s.word || 'New arrivals'}</small><b>{s.title || p?.name_en || 'Write a name'}</b><span>{s.text || (p && aboutSlide(p.desk))}</span>{p && <strong class="num">{priceLabel(p)}</strong>}{p && !isAvailable(p) && <span>Sold out for now</span>}</p>
+      <p><small>{s.word || 'New arrivals'}</small><b>{spell(s.title) || p?.name_en || 'Write a name'}</b><span>{spell(s.text) || (p && aboutSlide(p.desk))}</span>{p && <strong class="num">{priceLabel(p)}</strong>}{p && !isAvailable(p) && <span>Sold out for now</span>}</p>
       {src && <div data-row={row} aria-hidden="true">{Array.from({ length: row }, (_, k) => <img key={k} src={src} alt="" style={`--k:${row - 1 - k}`} />)}</div>}
     </div>
   );

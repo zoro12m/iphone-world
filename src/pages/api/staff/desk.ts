@@ -19,6 +19,7 @@ import type { Product } from '~/lib/types';
 import { shots } from '~/lib/proof';
 import { MOST_REVIEWS, WORDS } from '~/lib/reviews';
 import { readSettings, type SettingRow } from '~/lib/shop';
+import { spell } from '~/lib/spelling';
 import { backupsOn, lastCopy } from '~/lib/backup';
 import { readHouse } from '~/lib/house';
 import { isLeaked, LEAKED } from '~/lib/leaked';
@@ -118,7 +119,7 @@ export const product = z.object({
   code: z.string().transform((v) => v.replace(/\s+/g, '').toUpperCase()).refine((v) => !v || (/^[A-Z0-9][A-Z0-9-]{1,11}$/.test(v) && /[A-Z]/.test(v)), 'Use 2 to 12 letters and numbers for the short code, with at least one letter.').optional(),
   // All barcodes of the product. Left out when nobody changed them.
   codes: z.array(z.object({ code: barcode, ...piece })).max(100).optional(),
-  name_en: z.string().trim().min(2, 'Enter a product name.').max(120),
+  name_en: z.string().trim().min(2, 'Enter a product name.').max(120).transform(spell),
   description_en: field.text(2000),
   brand: field.text(60),
   category_id: id.nullable(),

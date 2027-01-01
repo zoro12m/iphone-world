@@ -32,6 +32,6 @@ const extras = products.filter((p) => isAccessory(p) && isAvailable(p) && !p.pre
 <style>
   /* Only when the bag is empty. While paying, nothing should lead away. */
   .ideas { display: none; } .page:has(:global(.co.empty)) .ideas { display: block; }
-  /* A shop without products has nothing to show below an empty bag. The bag keeps the same room before and after it has loaded, so the end of the page stays put. */
-  .page:not(:has(.ideas)) :global(.co:is([aria-busy='true'], .empty)) { min-height: 60svh; }
+  /* A shop without products has nothing to show below an empty bag. The page keeps the same room before and after the bag has loaded, so its end stays put. */
+  .page:not(:has(.ideas)):has(:global(.co:is([aria-busy='true'], .empty))) { min-height: 72svh; } .page:not(:has(.ideas)) :global(.co[aria-busy='true']) { min-height: 0; }
 </style>

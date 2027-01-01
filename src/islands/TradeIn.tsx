@@ -21,11 +21,15 @@ interface Props {
 
 const key = submissionKey('trade-in');
 const OTHER = 'Another model';
+/** The sizes an iPhone came in. Asked with a tap, also where the shop has no price for it. */
+const usual = ['64GB', '128GB', '256GB', '512GB', '1TB', '2TB'];
 const label = (p: Next) => [p.name, p.storage].filter(Boolean).join(', ');
 
 export default function TradeIn({ prices, phones = [], whatsapp }: Props) {
   const models = useMemo(() => [...new Set(prices.map((p) => p.model))], [prices]);
-  const [model, setModel] = useState(models[0] ?? OTHER);
+  /** The shop prices the others when it has seen the answers. */
+  const rest = iphones.filter((m) => !models.includes(m));
+  const [model, setModel] = useState(models[0] ?? '');
   const sizes = prices.filter((p) => p.model === model);
   const [storage, setStorage] = useState('');
   const size = sizes.find((s) => s.storage === storage) ?? sizes[0];
@@ -40,7 +44,7 @@ export default function TradeIn({ prices, phones = [], whatsapp }: Props) {
   useLayoutEffect(() => {
     const asked = new URLSearchParams(location.search);
     const phone = asked.get('model') ?? myPhone();
-    if (models.includes(phone)) setModel(phone);
+    if (models.includes(phone) || rest.includes(phone)) setModel(phone);
     if (asked.get('storage')) setStorage(asked.get('storage')!);
     if (conditions.some((c) => c.slug === asked.get('condition'))) setCondition(asked.get('condition')!);
     const next = phones.find((p) => label(p) === asked.get('for'));
@@ -52,19 +56,19 @@ export default function TradeIn({ prices, phones = [], whatsapp }: Props) {
   const next = phones.find((p) => label(p) === wanted);
   const pay = next && size && condition ? leftToPay(next.price, range) : null;
   /** Not chosen yet: the three cheapest phones that are newer than theirs, each with what is left to pay. Nobody trades in for an older one. */
-  const age = (name: string) => iphones.indexOf(modelOf(name) ?? ''), mine = age(model);
+  const named = rest.includes(model), age = (name: string) => iphones.indexOf(modelOf(name) ?? ''), mine = age(model);
   const ideas = !next && size && condition ? phones.filter((p) => p.price > range.high && age(p.name) >= 0 && age(p.name) < mine).sort((a, b) => a.price - b.price).filter((p, i, all) => all.findIndex((x) => x.name === p.name) === i).slice(0, 3) : [];
   const low = useCount(range.low);
   const high = useCount(range.high);
 
-  const cleared = useKept(form, 'trade-in', ['name', 'phone', 'other', 'otherStorage'], [Boolean(size)]);
+  const cleared = useKept(form, 'trade-in', ['name', 'phone', 'other', 'otherStorage'], [model]);
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     const v = values(e.currentTarget as HTMLFormElement);
     void run(async () => {
-      need({ model: !size && (v.other ?? '').trim().length < 2 && 'Write which model it is.', storage: !size && (v.otherStorage ?? '').trim().length < 2 && 'Write the storage size, like 128GB.', condition: !condition && 'Choose the condition.', ...who(v) });
+      need({ which: !model && 'Choose your iPhone.', model: model === OTHER && (v.other ?? '').trim().length < 2 && 'Write which model it is.', storage: model === OTHER && (v.otherStorage ?? '').trim().length < 2 ? 'Write the storage size, like 128GB.' : named && !usual.includes(storage) && 'Choose the storage. It is in Settings, General, About.', condition: !condition && 'Choose the condition.', ...who(v) });
       const result = await send<{ number: string }>('trade-ins', {
-        key: key.get(), model: size ? model : v.other, storage: size?.storage ?? v.otherStorage, condition, battery, wanted, name: v.name, phone: v.phone,
+        key: key.get(), model: size || named ? model : v.other, storage: size?.storage ?? (named ? storage : v.otherStorage), condition, battery, wanted, name: v.name, phone: v.phone,
       });
       key.done();
       cleared();
@@ -75,7 +79,7 @@ export default function TradeIn({ prices, phones = [], whatsapp }: Props) {
 
   // The same question for whoever would rather send a photo of the phone. It carries what they chose and nothing else.
   const state = conditions.find((c) => c.slug === condition), charge = batteries.find((b) => b.slug === battery && b.slug);
-  const chat = whatsappLink({ whatsapp }, `Hello iPhone World, I want to trade in ${size ? `my ${[model, size.storage].filter(Boolean).join(', ')}` : 'my phone'}.${state ? ` Condition: ${state.name.toLowerCase()}.` : ''}${charge ? ` Battery: ${charge.name.toLowerCase()}.` : ''}${wanted ? ` I would like the ${wanted}.` : ''} What is it worth?`);
+  const chat = whatsappLink({ whatsapp }, `Hello iPhone World, I want to trade in ${size || named ? `my ${[model, size ? size.storage : usual.includes(storage) && storage].filter(Boolean).join(', ')}` : 'my phone'}.${state ? ` Condition: ${state.name.toLowerCase()}.` : ''}${charge ? ` Battery: ${charge.name.toLowerCase()}.` : ''}${wanted ? ` I would like the ${wanted}.` : ''} What is it worth?`);
 
   if (sent) {
     return (
@@ -90,8 +94,10 @@ export default function TradeIn({ prices, phones = [], whatsapp }: Props) {
   return (
     <form method="post" class="ti" onSubmit={submit} ref={form} noValidate>
       <div class="ti-ask">
-        <Field label="Your iPhone" name="model" value={model} onChange={(e) => setModel((e.target as unknown as HTMLSelectElement).value)}>
+        <Field label="Your iPhone" name="model" value={model} error={fields.which} onChange={(e) => setModel((e.target as unknown as HTMLSelectElement).value)}>
+          {!models.length && <option value="">Choose your iPhone</option>}
           {models.map((m) => <option key={m}>{m}</option>)}
+          {models.length ? <optgroup label="We look at it and make an offer">{rest.map((m) => <option key={m}>{m}</option>)}</optgroup> : rest.map((m) => <option key={m}>{m}</option>)}
           <option>{OTHER}</option>
         </Field>
         {size ? (
@@ -103,7 +109,15 @@ export default function TradeIn({ prices, phones = [], whatsapp }: Props) {
               ))}
             </div>
           </fieldset>
-        ) : (
+        ) : named ? (
+          <fieldset>
+            <legend class="label">Storage</legend>
+            <div class="choices">
+              {usual.map((s) => <label class="choice" key={s}><input type="radio" name="storage" checked={s === storage} aria-invalid={fields.storage ? 'true' : undefined} onChange={() => setStorage(s)} /><span>{s}</span></label>)}
+            </div>
+            {fields.storage && <p class="error">{fields.storage}</p>}
+          </fieldset>
+        ) : model === OTHER && (
           <div class="ti-pair">
             <Field label="Which model?" name="other" error={fields.model} required />
             <Field label="Storage" name="otherStorage" error={fields.storage} placeholder="128GB" required />
