@@ -1,7 +1,7 @@
 # Graph Report - iphone-world  (2027-01-01)
 
 ## Corpus Check
-- 434 files · ~480,035 words
+- 434 files · ~480,107 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 15 file(s) not represented in the graph (top: (none) 5, .woff2 4, .webmanifest 2)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `45c4f220`
+- Built from commit: `1fdd4661`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -173,14 +173,14 @@
 ## Surprising Connections (you probably didn't know these)
 - `The link of a customer` --references--> `followLink()`  [INFERRED]
   docs/how-it-works.md → src/islands/desk-types.ts
-- `Catalogue` --references--> `getCatalog()`  [INFERRED]
-  docs/how-it-works.md → src/lib/catalog.ts
-- `The home page` --references--> `arrange()`  [INFERRED]
-  docs/how-it-works.md → src/lib/home.ts
-- `The visitor's iPhone` --references--> `isAccessory()`  [INFERRED]
-  docs/how-it-works.md → src/lib/kind.ts
 - `A page for each iPhone` --references--> `modelPage()`  [INFERRED]
   docs/how-it-works.md → src/lib/fit.ts
+- `The visitor's iPhone` --references--> `isAccessory()`  [INFERRED]
+  docs/how-it-works.md → src/lib/kind.ts
+- `The rest of the ideas, January 2027` --references--> `useFollow()`  [INFERRED]
+  docs/roadmap.md → src/islands/ui.tsx
+- `The home page` --references--> `arrange()`  [INFERRED]
+  docs/how-it-works.md → src/lib/home.ts
 
 ## Import Cycles
 - None detected.
@@ -715,17 +715,17 @@ Nodes (3): Change the usual things, iPhone World, Run it
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `vitest` connect `DeskBuying.tsx` to `choice.ts`, `package.json`, `desk.ts`, `lib/ledger.ts`, `client/find.ts`, `money`, `staff/second.ts`, `cutout-endpoint.test.ts`, `lib/cutout.ts`, `store.test.ts`, `build.mjs`, `GiftCard.tsx`, `paste.ts`, `types.ts`, `film.test.ts`, `DeskHome.tsx`, `ui.tsx`, `desk-types.ts`, `shelf.test.ts`, `planets.ts`, `backup.test.ts`, `alerts.spec.ts`, `client/bag.ts`, `hours.ts`, `DeskDashboard.tsx`, `csv`, `money`, `words.ts`, `DeskDaily.tsx`, `DeskAnswers.tsx`, `client/post.ts`, `enlarge.ts`, `part-five.test.ts`, `Dress`, `studio.test.ts`?**
-  _High betweenness centrality (0.061) - this node is a cross-community bridge._
+- **Why does `money()` connect `money` to `choice.ts`, `shelf.ts`, `desk.ts`, `DeskScan.tsx`, `Note`, `shop/index.astro`, `money`, `SendError`, `api.ts`, `supabase.ts`, `GiftCard.tsx`, `DeskNumbers.tsx`, `Checkout.tsx`, `say`, `types.ts`, `DeskHome.tsx`, `ui.tsx`, `DeskProducts.tsx`, `desk-types.ts`, `shelf.test.ts`, `DeskBuying.tsx`, `[slug].astro`, `api/find.ts`, `DeskDashboard.tsx`, `Track.tsx`, `Desk.tsx`, `DeskDaily.tsx`, `pages/index.astro`, `fit.ts`, `DeskPaper.tsx`, `DeskStock.tsx`, `RowOf`, `lib/card.ts`, `client/post.ts`, `sheet.ts`?**
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useSubmit()` (e.g. with `While a page is still loading` and `Code`) actually correct?**
   _`useSubmit()` has 2 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `~/client/ready.json?raw`, `~/fonts/inter.woff2?url`, `~/fonts/poppins-800.woff2?url` to the rest of the system?**
   _12 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `choice.ts` be split into smaller, more focused modules?**
   _Cohesion score 0.09595959595959595 - nodes in this community are weakly interconnected._
-- **Why does `money()` connect `money` to `choice.ts`, `shelf.ts`, `desk.ts`, `DeskScan.tsx`, `Note`, `shop/index.astro`, `money`, `SendError`, `api.ts`, `supabase.ts`, `GiftCard.tsx`, `DeskNumbers.tsx`, `Checkout.tsx`, `say`, `types.ts`, `DeskHome.tsx`, `ui.tsx`, `DeskProducts.tsx`, `desk-types.ts`, `shelf.test.ts`, `DeskBuying.tsx`, `[slug].astro`, `api/find.ts`, `DeskDashboard.tsx`, `Track.tsx`, `Desk.tsx`, `DeskDaily.tsx`, `pages/index.astro`, `fit.ts`, `DeskPaper.tsx`, `DeskStock.tsx`, `RowOf`, `lib/card.ts`, `client/post.ts`, `sheet.ts`?**
-  _High betweenness centrality (0.060) - this node is a cross-community bridge._
+- **Why does `vitest` connect `DeskBuying.tsx` to `choice.ts`, `package.json`, `desk.ts`, `lib/ledger.ts`, `client/find.ts`, `money`, `staff/second.ts`, `cutout-endpoint.test.ts`, `lib/cutout.ts`, `store.test.ts`, `build.mjs`, `GiftCard.tsx`, `paste.ts`, `types.ts`, `film.test.ts`, `DeskHome.tsx`, `ui.tsx`, `desk-types.ts`, `shelf.test.ts`, `planets.ts`, `backup.test.ts`, `alerts.spec.ts`, `client/bag.ts`, `hours.ts`, `DeskDashboard.tsx`, `csv`, `money`, `words.ts`, `DeskDaily.tsx`, `DeskAnswers.tsx`, `client/post.ts`, `enlarge.ts`, `part-five.test.ts`, `Dress`, `studio.test.ts`?**
+  _High betweenness centrality (0.052) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.11904761904761904 - nodes in this community are weakly interconnected._
 - **Why does `shopDay()` connect `DeskDashboard.tsx` to `desk.ts`, `ledger.spec.ts`, `Note`, `api.ts`, `DeskWebsite.tsx`, `supabase.ts`, `say`, `DeskHome.tsx`, `ui.tsx`, `ApiError`, `DeskBuying.tsx`, `[slug].astro`, `buying.spec.ts`, `hours.ts`, `Track.tsx`, `money`, `DeskDaily.tsx`, `DeskStock.tsx`, `sales.ts`?**
-  _High betweenness centrality (0.040) - this node is a cross-community bridge._
+  _High betweenness centrality (0.039) - this node is a cross-community bridge._
