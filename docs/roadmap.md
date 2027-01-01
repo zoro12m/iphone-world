@@ -351,11 +351,12 @@ Short product videos, the third point of that list, are built since 30 December.
 Left out: the pop-up and saved items, for a calm site, and the pixel, unless the owner pays for ads on Facebook. Then it also goes on the privacy page.
 
 What the desk still cannot do, found the same day: change the pieces or the area of an order that was placed (today: cancel it and write it again), put a whole category on sale with one
-percentage, and choose the order of the products in the shop. All three need a change of the database.
+percentage, and choose the order of the products in the shop. **The first two are there since 1 January 2027**: an order can be changed until it is delivered, and an offer takes many products at once. The order of the products in the shop is still open:
+on the home page the owner chooses it, in the shop the customer does.
 
 ## The rest of the ideas, January 2027
 
-On 1 January 2027 the owner asked for the rest of the ideas of the report, in the trial copy and then live. They are built in parts. What only the owner knows is never made up: it gets one place in the desk where they type it,
+On 1 January 2027 the owner asked for the rest of the ideas of the report, in the trial copy and then live. **Live since that day, 09:04 UTC**, with four migrations. They were built in parts. What only the owner knows is never made up: it gets one place in the desk where they type it,
 and shows once it is there.
 
 1. **The words of the owner**: questions and answers, a page about the shop, conditions of sale, the name of the company, a list of days off, the order of the home page, days for a slide of the banner, and five guides

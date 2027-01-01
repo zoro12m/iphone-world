@@ -114,6 +114,8 @@ export async function start({ db, origin, base = '/', tell = () => {}, addressOf
     // In life a sale waits two minutes, so somebody who tapped the wrong button can take it back before the ledger hears of it.
     await db.query("update public.ledger_requests set next_try_at = now() where status = 'new' and next_try_at > now()");
     await worker.scheduled();
+    // The desk asks the counters of the database whether something is new. They may come seconds late, and here it asks only once.
+    await db.query('select pg_stat_force_next_flush()');
     // Only what is on the device counts as done, so closing the page the moment something shows up loses nothing.
     await stored();
     tell('shop');
