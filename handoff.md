@@ -132,7 +132,7 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 **1 January 2027: a second round of checks and changes. NOT live, only in the trial copy.** The owner wrote "do still more checks, see what else makes the site better, and do it". That is no yes for the live site. What was done: [docs/roadmap.md](docs/roadmap.md), under Done.
 How it works: [docs/how-it-works.md](docs/how-it-works.md), "The link of a customer", "A page for each iPhone", "Small jobs of a day" and "Many products from a list". Things to know:
 
-1. Going live now needs **two** migrations, in this order and before the code: `20261231213000_prices_together.sql` and `20270101090000_customers_answer.sql`. The second adds a column with a key to orders, repairs and trade-ins, and fills it for those that are there. It replaces
+1. Going live now needs **two** migrations, in this order and before the code: `20270101055044_prices_together.sql` and `20270101055154_customers_answer.sql`. The second adds a column with a key to orders, repairs and trade-ins, and fills it for those that are there. It replaces
    `track`, `staff_sales`, `staff_counts` and `count_event` by ones that take more. The version that is live still works with them, because what is new has a default
 2. Customers can cancel by themselves as long as the shop has not confirmed. The owner should know this before it is live
 3. After the release the first sign-in on every computer and phone of the shop sends one alert, because none of them is known yet
@@ -142,7 +142,7 @@ How it works: [docs/how-it-works.md](docs/how-it-works.md), "The link of a custo
 **31 December, night: a large check of the whole site, and what it asked for. NOT live, only in the trial copy.** The owner asked for more than 3,000 checks and more than 500 ideas, and then for all the changes, with full authority, in the trial copy, and to be told each one of them. Nothing of the live site, its database
 or its branch was changed. What was done: [docs/roadmap.md](docs/roadmap.md), under Done. How it works: [docs/how-it-works.md](docs/how-it-works.md), "What people type into the search", "What a browser remembers", "What Google and others read" and "Small jobs of a day". Things to know:
 
-1. Going live needs a yes, and the migrations of the point above first. `supabase/migrations/20261231213000_prices_together.sql` adds one function and two indexes and changes no row. Without it only "Change many prices" does not work
+1. Going live needs a yes, and the migrations of the point above first. `supabase/migrations/20270101055044_prices_together.sql` adds one function and two indexes and changes no row. Without it only "Change many prices" does not work
 2. The report with every check, every change and 587 ideas is a private page in the owner's Claude account
 3. What the owner has to type before much of it shows: opening hours, delivery areas, warranty and returns, repair prices, trade-in values
 4. Not seen: Safari and Firefox, because only Chromium is on this machine, and the live desk signed in
