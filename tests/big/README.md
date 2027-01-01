@@ -37,3 +37,8 @@ CHROMIUM_PATH=/opt/pw-browsers/chromium node tests/big/desk.mjs
 ```
 
 Reset the database afterwards, before the browser tests.
+
+## Very many
+
+`many.sql` puts 5,000 made-up products and 50,000 made-up orders into the database on this machine, and `many.mjs` measures how long the pages and the desk take then. It fails when something needs more than a second. Afterwards
+`npm run db reset` takes them out again.

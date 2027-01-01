@@ -372,6 +372,9 @@ and shows once it is there.
    On the way a mistake was found and put right: what somebody typed in the moment a box of the desk was drawn could disappear again (`useFollow`).
    And when a total grew in the very moment somebody tapped “Place order”, the order went out with a number nobody had read. Within a second of such a change the bag now asks first (`Checkout.tsx`)
 
+Tried with 5,000 made-up products and 50,000 orders on this machine (`tests/big/many.sql`): every page and every part of the desk answers in less than a second. Only "All numbers" did not answer at all, and was put right before it went
+live. What to change before the shop really gets there: the page with all products then weighs 150 KB packed, and the copy of every day 75 MB, which is more than one request of the Worker should hold.
+
 ## Ready for 1,000 users?
 
 The ten points from the owner's video, with the honest state of each.

@@ -334,9 +334,10 @@ create function public.staff_numbers(p_days integer, p_until date default null) 
     'orders', (select jsonb_build_object('n', count(*), 'average', round(coalesce(avg(total) filter (where not has_price_on_request), 0), 2),
       'pieces', round(coalesce(avg((select sum(quantity) from public.order_items i where i.order_id = placed.id)), 0), 1),
       'several', count(*) filter (where (select count(*) from public.order_items i where i.order_id = placed.id) > 1)) from placed),
-    'buyers', (select jsonb_build_object('n', count(*), 'again', count(*) filter (where (
-        select count(*) from public.orders o, edge where public.normalize_phone(o.phone) = b.key and o.status <> 'cancelled' and o.created_at < edge.until) > 1))
-      from (select distinct key from placed where key <> '') b),
+    -- Twice in these days, or already there before them.
+    'buyers', (select jsonb_build_object('n', count(*), 'again', count(*) filter (where b.n > 1
+        or b.key in (select public.normalize_phone(o.phone) from public.orders o, edge where o.status <> 'cancelled' and o.created_at < edge.since)))
+      from (select key, count(*) as n from placed where key <> '' group by key) b),
     'codes', (select coalesce(jsonb_agg(c), '[]') from (select promo_code as code, count(*)::integer as orders, sum(total) as sales, sum(discount) as cost from placed where promo_code is not null group by 1 order by 2 desc, 1 limit 12) c),
     'repairs', (select coalesce(jsonb_agg(r), '[]') from (
       select f.services[1] as service, count(*)::integer as n, coalesce(sum(f.quote), 0) as sales, round(avg(extract(epoch from coalesce(f.ready_at, f.out_at) - coalesce(f.in_at, f.created_at)) / 86400)::numeric, 1) as days
