@@ -4,7 +4,7 @@ import { repairName } from '~/config/services';
 /** The names the settings have in the desk, for the list of who changed what. */
 const settingNames: Record<string, string> = {
   whatsapp: 'WhatsApp number', phoneDisplay: 'Phone number', email: 'Email', addressEn: 'Address', mapsUrl: 'Google Maps link', hoursEn: 'Opening hours', instagram: 'Instagram link', facebook: 'Facebook link', tiktok: 'TikTok link',
-  announcementEnabled: 'Line at the top, on or off', announcementEn: 'Line at the top', announcementFrom: 'First day of the line', announcementUntil: 'Last day of the line', aboutEn: 'About the shop', aboutTeam: 'Who works in the shop',
+  announcementEnabled: 'Line at the top, on or off', announcementEn: 'Line at the top', announcementFrom: 'First day of the line', announcementUntil: 'Last day of the line', searchWords: 'Words of the search', aboutEn: 'About the shop', aboutTeam: 'Who works in the shop',
   companyLine: 'Name of the company', saleTerms: 'Conditions of sale', aboutPhotos: 'Photos of the shop', daysOff: 'Days off', brands: 'Brands', warrantyNew: 'Warranty on new products', warrantyUsed: 'Warranty on pre-owned phones',
   warrantyRepair: 'Warranty on repairs', returns: 'Giving something back', warrantyMonthsNew: 'Months of warranty, new', warrantyMonthsUsed: 'Months of warranty, pre-owned', warrantyMonthsRepair: 'Months of warranty, repairs',
   callOver: 'Call first from this amount', reviewUrl: 'Link for reviews', whishNumber: 'Number for Whish', omtDetails: 'What they need at OMT', usedChecks: 'What you check', usedChecksHow: 'How you check', accountsOn: 'Customer accounts',

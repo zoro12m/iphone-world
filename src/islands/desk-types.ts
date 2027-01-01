@@ -23,10 +23,10 @@ interface Rated { asked_at: string | null; rating: number | null; rating_said: s
 /** What only some customers write down with an order. */
 export interface OrderFacts { second_phone?: string; best_time?: string; change_for?: string; for_name?: string; for_phone?: string; offers?: boolean }
 export interface Order extends Person, Rated { facts: OrderFacts; pay_how: string; paid_on: string | null; expected: string; courier_url: string; cancel_reason: string; delivered_at: string | null; email: string | null; city: string | null; address: string | null; notes: string | null; admin_note: string | null; subtotal: number; discount: number; promo_code: string | null; total: number; zone_id: number | null; delivery_fee: number; payment_method: string; source: string; has_price_on_request: boolean; order_items: { id: number; product_id: number | null; name: string; quantity: number; storage: string | null; color: string | null; unit_price: number; price_on_request: boolean; note: string; returned: number; refunded: number; warranty_until: string | null }[] }
-export interface Booking extends Person, Rated { pay_how: string; warranty_until: string | null; model: string; services: string[]; details: string | null; preferred_date: string | null; preferred_time: string | null; estimate: number | null; quote: number | null }
-export interface Trade extends Person { model: string; storage: string; condition: string; battery: string | null; estimate_low: number | null; estimate_high: number | null; offer: number | null; wanted: string | null }
+export interface Booking extends Person, Rated { pay_how: string; warranty_until: string | null; model: string; services: string[]; details: string | null; /** Scratches and cracks it had already, for the paper. */ came_in: string; preferred_date: string | null; preferred_time: string | null; estimate: number | null; quote: number | null }
+export interface Trade extends Person { model: string; storage: string; condition: string; battery: string | null; estimate_low: number | null; estimate_high: number | null; offer: number | null; /** The last day on which it still stands, when the shop said one. */ offer_until: string | null; wanted: string | null }
 export type { Person };
-export interface Message { id: number; name: string; phone: string; body: string; /** The order or repair it is about, when it was written on that page. */ ref: string; read: boolean; created_at: string }
+export interface Message { id: number; name: string; phone: string; body: string; /** The order or repair it is about, when it was written on that page. */ ref: string; /** What it is about, as they chose it: `topicsOfMessages`. */ topic: string; read: boolean; created_at: string }
 export interface DeskProduct {
   /** A short word for the desk, like AP2, and the barcodes on its boxes. */
   code: string | null; codes: Barcode[];
@@ -157,7 +157,11 @@ export function waited(row: Person & { preferred_date?: string | null }): number
 /** Two iPhone 13 Pro in the list, one new and one pre-owned, need a different name. */
 export const nameOf = (p: DeskProduct) => (p.condition === 'new' ? p.name_en : `${p.name_en}, ${p.condition === 'used' ? 'pre-owned' : 'refurbished'}`);
 /** The products somebody means with a name, a brand, a short code or a barcode. All of them when nothing is typed. */
-export const find = (products: DeskProduct[], text: string) => findProducts(products, text, (p) => `${nameOf(p)} ${p.brand} ${p.place}`);
+export function find(products: DeskProduct[], text: string) {
+  // Somebody who types the whole name means that one: "iPhone 15" comes before "iPhone 15 Pro", whichever is newer.
+  const all = text.trim().toLowerCase(), named = (p: DeskProduct) => Number(nameOf(p).toLowerCase() === all || p.name_en.toLowerCase() === all);
+  return findProducts(products, text, (p) => `${nameOf(p)} ${p.brand} ${p.place}`).sort((a, b) => named(b) - named(a));
+}
 type Doing = 'sell' | 'in' | 'count' | 'add';
 /** In an address: something to do with one product, and with which of its pieces. "sell-12", or "sell-12|256GB|Black". */
 export const pickOf = (what: Doing, p: DeskProduct, x?: Pick<Piece, 'storage' | 'color'>) => `${what}-${p.id}${x && (x.storage || x.color) ? `|${x.storage}|${x.color}` : ''}`;

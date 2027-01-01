@@ -19,7 +19,7 @@ export async function GET({ url, site, cache }: APIContext) {
   const sections = parts.filter((x) => !['all', 'accessories'].includes(x.slug) && items.some((i) => i.parts.includes(x.slug)));
   return new Response(
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${[
-      line('/', last), line('/shop', last), ...sections.map((x) => line(`/shop?show=${x.slug}`, last)), ...['/sale', '/choose', '/repair', '/trade-in', '/track', '/help', '/contact', '/privacy', '/guides', ...guides.map((g) => `/guides/${g.slug}`), ...(shop.about ? ['/about'] : []), ...(shop.saleTerms ? ['/terms'] : []), ...(shop.usedChecks.length ? ['/how-we-check'] : [])].map((p) => line(p)),
+      line('/', last), line('/shop', last), ...sections.map((x) => line(`/shop/${x.slug}`, last)), ...['/sale', '/choose', '/repair', '/trade-in', '/track', '/help', '/contact', '/privacy', '/guides', ...guides.map((g) => `/guides/${g.slug}`), ...(shop.about ? ['/about'] : []), ...(shop.saleTerms ? ['/terms'] : []), ...(shop.usedChecks.length ? ['/how-we-check'] : [])].map((p) => line(p)),
       ...iphones.filter((m) => known.has(m)).map((m) => line(modelPage(m), last)),
       ...goods.map((p) => line(`/shop/${p.slug}`, p.updated_at, p.images.slice(0, 10).map((i) => i.wall ?? i.url))),
     ].join('\n')}\n</urlset>\n`,

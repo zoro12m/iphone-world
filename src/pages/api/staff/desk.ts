@@ -26,6 +26,8 @@ import { rowOf, saidOf, settingsSaid } from '~/lib/log';
 import { note, readSession, requireOwner, requireStaff } from '~/lib/staff';
 import { DbError, insert, remove, rpc, select, selectAll, update, upsert } from '~/lib/supabase';
 import { filmAddress } from '~/lib/video';
+import { lessons } from '~/lib/words';
+import { isTaken } from '~/lib/kind';
 import { newPassword } from './password';
 
 /**
@@ -45,7 +47,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   // While the desk opens, the site looks whether the ledger changed. What it finds is on the screen the next time the desk loads.
   lookSoon(ctx);
   if (!some) return { staff, marks, link: ledgerOn() ? await ledgerState(owner) : null };
-  const message = 'messages?select=id,name,phone,body,ref,read,created_at&order=created_at.desc,id.desc';
+  const message = 'messages?select=id,name,phone,body,ref,topic,read,created_at&order=created_at.desc,id.desc';
   const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts, people, wishes, notes] = await Promise.all([
     openAndRecent('orders'),
     openAndRecent('repairs'),
@@ -165,7 +167,7 @@ const change = z.discriminatedUnion('type', [
   z.object({
     type: z.literal('about'), kind: z.enum(['order', 'repair', 'trade_in']), number: z.string(),
     expected: field.text(80).optional(), courier_url: link.optional(), pay_how: z.enum(payNames).optional(), paid_on: z.iso.date('Choose the day.').nullable().optional(), cancel_reason: z.enum(cancelNames).optional(),
-    responsible: field.text(80).optional(), remind_at: z.iso.datetime({ offset: true }).nullable().optional(), remind_text: field.text(200).optional(), asked: z.literal(true).optional(),
+    responsible: field.text(80).optional(), remind_at: z.iso.datetime({ offset: true }).nullable().optional(), remind_text: field.text(200).optional(), came_in: field.text(500).optional(), asked: z.literal(true).optional(), offer_until: z.iso.date('Choose the day.').nullable().optional(),
   }),
   z.object({ type: z.literal('order_note'), number: z.string(), note: field.text(2000) }),
   z.object({ type: z.literal('order_details'), number: z.string(), name: field.name, phone: field.phone, city: field.text(80), address: field.text(300) }),
@@ -227,6 +229,7 @@ const change = z.discriminatedUnion('type', [
     phoneDisplay: z.union([z.literal(''), field.anyPhone]).optional(), email: z.union([z.literal(''), z.email('Check the email address.')]).optional(),
     addressEn: words(300), mapsUrl: link.optional(), hoursEn: words(300), instagram: link.optional(), facebook: link.optional(), tiktok: link.optional(),
     announcementEnabled: z.boolean().optional(), announcementEn: words(140), announcementFrom: dayOrNone.optional(), announcementUntil: dayOrNone.optional(),
+    searchWords: z.string().trim().max(3000, 'Keep this under 3000 characters.').refine((v) => v.split('\n').every((l) => !l.trim() || lessons(l).length > 0), 'Write each line like this: what they type = what you call it.').optional(),
     aboutEn: words(2000), aboutTeam: words(600), companyLine: words(160), saleTerms: words(6000),
     aboutPhotos: z.array(z.object({ url: photo, alt: field.text(100) })).max(MOST_ABOUT).optional(),
     daysOff: z.array(z.object({ on: z.iso.date('Choose the day.'), why: field.text(40) })).max(MOST_DAYS_OFF, 'That is a lot of days. Take out the ones that are over.').optional(),
@@ -277,11 +280,11 @@ export const slugify = (name: string) => name.toLowerCase().normalize('NFKD').re
 /** The film of a product, when somebody changed it. */
 export const saveFilm = async (id: number, video_url?: string | null) => { if (video_url !== undefined) await update(`products?id=eq.${id}`, { video_url }); };
 
-/** An address nobody else in this table has. It stays the same when the name changes, so shared links keep working. */
+/** An address nobody else has. It stays the same when the name changes, so shared links keep working. A product and a part of the shop both live under /shop/, so neither may take the name of the other. */
 export async function newSlug(table: 'products' | 'categories', name: string) {
   const base = slugify(name) || table.slice(0, 4);
-  const taken = await select<{ slug: string }>(`${table}?select=slug&slug=like.${base}*`);
-  return taken.some((t) => t.slug === base) ? `${base}-${crypto.randomUUID().slice(0, 4)}` : base;
+  const taken = (await Promise.all(['products', 'categories'].map((t) => select<{ slug: string }>(`${t}?select=slug&slug=eq.${base}`)))).flat();
+  return taken.length || isTaken(base) ? `${base}-${crypto.randomUUID().slice(0, 4)}` : base;
 }
 
 /** Saves something new under such an address. When somebody else takes it in the same moment, this one gets another. */
@@ -333,7 +336,7 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
     }
     case 'about': {
       const { type: _type, kind, number, asked, ...given } = c, table = { order: 'orders', repair: 'repair_bookings', trade_in: 'trade_in_requests' }[kind];
-      const own = { order: ['expected', 'courier_url', 'pay_how', 'paid_on', 'cancel_reason', 'responsible', 'remind_at', 'remind_text'], repair: ['pay_how', 'responsible', 'remind_at', 'remind_text'], trade_in: ['responsible', 'remind_at', 'remind_text'] }[kind];
+      const own = { order: ['expected', 'courier_url', 'pay_how', 'paid_on', 'cancel_reason', 'responsible', 'remind_at', 'remind_text'], repair: ['pay_how', 'responsible', 'remind_at', 'remind_text', 'came_in'], trade_in: ['responsible', 'remind_at', 'remind_text', 'offer_until'] }[kind];
       const patch: Record<string, unknown> = Object.fromEntries(Object.entries(given).filter(([name, value]) => own.includes(name) && value !== undefined));
       // Another time rings again.
       if ('remind_at' in patch) patch.reminded = false;

@@ -14,7 +14,7 @@ const to = whatsappLink(shop, '')!.split('?')[0];
   <div class="field">
     <label for={id}>What is wrong with your iPhone?</label>
     <textarea id={id} name="text" rows="5" maxlength="1500" aria-describedby={`${id}-hint`}></textarea>
-    <p class="hint" id={`${id}-hint`} data-hint>Write the model too, if you know it.</p>
+    <p class="hint" id={`${id}-hint`} data-hint>Write the model too, if you know it. In the chat you can add a photo of the damage.</p>
     <p class="error" id={`${id}-wrong`} role="alert" data-wrong></p>
   </div>
   <button class="btn lime wide"><Icon name="whatsapp" size={22} />Send on WhatsApp</button>

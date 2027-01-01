@@ -1,11 +1,11 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { asOwner, expect, newProduct, phoneNumber, rest, restHeaders as headers, signIn, test } from './helpers';
+import { asOwner, expect, freshDesk, newProduct, phoneNumber, rest, restHeaders as headers, signIn, test } from './helpers';
 
 // More about the goods: what goes with them, where they lie, when they go up, what they cost before, who looks for them.
 const fine = async (page: Page, part = 'body') => expect((await new AxeBuilder({ page }).include(part).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
 const gone = (page: Page, ids: number[]) => page.request.delete(`${rest}/products?id=in.(${ids})`, { headers });
-const reopen = async (page: Page, hash: string) => { await page.goto(`/admin#${hash}`); await page.reload(); };
+const reopen = freshDesk;
 const narrow = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
 
 test('somebody who looks for a pre-owned iPhone stands on a list, with a message ready as soon as one is there', async ({ page, request }) => {
@@ -136,7 +136,8 @@ test('what is gone for good goes into the archive, out of every list, and comes 
 
 test('prices and pieces of many are typed in one list, and the shelf is counted box by box', async ({ page, request }) => {
   await asOwner(request);
-  const word = `Yt${crypto.randomUUID().slice(0, 5)}`, [a, b] = await Promise.all([20, 30].map((price, i) => newProduct(request, { name_en: `${word} ${i}`, price })));
+  // The 0 in the middle stands in both names, so this only works when the whole name counts first.
+  const word = `Yt0${crypto.randomUUID().slice(0, 5)}`, [a, b] = await Promise.all([20, 30].map((price, i) => newProduct(request, { name_en: `${word} ${i}`, price })));
   const now = async () => (await (await request.get(`${rest}/products?id=in.(${a.id},${b.id})&select=price,stock&order=price`, { headers })).json()).map((p: { price: number; stock: number }) => [Number(p.price), p.stock]);
   try {
     await page.setViewportSize({ width: 390, height: 844 });

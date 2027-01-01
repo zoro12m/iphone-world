@@ -13,6 +13,7 @@ import Page from '~/layouts/Page.astro';
 import { whatsappLink } from '~/config/shop';
 import { getCatalog, isAvailable, isGone, pageCache } from '~/lib/catalog';
 import { arrange, best } from '~/lib/home';
+import { money } from '~/lib/money';
 import { siteSchema, storeSchema } from '~/lib/schema';
 import { getShop } from '~/lib/shop';
 import { groupOf, groups, isAccessory, onSale, ownCategories } from '~/lib/kind';
@@ -31,15 +32,17 @@ const used = new Set<Product>(), first = new Set([...banner.slice(0, 1).map((b) 
 const count = (n: number) => (n === 1 ? '1 product' : `${n} products`);
 const photo = (list: Product[]) => { const all = best(list).filter((p) => p.images.length), p = all.find((x) => !used.has(x) && !first.has(x)) ?? all.find((x) => !used.has(x)) ?? all[0]; if (p) used.add(p); return p ? small(p.images[0].url) : null; };
 const parts = [
-  ...groups.filter((g) => g.tile).map((g) => ({ name: g.name as string, href: `/shop?show=${g.slug}`, list: goods.filter((p) => groupOf(p) === g.slug) })),
-  ...ownCategories(goods).map((c) => ({ name: c.name, href: `/shop?show=${c.slug}`, list: goods.filter((p) => groupOf(p) === c.slug && !isAccessory(p)) })),
-  { name: 'Everything else', href: '/shop?show=other', list: goods.filter((p) => groupOf(p) === 'other') },
+  ...groups.filter((g) => g.tile).map((g) => ({ name: g.name as string, href: `/shop/${g.slug}`, list: goods.filter((p) => groupOf(p) === g.slug) })),
+  ...ownCategories(goods).map((c) => ({ name: c.name, href: `/shop/${c.slug}`, list: goods.filter((p) => groupOf(p) === c.slug && !isAccessory(p)) })),
+  { name: 'Everything else', href: '/shop/other', list: goods.filter((p) => groupOf(p) === 'other') },
   { name: 'On sale', href: '/sale', list: goods.filter((p) => onSale(p) && isAvailable(p)) },
 ].filter((p) => p.list.length).map(({ list, ...p }) => ({ ...p, text: count(list.length), photo: photo(list) }));
 const chat = Boolean(whatsappLink(shop, ''));
+// The lowest price the owner typed. A repair that is free says nothing about what the others cost.
+const repairFrom = Math.min(...found.repairPrices.map((r) => Number(r.price)).filter((n) => n > 0), Infinity);
 const ways = [
   ...parts,
-  { name: 'Repairs', href: '/repair', text: chat || !found.repairPrices.length ? 'Ask for a price' : 'See the price first', photo: '/photos/tile-repair-500.webp' },
+  { name: 'Repairs', href: '/repair', text: repairFrom < Infinity ? `From ${money(repairFrom)}` : 'Ask for a price', photo: '/photos/tile-repair-500.webp' },
   { name: 'Trade in', href: '/trade-in', text: found.tradeInValues.length ? 'Get an estimate' : 'Ask for an offer', photo: '/photos/tile-owned-500.webp' },
 ];
 
@@ -50,6 +53,8 @@ const schema = [storeSchema(shop, base), siteSchema(shop, base)];
 <Page title={shop.name} description="Buy new and pre-owned iPhones, get a price for a repair or trade in your old iPhone at iPhone World in Tripoli, Lebanon. Pay cash when you get it." schema={schema}>
   <Hero next={goods.some(isAccessory) ? 'fits' : !chat && found.repairPrices.length ? 'prices' : 'repair'} />
   {shop.brands.length > 0 && <Brands names={shop.brands} />}
+  {/* Only for somebody who came back and left something in the bag. */}
+  <div class="wrap left" data-left hidden><p><span>In your bag</span><b></b></p><a class="btn" href="/checkout">Go to my bag</a></div>
   {shop.home.parts.filter((p) => p.on).map(({ key }) => <>
   {key === 'banner' && <Arrivals items={banner} />}
 
@@ -81,8 +86,24 @@ const schema = [storeSchema(shop, base), siteSchema(shop, base)];
   <div class="last"></div>
 </Page>
 
+<script>
+  import { bagLines, onBag } from '~/client/bag';
+
+  const box = document.querySelector<HTMLElement>('[data-left]');
+  const show = () => {
+    const [first, ...more] = bagLines();
+    if (!box) return;
+    box.hidden = !first;
+    if (first) box.querySelector('b')!.textContent = `${first.name}${more.length ? ` and ${more.length} more` : ''}`;
+  };
+  show();
+  onBag(show);
+</script>
+
 <style>
   .last { height: var(--part); }
+  .left { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 32px; } .left[hidden] { display: none; }
+  .left p { display: grid; min-width: 0; margin: 0; } .left span { color: var(--text-soft); font-size: 0.875rem; } .left b { overflow: hidden; color: var(--ink); text-overflow: ellipsis; white-space: nowrap; } .left .btn { flex: none; }
   .ways { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .ways a { display: grid; align-content: start; height: 100%; padding: 8px 8px 16px; border-radius: var(--r3); background: #fff; box-shadow: var(--low); text-decoration: none; transition: transform 240ms var(--out), box-shadow 240ms var(--out); }
   .ways .shot { aspect-ratio: 1.25; } .ways .shot:not(.full) .photo { padding: 8%; } .ways b { margin-top: 16px; padding-inline: 8px; color: var(--ink); font: 600 1rem/24px var(--head); letter-spacing: -0.02em; } .ways small { padding-inline: 8px; color: var(--text-soft); font-size: 0.875rem; line-height: 20px; }

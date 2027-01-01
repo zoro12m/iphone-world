@@ -366,6 +366,11 @@ and shows once it is there.
    typed in one list, counting the shelf with the camera, and "did not find yours?". On the way: a form at the end of the shop lost its first tap, because leaving a field drew the list again
 4. **Numbers and the team**: where visits begin and where they end, days and hours, towns, returning customers, who sold what, what the stock is worth, a goal and an alert about the day, a note for everybody, notes about customers, who changed what,
    where the desk is signed in, a second step to sign in, a computer of everybody, stolen passwords refused, a copy every day instead of every week, and forgetting a customer, or an account, when they ask
+5. **The shop for customers**: an address for each part of the shop, filters for the lowest price, the plug and the power, words the owner teaches the search, the last searches, the delivery area on a product with the day it comes, a bag as a link for somebody else,
+   an order that waits for the internet, a page for no internet, the shop on the Home Screen, a last day for an offer, what is left to pay with their phone, a bought phone that goes straight into the shop with its paper, what a question is about, and the number of what waits on the icon of the desk
+6. **Small ones at the end**: the next page is fetched while somebody rests on its link, the state a phone was in when it came for a repair, customers found by what they bought and by their yes to offers, and a test that fails when a page grows heavy.
+   On the way a mistake was found and put right: what somebody typed in the moment a box of the desk was drawn could disappear again (`useFollow`).
+   And when a total grew in the very moment somebody tapped “Place order”, the order went out with a number nobody had read. Within a second of such a change the bag now asks first (`Checkout.tsx`)
 
 ## Ready for 1,000 users?
 

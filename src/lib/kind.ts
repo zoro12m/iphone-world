@@ -39,6 +39,10 @@ export const groups = [
 /** Addresses of the shop page that already mean something else. */
 const taken = new Set<string>([...groups.map((g) => g.slug), 'all', 'accessories', 'deals']);
 
+/** A part has an address of its own: /shop/case. Only "everything" is the shop itself. A product never gets one of these names (`freeSlug` in the desk). */
+export const partPath = (slug: string) => (slug === 'all' ? '/shop' : `/shop/${slug}`);
+export const isTaken = (slug: string) => taken.has(slug);
+
 type Grouped = Pick<Product, 'name_en' | 'condition' | 'category'>;
 
 /** Which part of the shop a product is in: one of the groups above, or its own category when the name says nothing (an iPad, a watch). */

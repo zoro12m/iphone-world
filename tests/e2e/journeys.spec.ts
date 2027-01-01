@@ -128,11 +128,29 @@ test.describe('ordering with trouble on the way', () => {
     await place(page).click();
     await expect(page.locator('.co').getByRole('alert').first()).toBeVisible();
     await expect(page.getByLabel('Town or city')).toHaveValue('Test town');
+    // It waits, and says so. Online again, it goes out by itself.
+    await expect(page.locator('.co').getByRole('alert').first()).toContainText('Your order waits here');
     await context.setOffline(false);
-    await place(page).click();
     await expect(page.getByText(/IW-[A-Z0-9]+/).first()).toBeVisible({ timeout: 15_000 });
     expect(await orders()).toHaveLength(1);
     expect(await stockOf(request, p.id)).toBe(4);
+  });
+
+  test('an order that waits for a connection does not go out when somebody says no, or changes something', async ({ page, request, context }) => {
+    const { orders } = await start(page, request);
+    for (const stop of [() => page.getByRole('button', { name: 'Do not send it by itself' }).click(), () => page.getByLabel('Full name').fill('Somebody else')]) {
+      await expect(place(page)).toBeEnabled();
+      await context.setOffline(true);
+      await place(page).click();
+      await expect(page.getByText('Your order waits here')).toBeVisible();
+      await stop();
+      await expect(page.getByText('Your order waits here')).toHaveCount(0);
+      await context.setOffline(false);
+      await page.waitForTimeout(600);
+      expect(await orders()).toHaveLength(0);
+    }
+    await place(page).click();
+    await expect.poll(async () => (await orders()).length, { timeout: 10_000 }).toBe(1);
   });
 
   test('two quick taps are one order, and going back does not bring the bag again', async ({ page, request }) => {
@@ -157,6 +175,8 @@ test.describe('ordering with trouble on the way', () => {
     await place(page).click();
     await expect(page.locator('.co').getByRole('alert').first()).toContainText('The total is now $28');
     expect(await orders()).toHaveLength(0);
+    // A second tap within a second is no answer: nobody has read the new total yet.
+    await page.waitForTimeout(1000);
     await place(page).click();
     await expect(page.getByText(/IW-[A-Z0-9]+/).first()).toBeVisible({ timeout: 15_000 });
     expect(Number((await orders())[0].total)).toBe(28);

@@ -1,0 +1,1 @@
+{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"href_matches":["/admin*","/api/*","/account*","/track*","/checkout*","/video/*","/img/*"]}}]},"eagerness":"moderate"}]}

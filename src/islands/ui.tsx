@@ -182,6 +182,20 @@ export function useKept(form: RefObject<HTMLFormElement | null>, name: string, f
   return () => { try { sessionStorage.removeItem(slot); } catch { /* Nothing was kept. */ } };
 }
 
+/**
+ * A value somebody can change, which follows what the shop has until they do. What was typed always wins: also when a colleague changes it in between, and when somebody
+ * begins to type while the page is still being drawn.
+ */
+export function useFollow<T>(now: T) {
+  const [value, set] = useState(now), was = useRef(now);
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = now;
+    if (before !== now) set((v) => (v === before ? now : v));
+  }, [now]);
+  return [value, set] as const;
+}
+
 export const values = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>;
 /** "Fri 1 January", and with its year as soon as that is another one: a warranty until 1 January is not over tomorrow. */
 export const niceDate = (iso: string) => { const d = new Date(iso.length === 10 ? `${iso}T12:00` : iso); return d.toLocaleDateString('en-GB', d.getFullYear() === new Date().getFullYear() ? { weekday: 'short', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long', year: 'numeric' }); };

@@ -7,3 +7,9 @@ document.querySelectorAll<HTMLElement>('[data-open]').forEach((el) => {
   say();
   setInterval(say, 60_000);
 });
+/** While the shop is closed, a message waits. `data-answer` says until when, so nobody thinks it got lost. */
+document.querySelectorAll<HTMLElement>('[data-answer]').forEach((el) => {
+  const { next } = openFrom(JSON.parse(el.dataset.answer!) as OpenFacts);
+  el.hidden = !next;
+  if (next) el.textContent = `We are closed now and answer ${next}.`;
+});

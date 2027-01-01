@@ -123,7 +123,7 @@ test('a lost reply never makes a second order', async ({ page, request }) => {
     return route.fulfill({ response: reply });
   });
   await page.locator('.cargo').click();
-  await expect(page.locator('.notice.bad')).toContainText('No connection');
+  await expect(page.locator('.notice.bad')).toContainText('There is no connection just now');
   await expect(page.locator('.truck')).toHaveAttribute('data-phase', 'ready');
   await page.locator('.cargo').click();
   await expect(page.getByRole('heading', { name: 'We have your order' })).toBeVisible();
@@ -322,6 +322,32 @@ test('when the prices cannot be checked, the total is called an estimate, and on
   await expect(page.locator('.sum dt')).not.toHaveText('About');
 });
 
+test('a total that grows in the moment of the tap is asked about first', async ({ page, browser, baseURL }) => {
+  const staff = await browser.newContext({ baseURL });
+  await asOwner(staff.request);
+  const p = await newProduct(staff.request);
+  await page.goto(`/shop/${p.slug}`);
+  await addToBag(page);
+  let answer = () => {};
+  const held = new Promise<void>((go) => { answer = go; });
+  await page.route('**/api/quote', async (route) => { await held; await route.continue(); });
+  await page.goto('/checkout');
+  await choose(page, 'I will pick it up');
+  await page.getByLabel('Full name').fill('Test Person');
+  await page.getByLabel('Phone number').fill(phoneNumber());
+  await expect(page.locator('.sum dd')).toHaveText('$20');
+  expect((await staff.request.patch(`${rest}/products?id=eq.${p.id}`, { headers: restHeaders, data: { price: 26 } })).ok()).toBe(true);
+  // The finger is on its way while the new total arrives: nobody can have read it.
+  await page.evaluate(() => new MutationObserver((_, o) => { if (document.querySelector('.sum dd')?.textContent === '$26') { o.disconnect(); document.querySelector<HTMLElement>('.cargo')!.click(); } }).observe(document.body, { subtree: true, childList: true, characterData: true }));
+  answer();
+  await expect(page.locator('.notice.bad')).toContainText('The total is now $26');
+  await expect(page.getByRole('heading', { name: 'We have your order' })).toHaveCount(0);
+  await page.waitForTimeout(1000);
+  await page.locator('.cargo').click();
+  await expect(page.getByRole('heading', { name: 'We have your order' })).toBeVisible();
+  await staff.close();
+});
+
 test('a price that changes while somebody orders is asked about before anything is ordered', async ({ page, browser, baseURL }) => {
   const staff = await browser.newContext({ baseURL });
   await asOwner(staff.request);
@@ -339,7 +365,8 @@ test('a price that changes while somebody orders is asked about before anything 
   await expect(page.locator('.sum dd')).toHaveText('$26');
   await expect(page.locator('.lines')).toContainText('Now $26. It was $20 when you added it.');
   await expect(page.getByRole('heading', { name: 'We have your order' })).toHaveCount(0);
-  // Seen and agreed, so the second time it goes through.
+  // Seen and agreed, so the second time it goes through. Not within the same second: that is only the other half of a double tap.
+  await page.waitForTimeout(1000);
   await page.locator('.cargo').click();
   await expect(page.getByRole('heading', { name: 'We have your order' })).toBeVisible();
   await staff.close();

@@ -8,7 +8,7 @@ import { own } from '~/lib/bidi';
 import { money } from '~/lib/money';
 import { answers } from '~/lib/wishes';
 import { unlisted } from '~/lib/pieces';
-import { askNow, isDue, unhappy, useMinute } from './DeskAbout';
+import { askNow, isDue, offerEnds, unhappy, useMinute } from './DeskAbout';
 import { AlertCard } from './DeskAlerts';
 import Cash from './DeskCash';
 import { differencesOf } from './DeskCheck';
@@ -77,6 +77,7 @@ const Glance = ({ data, save, alerts }: Screen) => {
     ['clock', late(data.orders), 'order without news for 2 days', 'orders without news for 2 days', 'Orders', 'late'],
     ['clock', late(data.repairs), 'repair without news for 2 days', 'repairs without news for 2 days', 'Repairs', 'late'],
     ['clock', late(data.tradeIns), 'trade-in without news for 2 days', 'trade-ins without news for 2 days', 'Trade-ins', 'late'],
+    ['trade', data.tradeIns.filter((t) => offerEnds(t)).length, 'offer for a phone ends soon', 'offers for phones end soon', 'Trade-ins', 'ends'],
     ['call', back.length, 'person to tell it is back', 'people to tell it is back', 'Products', 'waiting'],
     ['call', answers(data.wishes, data.products).filter((a) => a.found.length).length, 'person looks for something you have now', 'people look for something you have now', 'Products', 'waiting'],
     ['box', shown.filter((p) => unlisted(p).length).length, 'product with pieces nobody can order', 'products with pieces nobody can order', 'Products', 'loose'],

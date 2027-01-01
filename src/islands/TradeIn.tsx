@@ -3,6 +3,7 @@ import { keepRef } from '~/client/mine';
 import { myPhone } from '~/client/phone';
 import { send, submissionKey } from '~/client/send';
 import { whatsappLink } from '~/config/shop';
+import { iphones, modelOf } from '~/lib/fit';
 import { money } from '~/lib/money';
 import { batteries, conditions, estimate, leftToPay } from '~/lib/trade-in';
 import type { TradeInValue } from '~/lib/types';
@@ -50,6 +51,9 @@ export default function TradeIn({ prices, phones = [], whatsapp }: Props) {
   const range = size ? estimate(Number(size.value), condition || 'flawless', battery) : { low: 0, high: 0 };
   const next = phones.find((p) => label(p) === wanted);
   const pay = next && size && condition ? leftToPay(next.price, range) : null;
+  /** Not chosen yet: the three cheapest phones that are newer than theirs, each with what is left to pay. Nobody trades in for an older one. */
+  const age = (name: string) => iphones.indexOf(modelOf(name) ?? ''), mine = age(model);
+  const ideas = !next && size && condition ? phones.filter((p) => p.price > range.high && age(p.name) >= 0 && age(p.name) < mine).sort((a, b) => a.price - b.price).filter((p, i, all) => all.findIndex((x) => x.name === p.name) === i).slice(0, 3) : [];
   const low = useCount(range.low);
   const high = useCount(range.high);
 
@@ -146,6 +150,10 @@ export default function TradeIn({ prices, phones = [], whatsapp }: Props) {
             {pay ? <p aria-live="polite">{pay.high === 0 ? 'Your phone covers it' : 'Left to pay, about'}{pay.high > 0 && <b class="num">{pay.low === pay.high ? money(pay.high) : `${money(pay.low)} to ${money(pay.high)}`}</b>}</p> : <p>We take off what your phone is worth.</p>}
             <a class="link" href={next.href}>See this phone</a>
           </div>
+        )}
+        {ideas.length > 0 && (
+          <div class="ti-next ti-ideas"><p>With your phone you pay about</p>
+            <ul>{ideas.map((p) => { const left = leftToPay(p.price, range); return <li key={label(p)}><button type="button" onClick={() => setWanted(label(p))}><span>{label(p)}</span><b class="num">{money(left.high)}</b></button></li>; })}</ul></div>
         )}
         <p class="ti-small">{size && 'This is an estimate of today. '}The price depends on the glass, the battery and whether everything works, and we {size ? 'confirm' : 'agree'} it after we check the phone.</p>
         <Field label="Your name" name="name" autocomplete="name" error={fields.name} required />

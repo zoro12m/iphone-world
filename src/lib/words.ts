@@ -82,6 +82,21 @@ function meant(word: string, known: Iterable<string>): string | null {
   return best;
 }
 
+/** Words the owner taught the search, like "جراب = case": what people type, and the word of the shop it stands for. They come from the database, so each page hands them in. */
+let taught: [RegExp, string][] = [];
+let lesson = '';
+export function teach(lines: string) {
+  if (lines === lesson) return;
+  lesson = lines;
+  taught = lessons(lines).map(([said, means]) => [new RegExp(`(?<= )${said.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?= )`, 'g'), means]);
+}
+/** What was written there, line by line. A line without both sides says nothing. */
+export const lessons = (lines: string): [string, string][] => lines.split('\n').flatMap((line) => {
+  const [left = '', right = ''] = line.split('='), means = plain(right);
+  return means ? left.split(/[,،]/).map(plain).filter((w) => w && w !== means).map((w): [string, string] => [w, means]) : [];
+});
+const asTaught = (text: string) => (taught.length ? taught.reduce((t, [said, means]) => t.replace(said, means), ` ${text} `).trim() : text);
+
 export interface Meant {
   /** One entry for each word that counts. Other words for the same thing stand behind it, with a bar between them. */
   words: string[];
@@ -104,7 +119,7 @@ export function understand(question: string, known?: Iterable<string>): Meant {
   if (price) text = text.replace(price[0], ' ');
   const low = cheap.test(text);
   if (low) text = text.replace(cheap, ' ');
-  let said = plain(text).split(' ').filter((w) => w && !filler.has(w));
+  let said = asTaught(plain(text)).split(' ').filter((w) => w && !filler.has(w));
   // "phone number" asks for the number of the shop.
   if (said.includes('number')) said = said.filter((w) => !phoneWords.has(w));
   // "phone case" is a case, and "phone" alone is every phone.
@@ -153,3 +168,10 @@ export const goes = (fit: string, name: string, phone: string) => fit === '*' ||
 
 /** Every word of these texts once. */
 export const wordsIn = (texts: Iterable<string>) => { const all = new Set<string>(); for (const t of texts) for (const w of t.split(' ')) if (w.length > 2) all.add(w); return all; };
+
+/** The first words of a description that say something its name does not. Few, because the page of the shop carries them for every product. */
+export function below(description: string | null, name: string, most = 14): string {
+  if (!description) return '';
+  const known = new Set(plain(name).split(' '));
+  return [...new Set(plain(description.slice(0, 600)).split(' '))].filter((w) => w.length > 3 && !filler.has(w) && !known.has(w)).slice(0, most).join(' ');
+}

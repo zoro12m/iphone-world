@@ -4,7 +4,7 @@ import Reach from './Reach.astro';
 import { whatsappLink, type Shop } from '~/config/shop';
 
 /** The end of every page: how to reach the shop, then where everything is. On black, in the same letters and corners as the rest. */
-const { shop } = Astro.props as { shop: Shop };
+const { shop, asks } = Astro.props as { shop: Shop; asks: string };
 const known = Boolean(shop.address || shop.phone || whatsappLink(shop, '') || shop.email || shop.hours || shop.instagram || shop.facebook || shop.tiktok);
 // The page to contact the shop has all of this already.
 const reach = known && !/^\/contact\/?$/.test(Astro.url.pathname);
@@ -19,7 +19,7 @@ const ends: [string, [string, string][]][] = [
     {reach && (
       <div class="end-top" data-chat-waits>
         <div class="end-say"><p class="eyebrow">Contact</p><h2>Questions? Ask the shop.</h2></div>
-        <address><Reach at="end" /></address>
+        <address><Reach at="end" asks={asks} /></address>
       </div>
     )}
     <div class="end-links">

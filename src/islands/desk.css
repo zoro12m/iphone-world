@@ -377,6 +377,7 @@ footer.dk-savebar { display: flex; flex-wrap: wrap; align-items: center; gap: 10
 /* ---------------------------------------------------------------- the paper slip: one order or repair */
 /* On paper: a letter of the shop, src/islands/DeskPaper.tsx, and the order or the repair without anything only staff need. */
 .dk-phone, .dk-paper { display: none; }
+.dk .dk-blank { display: flex; align-items: flex-end; gap: 12px; min-height: 10mm; margin: 0; } .dk-blank i { flex: 1; border-bottom: 1px solid #141512; }
 @media print {
   html { background: #fff; } .dk { display: block; background: none; font-size: 11pt; } .dk :is(.dk-side, .dk-top, .dk-dock, .dk-head, .dk-switch, .dk-up, .dk-left, .dk-said, .dk-steps, .dk-act, .dk-late, .dk-back, .dk-x, .dk-status, .dk-links, .dk-note, .dk-pane footer, .dk-pane section:has(.dk-history), .dk-person .soft, .dk-inledger, .dk-gift, .dk-hand .notice, .dk-about, .dk-rated, .dk-pane .notice, .dk-screen, .dk-paper-head + header) { display: none !important; }
   .dk .dk-main { padding: 0; } .dk-main:has(.dk-pane):not(:has(.dk-paper))::before { content: 'iPhone World'; font-size: 1.75rem; font-weight: 740; } .dk-pane { position: static; width: auto; max-width: none; margin: 0; border: 0; overflow: visible; } .dk-pane > :is(header, section) { padding-inline: 0; } .dk-phone { display: block; }

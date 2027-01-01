@@ -25,20 +25,25 @@ export interface Good extends Look {
   battery?: number;
   /** Its place among what sells best: 1 is the best. How many were sold stays with the shop. */
   sells?: number;
+  /** The ends of a cable or a charger, and the most it gives in watts. */
+  plugs?: string[];
+  watts?: number;
+  /** Words that stand only in its description. */
+  more?: string;
 }
 export interface Item {
-  look: Look; choices: Choice[]; photos?: Record<string, string>; parts: string[]; fit?: string; order: number; id: number; brand: string; model: string; battery: number; sells: number;
+  look: Look; choices: Choice[]; photos?: Record<string, string>; parts: string[]; fit?: string; order: number; id: number; brand: string; model: string; battery: number; sells: number; plugs: string[]; watts: number; more: string;
   /** Everything people may search it by, and its name alone, the way `plain` writes them. Made when somebody searches, and not before. */
   readonly text: string;
   readonly name: string;
 }
 
 /** `names`: what the parts of the shop are called, because people search for those words too. */
-export const itemsOf = (goods: Good[], names: Record<string, string>): Item[] => goods.map(({ part, brand, also, choices: short, photos, id, model = '', battery = 0, sells = 9999, ...look }, order) => {
+export const itemsOf = (goods: Good[], names: Record<string, string>): Item[] => goods.map(({ part, brand, also, choices: short, photos, id, model = '', battery = 0, sells = 9999, plugs = [], watts = 0, more = '', ...look }, order) => {
   const choices = lengthen(short);
   let text: string | undefined, name: string | undefined;
   return {
-    look, choices, photos, order, fit: look.fits, id, brand: brand ?? '', model, battery, sells,
+    look, choices, photos, order, fit: look.fits, id, brand: brand ?? '', model, battery, sells, plugs, watts, more: ` ${more} `,
     parts: ['all', part, ...(look.fits ? ['accessories'] : []), ...(look.was ? ['deals'] : [])],
     get text() { return (text ??= ` ${plain([look.name, brand, names[part], look.owned ? 'used' : '', look.was ? 'sale' : '', ...new Set(choices.flatMap((c) => [c.color, c.storage])), look.fits?.startsWith('|') ? look.fits.replaceAll('|', ' ') : also].join(' '))} `); },
     get name() { return (name ??= ` ${plain(look.name)} `); },
@@ -53,6 +58,9 @@ export interface Asked extends Wish {
   model?: string;
   /** At least so much battery, in percent. Only what staff wrote down counts. */
   battery?: number;
+  plugs?: string[];
+  /** At least so many watts. */
+  watts?: number;
 }
 /** Every word of the shop once, for one reading of its goods. */
 const known = new WeakMap<Item[], Set<string>>();
@@ -64,16 +72,30 @@ export function askedIn(items: Item[], text: string) {
 }
 export const wordsOf = (text: string) => understand(text).words;
 
-export const looks = (x: Item, a: Pick<Asked, 'show' | 'words'>) => {
-  const mine = x.fit ? phoneIn(a.words) : null;
-  return x.parts.includes(a.show) && (mine ? mine.rest : a.words).every((w) => stands(w)(x.text)) && (!mine || goes(x.fit!, x.name, mine.phone));
+const said = (x: Item, words: string[], below?: Set<string>) => {
+  const mine = x.fit ? phoneIn(words) : null;
+  return (mine ? mine.rest : words).every((w) => stands(w)(x.text) || (below?.has(w) && stands(w)(x.more))) && (!mine || goes(x.fit!, x.name, mine.phone));
 };
+/** What a thing is stands in its name. AirPods "in their case" are no answer to "case", also when there is no case at all. */
+const KINDS = /^(iphone|phone|case|cover|charger|cable|adapter|protector|glass|new|used|sale)s?$/;
+/** The words that stand nowhere but in a description. A phone that "comes with a cable" is no answer to "cable", so a description is read only for these. */
+const buried = new WeakMap<Item[], Map<string, boolean>>();
+function below(items: Item[], words: string[]) {
+  const before = buried.get(items) ?? new Map<string, boolean>();
+  buried.set(items, before);
+  for (const w of words) if (!before.has(w)) before.set(w, !KINDS.test(w) && !items.some((x) => stands(w)(x.text)) && items.some((x) => stands(w)(x.more)));
+  return new Set(words.filter((w) => before.get(w)));
+}
+export const looks = (x: Item, a: Pick<Asked, 'show' | 'words'>, rare?: Set<string>) => x.parts.includes(a.show) && said(x, a.words, rare);
+/** Whether anything in the whole shop has these words, whatever else is chosen. */
+export const has = (items: Item[], words: string[]) => { const rare = below(items, words); return items.some((x) => said(x, words, rare)); };
 /** How well a name answers the words: an iPhone 16 before a case for it, and before an iPhone 16 Pro Max. */
 const answers = (x: Item, words: string[]) => (x.fit?.includes(`|${phoneIn(words)?.phone}|`) ? 4 : 0) + words.reduce((n, w) => n + (stands(w)(x.name) ? 3 : 0), 0) + (x.name.startsWith(` ${words.join(' ')} `) ? 3 : 0) - x.name.length / 100;
 /** The same is true of every piece of it, so these are asked of the product. */
-const kind = (x: Item, a: Asked) => (!a.brands?.length || a.brands.includes(x.brand)) && (!a.state || (a.state === 'owned') === Boolean(x.look.owned)) && (!a.model || x.model === a.model) && (!a.battery || x.battery >= a.battery);
+const kind = (x: Item, a: Asked) => (!a.brands?.length || a.brands.includes(x.brand)) && (!a.state || (a.state === 'owned') === Boolean(x.look.owned)) && (!a.model || x.model === a.model) && (!a.battery || x.battery >= a.battery)
+  && (!a.plugs?.length || a.plugs.some((p) => x.plugs.includes(p))) && (!a.watts || x.watts >= a.watts);
 /** What is right apart from size, colour, price and stock. */
-export const near = (items: Item[], a: Asked) => items.filter((x) => looks(x, a) && kind(x, a) && suits(x.fit, a));
+export const near = (items: Item[], a: Asked) => { const rare = below(items, a.words); return items.filter((x) => looks(x, a, rare) && kind(x, a) && suits(x.fit, a)); };
 export const total = (items: Item[], a: Asked) => near(items, a).filter((x) => matches(x.choices, a)).length;
 
 export interface Found { x: Item; m: Match; /** Their words name a size or a colour of it: "iphone 15 pro 512 black". */ named: boolean }
@@ -109,7 +131,7 @@ export function dress({ x, m, named }: Found, a: Asked): Look {
   const { look } = x, price = m.best.price;
   // The phone in the picture has the colour they asked for, when there is a photo of it.
   const own = (a.families.length > 0 || named) && x.photos?.[m.best.color], shown: Look = own ? { ...look, photo: own, tint: m.best.color } : look;
-  if (x.choices.length < 2 || (!named && !a.sizes.length && !a.families.length && a.max === anything.max)) return shown;
+  if (x.choices.length < 2 || (!named && !a.sizes.length && !a.families.length && a.max === anything.max && !a.min)) return shown;
   const cheaper = price === null || (look.was ?? 0) > price;
   // A product that is gone altogether, or not here yet, says so already.
   const note: Look['note'] = look.preorder || x.choices.every((c) => c.left === 0) ? look.note

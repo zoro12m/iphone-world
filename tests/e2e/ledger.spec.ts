@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { shopDay } from '../../src/lib/day';
-import { asOwner, choose, expect, newProduct, phoneNumber, rest, restHeaders as headers, signIn, test } from './helpers';
+import { asOwner, choose, expect, freshDesk, newProduct, phoneNumber, rest, restHeaders as headers, signIn, test } from './helpers';
 
 // The shop has one ledger, so these come one after the other: see playwright.config.ts. The ledger here is made up: tests/support/gateway.mjs.
 test.describe.configure({ mode: 'default' });
@@ -617,7 +617,7 @@ async function accessories(request: APIRequestContext, qty = 2) {
 }
 const everything = ['phoneSale', 'income', 'expense'];
 const differs = (page: Page) => page.locator('.dk-differs > ul > li');
-const compare = async (page: Page) => { await page.goto('/admin#Ledger'); await page.reload(); await expect(page.locator('.dk-sides')).toBeVisible(); };
+const compare = async (page: Page) => { await freshDesk(page, 'Ledger'); await expect(page.locator('.dk-sides')).toBeVisible(); };
 
 test('what the ledger declines, takes out or books differently shows up until somebody sorts it out', async ({ page, request }) => {
   await linked(request);

@@ -114,3 +114,9 @@ export async function shift(page: Page, path: string) {
   await page.waitForTimeout(300);
   return page.evaluate(() => (window as unknown as { moved: number }).moved);
 }
+
+/** A place of the desk, as if its address was opened in a new window. A change of the address and a reload right behind it can meet a change the desk makes itself. */
+export async function freshDesk(page: Page, place: string) {
+  await page.goto('about:blank');
+  await page.goto(`/admin#${place}`);
+}

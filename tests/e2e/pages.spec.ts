@@ -30,7 +30,7 @@ test('the parts of the shop: one tap, and its products are in view', async ({ pa
 
   await part('Pre-owned iPhones').check();
   await expect(title).toHaveText('Pre-owned iPhones');
-  await expect(page).toHaveURL('/shop?show=pre-owned');
+  await expect(page).toHaveURL('/shop/pre-owned');
   await expect(first).toBeInViewport({ ratio: 0.5 });
   await expect(line).toBeInViewport({ ratio: 0.99 });
 

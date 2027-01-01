@@ -7,29 +7,29 @@ import { asSaid } from '~/lib/phone';
 import { getShop } from '~/lib/shop';
 
 /** Every way to reach the shop, each with its own name in front of it. Nothing is shown until staff fill it in under Settings in the desk. */
-interface Props { /** in the end of every page, or on the page to contact the shop */ at: 'end' | 'page' }
-const { at } = Astro.props;
+interface Props { /** in the end of every page, or on the page to contact the shop */ at: 'end' | 'page'; /** What the message begins with, so the shop knows what it is about. */ asks?: string }
+const { at, asks = 'I have a question' } = Astro.props;
 const shop = await getShop();
-const whatsapp = whatsappLink(shop, 'Hello iPhone World, I have a question');
+const whatsapp = whatsappLink(shop, `Hello iPhone World, ${asks}`), hours = openFacts(shop.hours, shop.daysOff);
 /** The name somebody has there, read from the address the desk keeps. */
 const handle = (url: string, label: string) => { const name = URL.canParse(url) && new URL(url).pathname.split('/').filter(Boolean).at(0)?.replace(/^@/, ''); return name && !/\.php$/.test(name) ? `@${name}` : label; };
 
 const ways = [
   shop.address && { icon: 'pin', label: shop.mapUrl ? 'Address, open the map' : 'Address', text: shop.address.join(', '), href: shop.mapUrl },
-  whatsapp && { icon: 'whatsapp', label: 'WhatsApp', text: 'Send us a message', href: whatsapp },
+  whatsapp && { icon: 'whatsapp', label: 'WhatsApp', text: 'Send us a message', href: whatsapp, answer: hours },
   shop.phone && { icon: 'call', label: 'Phone', text: asSaid(shop.phone), href: phoneLink(shop.phone) },
   shop.email && { icon: 'mail', label: 'Email', text: shop.email, href: `mailto:${shop.email}` },
   shop.instagram && { icon: 'instagram', label: 'Instagram', text: handle(shop.instagram, 'Our page'), href: shop.instagram },
   shop.facebook && { icon: 'facebook', label: 'Facebook', text: handle(shop.facebook, 'Our page'), href: shop.facebook },
   shop.tiktok && { icon: 'tiktok', label: 'TikTok', text: handle(shop.tiktok, 'Our page'), href: shop.tiktok },
-  shop.hours && { icon: 'clock', label: 'Opening hours', text: shop.hours.join('\n'), href: null, open: openFacts(shop.hours, shop.daysOff) },
-].filter(Boolean) as { icon: IconName; label: string; text: string; href: string | null; open?: string | null }[];
+  shop.hours && { icon: 'clock', label: 'Opening hours', text: shop.hours.join('\n'), href: null, open: hours },
+].filter(Boolean) as { icon: IconName; label: string; text: string; href: string | null; open?: string | null; answer?: string | null }[];
 ---
 {ways.length > 0 && (
   <ul class={`reach at-${at}`}>
     {ways.map((w) => {
       const Tag = w.href ? 'a' : 'div', [who, where] = w.icon === 'mail' ? w.text.split('@') : [];
-      return <li><Tag href={w.href ?? undefined} rel={w.href?.startsWith('http') ? 'noopener' : undefined}><span class="mark" aria-hidden="true"><Icon name={w.icon} /></span><span><small data-open={w.open || undefined}>{w.label}</small><b>{where ? <>{who}<wbr />@{where}</> : w.text}</b></span></Tag></li>;
+      return <li><Tag href={w.href ?? undefined} rel={w.href?.startsWith('http') ? 'noopener' : undefined}><span class="mark" aria-hidden="true"><Icon name={w.icon} /></span><span><small data-open={w.open || undefined}>{w.label}</small><b>{where ? <>{who}<wbr />@{where}</> : w.text}</b>{w.answer && <small data-answer={w.answer} hidden></small>}</span></Tag></li>;
     })}
   </ul>
 )}

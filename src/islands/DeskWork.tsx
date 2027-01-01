@@ -1,23 +1,23 @@
 import type { ComponentChildren, RefObject } from 'preact';
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import { lastVisitDay, orderSteps, repairName, repairSteps, tradeInSteps } from '~/config/services';
 import { own } from '~/lib/bidi';
 import { shopDay } from '~/lib/day';
 import { money } from '~/lib/money';
 import { noteParts } from '~/lib/spot';
-import { ask, attempt, dayName, Empty, say, Status, sure, Tabs, when } from './desk-parts';
+import { ask, attempt, dayName, Empty, onDay, say, Status, sure, Tabs, when } from './desk-parts';
 import { closed, followLink, fresh, linkTo, saidTo, statusName, waited, type Area, type Booking, type Customer, type Order, type Part, type Person, type Screen, type Trade } from './desk-types';
-import { About, askNow, Facts, Holds, HowWas, isDue, lateMessage, remindLine, unhappy, useMinute, waits } from './DeskAbout';
+import { About, askNow, Facts, Holds, HowWas, isDue, lateMessage, offerEnds, remindLine, unhappy, useMinute, waits } from './DeskAbout';
 import { ChangeOrder, TakeBack } from './DeskChange';
 import { InLedger } from './DeskCheck';
 import { KnownAs } from './DeskNotes';
 import { aboutPhone } from './DeskLedger';
-import { orderPaper, repairPaper, type Paper } from './DeskPaper';
+import { orderPaper, repairPaper, tradePaper, type Paper } from './DeskPaper';
 import { GiftHere } from './DeskGifts';
 import { Deliveries, Details, NewRepair, ParcelLabels, Watch, WhyNot } from './DeskDaily';
 import NewOrder from './DeskOrder';
-import { chat, Ico, niceDate, Note, useSubmit } from './ui';
+import { chat, Ico, niceDate, Note, useFollow, useSubmit } from './ui';
 
 const pickupSteps = orderSteps.filter((s) => s !== 'out_for_delivery');
 /** The button for the next step says what staff do. The status texts are written for the customer. */
@@ -141,9 +141,8 @@ function Agree({ order, item, save }: { order: string; item: Order['order_items'
 }
 
 function OrderNote({ order, save }: { order: Order; save: Part['save'] }) {
-  const [text, setText] = useState(order.admin_note ?? '');
+  const [text, setText] = useFollow(order.admin_note ?? '');
   const { busy, message, run } = useSubmit();
-  useEffect(() => setText(order.admin_note ?? ''), [order.admin_note]);
   return (
     <section class="dk-note" data-dirty={text !== (order.admin_note ?? '') || undefined}>
       <label class="field"><span>Note for the team</span><textarea rows={2} maxLength={2000} placeholder="Only staff see this" value={text} onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} /></label>
@@ -182,6 +181,7 @@ export function Repairs({ data, save, go, place }: Screen) {
           {r.warranty_until && <p>Warranty until {niceDate(r.warranty_until)}</p>}
           <p class="dk-screen">{visitOf(r) ? `${r.status === 'booked' ? 'They asked for' : 'Coming'} ${visitOf(r)}` : 'No day chosen'}</p>
           {r.details && <blockquote>{r.details}</blockquote>}
+          {r.came_in && <p>When it came in: <b>{own(r.came_in)}</b></p>}
         </Pane>
       )} />
   </>);
@@ -191,12 +191,13 @@ export function TradeIns({ data, save, go, place }: Screen) {
   const side = (t: Trade) => (t.offer != null ? money(Number(t.offer)) : Number(t.estimate_high) > 0 ? `${money(Number(t.estimate_low))} to ${money(Number(t.estimate_high))}` : 'No price yet');
   return (
     <Work<Trade> area="Trade-ins" kind="tradeIns" data={data} rows={data.tradeIns} go={go} place={place} heads={['Phone', 'Customer', 'Asked', 'Status', 'Offer']}
-      stages={[['new', 'To price', in_('requested')], ['offered', 'Offer sent', in_('offered')], ['accepted', 'Accepted', in_('accepted')]]}
+      stages={[['new', 'To price', in_('requested')], ['offered', 'Offer sent', in_('offered')], ['accepted', 'Accepted', in_('accepted')]]} more={[['ends', 'Offer ends', (t) => offerEnds(t)]]}
       empty={<Empty title="No trade-in requests yet">When somebody wants to trade in their phone, you see here what they have and which phone they would like.</Empty>}
-      line={(t) => ({ what: `${t.model}, ${t.storage}`, side: side(t) })}
+      line={(t) => ({ what: `${t.model}, ${t.storage}`, side: side(t), said: t.status === 'offered' && t.offer_until ? `${t.offer_until < shopDay() ? 'Ended' : 'Until'} ${onDay(t.offer_until)}` : undefined })}
       pane={(t, close) => (
-        <Pane key={t.number} row={t} data={data} close={close} all="All trade-ins" go={go} side={side(t)} steps={tradeInSteps} last={['declined', 'cancelled']} extra={!closed.has(t.status) && <About key={t.updated_at} row={t} kind="trade_in" data={data} save={save} />} amount={{ label: 'Your offer', value: t.offer, needed: { offered: 'Enter your offer first.' }, without: { accepted: noAmount, completed: noAmount } }}
-          words={t.status === 'offered' && t.offer != null ? `we can give you ${money(Number(t.offer))} for your ${t.model} (${t.number}). Is that good for you? You can say yes or no here: ${followLink(t)}` : t.status === 'accepted' ? `we agreed on your ${t.model}${t.offer != null ? ` for ${money(Number(t.offer))}` : ''}. Please back it up and turn off Find My before you bring it. Your reference is ${t.number}.` : undefined} onSave={(status, amount) => save({ type: 'trade_in', number: t.number, status, amount })}>
+        <Pane key={t.number} row={t} data={data} close={close} all="All trade-ins" go={go} side={side(t)} steps={tradeInSteps} last={['declined', 'cancelled']} paper={['accepted', 'completed'].includes(t.status) ? tradePaper(t, data.settings) : undefined}
+          foot={['accepted', 'completed'].includes(t.status) && <a class="btn small quiet" href={linkTo('Products', '', `trade-${t.number}`)}><Ico name="plus" size={18} />Sell it in the shop</a>} extra={!closed.has(t.status) && <About key={t.updated_at} row={t} kind="trade_in" data={data} save={save} />} amount={{ label: 'Your offer', value: t.offer, needed: { offered: 'Enter your offer first.' }, without: { accepted: noAmount, completed: noAmount } }}
+          words={t.status === 'offered' && t.offer != null ? `we can give you ${money(Number(t.offer))} for your ${t.model} (${t.number})${t.offer_until ? `. This offer stands until ${onDay(t.offer_until)}` : ''}. Is that good for you? You can say yes or no here: ${followLink(t)}` : t.status === 'accepted' ? `we agreed on your ${t.model}${t.offer != null ? ` for ${money(Number(t.offer))}` : ''}. Please back it up and turn off Find My before you bring it. Your reference is ${t.number}.` : undefined} onSave={(status, amount) => save({ type: 'trade_in', number: t.number, status, amount })}>
           <h3>{t.model}, {t.storage}</h3>
           <dl class="dk-facts">
             <div><dt>Condition</dt><dd>{t.condition[0].toUpperCase() + t.condition.slice(1).replace('_', ' ')}</dd></div>
@@ -218,7 +219,7 @@ export function Messages({ data, save, place }: Screen) {
     <>
       <Tabs area="Messages" label="Messages" at={answered ? 'answered' : ''} items={[{ key: '', label: 'To answer', n: data.messages.filter((m) => !m.read).length }, { key: 'answered', label: 'Answered' }]} />
       {rows.length ? <ul class="dk-msgs">{rows.map((m) => (
-        <li key={m.id} data-new={!m.read}><p><strong>{m.name}</strong><span class="soft">{when(m.created_at)}</span>{!m.read && lateMessage(m.created_at, data) && <span data-late="2">Waits for an answer</span>}{m.ref && <a class="link num" href={linkTo(m.ref.startsWith('RP') ? 'Repairs' : m.ref.startsWith('TI') ? 'Trade-ins' : 'Orders', '', m.ref)}>{m.ref}</a>}</p><p>{m.body}</p>
+        <li key={m.id} data-new={!m.read}><p><strong>{m.name}</strong><span class="soft">{when(m.created_at)}</span>{!m.read && lateMessage(m.created_at, data) && <span data-late="2">Waits for an answer</span>}{m.topic && <span class="soft">About {m.topic}</span>}{m.ref && <a class="link num" href={linkTo(m.ref.startsWith('RP') ? 'Repairs' : m.ref.startsWith('TI') ? 'Trade-ins' : 'Orders', '', m.ref)}>{m.ref}</a>}</p><p>{m.body}</p>
           <p class="dk-links"><a class="btn small" href={chat(m.phone, `Hello ${m.name}, `)} target="_blank" rel="noopener">Reply on WhatsApp</a><a class="btn small quiet" href={`tel:${m.phone}`}>Call {m.phone}</a>
             <button class="link" type="button" onClick={() => attempt(() => save({ type: 'message_read', id: m.id, read: !m.read }), m.read ? 'Back under To answer' : 'Marked as answered')}>{m.read ? 'Not answered yet' : 'Mark as answered'}</button>
             {m.read && <button class="link dk-bad" type="button" onClick={() => sure({ title: `Delete the message from ${m.name}?`, yes: 'Delete it' }, () => save({ type: 'message_delete', id: m.id }), 'The message is deleted')}>Delete</button>}</p></li>
@@ -323,16 +324,13 @@ function Pane({ row, data, close, all, go, side, steps, last, amount, visit, pap
   const at = steps.indexOf(row.status);
   const after = steps[at + 1];
   const [status, setStatus] = useState(row.status);
-  const [price, setPrice] = useState(amount?.value != null ? String(amount.value) : '');
-  const [date, setDate] = useState(visit?.date ?? '');
-  const [time, setTime] = useState(visit?.time ?? '');
+  // A colleague can change the price or the visit while this is open.
+  const [price, setPrice] = useFollow(amount?.value != null ? String(amount.value) : '');
+  const [date, setDate] = useFollow(visit?.date ?? ''), [time, setTime] = useFollow(visit?.time ?? '');
   const { busy, message, fields, form, run } = useSubmit();
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus({ preventScroll: matchMedia('(min-width: 1181px)').matches }), []);
-  useEffect(() => setStatus(row.status), [row.status]);
-  // A colleague can change the price or the visit while this is open.
-  useEffect(() => setPrice(amount?.value != null ? String(amount.value) : ''), [amount?.value]);
-  useEffect(() => { setDate(visit?.date ?? ''); setTime(visit?.time ?? ''); }, [visit?.date, visit?.time]);
+  useLayoutEffect(() => setStatus(row.status), [row.status]);
   const gone = row.status === 'cancelled';
   const value = price.trim() === '' ? null : Number(price);
   const planning = visit && ['booked', 'visit_confirmed'].includes(row.status);

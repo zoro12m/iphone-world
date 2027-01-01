@@ -317,8 +317,9 @@ test('an alert shows up with the desk closed or open, and a tap opens that order
     await expect(page.locator('.dk-pane')).toContainText(number);
     await expect.poll(shown).toEqual([]);
 
-    // The shop itself has no service worker: it always comes fresh from the site.
+    // The shop has one of its own, which only knows the page for when there is no internet. The desk keeps its own, and never goes through that one.
     await page.goto('/');
-    expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration('/'))?.scope ?? null)).toBeNull();
+    await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.getRegistration('/'))?.active?.scriptURL.split('/').pop())).toBe('sw.js');
+    expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistration('/admin'))?.active?.scriptURL.split('/').pop())).toBe('desk-sw.js');
   } finally { await turnOff(page.request, device); }
 });

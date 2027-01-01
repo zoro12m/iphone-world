@@ -6,7 +6,7 @@ import preact from '@astrojs/preact';
 import { defineConfig } from 'astro/config';
 
 // This script is part of every page as it is, so it may only run when its print is known.
-const move = `sha256-${createHash('sha256').update(readFileSync(new URL('src/client/move.js', import.meta.url))).digest('base64')}`;
+const hash = (file) => `sha256-${createHash('sha256').update(readFileSync(new URL(file, import.meta.url))).digest('base64')}`;
 
 export default defineConfig({
   // Set SITE_URL once the shop has its own domain. Until then every page uses the address it was opened at.
@@ -19,7 +19,7 @@ export default defineConfig({
   markdown: { syntaxHighlight: false },
   // Only our own scripts can run. The other rules are added in src/middleware.ts, where the Supabase address is known.
   security: {
-    csp: { scriptDirective: { hashes: [move] }, styleDirective: { resources: ["'self'", { resource: "'unsafe-inline'", kind: 'attribute' }] } },
+    csp: { scriptDirective: { hashes: [hash('src/client/move.js'), hash('src/client/ready.json')] }, styleDirective: { resources: ["'self'", { resource: "'unsafe-inline'", kind: 'attribute' }] } },
   },
   build: { inlineStylesheets: 'auto' },
   // What several pages share comes in a few files instead of twenty tiny ones. Every file a visitor fetches counts towards the 100,000 requests a day that are free, because Cloudflare keeps

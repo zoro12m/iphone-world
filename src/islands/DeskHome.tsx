@@ -1,7 +1,6 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fetchPhoto, ownAddress, prepare, standFree, upload } from '~/client/photos';
-import { SendError } from '~/client/send';
 import { cutOf } from '~/data/cuts';
 import type { Frame } from '~/lib/cutout';
 import { shopDay } from '~/lib/day';
@@ -23,7 +22,11 @@ const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 /** A list somebody works on before it is saved. When a colleague saved another one meanwhile, that one shows, unless something here was changed. */
 export function useDraft<T>(saved: T) {
   const [now, setNow] = useState(saved), was = useRef(saved);
-  useEffect(() => { if (same(now, was.current)) setNow(saved); was.current = saved; }, [JSON.stringify(saved)]);
+  useLayoutEffect(() => {
+    const before = was.current;
+    was.current = saved;
+    if (!same(before, saved)) setNow((n) => (same(n, before) ? saved : n));
+  }, [JSON.stringify(saved)]);
   return { now, setNow, changed: !same(now, saved), undo: () => setNow(saved) };
 }
 

@@ -15,7 +15,7 @@ export default defineConfig({
   timeout: 25_000,
   expect: { timeout: 6_000 },
   reporter: 'list',
-  use: { baseURL: `http://127.0.0.1:${port}`, trace: 'retain-on-failure', launchOptions, actionTimeout: 6_000 },
+  use: { baseURL: `http://127.0.0.1:${port}`, trace: 'retain-on-failure', launchOptions, actionTimeout: 6_000, serviceWorkers: 'block' },
   projects: [
     { name: 'desktop', use: { viewport: { width: 1440, height: 900 } }, testIgnore: /(whole-shop|own-words|alerts|ledger)\.spec/ },
     { name: 'phone', use: { ...devices['iPhone 15'], defaultBrowserType: 'chromium', launchOptions }, testMatch: /(pages|order)\.spec/ },
@@ -23,7 +23,7 @@ export default defineConfig({
     { name: 'whole shop', use: { viewport: { width: 1440, height: 900 } }, testMatch: /whole-shop\.spec/, dependencies: ['desktop', 'phone'] },
     { name: 'own words', use: { viewport: { width: 1440, height: 900 } }, testMatch: /own-words\.spec/, dependencies: ['whole shop'] },
     // These hear every order of the shop, so they come last and one after the other.
-    { name: 'alerts', use: { viewport: { width: 1440, height: 900 } }, testMatch: /alerts\.spec/, dependencies: ['own words'] },
+    { name: 'alerts', use: { viewport: { width: 1440, height: 900 }, serviceWorkers: 'allow' }, testMatch: /alerts\.spec/, dependencies: ['own words'] },
     // There is one ledger, so these come after each other too.
     { name: 'ledger', use: { viewport: { width: 1440, height: 900 } }, testMatch: /ledger\.spec/, dependencies: ['alerts'] },
   ],

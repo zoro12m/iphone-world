@@ -63,3 +63,6 @@ export const statusText: Record<string, string> = {
   declined: 'Offer declined',
   completed: 'Completed',
 };
+
+/** What a question on the contact page can be about. The desk and the alert say it in the same words: "New question about a repair". */
+export const topicsOfMessages = ['a phone or an accessory', 'an order or a repair', 'a trade-in', 'many pieces for a company or a school'] as const;

@@ -27,5 +27,5 @@ const shot = async (file, html, width, height) => {
   await page.close();
 };
 const square = (size, pad) => shot(`public/icon-${size}.png`, icon(pad, 0), size, size);
-await Promise.all([square(192, 18), square(512, 18), shot('public/apple-touch-icon.png', icon(15, 0), 180, 180), shot('public/share.png', share, 1200, 630)]);
+await Promise.all([square(192, 18), square(512, 18), shot('public/icon-maskable-512.png', icon(24, 0), 512, 512), shot('public/apple-touch-icon.png', icon(15, 0), 180, 180), shot('public/share.png', share, 1200, 630)]);
 await browser.close();

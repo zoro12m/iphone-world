@@ -415,9 +415,9 @@ test('links of the old shop still lead somewhere', async ({ request }) => {
   expect(await to('/ar/product/iphone-15-pro')).toEqual([308, '/shop/iphone-15-pro']);
   expect(await to('/en')).toEqual([308, '/']);
   expect(await to('/cart')).toEqual([308, '/checkout']);
-  expect(await to('/deals')).toEqual([308, '/shop?show=deals']);
+  expect(await to('/deals')).toEqual([308, '/shop/deals']);
   expect(await to('/repairs')).toEqual([308, '/repair']);
-  expect(await to('/shop?model=iPhone+15+Pro&category=accessories')).toEqual([308, '/shop?show=accessories&fits=iPhone+15+Pro']);
+  expect(await to('/shop?model=iPhone+15+Pro&category=accessories')).toEqual([308, '/shop/accessories?fits=iPhone+15+Pro']);
   expect(await to('/admin/login')).toEqual([308, '/admin']);
   expect(await to('/admin/orders/5')).toEqual([308, '/admin']);
   for (const page of ['/admin', '/shop', '/track', '/contact', '/privacy']) expect((await to(page))[0], page).toBe(200);

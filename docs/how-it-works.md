@@ -45,6 +45,9 @@ Everything here came in January 2027 (`supabase/migrations/20270101090000_more_a
 - **Who looks after it, and a reminder** (`responsible`, `remind_at`): `send_reminders` runs every 15 minutes with the other alerts and says the reference, never who it is
 - **How long somebody waits** is counted in opening hours (`openMinutes`): yellow after two hours, red after a day. A repair that is ready turns yellow after three days
 - **Count the drawer** (`#Dashboard/cash`, `cash_day`, table `cash_days`): what came in as cash on a day, what was taken out, what lies there, and what is missing
+- **Which day it comes** (`src/lib/due.ts`): from what the owner typed for the area ("1 to 2 days") and the opening hours. Days off and Sundays do not count, and nothing is said when one of the two is missing or says something else
+- **No internet at that moment**: the order waits on the screen and goes out by itself as soon as there is a connection. Changing something or "Do not send it by itself" stops it. Its key makes sure it cannot become two
+- **A bag as a link** (`src/lib/bag-link.ts`): what is in it stands behind the `#`, so no server sees it. Whoever opens it gets names and prices from the shop (`/api/bag`) and taps before anything goes into their own bag
 - **An order somebody began to write down** stays in the tab (`sessionStorage`) until it is saved, thrown away or somebody signs out
 
 ## The link of a customer
@@ -120,6 +123,10 @@ so search, filters, counts and sorting always look at all of them, at once and w
 browser use the same two files, so the first part, what comes after it and what a link opens can never disagree. How far somebody went stands in the address (`n=48`), so the back button finds the same
 place, and "Show more" is a real link that works without scripts. The colour, price and stock on a card are always those of one piece.
 
+Each part has an address of its own: `/shop/case`, `/shop/deals` (`partPath` in `src/lib/kind.ts`). Old links with `?show=` still work. A new product never gets the address of a part (`newSlug`).
+
+Chargers and cables have two filters of their own: the plug and the power (`src/lib/power.ts`), read from the name and the details. What does not say it is not found by it.
+
 The parts of the shop stand in one row under the heading, each with how much is in it (`src/components/ShopParts.astro`): one of them is always chosen, so they are
 radio buttons. On a phone the filters unfold in the page and push the list down, on a computer they stand at its side. The filters next to the list only ask what makes sense in that part: no
 storage for a charger. Below five products there are no filters at all.
@@ -133,13 +140,16 @@ and then takes up to three different products, each with the reason.
 word of the shop, and one that is one or two letters away takes its place. The box then says "Showing charger". Numbers are never guessed, and names of brands neither: whoever looks for a Nokia does not mean something else.
 `src/client/find.ts` answers in the search box, `src/lib/shelf.ts` on the page of the shop, with the same words. When fewer than half of the words are there, the answer is that there is none, with a way to ask.
 
+**Words the owner teaches** (Website, Words of the search): lines like "جراب, kafar = case". They count in the box, on the page of the shop and on the server (`teach`). A word that stands only in a description finds the product too, but never a
+word for what a thing is: a phone that "comes with a cable" is no answer to "cable".
+
 A phone in the words means two things. `phoneIn` finds it, and `goes` asks: a phone has to be that one, an accessory has to fit it. So "iphone 11 charger" finds what fits every iPhone, and "iphone 11 case" never the one of the 11 Pro Max. A size or a colour in the words picks the piece: its
 price, its photo and its link (`meantBy`). When there is no such case, one button shows everything that fits that iPhone.
 
 ## What a browser remembers
 
 Only on the device, never sent by itself, and listed on the privacy page. `src/client/mine.ts`: name, number and address (`iw-me`, only when the customer ticks the box), references of orders (`iw-refs`, without the phone number), what somebody looked at
-(`iw-seen`) and a code from a link. What stands in a form that was not sent lies in the session (`useKept` in `src/islands/ui.tsx`) and goes with it.
+(`iw-seen`), what they looked for (`iw-asked`, the last few, with Clear, never a number of somebody), the delivery area (`iw-area`) and a code from a link. What stands in a form that was not sent lies in the session (`useKept` in `src/islands/ui.tsx`) and goes with it.
 
 ## What Google and others read
 
@@ -166,6 +176,12 @@ A repair starts as `booked`, shown as "Visit requested". Staff set the day and t
 then does tracking say "Visit confirmed". A repair without a known price says "After a check", never a made-up total. The repair page
 shows what the broken phone is worth, and the trade-in page takes the estimate off the price of another iPhone. Both are ranges and
 are called estimates.
+
+- **The phone when it came in** (`repair_bookings.came_in`): scratches and cracks it had already. It stands on the paper of the repair, for the day somebody asks who made them
+- **A last day for an offer** (`trade_in_requests.offer_until`): staff type it, the customer sees it, and a yes after that day is refused (`customer_answer`). A no always counts. The dashboard says which offers end soon
+- **Sell it in the shop**: a phone that was bought opens the window for a new product with its model, size, state and cost filled in. Nothing is saved until staff do
+- **The paper for a phone we bought** has empty lines for the IMEI, the identity card and the signatures. They are written by hand. Nothing of them is typed or kept on the site
+- **What they pay with it**: the estimate comes off the price of three newer phones that are in the shop
 
 ## What goes up later, what is to come, and the archive
 
@@ -461,6 +477,16 @@ Each step was checked against the support pages of Apple on 1 January 2027, and 
 This site takes the place of an older shop at the same address. `src/lib/old-links.ts` knows its pages and filters, and
 `src/middleware.ts` sends each to the matching page here.
 
+## The next page is there already
+
+`src/client/ready.json` tells the browser to fetch a page while the finger or the mouse rests on its link (speculation rules, in Chrome and on Android). Opening it then takes a few milliseconds. Left out are the desk, the bag, accounts and tracking. Each one is a request
+more that counts towards the 100,000 a day, so it waits for a real sign that somebody will tap. Visits are counted in the browser when a page shows, so a page that was only fetched is no visit. Its print stands in the policy like the one of `move.js` (`astro.config.mjs`).
+
+## Without internet
+
+`public/sw.js` does one thing: when somebody opens a page of the shop and there is no connection, they see `/offline` with the phone number, the address and the opening hours instead of the page of the browser. It keeps only that one page, asks for it again once a day, and lets
+every other request through. The desk and `/api` never go through it. Who has the shop on the Home Screen gets the same. `src/client/install.ts` offers that in the bag after an order, only where a browser can do it with one tap.
+
 ## Alerts
 
 New orders, repairs, trade-ins and questions are written to `notifications` together with the order, sent right after, and tried again every
@@ -477,6 +503,7 @@ address. What staff write down themselves makes no alert.
 - They stop when somebody signs out there, when their account is closed, and on all other devices when they get a new password
   (`session` in `staff_devices`). A phone that threw the desk away answers 404 or 410, and is forgotten
 - Nobody listening means nothing is kept for later: whoever turns alerts on tomorrow does not get all the old ones at once
+- The icon of the desk carries the number of what waits (`setAppBadge`), and a long press on it opens the camera, the orders or a new order (`public/desk.webmanifest`)
 - `public/desk-sw.js` shows them. It belongs to `/admin` only and keeps no pages, so the shop always comes fresh from the site. A tap opens the
   order in the desk that is open already, which asks first when something typed there is not saved
 - On an iPhone, Apple allows alerts only for a site on the Home Screen, from iOS 16.4 on. The desk shows the steps, and `public/desk.webmanifest`

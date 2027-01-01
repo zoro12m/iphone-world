@@ -267,6 +267,24 @@ describe('what customers answer by themselves', () => {
     expect(await say('IW-NOBODY', 'cancel')).toBe('no_match');
   });
 
+  it('takes a yes to an offer until its last day, and a no whenever it comes', async () => {
+    const offered = async (until: string | null) => {
+      const { number } = (await rpc('request_trade_in', { p: { key: randomUUID(), name: 'Test', phone, model: 'iPhone 13', storage: '128GB', condition: 'good' } })).data;
+      await rpc('staff_update_trade_in', { p_number: number, p_status: 'offered', p_offer: 250, p_by: 'Rana' });
+      await pool.query(`update trade_in_requests set offer_until = ${until ?? 'null'} where number = $1`, [number]);
+      return number as string;
+    };
+    const today = "(now() at time zone 'Asia/Beirut')::date";
+    const [last, late, lateNo, open] = [await offered(today), await offered(`${today} - 1`), await offered(`${today} - 1`), await offered(null)];
+    expect((await rpc('track', { p_number: late, p_phone: phone })).data.offer_until).toMatch(/^\d{4}-\d\d-\d\d$/);
+    expect(await say(last, 'yes', { p_amount: 250 })).toBe('accepted');
+    expect(await say(open, 'yes', { p_amount: 250 })).toBe('accepted');
+    expect(await say(late, 'yes', { p_amount: 250 })).toBe('answer_late');
+    expect((await pool.query('select status from trade_in_requests where number = $1', [late])).rows[0].status).toBe('offered');
+    expect(await say(lateNo, 'no', { p_amount: 250 })).toBe('declined');
+    await expect(pool.query("insert into messages (name, phone, body, topic) values ('x', '03123456', 'hello there', repeat('a', 41))")).rejects.toThrow(/messages_topic_check/);
+  });
+
   it('keeps at most five orders that wait for one phone number, however it is typed', async () => {
     await setStock('usb-c-cable', 50);
     const one = async (number: string, over: object = {}) => { const r = await rpc('place_order', { p: order({ phone: number, items: [{ slug: 'usb-c-cable', qty: 1 }], ...over }) }); return r.ok ? r.data.number as string : r.data.message as string; };
@@ -2448,12 +2466,16 @@ describe('numbers and the team', () => {
     const fix = (await rpc('book_repair', { p: { key: randomUUID(), name: 'Karim', phone: '+961 3 555 444', model: 'iPhone 13', services: ['screen'], details: 'It fell' } })).data.number;
     const swap = (await rpc('request_trade_in', { p: { key: randomUUID(), name: 'Karim', phone, model: 'iPhone 13', storage: '128GB', condition: 'good' } })).data.number;
     expect((await erase()).data.message).toBe('customer_open');
-    await pool.query("update repair_bookings set status = 'collected' where number = $1", [fix]);
+    await pool.query("update repair_bookings set status = 'collected', came_in = 'Crack at the corner' where number = $1", [fix]);
     await pool.query("update trade_in_requests set status = 'declined' where number = $1", [swap]);
+    // Found by what they bought, brought for a repair or wanted to sell.
+    for (const words of ['iphone 13', 'usb-c']) expect((await rpc('staff_customers', { p_words: words })).data, words).toMatchObject([{ name: 'Karim' }]);
+    expect((await rpc('staff_customers', { p_words: 'iphone 99' })).data).toEqual([]);
     const before = (await pool.query('select total::float, status, created_at from orders where number = $1', [old.number])).rows[0];
     expect((await erase()).data).toEqual({ orders: 1, repairs: 1, trades: 1 });
     const { rows: [after] } = await pool.query('select customer_name, phone, notes, email, address, total::float, status, created_at, link_key from orders where number = $1', [old.number]);
     expect(after).toMatchObject({ customer_name: 'Erased', phone: '', notes: null, email: null, address: '', ...before });
+    expect((await pool.query('select details, came_in from repair_bookings where number = $1', [fix])).rows).toEqual([{ details: null, came_in: '' }]);
     expect((await pool.query("select 1 from messages where phone like '%555444' union all select 1 from customer_notes")).rowCount).toBe(0);
     expect((await pool.query('select count(*)::int as n from order_items i join orders o on o.id = i.order_id where o.number = $1', [old.number])).rows[0].n).toBe(1);
     expect((await pool.query('select customer_name, phone, details from repair_bookings where number = $1', [fix])).rows).toEqual([{ customer_name: 'Erased', phone: '', details: null }]);

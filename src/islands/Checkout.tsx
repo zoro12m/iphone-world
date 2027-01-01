@@ -1,15 +1,19 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { accessToken, type AuthConfig } from '~/client/auth';
 import { addToBag, bagLines, clearBag, heed, lineKey, mostOf, onBag, setQty } from '~/client/bag';
-import { dropCode, keepDetails, keepRef, linkedCode, myDetails } from '~/client/mine';
+import { canInstall, install } from '~/client/install';
+import { dropCode, keepArea, keepDetails, keepRef, linkedCode, myArea, myDetails } from '~/client/mine';
 import { myPhone } from '~/client/phone';
 import { linkCard } from '~/client/card';
 import { countOnce } from '~/client/count';
 import { send, SendError, submissionKey } from '~/client/send';
 import { icons } from '~/config/icons';
 import { whatsappLink, type Shop } from '~/config/shop';
+import { bagFrom, bagLink } from '~/lib/bag-link';
 import { choiceQuery } from '~/lib/choice';
+import { dueText } from '~/lib/due';
 import { modelOf } from '~/lib/fit';
+import { openFrom, type OpenFacts } from '~/lib/hours';
 import { money } from '~/lib/money';
 import { mapLink } from '~/lib/spot';
 import { small } from '~/lib/photo-size';
@@ -23,7 +27,7 @@ import './checkout.css';
 
 /** An accessory that can go straight into the bag. `fit` is "*" for every iPhone, models between bars, or "?" when nobody has checked. */
 export interface Extra extends BagLine { fit: string }
-interface Props { zones: Zone[]; freeOver: number; auth: AuthConfig | null; shop: Pick<Shop, 'whatsapp' | 'address' | 'hours' | 'mapUrl' | 'terms' | 'pay'>; site: string; extras: Extra[]; giftCard: boolean }
+interface Props { zones: Zone[]; freeOver: number; auth: AuthConfig | null; shop: Pick<Shop, 'whatsapp' | 'address' | 'hours' | 'mapUrl' | 'terms' | 'pay'>; site: string; extras: Extra[]; giftCard: boolean; /** The opening hours and days off, when the shop typed them: `openFacts`. */ open: string | null }
 
 const key = submissionKey('order');
 /** What only some orders need. It lies behind one line, so the form stays as short as it was. */
@@ -50,7 +54,8 @@ const Goes = ({ model, items }: { model: string; items: Extra[] }) => (
   </section>
 );
 
-export default function Checkout({ zones, freeOver, auth, shop, site, extras, giftCard }: Props) {
+export default function Checkout({ zones, freeOver, auth, shop, site, extras, giftCard, open: times }: Props) {
+  const facts = useMemo(() => (times ? JSON.parse(times) as OpenFacts : null), [times]);
   const [lines, setLines] = useState<BagLine[]>([]);
   const [ready, setReady] = useState(false);
   const [how, setHow] = useState<'cod' | 'pickup'>('cod');
@@ -75,6 +80,8 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
   const [remember, setRemember] = useState(false);
   /** Where they are, for the driver, when they tapped for it. It goes along with this order and is kept nowhere else. */
   const [spot, setSpot] = useState('');
+  /** The order could not go out because there is no connection. It goes as soon as there is one, unless they say no. */
+  const [waits, setWaits] = useState(false);
   /** The order is placed. The bag is empty from then on, and only the picture of it stays until the truck has left. */
   const ordered = useRef(false);
   const thanks = useRef<HTMLHeadingElement>(null);
@@ -84,6 +91,8 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
     setLines(bagLines());
     setReady(true);
     setRemember(Boolean(myDetails()));
+    const area = zones.find((z) => z.id === myArea());
+    if (area) setZone(area.id);
     // A code that came with a link is tried by itself. Whether it counts is said by the database, like with one that was typed.
     if (linkedCode()) setCode(linkedCode());
     if (bagLines().length) countOnce('bag');
@@ -101,6 +110,8 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
 
   // Ask the server what the bag costs whenever it changes. The newest answer wins.
   const latest = useRef(0);
+  /** What stands on the page, and when an answer last made it more. Somebody whose finger is already on its way has not read the new number. */
+  const seen = useRef({ total: 0, for: '' }), rose = useRef(0);
   const refresh = async (promo = code): Promise<Quote | SendError | null> => {
     if (!items.length) { setQuote(null); return null; }
     const id = ++latest.current;
@@ -109,7 +120,9 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
       const asked = { ...question, promo_code: promo };
       const q = await send<Quote>('quote', asked);
       if (id !== latest.current) return q;
-      setQuote({ q, to: JSON.stringify(asked) });
+      const to = JSON.stringify(asked);
+      if (seen.current.for === to && Number(q.total) > seen.current.total) rose.current = Date.now();
+      setQuote({ q, to });
       setFailed(null);
       const gone = q.lines.find((l) => !l.available && !l.left);
       setBagNote(gone ? `${nameOf(gone)} is sold out. Remove it to continue.` : null);
@@ -149,6 +162,22 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
     return () => removeEventListener('online', again);
   }, [failed, signature]);
 
+  // Whoever changes something meanwhile taps again themselves.
+  useEffect(() => setWaits(false), [signature]);
+  useEffect(() => {
+    if (!waits) return;
+    let tries = 0;
+    // A phone often believes it is online when it is not, so a quiet question goes ahead of the order.
+    const again = async () => {
+      if (++tries > 40) return setWaits(false);
+      const q = await refresh();
+      if (q && !(q instanceof SendError)) form.current?.requestSubmit();
+    };
+    addEventListener('online', again);
+    const t = setInterval(() => { if (navigator.onLine) void again(); }, 15_000);
+    return () => { removeEventListener('online', again); clearInterval(t); };
+  }, [waits]);
+
   /** The checked answer for exactly what is on the screen, or nothing while a new one is on its way. */
   const now = quote?.to === signature ? quote.q : null;
   const answerFor = (l: BagLine) => quote?.q.lines.find((x) => isThis(x, l)) ?? null;
@@ -165,6 +194,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
   const localFee = how === 'pickup' || toFree === 0 ? 0 : Number(zones.find((z) => z.id === zone)?.fee ?? 0);
   const fee = now ? Number(now.delivery_fee) : localFee;
   const total = now ? Number(now.total) : subtotal - discount + fee;
+  useLayoutEffect(() => { seen.current = { total, for: signature }; }, [total, signature]);
   // Without delivery areas the price of delivery is not known yet. It must never look free.
   const feeUnknown = how === 'cod' && !zones.length && toFree !== 0;
   const chooseArea = how === 'cod' && zones.length > 0 && !zone && toFree !== 0;
@@ -178,7 +208,9 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
   const goes = model ? extras.filter((x) => (x.fit === '*' || made(x)) && !lines.some((l) => l.slug === x.slug)).sort((a, b) => Number(made(b)) - Number(made(a))).slice(0, 3) : [];
 
   // The whole bag as a question, for people who would rather talk first. It says what is known, and that it reserves nothing.
-  const area = zones.find((z) => z.id === zone)?.name_en;
+  const to = zones.find((z) => z.id === zone), area = to?.name_en;
+  // Only for what lies in the shop at a price that is known: anything else waits for our call first.
+  const due = ready && to && facts && !asked.length && !lines.some((l) => answerFor(l)?.preorder) ? dueText(to.eta_en, facts) : null;
   const chat = whatsappLink(shop, [
     'Hello iPhone World, can I get this?',
     ...lines.map((l) => `${l.qty} x ${nameOf(l)}, ${isAsked(l) ? 'price?' : money(unitOf(l) * l.qty)}\n${site}${linkOf(l)}`),
@@ -192,7 +224,8 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
   const submit = (e: SubmitEvent) => {
     e.preventDefault();
     const v = values(form.current!);
-    void run(async () => {
+    setWaits(false);
+    const place = async () => {
       const deliver = how === 'cod';
       need({
         zone_id: deliver && zones.length > 0 && !zone && 'Choose a delivery area.', city: deliver && (v.city ?? '').trim().length < 2 && 'Enter your town or city.',
@@ -205,7 +238,8 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         throw checked && !['offline', 'server_error', 'unreachable'].includes(checked.code) ? checked : new SendError('We could not check the prices just now, so nothing was ordered. Try again in a moment.', checked?.code ?? 'offline');
       }
       if (checked.lines.some((l) => !l.available)) throw new SendError('There were not enough of something in your bag. Look at it again, then place the order.', 'out_of_stock');
-      if (Number(checked.total) !== total) throw new SendError(`The total is now ${money(Number(checked.total))}. Look at your bag, then place the order again.`, 'price_changed');
+      const sudden = Date.now() - rose.current < 1000;
+      if (Number(checked.total) !== total || sudden) throw new SendError(`The total is now ${money(Number(checked.total))}. Look at your bag, then place the order again.`, 'price_changed');
       setPhase('loading');
       try {
         const work = accessToken(auth).then((token) =>
@@ -245,7 +279,8 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         if (!answered && error instanceof SendError) throw new SendError(`${error.message} Placing it again never makes a second order.`, error.code);
         throw error;
       }
-    });
+    };
+    void run(() => place().catch((error) => { setWaits(error instanceof SendError && error.code === 'offline'); throw error; }));
   };
 
   const gone = () => setPhase('gone');
@@ -262,6 +297,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
       <div class="co empty">
         <h1>Your bag is empty</h1>
         {taken && <Back line={taken} onBack={() => setTaken(null)} />}
+        <SentBag own={false} />
         <p class="soft">Find a phone, a case or a charger, and it will wait for you here.</p>
         <a class="btn" href={model ? `/shop?${new URLSearchParams({ fits: model })}` : '/shop'}>{model ? `See what fits your ${model}` : 'Go to the shop'}</a>
         {goes.length > 0 && <Goes model={model} items={goes} />}
@@ -272,7 +308,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
   if (phase === 'gone' && receipt) {
     const { order: o, priced, what } = receipt;
     const pickup = o.payment_method === 'pickup';
-    const open = o.has_price_on_request;
+    const open = o.has_price_on_request, shut = facts && openFrom(facts).next;
     const follow = `/track?ref=${o.number}${o.link_key ? `&key=${o.link_key}` : ''}`;
     const keepIt = `https://wa.me/?text=${encodeURIComponent(['My order at iPhone World', `Reference: ${o.number}`, ...what, ...(!open || priced ? [`${open ? 'So far' : 'Total'}: ${money(Number(o.total))}${feeUnknown ? ', plus delivery' : ''}`] : []), `${site}${follow}`].join('\n'))}`;
     const sum = <strong class="num">{money(Number(o.total))}</strong>, sends = o.pay_how === 'whish' || o.pay_how === 'omt';
@@ -280,11 +316,11 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
       <div class="co done">
         <div><Truck phase="gone" label="" price="" number={o.number} eta={o.eta ?? undefined} onGone={() => {}} /></div>
         <h1 ref={thanks} tabIndex={-1}>We have your order</h1>
-        <p>Keep the reference <strong class="num">{o.number}</strong>. {open ? 'We call you first with the price that is still open. Nothing is final until you say yes.' : `We will call you to confirm${pickup ? ' when it is ready to collect' : ' before we deliver'}.`}</p>
+        <p>Keep the reference <strong class="num">{o.number}</strong>. {open ? 'We call you first with the price that is still open. Nothing is final until you say yes.' : `${shut ? `The shop is closed now. We call you ${shut}` : 'We will call you'} to confirm${pickup ? ' when it is ready to collect' : ' before we deliver'}.`}</p>
         {sends ? <SendMoney how={o.pay_how!} pay={shop.pay} amount={open || feeUnknown ? null : Number(o.total)} number={o.number} /> : (!open || priced) && <p>{open ? 'Everything else comes to ' : 'You pay '}{sum}{pickup ? ' at the shop' : ' in cash when it arrives'}{feeUnknown ? ', plus delivery. We tell you that price when we call' : ''}.</p>}
         <ul class="co-got" aria-label="What you ordered">{what.map((w) => <li key={w}>{w}</li>)}</ul>
         {pickup && <Pickup shop={shop} />}
-        <div class="co-actions"><a class="btn" href={follow}>Track this order</a><a class="btn line" href={keepIt} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />Send it to yourself</a><a class="btn quiet" href="/shop">Keep shopping</a></div>
+        <div class="co-actions"><a class="btn" href={follow}>Track this order</a><a class="btn line" href={keepIt} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />Send it to yourself</a><a class="btn quiet" href="/shop">Keep shopping</a>{canInstall() && <Install />}</div>
         {giftCard && <CardLine number={o.number} />}
       </div>
     );
@@ -292,9 +328,10 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
 
   const busy = phase !== 'ready';
   return (
-    <form method="post" class="co" onSubmit={submit} onInput={() => void countOnce('start')} ref={form} noValidate>
+    <form method="post" class="co" onSubmit={submit} onInput={() => { countOnce('start'); setWaits(false); }} ref={form} noValidate>
       <header class="top"><p class="eyebrow">Checkout</p><h1>Your bag</h1></header>
       <div class="co-main" inert={busy}>
+        <SentBag own />
         <section aria-labelledby="co-what"><h2 id="co-what" class="sr">What is in it</h2>
         <ul class="lines">
           {lines.map((l) => {
@@ -325,6 +362,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         {taken && <Back line={taken} onBack={() => setTaken(null)} />}
         {bagNote && <Note>{bagNote}</Note>}
         {fewer && <p class="notice" role="status">{fewer}</p>}
+        <ShareBag link={() => bagLink(site, lines)} />
         {goes.length > 0 && <Goes model={model} items={goes} />}
         </section>
 
@@ -340,8 +378,9 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
               <fieldset class="full">
                 <legend class="label">Delivery area</legend>
                 <div class="choices">
-                  {zones.map((z) => <label class="choice" key={z.id}><input type="radio" name="zone" checked={zone === z.id} aria-invalid={fields.zone_id ? 'true' : undefined} onChange={() => setZone(z.id)} /><span>{z.name_en}<small>{Number(z.fee) ? money(Number(z.fee)) : 'Free'}, {z.eta_en.toLowerCase()}</small></span></label>)}
+                  {zones.map((z) => <label class="choice" key={z.id}><input type="radio" name="zone" checked={zone === z.id} aria-invalid={fields.zone_id ? 'true' : undefined} onChange={() => { setZone(z.id); keepArea(z.id); }} /><span>{z.name_en}<small>{Number(z.fee) ? money(Number(z.fee)) : 'Free'}, {z.eta_en.toLowerCase()}</small></span></label>)}
                 </div>
+                {due && <p class="hint">Expected {due}</p>}
                 {fields.zone_id && <p class="error">{fields.zone_id}</p>}
               </fieldset>
             )}
@@ -394,7 +433,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         )}
         {toFree !== null && toFree > 0 && !lostFree && !allAsked && <div class="co-free"><p class="soft">Add {money(toFree)} more and delivery is free.</p><progress max={freeOver} value={freeOver - toFree} aria-hidden="true" /></div>}
         <Promo applied={now?.promo_code ?? null} terms={now && [now.promo_until && `until ${niceDate(now.promo_until)}`, Number(now.promo_from) > 0 && `from ${money(Number(now.promo_from))}`, now.promo_first && 'for your first order'].filter(Boolean).join(', ')} problem={codeNote} lostFree={lostFree ? freeOver : 0} onApply={(c) => { setCodeNote(null); if (c === code) void refresh(c); else setCode(c); }} />
-        {message && phase === 'ready' && <Note>{message}</Note>}
+        {phase === 'ready' && (waits ? <Note>There is no connection just now. Your order waits here and goes out by itself when you are online again. Keep this page open. <button class="link" type="button" onClick={() => setWaits(false)}>Do not send it by itself</button></Note> : message && <Note>{message}</Note>)}
         <Truck phase={phase} label="Place order" price={allAsked ? '' : money(total)} disabled={Boolean(bagNote)} number={receipt?.order.number} eta={receipt?.order.eta ?? undefined} onGone={gone} />
         {chat && <a class="btn line wide" href={chat} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />Ask about this on WhatsApp</a>}
         <p class="soft">No account and no card needed.{payHow === 'cash' && ' You pay when you get it.'}{chat && ' A message is a question: only an order keeps these for you.'}</p>
@@ -402,6 +441,46 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
       </aside>
     </form>
   );
+}
+
+/** Somebody who decides together with somebody else, or a present somebody wishes for. */
+function ShareBag({ link }: { link(): string }) {
+  const [said, setSaid] = useState('');
+  const share = async () => {
+    try {
+      if (navigator.share) return await navigator.share({ title: 'A bag at iPhone World', url: link() });
+      await navigator.clipboard.writeText(link());
+      setSaid('Link copied');
+      setTimeout(() => setSaid(''), 2600);
+    } catch { /* They changed their mind. */ }
+  };
+  return <p class="co-share"><button class="link" type="button" onClick={() => void share()}>Send this bag to somebody</button><span role="status">{said}</span></p>;
+}
+
+/** A bag that came with a link. Nothing goes into their own bag without their tap. */
+function SentBag({ own }: { own: boolean }) {
+  const [sent, setSent] = useState<{ lines: BagLine[]; gone: number } | null>(null);
+  const done = () => { history.replaceState(history.state, '', location.pathname + location.search); setSent(null); };
+  useEffect(() => {
+    const look = () => { const items = bagFrom(location.hash); if (items.length) void send<{ lines: BagLine[]; gone: number }>('bag', { items }).then(setSent, () => {}); };
+    look();
+    addEventListener('hashchange', look);
+    return () => removeEventListener('hashchange', look);
+  }, []);
+  if (!sent) return null;
+  return (
+    <section class="co-goes co-sent"><h2>A bag somebody sent you</h2>
+      {sent.lines.length > 0 && <ul>{sent.lines.map((l) => <li key={lineKey(l)}><Thumb line={l} /><span><b>{l.qty > 1 && `${l.qty} x `}{nameOf(l)}</b><span class="num">{l.priceOnRequest ? 'Ask for price' : money(l.price * l.qty)}</span></span></li>)}</ul>}
+      {sent.gone > 0 && <p class="soft">{sent.lines.length ? `${sent.gone === 1 ? 'One more thing in it is' : `${sent.gone} more things in it are`} sold.` : 'What was in it is sold.'}</p>}
+      <p class="co-sent-do">{sent.lines.length > 0 && <button class="btn small" type="button" onClick={() => { const all = sent.lines; done(); for (const l of all) addToBag(l, { once: true }); }}>{own ? 'Add it to my bag' : 'Put it in my bag'}</button>}<button class="btn small quiet" type="button" onClick={done}>{sent.lines.length ? 'No thanks' : 'Close'}</button></p>
+    </section>
+  );
+}
+
+/** Only where the browser offers it, and only after an order: nobody is asked while they look around. */
+function Install() {
+  const [gone, setGone] = useState(false);
+  return gone ? null : <button class="btn quiet" type="button" onClick={() => { setGone(true); void install(); }}>Put the shop on your Home Screen</button>;
 }
 
 /** "Azmi street, near the bakery" is not enough for every driver. One tap adds the place on the map, and only then is it asked for. */

@@ -5,18 +5,16 @@ import { shopDay } from '~/lib/day';
 import { money } from '~/lib/money';
 import { ask, attempt, say, sure } from './desk-parts';
 import type { Part, Promo } from './desk-types';
-import { Field, niceDate, Note, useSubmit, values } from './ui';
+import { Field, niceDate, Note, useFollow, useSubmit, values } from './ui';
 
 const num = (v: string) => (v.trim() === '' ? null : Number(v));
 
 /** One editable box in a table. It saves when you leave it, and says so. */
 function Box({ label, now, words, onSave }: { label: string; now: string; /** Text, not a number. */ words?: boolean; onSave(text: string): Promise<void> }) {
-  const [text, setText] = useState(now);
+  // A colleague can change it too. What somebody is typing here stays.
+  const [text, setText] = useFollow(now);
   const { busy, message, run } = useSubmit();
   const [saved, setSaved] = useState(false);
-  // A colleague can change it too. What somebody is typing here stays.
-  const was = useRef(now);
-  useEffect(() => { if (text === was.current) setText(now); was.current = now; }, [now]);
   const box = useRef<HTMLInputElement>(null);
   // Somebody can change it once more while the first change is on its way. That one goes next.
   const again = useRef(false);

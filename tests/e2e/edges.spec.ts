@@ -216,3 +216,14 @@ test.describe('text with more space', () => {
     }
   });
 });
+
+test('nothing is cut off for somebody whose phone shows larger letters', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  await page.addInitScript((lines) => localStorage.setItem('iw-bag', JSON.stringify(lines)), bag);
+  for (const path of ['/', '/shop', '/shop/iphone-15-pro', '/checkout', '/repair', '/trade-in', '/contact', '/track']) {
+    await page.goto(path);
+    // One and a half times as large, what most people who change it choose.
+    await page.evaluate(() => { document.documentElement.style.fontSize = '150%'; });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth), { message: path }).toBeLessThanOrEqual(360);
+  }
+});

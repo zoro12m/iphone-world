@@ -32,7 +32,7 @@ const lead = `${says.slice(0, -1).join(', ')} and ${says.at(-1)}`;
 /** A page with nothing of its own on it is no use to somebody who searches. */
 const empty = !phones.length && !prices.length && !worth && !fitting.some((p) => !p.fits_all);
 ---
-<Page title={`${model}: price, repairs and accessories in ${place.city}`} shareTitle={model} description={`${lead[0].toUpperCase()}${lead.slice(1)}. At iPhone World in ${near}.`} path={modelPage(model)} trail={[['Shop', '/shop'], [model, modelPage(model)]]} noindex={empty}>
+<Page asks={`I have a question about the ${model}`} title={`${model}: price, repairs and accessories in ${place.city}`} shareTitle={model} description={`${lead[0].toUpperCase()}${lead.slice(1)}. At iPhone World in ${near}.`} path={modelPage(model)} trail={[['Shop', '/shop'], [model, modelPage(model)]]} noindex={empty}>
   <div class="wrap page">
     <Top eyebrow="Your iPhone" title={model} text="What we have for it, and what we do for it." />
 

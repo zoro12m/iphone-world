@@ -308,7 +308,8 @@ test('a note for the team, a goal, the evening alert and who changed what', asyn
     await expect(page.getByRole('heading', { name: 'Where they came from' })).toBeVisible();
     await fine(page);
     await page.setViewportSize({ width: 360, height: 780 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    // Names what sticks out, so a failure says where to look.
+    expect(await page.evaluate(() => (document.documentElement.scrollWidth > innerWidth ? [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1).map((e) => `${e.tagName}.${e.className} ${e.textContent?.slice(0, 60)}`) : []))).toEqual([]);
     await page.setViewportSize({ width: 1440, height: 900 });
     await open(page, 'Dashboard');
     await expect(page.locator('.dk-goal')).toContainText('of this month’s $4,000');
@@ -344,4 +345,54 @@ test('a note for the team, a goal, the evening alert and who changed what', asyn
   } finally {
     await empty(page, 'teamNote,monthGoal,dayReport');
   }
+});
+
+test('with opening hours the shop says which day an order comes, and when it answers', async ({ page }) => {
+  const saved = (data: object) => page.request.post('/api/staff/desk', { data: { type: 'settings', ...data } });
+  const at = (iso: string) => page.clock.setFixedTime(new Date(iso));
+  try {
+    await asOwner(page.request);
+    expect((await saved({ hoursEn: 'Monday to Saturday: 9:00 to 19:00' })).ok()).toBe(true);
+    // A Friday at noon in Lebanon.
+    await at('2027-01-08T10:00:00Z');
+    await page.goto('/shop/usb-c-cable');
+    await page.locator('#area').selectOption({ label: 'Outside the city' });
+    await expect(page.locator('[data-area] p')).toHaveText('$5, 2 to 3 days. Expected Monday or Tuesday');
+    await page.locator('.add').click();
+    await page.goto('/checkout');
+    await expect(page.getByText('Expected Monday or Tuesday')).toBeVisible();
+    // At night a question waits until the morning, and the page says so.
+    await at('2027-01-08T20:00:00Z');
+    await page.goto('/contact');
+    await page.getByLabel('Your name').fill('Night Owl');
+    await page.getByLabel('Phone number').fill(phoneNumber());
+    await page.getByLabel('Your question').fill('Are you awake?');
+    await page.getByRole('button', { name: 'Send question' }).click();
+    await expect(page.getByText('We are closed now and answer tomorrow from 09:00')).toBeVisible();
+    expect(await (await page.request.get('/offline')).text()).toContain('Monday to Saturday: 9:00 to 19:00');
+  } finally { await empty(page, 'hoursEn'); }
+});
+
+test('words the owner teaches the search count in the list and in the search box', async ({ page }) => {
+  const word = `kaf${crypto.randomUUID().slice(0, 6).replace(/\d/g, 'z')}`;
+  try {
+    await signIn(page);
+    await open(page, 'Website');
+    await room(page, 'Words of the search');
+    const box = page.getByLabel('What they type = what you call it');
+    await box.fill('no sign in this line');
+    await page.getByRole('button', { name: 'Save the words' }).click();
+    await expect(page.getByText('Write each line like this')).toBeVisible();
+    await box.fill(`${word}, شاحن = charger`);
+    await page.getByRole('button', { name: 'Save the words' }).click();
+    await expect(page.getByText('Write each line like this')).toHaveCount(0);
+    await fine(page);
+    for (const typed of [word, 'شاحن']) {
+      await page.goto(`/shop?q=${encodeURIComponent(typed)}`);
+      await expect(page.locator('[data-grid] > li:not([data-gone]):visible').filter({ hasText: 'MagSafe charger' })).toHaveCount(1);
+    }
+    await page.goto('/help');
+    await page.getByRole('combobox').first().fill(word);
+    await expect(page.getByRole('option', { name: /MagSafe charger/ })).toBeVisible();
+  } finally { await empty(page, 'searchWords'); }
 });

@@ -120,6 +120,8 @@ export default function Desk() {
   const out = () => { signedIn.current = false; setState(who.current !== null && (typed().length || document.querySelector('.dk dialog[open]')) ? 'again' : 'out'); };
   useEffect(() => {
     void load();
+    // The shortcut on the icon of the desk opens the camera at once.
+    if (location.hash === '#scan') { history.replaceState(history.state, '', `${location.pathname}#Dashboard`); setScanning(true); }
     let here = readHash();
     let address = location.hash;
     let undone: (() => void) | null = null;
@@ -217,6 +219,8 @@ export default function Desk() {
     Messages: data.messages.filter((m) => !m.read).length,
   } : {};
   const waiting = Object.values(counts).reduce((n, c) => n + c, 0);
+  // The same number on the icon, for whoever put the desk on their Home Screen.
+  useEffect(() => { void (waiting ? navigator.setAppBadge?.(waiting) : navigator.clearAppBadge?.())?.catch(() => {}); }, [waiting]);
   useEffect(() => { document.title = `${waiting ? `(${waiting}) ` : ''}${state === 'out' ? 'Staff sign in' : area} | iPhone World`; }, [waiting, area, state]);
 
   const save: Save = async <T,>(change: Record<string, unknown>) => {

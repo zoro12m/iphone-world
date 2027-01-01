@@ -24,7 +24,7 @@ const phones = products.filter((p) => isPhone(p) && isAvailable(p) && !p.price_o
 const asked = aboutTopic(shop.answers, 'trade-in');
 Astro.cache.set(pageCache);
 ---
-<Page title="Trade in your iPhone" description="See what your old iPhone is worth and ask for an offer.">
+<Page asks="I want to trade in my iPhone" title="Trade in your iPhone" description="See what your old iPhone is worth and ask for an offer.">
   <div class="wrap page">
     <div class="intro">
       <Top eyebrow="Trade in" title="What is your iPhone worth?" text="Answer four questions, then bring the phone in. We check it in front of you and agree the price." />

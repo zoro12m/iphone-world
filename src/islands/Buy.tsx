@@ -165,7 +165,7 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
           {p.priceOnRequest && <p class="soft">We call you with the price first. Nothing is final until you say yes.</p>}
         </div>
       ) : p.gone ? (
-        <div class="buy-gone"><p>This {isPhone({ name_en: p.name }) ? 'phone' : 'one'} is sold.{p.gone.includes('show=') && ' There are others to look at.'}</p><a class="btn lime wide" href={p.gone}>{p.gone.endsWith('show=pre-owned') ? 'See our other pre-owned iPhones' : p.gone.includes('show=') ? 'See the others' : 'See what we have now'}</a></div>
+        <div class="buy-gone"><p>This {isPhone({ name_en: p.name }) ? 'phone' : 'one'} is sold.{p.gone !== '/shop' && ' There are others to look at.'}</p><a class="btn lime wide" href={p.gone}>{p.gone === '/shop/pre-owned' ? 'See our other pre-owned iPhones' : p.gone !== '/shop' ? 'See the others' : 'See what we have now'}</a></div>
       ) : (
         <>
           {instead.length > 0 && (

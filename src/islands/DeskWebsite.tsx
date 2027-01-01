@@ -29,6 +29,7 @@ export default function Website({ data, save, place }: Screen) {
     ] },
     { name: 'In your words', rooms: [
       { key: 'answers', icon: 'help', name: 'Questions and answers', now: s.answers.length ? `${s.answers.length} answered` : 'None yet', missing: !s.answers.length, body: () => <Answers list={s.answers} save={save} /> },
+      { key: 'words', icon: 'search', name: 'Words of the search', now: s.searchWords ? `${s.searchWords.split('\n').filter((l) => l.trim()).length} taught by you` : 'Only the ones it knows', body: () => <SearchWords {...part} /> },
       { key: 'about', icon: 'pin', name: 'About the shop', now: s.aboutEn ? 'On the site' : 'No text yet, so there is no page', missing: !s.aboutEn, body: () => <About {...part} /> },
     ] },
     { name: 'Offers', rooms: [
@@ -47,6 +48,13 @@ const News = ({ data: { settings: s }, save }: Part) => (
         <div class="dk-pair"><Field label="First day (optional)" name="announcementFrom" type="date" defaultValue={s.announcementFrom} error={fields.announcementFrom} /><Field label="Last day (optional)" name="announcementUntil" type="date" hint="It goes away by itself after that day." defaultValue={s.announcementUntil} error={fields.announcementUntil} /></div>
         <label class="dk-check"><input type="checkbox" name="announcementEnabled" defaultChecked={s.announcementEnabled} />Show this line</label></div>
     )}</Boxes>
+  </section>
+);
+
+/** What people type and the search does not know: the dashboard says which words found nothing. */
+const SearchWords = ({ data: { settings: s }, save }: Part) => (
+  <section><h2>Words of the search</h2><p>The search knows many words for a thing, also in Arabic. When people type one it does not know, teach it here. <a class="link" href="/admin#Dashboard/numbers">What they did not find</a> stands in your numbers.</p>
+    <Boxes save={save} button="Save the words">{(fields) => <div class="dk-wide"><Field area label="What they type = what you call it" name="searchWords" maxLength={3000} placeholder={'جراب, kafar = case\nblack pearl = black'} hint="One on each line. On the right a word that stands in the name of the product." defaultValue={s.searchWords} error={fields.searchWords} /></div>}</Boxes>
   </section>
 );
 

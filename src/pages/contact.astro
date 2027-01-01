@@ -5,11 +5,14 @@ import Reach from '~/components/Reach.astro';
 import Top from '~/components/Top.astro';
 import Ask from '~/islands/Ask';
 import Page from '~/layouts/Page.astro';
+import { openFacts } from '~/lib/hours';
+import { getShop } from '~/lib/shop';
+const shop = await getShop();
 ---
 <Page title="Contact" description="Ask iPhone World a question about a phone, a repair, an order or a trade-in.">
   <div class="wrap page">
     <Top eyebrow="Contact" title="How can we help?" text="Send your question here. We answer on the number you leave." />
-    <div class="contact"><Reach at="page" /><section aria-label="Write to us"><Ask client:load /></section></div>
+    <div class="contact"><Reach at="page" /><section aria-label="Write to us"><Ask client:load open={openFacts(shop.hours, shop.daysOff)} /></section></div>
     <section class="part"><Head eyebrow="Help" title="Faster than a message" /><QuickHelp /></section>
   </div>
 </Page>

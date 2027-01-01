@@ -163,8 +163,13 @@ The whole database is gone:
 
 `restore.sql` and the copy hold customers. Delete both when you are done, and never put them in this repository: everyone can read it.
 
-## 8. If somebody cannot get in, or something got out
+## 8. If something is wrong with the site, somebody cannot get in, or something got out
 
+- **The site does not open, or a page broke after a new version**: in Cloudflare open Workers, `new`, Deployments, and go back to the version before. It takes a minute and loses nothing: orders lie in the database, and database changes only
+  add things, so an older site still works with a newer database
+- **The site opens, but shows no products or takes no order**: look at [status.supabase.com](https://status.supabase.com) and at the project in Supabase (a free project that nobody used for a week is paused, and has a button to start it again).
+  `/admin`, Settings, "Is everything working?" says which part does not answer. Until it is back, take orders by phone and write them down in the desk afterwards: nobody is sold twice, because stock is counted when an order is written down
+- **Nobody should order just now** (a wrong price on many products, a flooded shop): take the products off in the desk (Products, choose several, take them off the site), or write it into the line at the top under Website
 - **An owner lost the phone with their codes and the paper**: another owner turns the second step off under Settings, Who works here. When there is none, run this in the SQL Editor, with their email. Ask them in person first, not by chat
 
   ```sql

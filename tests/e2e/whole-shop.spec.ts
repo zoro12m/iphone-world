@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
-import { addPhone, cards, choose, expect, newProduct, open, phoneNumber, rest, restHeaders as headers, room, shift, signIn, test } from './helpers';
+import { addPhone, cards, choose, expect, freshDesk, newProduct, open, phoneNumber, rest, restHeaders as headers, room, shift, signIn, test } from './helpers';
 
 // These change every product, so they run one after the other, when all other tests are done.
 test.describe.configure({ mode: 'serial' });
@@ -170,7 +170,7 @@ test('a long email address in the footer keeps its picture on the smallest phone
 test('the owner says which brands pass by on the home page, and an empty box takes the strip away', async ({ page, request }) => {
   const box = page.getByLabel('Brands you deal with'), saved = page.getByText('Saved. The site shows it now.'), save = page.getByRole('button', { name: 'Save the brands' });
   const names = page.getByRole('region', { name: 'Brands at iPhone World' }).getByRole('listitem');
-  const write = async (text: string) => { await page.goto('/admin#Website/brands'); await page.reload(); await box.fill(text); await save.click(); };
+  const write = async (text: string) => { await freshDesk(page, 'Website/brands'); await box.fill(text); await save.click(); };
   try {
     await signIn(page);
     await page.goto('/admin#Website/brands');

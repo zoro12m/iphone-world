@@ -3,9 +3,11 @@ import { isGone } from './catalog';
 import { choicesOf, shorten } from './choice';
 import { modelOf } from './fit';
 import { groupOf, groups, isPhone, ownCategories } from './kind';
+import { plugsOf, wattsOf } from './power';
 import { proofValue } from './proof';
 import { type Good, type Item, itemsOf } from './shelf';
 import type { Product } from './types';
+import { below } from './words';
 
 interface Goods { items: Item[]; parts: { slug: string; name: string }[]; data: string }
 /** Every address of the shop shows the same goods, so they are counted once for each reading of the database. */
@@ -24,7 +26,8 @@ export function goodsOf(every: Product[]): Goods {
     const photos = p.images.length > 1 && p.images.filter((x) => x.color).map((x): [string, string] => [x.color!, x.url]);
     const look = lookOf(p);
     return { ...look, part: groupOf(p), brand: p.brand || undefined, also: (!look.fits && p.compatible_models.join(' ')) || undefined, choices: shorten(choicesOf(p)), photos: photos && photos.length ? Object.fromEntries(photos) : undefined,
-      id: p.id, model: (isPhone(p) && modelOf(p.name_en)) || undefined, battery: (look.owned && Number(/\d{2,3}/.exec(proofValue(p, 'Battery health'))?.[0])) || undefined, sells: best.get(p.id) };
+      id: p.id, model: (isPhone(p) && modelOf(p.name_en)) || undefined, battery: (look.owned && Number(/\d{2,3}/.exec(proofValue(p, 'Battery health'))?.[0])) || undefined, sells: best.get(p.id),
+      plugs: plugsOf(p).length ? plugsOf(p) : undefined, watts: wattsOf(p) || undefined, more: below(p.description_en, [p.name_en, p.brand, names[groupOf(p)], ...p.colors.map((c) => c.name), ...p.storage_options].join(' ')) || undefined };
   });
   // The text stands inside the page, where a "<" could end it.
   const goodsAndNames = { items: itemsOf(goods, names), parts, data: JSON.stringify({ goods, names }).replaceAll('<', '\\u003c') };

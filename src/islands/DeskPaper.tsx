@@ -1,7 +1,8 @@
 import type { ComponentChildren } from 'preact';
 import type { ShopSettings } from '~/lib/shop';
 import { Mark } from './Logo';
-import type { Booking, DeskProduct, Order, Person } from './desk-types';
+import { money } from '~/lib/money';
+import type { Booking, DeskProduct, Order, Person, Trade } from './desk-types';
 import { niceDate } from './ui';
 
 /** A customer keeps the paper for a warranty, so a day on it has its year. */
@@ -47,6 +48,23 @@ export function orderPaper(o: Order, settings: ShopSettings, products: DeskProdu
       [both ? 'Warranty on pre-owned phones' : 'Warranty', sold.some((c) => c && c !== 'new') ? settings.warrantyUsed : ''],
       ['Returns', settings.returns],
     ]} />,
+  };
+}
+
+/**
+ * For a phone the shop buys from a customer: what it is, what was paid, and lines to fill in by hand. The number of the phone and of the identity card are
+ * only written on this paper. Nothing of them is typed or kept here.
+ */
+export function tradePaper(t: Trade, settings: ShopSettings): Paper {
+  const done = reached(t, 'completed'), empty = (label: string) => <p key={label} class="dk-blank"><span>{label}</span><i /></p>;
+  return {
+    head: <Head settings={settings} title={`Phone we bought, ${t.number}`} dates={[done ? `Bought ${day(done)}` : `Agreed ${day(t.updated_at)}`, t.offer != null && `Price ${money(Number(t.offer))}`]} />,
+    foot: (
+      <div class="dk-paper dk-paper-foot">
+        <section><h2>Filled in by hand</h2>{['Number of the phone (IMEI)', 'Identity card, kind and number', 'What came with it'].map(empty)}</section>
+        <section><h2>From the seller</h2><p>This phone is mine. I sell it to the shop for the price above, and I got the money. I took my account off it and erased my data.</p>{['Date', 'Signature of the seller', 'Signature of the shop'].map(empty)}</section>
+      </div>
+    ),
   };
 }
 

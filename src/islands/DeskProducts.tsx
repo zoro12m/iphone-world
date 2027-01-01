@@ -15,7 +15,7 @@ import { count, listed, pieceName, unlisted } from '~/lib/pieces';
 import { proofLabels, proofValue, shotNames, shots as photoOf, type ProofLabel, type Shot as Side } from '~/lib/proof';
 import { plain, readyFor, readyIphones } from '~/lib/ready';
 import { FromLedger, hasWords, needPrice, Waiting, waitingGroups, type Alike } from './DeskLedger';
-import { ask, attempt, Empty, FindBox, Heads, say, sorted, sure, useMore, unsaved, type Sort } from './desk-parts';
+import { ask, Empty, FindBox, Heads, say, sorted, sure, useMore, unsaved, type Sort } from './desk-parts';
 import { FrameWindow } from './DeskFrame';
 import { ManyPrices } from './DeskMany';
 import { PasteProducts } from './DeskPaste';
@@ -23,7 +23,7 @@ import { DeskLabels } from './DeskLabels';
 import { DeskPost } from './DeskPost';
 import { Camera, ScanWindow, type Heard } from './DeskScan';
 import { Asked, Book, Move, Wished, type Reason } from './DeskStock';
-import { find, linkTo, nameOf, readPick, runsLow, toFinish, type DeskProduct, type Part, type Screen } from './desk-types';
+import { find, linkTo, nameOf, readPick, runsLow, toFinish, type DeskProduct, type Part, type Screen, type Trade } from './desk-types';
 import { gridRows, PieceGrid, Shelf } from './Pieces';
 import { Ico, niceTime, Note, useSubmit } from './ui';
 
@@ -63,6 +63,12 @@ const edit = (p: DeskProduct): Draft => {
     sizes, colors, fits: compatible_models.join(', '), counts: {},
   };
 };
+
+/** A phone the shop took from a customer, as a new pre-owned product. Staff look at it, and add the price, the colour and the photos. What they gave for it is its cost. */
+const fromTrade = (t: Trade, { products, staff }: Part['data']): Draft => ({
+  ...blank, name_en: t.model, brand: isPhone({ name_en: t.model }) ? 'Apple' : '', condition: 'used', low_stock_threshold: '0', sizes: [{ line: ++lines, size: t.storage, price: '' }],
+  category_id: products.find((p) => isPhone(p) && p.condition !== 'new')?.category_id ?? null, ...(staff.role === 'owner' && t.offer != null && { cost_price: typed(t.offer) }),
+});
 
 /** A phone of the ledger as a new product, or several that are the same. Staff look at it, and add the price and the photos. */
 const fromLedger = (phones: Alike, { products, categories }: Pick<Part['data'], 'products' | 'categories'>): Draft => {
@@ -135,6 +141,9 @@ export default function Products({ data, save, go, place }: Screen) {
       // A phone of the ledger that is not in the shop yet. One more of a product that is there has a button of its own on the page behind.
       const at = waiting.find(({ group, to }) => !to && group.some((f) => f.id === pick.slice(6)));
       if (at) put(at.group);
+    } else if (pick.startsWith('trade-')) {
+      const t = data.tradeIns.find((x) => x.number === pick.slice(6).toUpperCase());
+      if (t) setOpen(fromTrade(t, data));
     } else if (pick.startsWith('code-')) setOpen({ ...blank, codes: [{ code: pick.slice(5), storage: '', color: '' }] }); else if (p) setOpen(edit(p));
   }, [place.n]);
   const close = () => { setOpen(null); setPutting(null); setMoving(null); setPasting(false); if (pick && show !== 'book') go('Products', show); };

@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, newProduct, phoneNumber, rest, restHeaders as headers, signIn, test } from './helpers';
+import { expect, freshDesk, newProduct, phoneNumber, rest, restHeaders as headers, signIn, test } from './helpers';
 
 // The small jobs of a day in the shop: every button here is one that no other test presses.
 
@@ -8,10 +8,7 @@ const answer = (page: Page, name: string) => page.getByRole('alertdialog').getBy
 const desk = async (page: Page) => (await page.request.get('/api/staff/desk')).json();
 const track = async (request: APIRequestContext, number: string, phone: string) => (await request.post('/api/track', { data: { number, phone } })).json();
 /** Opens a part of the desk with what the database has now. */
-async function at(page: Page, place: string) {
-  await page.goto(`/admin#${place}`);
-  await page.reload();
-}
+const at = freshDesk;
 
 test('a repair price shows on the site, and a slip of the finger never takes it away', async ({ page, request }) => {
   await signIn(page);
@@ -230,4 +227,65 @@ test('a supplier leaves the list with the only purchase from them', async ({ pag
   await page.reload();
   await expect(page.locator('.dk-tabs [aria-current]')).toContainText('Suppliers');
   await expect(row).toHaveCount(0);
+});
+
+test('a price typed the moment the page is there stays, and a colleague never types over it', async ({ page, request }) => {
+  await signIn(page);
+  const model = 'iPhone 14 Plus', box = page.getByLabel(`Battery, ${model}`);
+  try {
+    await request.post(`${rest}/repair_prices`, { headers, data: { model, service: 'battery', price: 60 } });
+    await at(page, 'Prices');
+    await expect(box).toHaveValue('60');
+    // Typed in the very moment the row is drawn, before anything else of the page ran.
+    const other = 'iPhone 14 Pro Max';
+    await page.evaluate((m) => {
+      const pick = [...document.querySelectorAll('select')].find((s) => s.closest('label')?.textContent?.startsWith('Add a model'))!;
+      new MutationObserver((_, seen) => {
+        const cell = document.querySelector<HTMLInputElement>(`[aria-label="Battery, ${m}"]`);
+        if (!cell) return;
+        seen.disconnect();
+        cell.value = '88';
+        cell.dispatchEvent(new Event('input', { bubbles: true }));
+      }).observe(document.body, { childList: true, subtree: true });
+      pick.value = m;
+      pick.dispatchEvent(new Event('change', { bubbles: true }));
+    }, other);
+    await page.waitForTimeout(300);
+    await expect(page.getByLabel(`Battery, ${other}`)).toHaveValue('88');
+    // Somebody types while a colleague saves another price.
+    await box.fill('75');
+    await request.patch(`${rest}/repair_prices?model=eq.${encodeURIComponent(model)}`, { headers, data: { price: 65 } });
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.waitForTimeout(800);
+    await expect(box).toHaveValue('75');
+  } finally { await request.delete(`${rest}/repair_prices?model=eq.${encodeURIComponent(model)}`, { headers }); }
+});
+
+test('the state of a phone stands on its paper, and customers are found by what they bought and by what they agreed to', async ({ page, request }) => {
+  await signIn(page);
+  const mark = crypto.randomUUID().slice(0, 6), [keen, quiet] = [phoneNumber(), phoneNumber()], p = await newProduct(page.request, { name_en: `Sleeve ${mark}` });
+  for (const [phone, offers] of [[keen, true], [quiet, false]] as const) {
+    const made = await request.post('/api/orders', { data: { key: crypto.randomUUID(), name: offers ? `Keen ${mark}` : `Quiet ${mark}`, phone, payment_method: 'pickup', items: [{ slug: p.slug, qty: 1 }], expected_total: 20, offers } });
+    expect(made.ok(), await made.text()).toBe(true);
+  }
+  await at(page, 'Customers');
+  await page.getByLabel('Find a customer').fill(`sleeve ${mark}`);
+  const people = page.locator('.dk-people > li');
+  await expect(people).toHaveCount(2);
+  await page.getByRole('checkbox', { name: 'Only people who want offers (1)' }).check();
+  await expect(people).toHaveCount(1);
+  await expect(people).toContainText(`Keen ${mark}`);
+
+  const { number } = await (await request.post('/api/repairs', { data: { key: crypto.randomUUID(), name: 'Cracked One', phone: phoneNumber(), model: 'iPhone 14', services: ['battery'], details: '', date: '', time: '' } })).json();
+  await at(page, `Repairs//${number}`);
+  await pane(page).getByRole('button', { name: 'State of the phone, payment and reminder' }).click();
+  await pane(page).getByLabel('The phone when it came in').fill('Crack at the corner');
+  await pane(page).getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(pane(page)).toContainText('When it came in: Crack at the corner');
+  await page.emulateMedia({ media: 'print' });
+  await expect(pane(page).getByText('Crack at the corner')).toBeVisible();
+  // The customer reads it on paper. The page of their repair does not show it.
+  const track = await (await request.get(`${rest}/repair_bookings?number=eq.${number}&select=link_key,came_in`, { headers })).json();
+  expect(track[0].came_in).toBe('Crack at the corner');
+  expect(JSON.stringify(await (await request.post('/api/track', { data: { number, key: track[0].link_key } })).json())).not.toContain('Crack');
 });

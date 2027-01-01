@@ -11,6 +11,8 @@ self.addEventListener('push', (event) => {
     self.registration.showNotification(alert.title || 'Something new in the desk', {
       body: alert.body, tag: alert.tag, icon: '/icon-192.png', data: { url: alert.url || '/admin' },
     }),
+    // A dot on the icon. The desk puts the number there as soon as it is opened.
+    self.navigator.setAppBadge?.()?.catch(() => {}),
     // A desk that is open somewhere on this device shows it at once.
     desks().then((open) => open.forEach((c) => c.postMessage({ desk: 'look' }))),
   ]));

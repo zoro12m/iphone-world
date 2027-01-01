@@ -25,6 +25,18 @@ export const myRefs = (): Ref[] => {
 export const keepRef = (number: string) => put(REFS, [{ number, at: Date.now() }, ...myRefs().filter((r) => r.number !== number)].slice(0, MOST));
 export const dropRefs = () => put(REFS, null);
 
+/** The last few things looked for in the search box, newest first. */
+const ASKED = 'iw-asked';
+export const mySearches = (): string[] => { const all = get<string[]>(ASKED, []); return (Array.isArray(all) ? all : []).filter((x) => typeof x === 'string' && x.length > 1).slice(0, 4); };
+/** A number of a phone or an address of somebody is no search worth keeping. */
+export const keepSearch = (text: string) => { const t = text.trim().slice(0, 60); if (t.length > 1 && !/@|\d{6}/.test(t.replace(/[\s-]/g, ''))) put(ASKED, [t, ...mySearches().filter((x) => x.toLowerCase() !== t.toLowerCase())].slice(0, 4)); };
+export const dropSearches = () => put(ASKED, null);
+
+/** The delivery area somebody chose, so nobody has to ask twice what delivery costs. */
+const AREA = 'iw-area';
+export const myArea = (): number | null => { const id = Number(get<unknown>(AREA, 0)); return Number.isInteger(id) && id > 0 ? id : null; };
+export const keepArea = (id: number) => put(AREA, id);
+
 /** The last products looked at: address, name, picture, and whether the picture has no wall. Puts this one in front and gives back the others. */
 export type Seen = [string, string, string, number];
 export function seenBefore(now: Seen): Seen[] {

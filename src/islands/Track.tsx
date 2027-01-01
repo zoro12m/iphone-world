@@ -5,6 +5,7 @@ import { dropRefs, keepRef, myDetails, myRefs, type Ref } from '~/client/mine';
 import { send, type SendError } from '~/client/send';
 import { whatsappLink } from '~/config/shop';
 import { asides, orderSteps, repairName, repairSteps, statusText, tradeInSteps } from '~/config/services';
+import { shopDay } from '~/lib/day';
 import { money } from '~/lib/money';
 import { payName, whyCancelled } from '~/lib/pay';
 import { plainDigits } from '~/lib/phone';
@@ -46,7 +47,7 @@ export interface Found {
   preferred_time?: string | null;
   estimate_low?: number;
   estimate_high?: number;
-  offer?: number | null;
+  offer?: number | null; offer_until?: string | null;
   wanted?: string | null;
 }
 
@@ -144,7 +145,7 @@ export function Journey({ found: f, children }: { found: Found; /** A question t
         {f.kind === 'repair' && f.preferred_date && <div><dt>{f.status === 'booked' ? 'Day you asked for' : 'Your visit'}</dt><dd>{niceDate(f.preferred_date)}{f.preferred_time ? `, ${f.preferred_time.toLowerCase()}` : ''}</dd></div>}
         {f.quote != null ? <div><dt>Price{f.warranty_until && <small>Warranty until {niceDate(f.warranty_until)}</small>}</dt><dd class="num">{money(Number(f.quote))}</dd></div> : f.estimate != null && <div><dt>Estimate</dt><dd class="num">{money(Number(f.estimate))}</dd></div>}
         {f.wanted && <div><dt>You would like</dt><dd>{f.wanted}</dd></div>}
-        {f.offer != null ? <div><dt>Our offer</dt><dd class="num">{money(Number(f.offer))}</dd></div> : f.estimate_high != null && Number(f.estimate_high) > 0 && <div><dt>Estimate</dt><dd class="num">{money(Number(f.estimate_low))} to {money(Number(f.estimate_high))}</dd></div>}
+        {f.offer != null ? <div><dt>Our offer{f.offer_until && f.status === 'offered' && <small>{f.offer_until < shopDay() ? `Ended ${niceDate(f.offer_until)}. Ask us for a new one` : `Until ${niceDate(f.offer_until)}`}</small>}</dt><dd class="num">{money(Number(f.offer))}</dd></div> : f.estimate_high != null && Number(f.estimate_high) > 0 && <div><dt>Estimate</dt><dd class="num">{money(Number(f.estimate_low))} to {money(Number(f.estimate_high))}</dd></div>}
       </dl>
     </section>
   );
@@ -154,7 +155,8 @@ interface Question { ask: string; yes?: string; no?: string; /** Said before som
 /** What a customer can settle here without calling: a price, an offer, or that they do not need it any more. Once the shop has started, they talk to it. */
 function questionOf(f: Found): Question | null {
   if (f.kind === 'repair' && f.status === 'waiting_approval' && f.quote != null && !answered(f)) return { ask: `Shall we repair it for ${money(Number(f.quote))}?`, yes: 'Yes, repair it', no: 'No, leave it', amount: Number(f.quote) };
-  if (f.kind === 'trade_in' && f.status === 'offered' && f.offer != null) return { ask: `Do you take ${money(Number(f.offer))} for your ${f.model}?`, yes: 'Yes, I take it', no: 'No, thank you', amount: Number(f.offer) };
+  // After its last day the shop says first whether the offer still stands.
+  if (f.kind === 'trade_in' && f.status === 'offered' && f.offer != null && !(f.offer_until && f.offer_until < shopDay())) return { ask: `Do you take ${money(Number(f.offer))} for your ${f.model}?`, yes: 'Yes, I take it', no: 'No, thank you', amount: Number(f.offer) };
   if (f.kind === 'order' && f.status === 'pending') return { ask: 'Do you not need it any more?', cancel: ['Cancel this order', 'Cancel the whole order?'] };
   if (f.kind === 'repair' && ['booked', 'visit_confirmed'].includes(f.status)) return { ask: 'Can you not come?', cancel: ['Cancel this visit', 'Cancel the visit?'] };
   if (f.kind === 'trade_in' && f.status === 'requested') return { ask: 'Do you not want an offer any more?', cancel: ['Cancel this request', 'Cancel the request?'] };

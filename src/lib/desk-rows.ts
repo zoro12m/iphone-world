@@ -9,12 +9,12 @@ export const work = {
   },
   repairs: {
     from: 'repair_bookings',
-    columns: 'number,link_key,customer_name,phone,model,services,details,preferred_date,preferred_time,estimate,quote,status,history,created_at,updated_at,pay_how,responsible,remind_at,remind_text,warranty_until,asked_at,rating,rating_said,rating_name',
+    columns: 'number,link_key,customer_name,phone,model,services,details,came_in,preferred_date,preferred_time,estimate,quote,status,history,created_at,updated_at,pay_how,responsible,remind_at,remind_text,warranty_until,asked_at,rating,rating_said,rating_name',
     done: 'collected,cancelled',
   },
   tradeIns: {
     from: 'trade_in_requests',
-    columns: 'number,link_key,customer_name,phone,model,storage,condition,battery,estimate_low,estimate_high,offer,wanted,status,history,created_at,updated_at,responsible,remind_at,remind_text',
+    columns: 'number,link_key,customer_name,phone,model,storage,condition,battery,estimate_low,estimate_high,offer,offer_until,wanted,status,history,created_at,updated_at,responsible,remind_at,remind_text',
     done: 'completed,declined,cancelled',
   },
 } as const;

@@ -6,12 +6,7 @@ import { getShop } from '~/lib/shop';
 
 const shop = await getShop();
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const show = path === '/shop' ? Astro.url.searchParams.get('show') : null;
-const at = (href: string) => {
-  const [page, query] = href.split('?show=');
-  if (query) return show === query ? 'page' : undefined;
-  return path === page || (page !== '/' && path.startsWith(`${page}/`)) ? 'page' : undefined;
-};
+const at = (page: string) => (path === page || (page !== '/' && path.startsWith(`${page}/`)) ? 'page' : undefined);
 const nav = [
   ['/shop', 'Shop'],
   ['/repair', 'Repairs'],
@@ -29,7 +24,7 @@ const pages = [['/', 'Home'], ['/shop', 'Shop'], ['/sale', 'On sale'], ['/choose
       {nav.map(([href, label]) => <a href={href} aria-current={at(href)}>{label}</a>)}
     </nav>
     <a class="mine" href="/shop" data-my-phone hidden><Icon name="shop" size={18} /><span class="sr">What fits your </span><span data-name></span></a>
-    <div class="look"><Finder client:media="(min-width: 761px)" whatsapp={shop.whatsapp} /></div>
+    <div class="look"><Finder client:media="(min-width: 761px)" whatsapp={shop.whatsapp} words={shop.searchWords} /></div>
     <div class="tools">
       <button class="tool find" type="button" aria-label="Search" data-find hidden={path === '/' || path === '/shop'}><Icon name="search" /></button>
       <a class:list={['tool track', { alone: !shop.accounts }]} href="/track" aria-label="Track an order or repair" aria-current={at('/track')}><Icon name="track" /><span>Track</span></a>
@@ -41,7 +36,7 @@ const pages = [['/', 'Home'], ['/shop', 'Shop'], ['/sale', 'On sale'], ['/choose
   </div>
   <div class="unfold" id="menu" inert><div><nav class="wrap menu" aria-label="All pages">{pages.map(([href, label]) => <a href={href} aria-current={at(href)}>{label}</a>)}</nav></div></div>
 </header>
-{path !== '/shop' && <div class:list={['look-row wrap', { home: path === '/' }]} data-look-row><div><Finder client:media="(max-width: 760px)" whatsapp={shop.whatsapp} /></div></div>}
+{path !== '/shop' && <div class:list={['look-row wrap', { home: path === '/' }]} data-look-row><div><Finder client:media="(max-width: 760px)" whatsapp={shop.whatsapp} words={shop.searchWords} /></div></div>}
 
 <nav class="dock" aria-label="Quick links">
   <a href="/" aria-current={at('/')}><Icon name="home" /><span>Home</span></a>

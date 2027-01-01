@@ -1,5 +1,5 @@
 import type { APIRequestContext, Page } from '@playwright/test';
-import { expect, newProduct, phoneNumber, rest, restHeaders as headers, signIn, test } from './helpers';
+import { expect, freshDesk, newProduct, phoneNumber, rest, restHeaders as headers, signIn, test } from './helpers';
 
 // Everything that can happen to an order after it is placed: it changes, nobody opens the door, something comes back, and somebody says how it was.
 
@@ -15,7 +15,7 @@ async function ordered(page: Page, over: { qty?: number; price?: number; name?: 
   const { number } = await r.json();
   return { p, phone, number: number as string, to: (status: string) => say(page.request, { type: 'order', number, status }), one: async () => (await desk(page.request)).orders.find((o: { number: string }) => o.number === number), left: async () => (await desk(page.request)).products.find((x: { id: number }) => x.id === p.id).stock as number };
 }
-async function see(page: Page, place: string) { await page.goto(`/admin#${place}`); await page.reload(); }
+const see = freshDesk;
 
 test('staff change what is in an order, see the new total first, and the stock follows', async ({ page }) => {
   const { p, number, left, one } = await ordered(page), other = await newProduct(page.request, { price: 7 });

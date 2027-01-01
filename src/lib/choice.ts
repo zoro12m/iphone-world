@@ -19,6 +19,8 @@ export interface Wish {
   families: string[];
   /** Infinity for any price. */
   max: number;
+  /** The least it costs. Not there, or 0: from any price. */
+  min?: number;
   inStock: boolean;
 }
 export const anything: Wish = { sizes: [], families: [], max: Number.POSITIVE_INFINITY, inStock: false };
@@ -48,7 +50,7 @@ export interface Match {
 }
 
 const meets = (c: Choice, wish: Wish) => (!wish.sizes.length || wish.sizes.includes(c.storage)) && (!wish.families.length || wish.families.includes(c.family))
-  && (wish.max === Number.POSITIVE_INFINITY || (c.price !== null && c.price <= wish.max));
+  && (wish.max === Number.POSITIVE_INFINITY || (c.price !== null && c.price <= wish.max)) && (!wish.min || (c.price !== null && c.price >= wish.min));
 /** Whether there is anything for this wish. Asked for every box of the filters and every product, so it stops at the first one. */
 export const matches = (choices: Choice[], wish: Wish) => choices.some((c) => meets(c, wish) && (!wish.inStock || c.left > 0));
 

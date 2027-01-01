@@ -107,17 +107,17 @@ export function inLebanon(now = new Date()): { day: number; at: number } {
 }
 
 /** "Open now, until 20:00", or when it opens again. `off`: the shop said that it is closed today, or for each day from today on whether it is. */
-export function openNow(days: Day[], { day, at }: { day: number; at: number }, off: boolean | ((ahead: number) => boolean) = false): { open: boolean; text: string } {
+export function openNow(days: Day[], { day, at }: { day: number; at: number }, off: boolean | ((ahead: number) => boolean) = false): { open: boolean; text: string; /** When somebody is there again, as in "We answer tomorrow from 09:00". */ next?: string } {
   const isOff = typeof off === 'function' ? off : (ahead: number) => off && ahead === 0, shut = isOff(0);
   // Yesterday can end after midnight.
   const late = days.find((d) => d.day === (day + 6) % 7 && at + 1440 < d.closes);
   const today = shut ? [] : days.filter((d) => d.day === day);
   const now = late ?? today.find((d) => at >= d.opens && at < d.closes), soon = today.find((d) => at < d.opens);
   if (now) return { open: true, text: `Open now, until ${clock(now.closes)}` };
-  if (soon) return { open: false, text: `Closed now. Opens today at ${clock(soon.opens)}` };
+  if (soon) return { open: false, text: `Closed now. Opens today at ${clock(soon.opens)}`, next: `today from ${clock(soon.opens)}` };
   for (let n = 1; n < 8; n++) {
     const next = !isOff(n) && days.find((d) => d.day === (day + n) % 7);
-    if (next) return { open: false, text: `${shut ? 'Closed today' : 'Closed now'}. Opens ${n === 1 ? 'tomorrow' : dayNames[next.day]} at ${clock(next.opens)}` };
+    if (next) return { open: false, text: `${shut ? 'Closed today' : 'Closed now'}. Opens ${n === 1 ? 'tomorrow' : dayNames[next.day]} at ${clock(next.opens)}`, next: `${n === 1 ? 'tomorrow' : dayNames[next.day]} from ${clock(next.opens)}` };
   }
   return { open: false, text: 'Closed now' };
 }

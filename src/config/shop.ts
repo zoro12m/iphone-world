@@ -50,6 +50,8 @@ export interface Shop {
   sale: { title: string; ends: string } | null;
   /** What the shop promises, one entry per line. */
   terms: { warrantyNew: string[] | null; warrantyUsed: string[] | null; warrantyRepair: string[] | null; returns: string[] | null };
+  /** Words the owner taught the search, one line each, like "جراب = case": `teach` in src/lib/words.ts. */
+  searchWords: string;
   /** What the shop looks at on every pre-owned phone, and how, in the words of the owner. Without the list there is no such page. */
   usedChecks: string[]; usedChecksHow: string[];
   /** Six orders fill a card, and a full card brings a gift. Null while the owner has not switched it on. */
@@ -89,6 +91,7 @@ export const shop: Shop = {
   freeDeliveryOver: 0,
   sale: null,
   terms: { warrantyNew: null, warrantyUsed: null, warrantyRepair: null, returns: null },
+  searchWords: '',
   usedChecks: [],
   usedChecksHow: [],
   giftCard: null,

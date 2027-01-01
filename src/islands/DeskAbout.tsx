@@ -24,10 +24,11 @@ export function Facts({ order: o }: { order: Order }) {
 
 /** What stands there already, above the form that changes it: when it comes, how it is paid, who looks after it. */
 function Now({ row, kind }: { row: Order | Booking | Trade; kind: Kind }) {
-  const o = kind === 'order' ? (row as Order) : null, pay = kind === 'trade_in' ? '' : (row as Order).pay_how;
+  const o = kind === 'order' ? (row as Order) : null, pay = kind === 'trade_in' ? '' : (row as Order).pay_how, until = kind === 'trade_in' ? (row as Trade).offer_until : null;
   const lines = [
     o?.paid_on ? `Paid ${onDay(o.paid_on)}${pay === 'other' ? '' : pay === 'cash' ? ' in cash' : ` with ${payName(pay)}`}` : pay && pay !== 'cash' && (closed.has(row.status) ? `Paid with ${payName(pay)}` : `Pays with ${payName(pay)}. Not here yet`),
     o?.expected && !closed.has(o.status) && `Comes ${o.expected}`,
+    until && `The offer ${until < shopDay() ? 'ended' : 'stands until'} ${onDay(until)}`,
     row.responsible && `${row.responsible} looks after it`,
     row.remind_at && `Reminder ${onDay(row.remind_at)}, ${when(row.remind_at).split(', ').at(-1)}${row.remind_text ? `: ${row.remind_text}` : ''}`,
   ].filter(Boolean);
@@ -49,7 +50,7 @@ export function About({ row, kind, data, save }: { row: Order | Booking | Trade;
       await save({
         type: 'about', kind, number: row.number,
         ...(kind !== 'trade_in' && { pay_how: v.pay_how }), ...(o && { paid_on: v.paid_on || null }), ...(o && !over && { expected: v.expected, courier_url: v.courier_url }),
-        ...(people.length > 1 && { responsible: v.responsible }), remind_at: v.remind_at ? new Date(v.remind_at).toISOString() : null, remind_text: v.remind_text,
+        ...(kind === 'trade_in' && { offer_until: v.offer_until || null }), ...(kind === 'repair' && { came_in: v.came_in }), ...(people.length > 1 && { responsible: v.responsible }), remind_at: v.remind_at ? new Date(v.remind_at).toISOString() : null, remind_text: v.remind_text,
       });
       say(`${row.number} is saved`);
       setOpen(false);
@@ -59,12 +60,14 @@ export function About({ row, kind, data, save }: { row: Order | Booking | Trade;
   const put = (value: string) => { const box = form.current!.elements.namedItem('remind_at') as HTMLInputElement; box.value = value; form.current!.setAttribute('data-dirty', ''); };
   return (
     <section class="dk-about"><Now row={row} kind={kind} />
-      {!open ? <button class="link" type="button" onClick={() => setOpen(true)}>{kind === 'order' ? 'Payment, arrival and reminder' : kind === 'repair' ? 'Payment and reminder' : 'Add a reminder'}</button>
+      {!open ? <button class="link" type="button" onClick={() => setOpen(true)}>{kind === 'order' ? 'Payment, arrival and reminder' : kind === 'repair' ? 'State of the phone, payment and reminder' : 'Last day of the offer and reminder'}</button>
         : <form method="post" class="dk-fix" ref={form} noValidate onSubmit={submit} onInput={touched}>
           {kind !== 'trade_in' && <div class="dk-half"><Field label="How they pay" name="pay_how" defaultValue={(row as Order).pay_how ?? 'cash'} error={fields.pay_how}>{Object.entries(payWays).map(([key, name]) => <option key={key} value={key}>{name}</option>)}</Field>
             {o && <Field label="Paid before, on" name="paid_on" type="date" max={shopDay()} defaultValue={o.paid_on ?? ''} hint="Empty: they pay when they get it." error={fields.paid_on} />}</div>}
           {o && !over && <><Field label="When it comes (the customer sees it)" name="expected" maxLength={80} placeholder="Tuesday between 4 and 6" defaultValue={o.expected} error={fields.expected} />
             <Field label="Link of the courier (the customer sees it)" name="courier_url" inputMode="url" placeholder="https://" defaultValue={o.courier_url} error={fields.courier_url} /></>}
+          {kind === 'trade_in' && <Field label="The offer stands until (the customer sees it)" name="offer_until" type="date" defaultValue={(row as Trade).offer_until ?? ''} hint="Empty: it has no last day. We remind you two days before." error={fields.offer_until} />}
+          {kind === 'repair' && <Field area label="The phone when it came in (stands on the paper)" name="came_in" maxLength={500} placeholder="Crack at the corner, scratches on the back" defaultValue={(row as Booking).came_in} error={fields.came_in} />}
           {people.length > 1 && <Field label="Who looks after it" name="responsible" defaultValue={row.responsible} error={fields.responsible}><option value="">Nobody in particular</option>{people.map((p) => <option key={p} value={p}>{p}</option>)}</Field>}
           <Field label="Remind us on" name="remind_at" type="datetime-local" defaultValue={row.remind_at ? local(row.remind_at) : ''} error={fields.remind_at} />
           <p class="dk-links"><button class="btn small quiet" type="button" onClick={() => put(at(0, Math.min(23, new Date().getHours() + 2)))}>In 2 hours</button><button class="btn small quiet" type="button" onClick={() => put(at(1, 10))}>Tomorrow at 10</button>{row.remind_at && <button class="link" type="button" onClick={() => put('')}>No reminder</button>}</p>
@@ -101,6 +104,8 @@ export const askNow = (row: Order | Booking) => { const days = (Date.now() - sin
 export const unhappy = (row: Order | Booking) => row.rating === 1 && !row.asked_at;
 /** Whose reminder has come. */
 export const isDue = (row: Person) => Boolean(row.remind_at) && Date.parse(row.remind_at!) <= Date.now() && !closed.has(row.status);
+/** An offer nobody answered, two days before it ends and until somebody does something about it. */
+export const offerEnds = (t: Trade, now = Date.now()) => t.status === 'offered' && Boolean(t.offer_until) && t.offer_until! <= shopDay(new Date(now + 2 * DAY));
 
 /** What a customer is waiting for, and how badly: 1 is soon, 2 is too long. Counted in opening hours, so an order of the night is not late in the morning. */
 export function waits(row: Person, data: Pick<DeskData, 'settings'>): { level: 1 | 2; text: string } | null {

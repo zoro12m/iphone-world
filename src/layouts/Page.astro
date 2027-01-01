@@ -5,6 +5,7 @@ import deskFont from '@fontsource-variable/mona-sans/files/mona-sans-latin-stand
 import textFont from '~/fonts/inter.woff2?url';
 import headFont from '~/fonts/poppins-800.woff2?url';
 import move from '~/client/move.js?raw';
+import ready from '~/client/ready.json?raw';
 import Footer from '~/components/Footer.astro';
 import Header from '~/components/Header.astro';
 import Icon from '~/components/Icon.astro';
@@ -32,15 +33,17 @@ interface Props {
   schema?: Record<string, unknown> | Record<string, unknown>[];
   /** The staff desk: without the header, the end and the look of the shop. */
   bare?: boolean;
+  /** What a message on WhatsApp from this page begins with, after "Hello iPhone World, ". So the shop knows at once what it is about. */
+  asks?: string;
   /** What the site becomes when somebody puts it on their Home Screen. */
   manifest?: string;
 }
-const { title, description, image, imageAlt, path, trail, shareTitle, product, schema, bare = false, manifest = '/site.webmanifest' } = Astro.props;
+const { title, description, image, imageAlt, path, trail, shareTitle, product, schema, bare = false, manifest = '/site.webmanifest', asks = 'I have a question' } = Astro.props;
 // The test address is for the owner, not for Google.
 const noindex = Astro.props.noindex || Astro.url.hostname.startsWith('new.');
 const shop = await getShop();
 // Not at the checkout, where it would sit on top of the order.
-const chat = bare || Astro.url.pathname.startsWith('/checkout') ? null : whatsappLink(shop, 'Hello iPhone World, I have a question');
+const chat = bare || Astro.url.pathname.startsWith('/checkout') ? null : whatsappLink(shop, `Hello iPhone World, ${asks}`);
 const fullTitle = title === shop.name ? `${shop.name} ${place.city}: ${shop.tagline}` : `${title} | ${shop.name}`;
 const site = Astro.site ?? Astro.url.origin;
 const canonical = new URL(path ?? Astro.url.pathname, site);
@@ -57,6 +60,8 @@ const share = new URL(image ?? '/share.png', site);
     {/* First of all scripts, and small enough to be part of the page: from here on no tap is lost. */}
     <script>import '~/client/early';</script>
     {!bare && <script is:inline set:html={move} />}
+    {/* A page somebody is about to open is fetched already, when the finger or the mouse rests on its link. Only where a browser knows this, and nothing is counted before the page shows. */}
+    {!bare && <script is:inline type="speculationrules" set:html={ready} />}
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
@@ -89,7 +94,7 @@ const share = new URL(image ?? '/share.png', site);
     </div>
     {!bare && <Header />}
     <main id="main"><slot /></main>
-    {!bare && <Footer shop={shop} />}
+    {!bare && <Footer shop={shop} asks={asks} />}
     {chat && <aside aria-label="Chat" data-chat data-away><a class="wa" href={chat} target="_blank" rel="noopener" aria-label="Message us on WhatsApp"><Icon name="whatsapp" size={26} /></a></aside>}
     <script>
       import { watchChat, watchSpeed, watchTrouble, watchVisit } from '~/client/count';
@@ -99,6 +104,8 @@ const share = new URL(image ?? '/share.png', site);
       watchVisit();
       watchSpeed();
       keepCode();
+      // A page for when there is no internet: public/sw.js. Where a browser does not want it, everything is as before.
+      if (document.documentElement.classList.contains('site')) addEventListener('load', () => { try { void navigator.serviceWorker?.register('/sw.js').catch(() => {}); } catch { /* A frame without storage. */ } });
       // The round button waits while something like it is on the screen, or something it would lie on: see `data-chat-waits`.
       const chat = document.querySelector('[data-chat]'), waits = new Set<Element>();
       const seen = new IntersectionObserver((list) => {

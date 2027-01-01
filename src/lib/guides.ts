@@ -59,7 +59,7 @@ export const guides: Guide[] = [
       ['Try it', 'Call somebody, take a photo with each camera, try Face ID or Touch ID, the speaker, and charge it for a minute.'],
       ['Your own SIM', 'Put it in and wait for the name of your operator.'],
     ],
-    source: [['If you want to buy a preowned iPhone', apple(104999)], ['Parts and Service History', apple(102658)]], next: ['/shop?show=pre-owned', 'See our pre-owned iPhones'],
+    source: [['If you want to buy a preowned iPhone', apple(104999)], ['Parts and Service History', apple(102658)]], next: ['/shop/pre-owned', 'See our pre-owned iPhones'],
   },
 ];
 export const guideAt = (slug: string) => guides.find((g) => g.slug === slug);

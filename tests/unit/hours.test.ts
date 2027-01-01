@@ -36,7 +36,7 @@ describe('the opening hours as the owner types them', () => {
     expect(at(1, 8).text).toBe('Closed now. Opens today at 09:00');
     expect(at(1, 20).text).toBe('Closed now. Opens tomorrow at 09:00');
     expect(at(6, 21).text).toBe('Closed now. Opens Monday at 09:00');
-    expect(openNow(list, { day: 2, at: 600 }, true)).toEqual({ open: false, text: 'Closed today. Opens tomorrow at 09:00' });
+    expect(openNow(list, { day: 2, at: 600 }, true)).toMatchObject({ open: false, text: 'Closed today. Opens tomorrow at 09:00' });
   });
   it('goes by the clock in Lebanon', () => {
     expect(inLebanon(new Date('2026-12-31T22:30:00Z'))).toEqual({ day: 5, at: 30 });

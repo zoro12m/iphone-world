@@ -52,7 +52,7 @@ same commit as the work.
   browser alike. A browser test that looks for one product searches for its name: it may not be among the first 24
 - The desk is sent only what changed since it looked last (`desk_marks`). What it reads from a new table counts as "the rest" by itself. Goods that somebody has to see at once also need `products.updated_at`
 - What somebody typed or chose always wins: a form reads the link and the remembered iPhone in `useLayoutEffect`, and the cursor never
-  leaves a field somebody is typing in
+  leaves a field somebody is typing in. A box that also follows the database uses `useFollow` (`src/islands/ui.tsx`), never `useEffect`
 - The gift card belongs to a phone number. Anybody can order with the number of somebody else, so the whole card shows only for an order that was delivered. The gifts are what the owner typed.
   The shop never says which gift belongs to which amount, only that the gift grows with what somebody buys: the owner does not want "buy this, get that"
 - Counts of what visitors do never hold who it was. Anything new the site keeps also goes on the privacy page
@@ -84,6 +84,9 @@ same commit as the work.
 - What the customer gets on paper (`DeskPaper.tsx`) has nothing on it that only staff need, and promises only what the owner typed under Settings
 - A phone number is checked by `phoneProblem` and written by `tidyPhone` (`src/lib/phone.ts`), in the browser and on the server. Search and the shop page understand words in one place, `src/lib/words.ts`
 - What a browser remembers (`src/client/mine.ts`) stays on the device, never holds a phone number without the customer's yes, and stands on the privacy page
+- `public/sw.js` keeps one page, the one for no internet, and nothing else. It never touches `/admin` or `/api`, and never answers in place of the site while there is a connection
+- The day an order comes is worked out from what the owner typed for the area and the opening hours (`src/lib/due.ts`). When one of the two is missing, no day is said
+- A bag somebody sent goes into a bag only with a tap, and its names and prices come from the shop, never from the link
 - Guests can always buy, book and track without an account
 
 ## Look and motion
