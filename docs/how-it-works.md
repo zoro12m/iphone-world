@@ -28,7 +28,7 @@ until staff type the agreed price into the order (`staff_agree_price`).
 
 ## After an order is placed
 
-Everything here came in January 2027 (`supabase/migrations/20270101090000_more_about_orders.sql`).
+Everything here came in January 2027 (`supabase/migrations/20270101085827_more_about_orders.sql`).
 
 - **What a customer adds only when it matters** (`orders.facts`): another number, a good time, change for a large note, the name and number of somebody else, and whether they want to hear about offers. It is behind one line in the
   bag. A line of the bag can have a note (`order_items.note`)
