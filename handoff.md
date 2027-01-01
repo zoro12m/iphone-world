@@ -107,7 +107,7 @@ The rest of the site:
 | `src/lib/push.ts`, `devices.ts`, `notify.ts`, `src/client/alerts.ts`, `public/desk-sw.js` | Alerts on the phones of the staff |
 | `src/pages/img/`, `src/islands/DeskProducts.tsx`, `DeskPaper.tsx` | Photos in two sizes, the form of a product, orders and repairs on paper |
 | `src/lib/gift.ts`, `src/client/card.ts`, `src/pages/api/card.ts`, `src/islands/GiftCard.tsx`, `DeskGifts.tsx` | The gift card: its rules, what the browser remembers, the small and the whole card, and the gifts in the desk |
-| `src/lib/backup.ts`, `scripts/restore-backup.mjs` | The weekly copy, and putting one back |
+| `src/lib/backup.ts`, `scripts/restore-backup.mjs` | The copy of every day, and putting one back |
 | `src/components/ShopParts.astro`, `src/components/Brands.astro`, `src/lib/brands.ts` | The parts of the shop page, and the strip with the names of the brands |
 | `src/data/photos.json`, `src/config/shop.ts`, `src/styles/global.css` | Licensed photos, contact details, colours and type |
 | `tests/`, `scripts/db-local.sh` | Tests, the made-up ledger in `tests/support/gateway.mjs`, the local database |

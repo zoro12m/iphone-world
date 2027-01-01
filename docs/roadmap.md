@@ -391,7 +391,7 @@ The ten points from the owner's video, with the honest state of each.
 | Rollback | Cloudflare keeps earlier versions. Database changes only add things, so an older site version still works |
 | Not testing on the live database | Done. Tests use a local copy |
 | Webhooks | None yet. Needed when card payments arrive |
-| Backups | Done on 25 December 2026. A copy of all data every week, 12 weeks back, in a private place at Cloudflare. Putting one back into an empty database is tested with every change. Uploaded photos are not in it |
+| Backups | Done on 25 December 2026, and **every day since 1 January 2027**. A copy of all data: the last 7 days and the last 12 weeks, in a private place at Cloudflare. Putting one back into an empty database is tested with every change. Uploaded photos are not in it |
 
 ## Photos
 
@@ -411,8 +411,9 @@ the iPhone 17 and 18 are chosen but not downloaded yet: the library limits how o
   files with photos, later pages take one each. So the free plan is enough for roughly 1,500 new visitors a day. When the shop comes near that, the files can go to a Worker of their own without that cache, where they are free
 - None of the requests of those days was refused, though many first ones take more than 10 ms. Measured on 25 December 2026: the first
   requests after an update take 20 to 47 ms, later ones 1 to 7 ms. None of about 480 requests was refused, and every version so far
-  behaved the same. Look at it again when the shop has products and visitors: Workers, `new`, Metrics, CPU time
-- Cloudflare KV, for the weekly copies: 1 GB, and 1,000 writes, deletions and lists a day. It stops at the limit and does not charge. An order takes
+  behaved the same. Look at it again when the shop has products and visitors: Workers, `new`, Metrics, CPU time.
+  Looked at again on 1 January 2027, right after the release: 69 requests, half of them under 12.5 ms, the slowest 89 ms, none refused. Of 48 pages asked for after that, the Worker had to make only 4. Cloudflare had the others, in 0.14 seconds
+- Cloudflare KV, for the copies, one a day, of which about 19 are kept: 1 GB, and 1,000 writes, deletions and lists a day. It stops at the limit and does not charge. An order takes
   about 1.6 KB in a copy, so 12 copies of 25,000 orders are half of it. Tried with that many: a copy takes 2.5 seconds. Look at the processing time
   of the scheduled job from about 5,000 orders on
 - The same 1 GB also holds the videos of the products. A minute takes at most 10 MB, a usual one of 20 seconds about 5. All together may take 500 MB, so the copies always have room. Reading is free up to 100,000 times a day, and a phone asks a
