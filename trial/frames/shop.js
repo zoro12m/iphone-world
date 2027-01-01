@@ -23,6 +23,8 @@
   // The page around this one asks for the camera, because only that one may.
   const eyes = navigator.mediaDevices, live = eyes?.getUserMedia.bind(eyes);
   if (eyes) eyes.getUserMedia = async (what) => { try { return await parent.navigator.mediaDevices.getUserMedia(what); } catch (e) { if (e.name !== 'SecurityError') throw e; return live(what); } };
+  // No page for no internet, and no page fetched early: both would ask the real address of this copy, where the shop is not.
+  if (navigator.serviceWorker) navigator.serviceWorker.register = async () => { throw new Error('The trial copy has no service worker'); };
   window.print = () => trial.tell({ outside: 'print' });
   trial.on((event) => { if (event === 'shop') document.dispatchEvent(new Event('visibilitychange')); });
 
@@ -53,6 +55,6 @@
   for (let i = 0; i < 5; i++) { page = await trial.ask('http', { path: at }); if (!page.to) break; at = page.to + (page.to.includes('#') ? '' : new URL(at, location.origin).hash); }
   history.replaceState(null, '', at);
   document.open();
-  document.write(page.body.replace(/<head>/, '<head><script>trialPage()</script>'));
+  document.write(page.body.replace(/<script type="speculationrules">.*?<\/script>/s, '').replace(/<head>/, '<head><script>trialPage()</script>'));
   document.close();
 })();

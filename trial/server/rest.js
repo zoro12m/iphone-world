@@ -46,14 +46,15 @@ function group(table, list, joint) {
 export function dataApi(db) {
   let keys, functions;
   const learn = async () => {
-    keys ??= (await db.query(`select c.conrelid::regclass::text as "from", c.confrelid::regclass::text as "to", a.attname as "column", b.attname as "id"
+    keys ??= (await db.query(`select c.conrelid::regclass::text as "from", c.confrelid::regclass::text as "to", a.attname as "column", b.attname as "id",
+        exists (select 1 from pg_index i where i.indrelid = c.conrelid and i.indisunique and i.indnkeyatts = 1 and i.indkey[0] = c.conkey[1] and i.indpred is null) as "one"
       from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1] join pg_attribute b on b.attrelid = c.confrelid and b.attnum = c.confkey[1]
       where c.contype = 'f' and array_length(c.conkey, 1) = 1 and c.connamespace = 'public'::regnamespace`)).rows.map((k) => ({ ...k, from: k.from.replace(/^public\./, ''), to: k.to.replace(/^public\./, '') }));
     functions ??= new Map((await db.query(`select p.proname as name, p.proretset as many, t.typname as gives, coalesce((select json_agg(json_build_object('name', p.proargnames[i], 'type', format_type(p.proargtypes[i - 1], null), 'kind', (select typcategory from pg_type where oid = p.proargtypes[i - 1])) order by i) from generate_series(1, p.pronargs) i), '[]') as args
       from pg_proc p join pg_type t on t.oid = p.prorettype where p.pronamespace = 'public'::regnamespace and p.prokind = 'f'`)).rows.map((f) => [f.name, f]));
   };
   /** The columns of `select=`, with rows of related tables inside: `supplier:suppliers(name)`. */
-  function columns(table, list, joins) {
+  function columns(table, list, joins, query = new URLSearchParams()) {
     if (!list || list === '*') return `${table}.*`;
     return parts(list).map((item) => {
       const inside = /^(?:([a-z_]+):)?([a-z_]+)(!inner)?\((.*)\)$/s.exec(item.trim());
@@ -63,8 +64,11 @@ export function dataApi(db) {
       if (!up && !down) throw bad(`No relation between ${table} and ${other}`);
       const on = up ? `${other}.${name(up.id)} = ${table}.${name(up.column)}` : `${other}.${name(down.column)} = ${table}.${name(down.id)}`;
       if (inner) joins.push([other, on]);
-      const rows = `(select ${columns(other, wanted, [])} from public.${name(other)} as ${other} where ${on}) as x`;
-      return `${up ? `(select row_to_json(x) from ${rows})` : `coalesce((select json_agg(x) from ${rows}), '[]'::json)`} as ${name(alias ?? other)}`;
+      // A rule like `here.id=eq.5` says which of the related rows come along. Without "!inner" it leaves no row of the table itself out.
+      const called = alias ?? other, only = inner ? [] : [...query].filter(([key]) => key.startsWith(`${called}.`)).map(([key, value]) => condition(`${other}.${name(key.slice(called.length + 1))}`, value));
+      joins.seen = [...(joins.seen ?? []), called];
+      const rows = `(select ${columns(other, wanted, [])} from public.${name(other)} as ${other} where ${[on, ...only].join(' and ')}) as x`;
+      return `${up || down.one ? `(select row_to_json(x) from ${rows})` : `coalesce((select json_agg(x) from ${rows}), '[]'::json)`} as ${name(called)}`;
     }).join(', ');
   }
   const where = (table, query, joins) => {
@@ -75,6 +79,7 @@ export function dataApi(db) {
       const [column, of] = key.split('.').reverse();
       if (!of) { all.push(condition(`${table}.${name(column)}`, value)); continue; }
       const join = joins.find(([other]) => other === of);
+      if (!join && joins.seen?.includes(of)) continue;
       if (!join) throw bad(key);
       join[1] += ` and ${condition(`${of}.${name(column)}`, value)}`;
     }
@@ -101,7 +106,7 @@ export function dataApi(db) {
       if (f.many) return `select coalesce(json_agg(x), '[]')::text as body from ${call} as x`;
       return f.gives === 'void' ? `select null::text as body from (select ${call}) as x` : `select to_json(x.v)::text as body from (select ${call} as v) as x`;
     }
-    const table = path, from = `public.${name(table)}`, joins = [], wanted = columns(table, query.get('select'), joins);
+    const table = path, from = `public.${name(table)}`, joins = [], wanted = columns(table, query.get('select'), joins, query);
     const rows = (inner) => `with x as (${inner}) select coalesce(json_agg(x), '[]')::text as body from x`;
     if (method === 'GET') return `select coalesce(json_agg(x), '[]')::text as body from (select ${wanted} from ${from} as ${table}${where(table, query, joins)}${order(table, query.get('order'))}${query.has('limit') ? ` limit ${Number(query.get('limit'))}` : ''}${query.has('offset') ? ` offset ${Number(query.get('offset'))}` : ''}) as x`;
     if (method === 'DELETE') return rows(`delete from ${from} as ${table}${where(table, query, joins)} returning ${wanted}`);
