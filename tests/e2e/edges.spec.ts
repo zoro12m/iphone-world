@@ -178,7 +178,7 @@ for (const [path, label] of [['/repair', /^Which phone is it/], ['/trade-in', /^
       }, true);
     });
     await page.goto(path);
-    await expect(page.locator('astro-island[ssr]:not([client=media])')).toHaveCount(0);
+    await expect(page.locator('astro-island[ssr]:not([client=media]):not([client=visible])')).toHaveCount(0);
     await page.waitForTimeout(400);
     await expect(page.getByRole('combobox', { name: label })).toHaveValue('iPhone 15');
   });
@@ -209,7 +209,7 @@ test.describe('text with more space', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     for (const path of ['/', '/shop', '/shop/iphone-15-pro', '/repair', '/trade-in', '/track', '/contact', '/choose', '/privacy']) {
       await page.goto(path);
-      await expect(page.locator('astro-island[ssr]:not([client=media])')).toHaveCount(0);
+      await expect(page.locator('astro-island[ssr]:not([client=media]):not([client=visible])')).toHaveCount(0);
       // The distances of WCAG 1.4.12.
       await page.addStyleTag({ content: '* { line-height: 1.5 !important; letter-spacing: 0.12em !important; word-spacing: 0.16em !important; } p { margin-bottom: 2em !important; }' });
       expect(await page.evaluate(() => [getComputedStyle(document.body).letterSpacing !== 'normal', document.documentElement.scrollWidth - document.documentElement.clientWidth]), path).toEqual([true, 0]);

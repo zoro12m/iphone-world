@@ -1,5 +1,6 @@
 import { handle } from '@astrojs/cloudflare/handler';
 import { weeklyCopy } from './lib/backup';
+import { clearPagesNow } from './lib/catalog';
 import { look } from './lib/ledger';
 import { deliverNotifications } from './lib/notify';
 import { isConfigured, rpc } from './lib/supabase';
@@ -10,11 +11,17 @@ async function alerts() {
   return deliverNotifications();
 }
 
+/** Products with a day of their own go up when it has come. */
+async function planned() {
+  if (isConfigured() && await rpc<number>('show_planned', {})) await clearPagesNow();
+}
+
 export default {
   fetch: (request: Request, env: unknown, ctx: unknown) => handle(request as never, env as never, ctx as never),
   async scheduled() {
     // Side by side, so alerts that cannot be sent never stand in the way of the copy, or the other way round.
-    const [sent, copy, phones] = await Promise.allSettled([alerts(), weeklyCopy(), look({ every: 60 })]);
+    const [sent, copy, phones, up] = await Promise.allSettled([alerts(), weeklyCopy(), look({ every: 60 }), planned()]);
+    if (up.status === 'rejected') console.error(JSON.stringify({ event: 'planned_failed', error: String(up.reason) }));
     if (sent.status === 'rejected') console.error(JSON.stringify({ event: 'notify_failed', error: String(sent.reason) }));
     else if (sent.value) console.log(JSON.stringify({ event: 'notifications_sent', count: sent.value }));
     // Tried again in 15 minutes. The owner sees it in the desk when the last copy gets too old.

@@ -90,7 +90,7 @@ export function Picker({ products, label, name, error, placeholder = 'Name, shor
   onNone?(text: string): void; /** `scanned` when it was the whole barcode of a piece. */ onPick(p: DeskProduct, piece?: Pick<Piece, 'storage' | 'color'>, scanned?: boolean): void;
 }) {
   const [text, setText] = useState('');
-  const words = text.trim(), found = words ? find(products, words).slice(0, 6) : [];
+  const words = text.trim(), found = words ? find(products.filter((p) => !p.archived_at), words).slice(0, 6) : [];
   const pick = (p: DeskProduct) => {
     const whole = productWith([p], words);
     onPick(p, whole?.piece, Boolean(whole?.piece));
@@ -154,7 +154,7 @@ export default function Scan({ data, save, go, onClose }: Part & { go: Go; onClo
       {!code ? <Camera wanted="any" onCode={setCode} />
       : p ? <div class="dk-found">
           <div class="dk-this">{p.photo ? <img src={p.photo} alt="" /> : <span class="dk-nopic">No photo</span>}
-            <p><b>{nameOf(p)}</b>{known && pieceName(known) && <span>{pieceName(known)}</span>}<span class="num"><span data-low={there === 0 || undefined}>{there === 0 ? 'Sold out' : `${there} in stock`}</span>, {p.price_on_request ? 'price on request' : money(Number(p.storage_prices[known?.storage ?? ''] ?? p.price))}</span>{phone && <small>IMEI {phone.imei}</small>}</p></div>
+            <p><b>{nameOf(p)}</b>{known && pieceName(known) && <span>{pieceName(known)}</span>}<span class="num"><span data-low={there === 0 || undefined}>{there === 0 ? 'Sold out' : `${there} in stock`}</span>, {p.price_on_request ? 'price on request' : money(Number(p.storage_prices[known?.storage ?? ''] ?? p.price))}</span>{p.place && <small>Lies in: {p.place}</small>}{phone && <small>IMEI {phone.imei}</small>}</p></div>
           {phone ? <p class="soft">{phone.gone_at ? `This phone left your ledger${phone.order ? `, with order ${phone.order.number}` : ''}.` : 'This phone is in your ledger. Sell it there, and it leaves the shop by itself.'}</p>
           : <p class="dk-links"><button class="btn lime" type="button" disabled={there === 0} onClick={leave('Products', '', pickOf('sell', p, known))}>Sell</button><button class="btn" type="button" onClick={leave(owner ? 'Buying' : 'Products', '', pickOf(owner ? 'add' : 'in', p, known))}>Receive</button></p>}
           <p class="dk-links"><button class="btn small quiet" type="button" onClick={leave('Products', '', String(p.id))}>Open the product</button>{again}</p>

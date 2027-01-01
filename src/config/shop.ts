@@ -50,6 +50,8 @@ export interface Shop {
   sale: { title: string; ends: string } | null;
   /** What the shop promises, one entry per line. */
   terms: { warrantyNew: string[] | null; warrantyUsed: string[] | null; warrantyRepair: string[] | null; returns: string[] | null };
+  /** What the shop looks at on every pre-owned phone, and how, in the words of the owner. Without the list there is no such page. */
+  usedChecks: string[]; usedChecksHow: string[];
   /** Six orders fill a card, and a full card brings a gift. Null while the owner has not switched it on. */
   giftCard: GiftOffer | null;
   /** Customer accounts need emails that arrive, so the owner switches them on. Guests never need one. */
@@ -87,6 +89,8 @@ export const shop: Shop = {
   freeDeliveryOver: 0,
   sale: null,
   terms: { warrantyNew: null, warrantyUsed: null, warrantyRepair: null, returns: null },
+  usedChecks: [],
+  usedChecksHow: [],
   giftCard: null,
   accounts: false,
 };

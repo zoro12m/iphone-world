@@ -7,6 +7,7 @@ import { listed, pieceName, unlisted } from '~/lib/pieces';
 import { nameLedgerPhone } from '~/lib/ledger-names';
 import type { Piece } from '~/lib/types';
 import { waitingGroups } from './DeskLedger';
+import { answers, tellThem } from '~/lib/wishes';
 import { attempt, say } from './desk-parts';
 import { canOpen, isBack, isRef, linkTo, looseName, nameOf, type Area, type DeskProduct, type Movement, type Part } from './desk-types';
 import { gridRows, PieceGrid } from './Pieces';
@@ -132,12 +133,30 @@ export function Move({ product: p, reason: first, piece, data, save, onClose }: 
 
 /** Customers who asked to hear when something is back. */
 export function Asked({ data, save }: Part) {
-  const rows = data.alerts.map((a) => ({ ...a, name: [data.products.find((p) => p.id === a.product_id)?.name_en ?? 'A product', a.storage, a.color].filter(Boolean).join(', '), back: isBack(data.products, a) })).sort((a, b) => Number(b.back) - Number(a.back));
+  const many = new Map<number, number>();
+  for (const a of data.alerts) many.set(a.product_id, (many.get(a.product_id) ?? 0) + 1);
+  const of = new Map(data.products.map((p) => [p.id, p]));
+  // Who can hear good news today, then what most people wait for.
+  const rows = data.alerts.map((a) => ({ ...a, name: [of.get(a.product_id)?.name_en ?? 'A product', a.storage, a.color].filter(Boolean).join(', '), back: isBack(data.products, a), many: many.get(a.product_id)! })).sort((a, b) => Number(b.back) - Number(a.back) || b.many - a.many || a.product_id - b.product_id || a.id - b.id);
   return (
     <section class="dk-part"><h2>Waiting for a product</h2>
       <ul class="dk-people dk-waiting">{rows.map((a) => (
-        <li key={a.id}><p><b>{a.name}</b><small>{a.back ? 'It is back in stock' : 'Not back yet'}</small></p><p>{a.phone}<small>Asked {niceDate(a.created_at)}</small></p>
+        <li key={a.id}><p><b>{a.name}</b><small>{[a.back ? 'It is back in stock' : of.get(a.product_id)?.coming ? 'Not here yet' : 'Not back yet', a.many > 1 && `${a.many} people wait for it`].filter(Boolean).join(', ')}</small></p><p>{a.phone}<small>Asked {niceDate(a.created_at)}</small></p>
           <p class="dk-links">{a.back && <a class="btn small" href={chat(a.phone, `Hello, this is iPhone World. The ${a.name} you asked about is back in stock.`)} target="_blank" rel="noopener">Tell them on WhatsApp</a>}<button class="btn small quiet" type="button" onClick={() => attempt(() => save({ type: 'alert_done', id: a.id }), 'Taken off the list')}>Done</button></p></li>
+      ))}</ul>
+    </section>
+  );
+}
+
+/** Who looks for a pre-owned iPhone, or for a lower price. Whoever the shop can answer today comes first, with the message ready. */
+export function Wished({ data, save }: Part) {
+  const rows = answers(data.wishes, data.products);
+  return (
+    <section class="dk-part"><h2>Looking for something</h2>
+      <ul class="dk-people dk-waiting">{rows.map((a) => (
+        <li key={a.wish.id}><p><b>{a.about}</b><small>{[a.wish.kind === 'price' ? a.wish.most !== null && `For less than ${money(Number(a.wish.most))}` : a.wish.most !== null ? `Up to ${money(Number(a.wish.most))}` : 'For any price',
+          a.found.length ? `You have ${a.found.slice(0, 2).map((f) => `${a.wish.kind === 'price' ? 'it' : f.product.name_en} for ${money(f.price)}`).join(' and ')}` : a.wish.kind === 'price' ? 'It does not cost less yet' : 'Nothing like that here now'].filter(Boolean).join('. ')}</small></p><p>{a.wish.phone}<small>Asked {niceDate(a.wish.created_at)}</small></p>
+          <p class="dk-links">{a.found.length > 0 && <a class="btn small" href={chat(a.wish.phone, tellThem(a, location.origin))} target="_blank" rel="noopener">Tell them on WhatsApp</a>}<button class="btn small quiet" type="button" aria-label={`Done: ${a.about}, ${a.wish.phone}`} onClick={() => attempt(() => save({ type: 'wish_done', id: a.wish.id }), 'Taken off the list')}>Done</button></p></li>
       ))}</ul>
     </section>
   );

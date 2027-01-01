@@ -6,11 +6,12 @@ import Photo from '~/components/Photo.astro';
 import ProductCard from '~/components/ProductCard.astro';
 import Buy from '~/islands/Buy';
 import GiftCard from '~/islands/GiftCard';
+import Wish from '~/islands/Wish';
 import { place } from '~/config/shop';
 import Page from '~/layouts/Page.astro';
 import { aboutTopic } from '~/lib/answers';
 import { conditionLabel, getCatalog, isAvailable, isGone, isPreOwned, pageCache } from '~/lib/catalog';
-import { held } from '~/lib/card';
+import { held, lookOf } from '~/lib/card';
 import { choiceQuery } from '~/lib/choice';
 import { bestFor, fitsList, fitsText, modelOf } from '~/lib/fit';
 import { fitUnknown, groupName, groupOf, isAccessory, isPhone } from '~/lib/kind';
@@ -18,7 +19,8 @@ import { lowestPrice, money } from '~/lib/money';
 import { isCut, small } from '~/lib/photos';
 import { isWide, shapeOf, stillOf } from '~/lib/video';
 import { sizeWord } from '~/lib/pieces';
-import { otherSpecs, proofOf } from '~/lib/proof';
+import { shopDay } from '~/lib/day';
+import { otherSpecs, proofOf, shotName } from '~/lib/proof';
 import { storeId } from '~/lib/schema';
 import { getShop } from '~/lib/shop';
 import { productTerms } from '~/lib/terms';
@@ -37,7 +39,11 @@ const others = products.filter((p) => p.id !== product.id && isAvailable(p)).sor
 const accessories = others.filter(isAccessory);
 // Next to a phone: accessories that fit it, then other phones of the same kind first.
 const model = phone ? modelOf(product.name_en) : null;
-const goesWith = model ? bestFor(accessories, model) : [];
+// What the owner put next to it comes first, in their order.
+const chosen = (product.goes_with ?? []).flatMap((id) => others.find((p) => p.id === id) ?? []);
+const goesWith = [...chosen, ...(model ? bestFor(accessories, model).filter((p) => !chosen.includes(p)) : [])].slice(0, 6);
+/** Two of them stand under the price, one tap from the bag. The rest is further down. */
+const along = isAvailable(product) ? goesWith.slice(0, 2) : [], further = goesWith.slice(along.length);
 // Next to an accessory: other accessories for the same iPhones, never a case for another one. Next to a tablet or a watch: more of those.
 const fits = fitsList(product);
 const alike = (p: Product) => product.fits_all || fitUnknown(product) || p.fits_all || p.compatible_models.some((m) => product.compatible_models.includes(m));
@@ -53,11 +59,17 @@ const fresh = isPreOwned(product) && twin && product.storage_options.length === 
 const related = [...kin, ...others.filter((p) => !kin.includes(p) && !goesWith.includes(p) && (!isAccessory(p) || (!phone && alike(p)) || fitUnknown(p) || p.fits_all))].slice(0, 4);
 const rows = [
   ...(phone && !isAvailable(product) ? [{ eyebrow: 'In stock', title: 'The closest to this one', href: `/shop?show=${group.slug}`, all: 'See all', items: kin.slice(0, 4) }] : []),
-  { eyebrow: 'Accessories', title: `Goes with your ${model}`, href: `/shop?${new URLSearchParams({ fits: model ?? '' })}`, all: 'See all that fits', items: goesWith },
+  { eyebrow: model ? 'Accessories' : 'More from the shop', title: model ? `Goes with your ${model}` : 'Goes with it', href: model ? `/shop?${new URLSearchParams({ fits: model })}` : '/shop', all: model ? 'See all that fits' : 'See all', items: further.length > 1 ? further : [] },
   { eyebrow: 'More from the shop', title: 'Also in stock today', href: '/shop', all: 'See all', items: phone && !isAvailable(product) ? [] : related },
 ].filter((r) => r.items.length);
 const used = isPreOwned(product), gone = isGone(product);
 const proof = used ? proofOf(product) : [];
+// Only what the shop has on its list now. One that was taken off there says nothing any more.
+const checked = used ? shop.usedChecks.filter((c) => product.checks?.includes(c)) : [];
+const sayDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Beirut' });
+/** What it cost before, and until when. Next to the lower price a customer can check both. */
+const less = !product.price_on_request && product.compare_at_price !== null && Number(product.compare_at_price) > Number(product.price) && product.reduced_at
+  ? `${money(Number(product.compare_at_price))} until ${shopDay(new Date(product.reduced_at)) === shopDay() ? 'today' : sayDay(product.reduced_at)}` : '';
 const terms = productTerms(shop, product.condition);
 // Two used phones can have the same name, so the title says which one this is.
 const named = used && !/pre-owned/i.test(product.name_en)
@@ -70,6 +82,7 @@ const facts = [
   ...(product.storage_options.length ? [{ label: sizeWord(product.storage_options), value: product.storage_options.join(', ') }] : []),
   ...(product.colors.length ? [{ label: product.colors.length > 1 ? 'Colours' : 'Colour', value: product.colors.map((c) => c.name).join(', ') }] : []),
   ...(fitting ? [{ label: 'Fits', value: fitting }] : []),
+  ...(less ? [{ label: 'Price before', value: less }] : []),
 ];
 // For search engines: every size in every colour with its own price, stock and link, so a result never promises a price that belongs to another one.
 const base = Astro.site ?? Astro.url.origin;
@@ -101,7 +114,7 @@ const schema = product.price_on_request ? undefined : (() => {
 const asks = product.price_on_request;
 const forIsland = {
   slug: product.slug, name: product.name_en, price: asks ? 0 : Number(product.price), compareAt: asks ? null : product.compare_at_price, pieces: product.pieces,
-  preorder: product.preorder, arrives: product.arrives, priceOnRequest: asks, storageOptions: product.storage_options,
+  preorder: product.preorder, arrives: product.arrives, coming: Boolean(product.coming), priceOnRequest: asks, before: asks ? {} : Object.fromEntries(Object.entries(product.sale_before?.sizes ?? {}).filter(([size]) => product.storage_options.includes(size))), storageOptions: product.storage_options,
   // Where to look when a pre-owned one is sold.
   gone: gone ? (others.some((p) => groupOf(p) === group.slug) ? `/shop?show=${group.slug}` : '/shop') : null,
   storagePrices: asks ? {} : product.storage_prices, colors: product.colors, images: photos.map((i) => ({ url: small(i.url), color: i.color })),
@@ -124,7 +137,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
       <div class="gallery" data-gallery>
         <div class="view" style={film ? `--film: ${shapeOf(film)}` : undefined}>
           {photos.length ? photos.map((img, i) => (
-            <figure class:list={{ cut: isCut(img.url) }} data-photo data-color={img.color ?? ''} data-on={String(i === 0)} data-photo-of={i === 0 ? product.slug : undefined}>
+            <figure class:list={{ cut: isCut(img.url) }} data-photo data-color={img.color ?? ''} data-says={shotName(img.shows)} data-on={String(i === 0)} data-photo-of={i === 0 ? product.slug : undefined}>
               <Photo product={product} index={i} eager={i === 0} sizes="(max-width: 900px) 100vw, 700px" />
             </figure>
           )) : !film && <figure data-on="true"><Photo product={product} /></figure>}
@@ -135,12 +148,12 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
           )}
         </div>
         <div class="look-bar">
-          {photos.length + (film ? 1 : 0) > 1 && <div class="turn"><button type="button" data-turn="-1" aria-label="Photo before"><Icon name="left" size={20} /></button><p class="num" data-which>1 of {photos.length + (film ? 1 : 0)}</p><button type="button" data-turn="1" aria-label="Next photo"><Icon name="right" size={20} /></button></div>}
+          {photos.length + (film ? 1 : 0) > 1 && <div class="turn"><button type="button" data-turn="-1" aria-label="Photo before"><Icon name="left" size={20} /></button><p class="num" data-which>1 of {photos.length + (film ? 1 : 0)}{shotName(photos[0]?.shows) && `, ${shotName(photos[0]?.shows)}`}</p><button type="button" data-turn="1" aria-label="Next photo"><Icon name="right" size={20} /></button></div>}
           <div class="look-do">{photos.length > 0 && <button type="button" data-closer><Icon name="search" size={20} />Look closer</button>}<button type="button" data-share data-name={product.name_en}><Icon name="share" size={20} /><span>Share</span></button></div>
         </div>
         {photos.length + (film ? 1 : 0) > 1 && (
           <div class="thumbs" role="group" aria-label={film ? 'Photos and video' : 'Photos'}>
-            {photos.map((img, i) => <button type="button" class:list={{ cut: isCut(img.url) }} data-thumb aria-label={`Photo ${i + 1}${img.color ? `, ${img.color}` : ''}`} aria-pressed={i === 0 ? 'true' : 'false'}><img src={small(img.url)} alt="" width="80" height="80" loading="lazy" /></button>)}
+            {photos.map((img, i) => <button type="button" class:list={{ cut: isCut(img.url) }} data-thumb aria-label={`Photo ${i + 1}${shotName(img.shows) ? `, ${shotName(img.shows)}` : img.color ? `, ${img.color}` : ''}`} aria-pressed={i === 0 ? 'true' : 'false'}><img src={small(img.url)} alt="" width="80" height="80" loading="lazy" /></button>)}
             {film && <button type="button" class="play" data-thumb aria-label="Video" aria-pressed="false"><img src={stillOf(film)} alt="" width="80" height="80" loading="lazy" /><Icon name="play" size={22} /></button>}
           </div>
         )}
@@ -153,13 +166,22 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
         {fits === '?' && <p class="fit" data-no><span>We have not checked which iPhones this fits.</span><a class="link" href="/contact">Ask us first</a></p>}
         {fits?.startsWith('|') && <p class="fit" data-fit={fits} hidden><Icon name="check" size={20} /><span></span><a class="link" href="/shop" data-what-fits>See what fits</a></p>}
         <Buy client:load product={forIsland} whatsapp={shop.whatsapp} url={page} />
+        {along.length > 0 && (
+          <section class="along"><h2>Goes with it</h2><ul>{along.map((p) => { const look = lookOf(p), put = look.bag; return (
+            <li>{p.images[0] ? <img class:list={{ cut: isCut(p.images[0].url) }} src={small(p.images[0].url)} alt="" width="64" height="64" loading="lazy" /> : <span class="blank"></span>}
+              <p><a href={`/shop/${p.slug}`}>{p.name_en}</a><b class="num" set:html={look.price}></b></p>
+              {put ? <button class="btn small line" type="button" data-add={JSON.stringify({ slug: p.slug, name: p.name_en, price: put[0], priceOnRequest: false, image: p.images[0] ? small(p.images[0].url) : null, storage: put[1], color: put[2], hex: put[3], qty: 1, most: put[4] ?? undefined })}><span>Add to bag</span><span class="sr">: {p.name_en}</span></button> : <a class="btn small line" href={`/shop/${p.slug}`}>Choose<span class="sr">: {p.name_en}</span></a>}</li>
+          ); })}</ul></section>
+        )}
+        {gone && phone && <Wish client:visible model={model ?? ''} />}
         {shop.giftCard && !gone && <GiftCard client:idle as="row" rules={shop.giftCard} shop={{ whatsapp: shop.whatsapp }} tooSmall={!product.price_on_request && lowestPrice(product) < shop.giftCard.smallest} />}
-        {used && !gone && (phone || proof.length > 0) && (
+        {used && !gone && (phone || proof.length > 0 || checked.length > 0) && (
           <section class="proof">
             <h2>This exact {phone ? 'phone' : 'item'}</h2>
             {proof.length > 0 && <dl>{proof.map((f) => <div><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl>}
+            {checked.length > 0 && <><h3>We checked</h3><ul class="checked">{checked.map((c) => <li><Icon name="check" size={18} />{c}</li>)}</ul></>}
             {phone && !proof.some((f) => f.label === 'Battery health') && <p>We have not written down the battery reading yet. <a class="link" href="/contact">Ask us for it</a> before you buy.</p>}
-            {phone && <p><a class="link" href="/guides/buy-a-pre-owned-iphone">How to check a pre-owned iPhone yourself</a></p>}
+            {phone && <p>{shop.usedChecks.length > 0 ? <a class="link" href="/how-we-check">What we check on every one</a> : <a class="link" href="/guides/buy-a-pre-owned-iphone">How to check a pre-owned iPhone yourself</a>}</p>}
           </section>
         )}
         <dl class="sure">
@@ -226,6 +248,10 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
   .fit { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; max-width: none; margin-block: -12px; color: var(--deep); font-weight: 600; } .fit :global(svg) { margin-right: -4px; stroke-width: 2.6; } .fit .link { display: grid; align-items: center; min-height: 44px; }
   .fit[data-no] { color: #7c4400; } .fit[data-no] :global(svg), .fit:not([data-no]) a { display: none; }
   .proof { display: grid; gap: 8px; padding: 24px; border-radius: var(--r3); background: var(--mist); } .proof h2 { font-size: 1.25rem; letter-spacing: -0.03em; } .proof p { color: var(--text-soft); }
+  .proof h3 { margin-top: 8px; font-size: 1rem; } .checked { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 168px), 1fr)); gap: 8px 16px; } .checked li { display: flex; align-items: start; gap: 8px; } .checked :global(svg) { flex: none; margin-top: 3px; color: var(--deep); stroke-width: 2.6; }
+  .along { display: grid; gap: 8px; } .along h2 { font-size: 1.125rem; letter-spacing: -0.02em; } .along li { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding-block: 8px; } .along li + li { border-top: 1px solid var(--line); }
+  .along img, .blank { width: 64px; height: 64px; border-radius: var(--r2); background: var(--tile); object-fit: cover; } .along img.cut { padding: 8%; object-fit: contain; } .along p { display: grid; gap: 4px; line-height: 1.3; } .along a:not(.btn) { color: var(--ink); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; } .along b { font-weight: 500; }
+  @media (max-width: 379px) { .along li { grid-template-columns: 48px minmax(0, 1fr) auto; gap: 8px; } .along img, .blank { width: 48px; height: 48px; } .along .btn { padding-inline: 12px; } }
   dl > div { display: grid; grid-template-columns: minmax(88px, 120px) minmax(0, 1fr); gap: 4px 16px; padding-block: 12px; border-top: 1px solid var(--line); } dt { color: var(--text-soft); } dd { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; } .proof dl > div:first-child { border-top: 0; }
   .tabs { margin-top: 24px; padding: 16px 24px 32px; border-radius: var(--r4); background: #fff; box-shadow: var(--low); scroll-margin-top: calc(var(--header) + 16px); }
   .tab-row { display: flex; gap: 8px; margin-inline: -8px; overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--line); } .tab-row::-webkit-scrollbar { display: none; }
@@ -242,6 +268,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
 </style>
 
 <script>
+  import '~/client/put';
   import { seenBefore } from '~/client/mine';
   import { linkFor, myPhone, onPhone } from '~/client/phone';
 
@@ -321,7 +348,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
       photos.forEach((p, n) => { p.dataset.on = String(n === i); });
       thumbs.forEach((t, n) => t.setAttribute('aria-pressed', String(n === i)));
       const which = gallery.querySelector('[data-which]');
-      if (which) which.textContent = `${i + 1} of ${photos.length}`;
+      if (which) which.textContent = `${i + 1} of ${photos.length}${photos[i]?.dataset.says ? `, ${photos[i].dataset.says}` : ''}`;
       // Only the row moves, never the page: a colour is chosen further down.
       const small = thumbs[i], row = small?.parentElement;
       if (small && row) row.scrollTo({ left: small.offsetLeft - (row.clientWidth - small.offsetWidth) / 2, behavior: calm.matches ? 'instant' : 'smooth' });

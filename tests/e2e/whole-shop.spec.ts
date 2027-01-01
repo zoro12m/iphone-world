@@ -893,6 +893,8 @@ test('shop details typed in Settings show on the site, and a repair is then one 
 
 test('reviews: only what the owner typed, on the home page at once and gone at once', async ({ page, request }) => {
   await request.delete(`${rest}/settings?key=eq.reviews`, { headers });
+  // Those on the site come first. Under them stand words of customers that could go there too.
+  const shown = page.locator('.dk-team').first().locator('> li');
   try {
     await signIn(page);
     await page.goto('/admin#Website/reviews');
@@ -911,7 +913,7 @@ test('reviews: only what the owner typed, on the home page at once and gone at o
       await expect(save).toHaveCount(0);
     };
     await write('Rami', 'Words for <b>this</b> test.', '4', 'Repair');
-    await expect(page.locator('.dk-team > li')).toHaveCount(1);
+    await expect(shown).toHaveCount(1);
     await page.goto('/');
     const part = page.locator('section', { has: page.locator('#said') });
     await expect(part.getByText('Words for <b>this</b> test.')).toBeVisible();
@@ -936,7 +938,7 @@ test('reviews: only what the owner typed, on the home page at once and gone at o
     await page.getByRole('button', { name: 'Change the review of Rami' }).click();
     await page.getByRole('button', { name: 'Take it off the site' }).click();
     await page.getByRole('alertdialog').getByRole('button', { name: 'Take it off' }).click();
-    await expect(page.locator('.dk-team > li')).toHaveCount(3);
+    await expect(shown).toHaveCount(3);
     const html = await (await request.get('/')).text();
     expect(html).toContain('Other words, for this test.');
     expect(html).not.toContain('What Lea said');

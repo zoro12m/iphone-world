@@ -5,6 +5,7 @@ import { repairName } from '~/config/services';
 import { shopDay } from '~/lib/day';
 import { own } from '~/lib/bidi';
 import { money } from '~/lib/money';
+import { answers } from '~/lib/wishes';
 import { unlisted } from '~/lib/pieces';
 import { askNow, isDue, unhappy, useMinute } from './DeskAbout';
 import { AlertCard } from './DeskAlerts';
@@ -73,6 +74,7 @@ const Glance = ({ data, save, alerts }: Screen) => {
     ['clock', late(data.repairs), 'repair without news for 2 days', 'repairs without news for 2 days', 'Repairs', 'late'],
     ['clock', late(data.tradeIns), 'trade-in without news for 2 days', 'trade-ins without news for 2 days', 'Trade-ins', 'late'],
     ['call', back.length, 'person to tell it is back', 'people to tell it is back', 'Products', 'waiting'],
+    ['call', answers(data.wishes, data.products).filter((a) => a.found.length).length, 'person looks for something you have now', 'people look for something you have now', 'Products', 'waiting'],
     ['box', shown.filter((p) => unlisted(p).length).length, 'product with pieces nobody can order', 'products with pieces nobody can order', 'Products', 'loose'],
     ['box', low.length, 'product running low', 'products running low', 'Products', 'low'],
     ['chat', data.orders.filter(askNow).length, 'customer to ask how it is', 'customers to ask how it is', 'Orders', 'ask'],

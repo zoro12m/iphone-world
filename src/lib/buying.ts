@@ -8,7 +8,12 @@ export interface Speed { product_id: number; storage: string; color: string; mon
 export interface Good {
   id: number; name_en: string; stock: number; pieces: (Piece & { cost?: number | null })[]; storage_options: string[]; colors: Color[]; low_stock_threshold: number;
   active: boolean; preorder: boolean; condition: string; ledger: boolean;
+  /** How few are too few, for a size in a colour. */
+  lows?: Low[]; coming?: boolean;
 }
+export interface Low { storage: string; color: string; low: number }
+/** The number the owner typed for this size and colour, if any. */
+export const lowOf = (p: { lows?: Low[] }, x: { storage: string; color: string }) => p.lows?.find((l) => l.storage === x.storage && l.color === x.color)?.low ?? null;
 interface Wait { product_id: number; storage: string | null; color: string | null }
 
 const DAY = 86_400_000;
@@ -23,7 +28,7 @@ export interface ToBuy<P> {
 
 /** What to buy, the most urgent first. A pre-owned phone is one of a kind, so there is no buying it again. */
 export function toBuy<P extends Good>(products: P[], speed: Speed[], waits: Wait[], now = Date.now()): ToBuy<P>[] {
-  return products.filter((p) => p.active && !p.preorder && p.condition === 'new').flatMap((product) => {
+  return products.filter((p) => p.active && !p.preorder && !p.coming && p.condition === 'new').flatMap((product) => {
     const pieces = listed(product).flatMap((x): ToBuy<P>[] => {
       const s = speed.find((v) => v.product_id === product.id && v.storage === x.storage && v.color === x.color);
       const waiting = waits.filter((w) => w.product_id === product.id && (!w.storage || w.storage === x.storage) && (!w.color || w.color === x.color)).length;
@@ -31,9 +36,9 @@ export function toBuy<P extends Good>(products: P[], speed: Speed[], waits: Wait
       // Something that came in ten days ago is measured over ten days, and after one good day nobody buys for a whole month of them.
       const measured = s?.since ? Math.min(30, Math.max(7, (now - Date.parse(s.since)) / DAY)) : 30;
       const days = month ? Math.floor((x.stock * measured) / month) : null;
-      const runsOut = days !== null && days <= soon, gone = x.stock === 0 && (waiting > 0 || (s?.season ?? 0) > 0);
-      if (!runsOut && !gone) return [];
-      return [{ product, storage: x.storage, color: x.color, stock: x.stock, month, days, waiting, buy: Math.max(1, waiting, Math.ceil((month / measured) * enough) - x.stock) }];
+      const runsOut = days !== null && days <= soon, gone = x.stock === 0 && (waiting > 0 || (s?.season ?? 0) > 0), least = lowOf(product, x), few = least !== null && x.stock <= least;
+      if (!runsOut && !gone && !few) return [];
+      return [{ product, storage: x.storage, color: x.color, stock: x.stock, month, days, waiting, buy: Math.max(1, waiting, Math.ceil((month / measured) * enough) - x.stock, few ? least + 1 - x.stock : 0) }];
     });
     // Nothing sold lately, but the owner asked to hear when it gets down to this many.
     const low = !pieces.length && product.low_stock_threshold > 0 && product.stock <= product.low_stock_threshold;

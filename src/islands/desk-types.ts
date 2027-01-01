@@ -10,7 +10,9 @@ import type { LedgerRequest, Unsent } from '~/lib/ledger-check';
 import { proofLabels, proofValue } from '~/lib/proof';
 import type { ShopSettings } from '~/lib/shop';
 import type { SoldKind } from '~/pages/api/staff/sales';
+import { lowOf, type Low } from '~/lib/buying';
 import type { Color, Piece, ProductImage, RepairPrice, TradeInValue } from '~/lib/types';
+import type { Wanted } from '~/lib/wishes';
 
 /** What happened, oldest first. `by` is the member of staff, and is empty when the customer did it on the site. */
 export interface Step { status: string; at: string; by?: string; /** The price somebody said yes or no to. */ amount?: number }
@@ -32,8 +34,12 @@ export interface DeskProduct {
   cost_price?: number | null;
   /** All pieces together, also those the shop does not offer because their colour or size is not on the list. */
   stock: number; pieces: (Piece & { cost?: number | null })[]; low_stock_threshold: number; active: boolean; featured: boolean; best_seller: boolean; preorder: boolean; arrives: string; price_on_request: boolean; condition: 'new' | 'used' | 'refurbished';
-  storage_options: string[]; storage_prices: Record<string, number>; colors: Color[]; images: Pick<ProductImage, 'url' | 'color' | 'model' | 'cut'>[]; video_url: string | null;
+  storage_options: string[]; storage_prices: Record<string, number>; colors: Color[]; images: Pick<ProductImage, 'url' | 'color' | 'model' | 'cut' | 'shows'>[]; video_url: string | null;
   specs: { label: string; value: string }[]; compatible_models: string[]; fits_all: boolean;
+  /** What stands next to it, where it lies, what was looked at, how few of a piece are too few. */
+  goes_with: number[]; place: string; checks: string[]; lows: Low[];
+  /** When a hidden one goes up, one that was never here yet, and one that was put away. */
+  shows_from: string | null; coming: boolean; archived_at: string | null;
   /** What customers see first: the shop's own photo, or a licensed one of the same model. */
   photo: string | null;
   /** Whether phones of the shop's ledger are in it. What those cost is in the ledger. */
@@ -59,7 +65,7 @@ export interface DeskData {
   staff: { id: number; name: string; role: string };
   /** What the database had counted when this was read. The desk sends it along when it looks again, and gets only what changed. */
   marks: string[] | null;
-  orders: Order[]; repairs: Booking[]; tradeIns: Trade[]; messages: Message[]; products: DeskProduct[]; categories: DeskCategory[]; alerts: Alert[]; failed: Notice[];
+  orders: Order[]; repairs: Booking[]; tradeIns: Trade[]; messages: Message[]; products: DeskProduct[]; categories: DeskCategory[]; alerts: Alert[]; /** Who looks for a pre-owned iPhone or a lower price. */ wishes: Wanted[]; failed: Notice[];
   /** Whether anybody hears about new work, what a browser needs to turn that on, and where the person at this desk hears it. */
   alertsOn: boolean; pushKey: string | null; devices: { id: number; label: string; created_at: string }[];
   repairPrices: RepairPrice[]; tradeInValues: TradeInValue[]; zones: DeskZone[]; promos: Promo[]; settings: ShopSettings; team: Member[]; /** The names of everybody who can sign in. */ people: string[];
@@ -150,7 +156,7 @@ export function waited(row: Person & { preferred_date?: string | null }): number
 /** Two iPhone 13 Pro in the list, one new and one pre-owned, need a different name. */
 export const nameOf = (p: DeskProduct) => (p.condition === 'new' ? p.name_en : `${p.name_en}, ${p.condition === 'used' ? 'pre-owned' : 'refurbished'}`);
 /** The products somebody means with a name, a brand, a short code or a barcode. All of them when nothing is typed. */
-export const find = (products: DeskProduct[], text: string) => findProducts(products, text, (p) => `${nameOf(p)} ${p.brand}`);
+export const find = (products: DeskProduct[], text: string) => findProducts(products, text, (p) => `${nameOf(p)} ${p.brand} ${p.place}`);
 type Doing = 'sell' | 'in' | 'count' | 'add';
 /** In an address: something to do with one product, and with which of its pieces. "sell-12", or "sell-12|256GB|Black". */
 export const pickOf = (what: Doing, p: DeskProduct, x?: Pick<Piece, 'storage' | 'color'>) => `${what}-${p.id}${x && (x.storage || x.color) ? `|${x.storage}|${x.color}` : ''}`;
@@ -159,7 +165,7 @@ export function readPick(pick: string) {
   return what ? { what: what as Doing, id: Number(id), piece: storage || color ? { storage, color } : null } : null;
 }
 /** A pre-owned phone from the ledger is one of a kind. When somebody orders it, there is nothing to buy again. */
-export const runsLow = (p: DeskProduct) => p.active && !p.preorder && p.stock <= p.low_stock_threshold && !(p.ledger && p.condition !== 'new');
+export const runsLow = (p: DeskProduct) => p.active && !p.preorder && !p.coming && !(p.ledger && p.condition !== 'new') && (p.stock <= p.low_stock_threshold || (p.lows.length > 0 && listed(p).some((x) => x.stock <= (lowOf(p, x) ?? -1))));
 /** A piece whose size or colour is not on the product's list: either nobody said which one it is, or it was taken off. */
 export function looseName(p: DeskProduct, x: Piece) {
   const open = [p.storage_options.length > 0 && !x.storage && 'size', p.colors.length > 0 && !x.color && 'colour'].filter(Boolean).join(' and ');

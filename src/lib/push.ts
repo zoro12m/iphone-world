@@ -113,7 +113,7 @@ export async function push(device: Device, alert: Alert, secret: string): Promis
   }
 }
 
-const areas: Record<string, string> = { order: 'Orders', repair: 'Repairs', trade_in: 'Trade-ins', message: 'Messages', sign_in: 'Settings' };
+const areas: Record<string, string> = { order: 'Orders', repair: 'Repairs', trade_in: 'Trade-ins', message: 'Messages', sign_in: 'Settings', wish: 'Products' };
 /** Cut between signs, so half an emoji never stays behind. */
 const short = (text: string, most: number) => { const signs = [...text]; return signs.length > most ? `${signs.slice(0, most - 1).join('').trimEnd()}…` : text; };
 

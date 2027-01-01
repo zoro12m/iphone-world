@@ -76,4 +76,4 @@ export const onSale = (p: Pick<Product, 'compare_at_price' | 'price' | 'price_on
 export const isPreOwned = (p: Pick<Product, 'condition'>) => p.condition !== 'new';
 export const isAvailable = (p: Pick<Product, 'stock' | 'preorder'>) => p.preorder || p.stock > 0;
 /** A pre-owned phone, tablet or watch that is sold does not come back, so nobody should wait for it. */
-export const isGone = (p: Pick<Product, 'stock' | 'preorder' | 'condition' | 'name_en'> & Fit) => isPreOwned(p) && !isAccessory(p) && !isAvailable(p);
+export const isGone = (p: Pick<Product, 'stock' | 'preorder' | 'condition' | 'name_en' | 'coming'> & Fit) => isPreOwned(p) && !isAccessory(p) && !isAvailable(p) && !p.coming;

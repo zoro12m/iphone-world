@@ -16,6 +16,7 @@ import { ANSWER, MOST_ABOUT, MOST_ANSWERS, MOST_HOME, QUESTION, topics } from '~
 import { fullNumber } from '~/lib/phone';
 import { photosFor, small } from '~/lib/photos';
 import type { Product } from '~/lib/types';
+import { shots } from '~/lib/proof';
 import { MOST_REVIEWS, WORDS } from '~/lib/reviews';
 import { readSettings, type SettingRow } from '~/lib/shop';
 import { backupsOn, lastCopy } from '~/lib/backup';
@@ -42,7 +43,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   lookSoon(ctx);
   if (!some) return { staff, marks, link: ledgerOn() ? await ledgerState(owner) : null };
   const message = 'messages?select=id,name,phone,body,ref,read,created_at&order=created_at.desc,id.desc';
-  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts, people] = await Promise.all([
+  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts, people, wishes] = await Promise.all([
     openAndRecent('orders'),
     openAndRecent('repairs'),
     openAndRecent('tradeIns'),
@@ -50,7 +51,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     selectAll(`${message}&read=is.false`),
     select(`${message}&read=is.true&limit=60`),
     // What the goods cost is the owner's business only, so for others it never leaves the database.
-    !goods ? null : selectAll<Product>(`products?select=id,slug,code,name_en,description_en,brand,category_id,price,compare_at_price,${owner ? 'cost_price,' : ''}stock,low_stock_threshold,active,featured,best_seller,preorder,arrives,price_on_request,condition,storage_options,storage_prices,colors,images,video_url,specs,compatible_models,fits_all,pieces:product_stock(storage,color,stock${owner ? ',cost' : ''}),codes:product_codes(code,storage,color)&order=sort_order,id`),
+    !goods ? null : selectAll<Product>(`products?select=id,slug,code,name_en,description_en,brand,category_id,price,compare_at_price,${owner ? 'cost_price,' : ''}stock,low_stock_threshold,active,featured,best_seller,preorder,arrives,price_on_request,condition,storage_options,storage_prices,colors,images,video_url,specs,compatible_models,fits_all,goes_with,shows_from,coming,place,checks,lows,archived_at,pieces:product_stock(storage,color,stock${owner ? ',cost' : ''}),codes:product_codes(code,storage,color)&order=sort_order,id`),
     select('categories?select=id,slug,name_en,sort_order,active&order=sort_order,id'),
     selectAll('stock_alerts?select=id,product_id,phone,storage,color,created_at&notified=is.false&order=created_at,id'),
     // Alerts for the shop's own phone that did not arrive. The order itself is safe: it is in the lists above.
@@ -77,9 +78,11 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     rpc('staff_gifts', {}),
     // Names only, so an order can say who looks after it.
     select<{ name: string }>('admins?select=name&active=is.true&name=neq.&order=id'),
+    // What people look for and the shop did not have for that price.
+    selectAll('wishes?select=id,kind,phone,model,storage,product_id,most,created_at&done_at=is.null&order=created_at,id'),
   ]);
   const fromLedger = new Set(phones.filter((f) => !f.gone_at).map((f) => f.product_id));
-  return { staff, marks, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products?.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
+  return { staff, marks, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products?.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, wishes, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
     devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), team, people: [...new Set(people.map((m) => m.name))], ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, gifts, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
 });
 
@@ -131,12 +134,19 @@ export const product = z.object({
   storage_options: z.array(z.string().trim().min(1).max(20)).max(12),
   storage_prices: z.record(z.string(), amount),
   colors: z.array(z.object({ name: z.string().trim().min(1).max(40), hex: z.string().regex(/^#[0-9a-f]{6}$/i, 'Choose a colour.') })).max(16),
-  images: z.array(z.object({ url: photo, color: z.string().nullable(), model: z.string().nullable().optional(), cut: z.boolean().optional() })).max(20),
+  images: z.array(z.object({ url: photo, color: z.string().nullable(), model: z.string().nullable().optional(), cut: z.boolean().optional(), shows: z.enum(shots).optional() })).max(20),
   // Left out when nobody changed it.
   video_url: z.string().regex(filmAddress, 'Choose the video again.').nullable().optional(),
   specs: z.array(z.object({ label: z.string().trim().min(1).max(40), value: z.string().trim().min(1).max(120) })).max(20),
   compatible_models: z.array(z.string().trim().min(1).max(60)).max(60),
   fits_all: z.boolean().default(false),
+  // What only some forms know. Left out, it stays as it was.
+  goes_with: z.array(id).max(6, 'Choose 6 at most.').optional(),
+  shows_from: z.iso.datetime({ offset: true, error: 'Fill in the whole date.' }).nullable().optional(),
+  coming: z.boolean().optional(),
+  place: field.text(40).optional(),
+  checks: z.array(z.string().trim().min(1).max(100)).max(40).optional(),
+  lows: z.array(z.object({ ...piece, low: z.number().int().min(0).max(1000) })).max(200).optional(),
 }).refine((p) => p.compare_at_price === null || p.compare_at_price > p.price, 'The old price must be higher than the price now. Leave it empty if there is no discount.');
 
 const change = z.discriminatedUnion('type', [
@@ -196,6 +206,8 @@ const change = z.discriminatedUnion('type', [
   z.object({ type: z.literal('category_delete'), id }),
   z.object({ type: z.literal('product'), id: id.nullable(), product }),
   z.object({ type: z.literal('product_delete'), id }),
+  z.object({ type: z.literal('product_archive'), id, on: z.boolean() }),
+  z.object({ type: z.literal('wish_done'), id }),
   z.object({ type: z.literal('barcode'), product_id: id, code: barcode, ...piece }),
   z.object({
     type: z.literal('settings'),
@@ -208,9 +220,10 @@ const change = z.discriminatedUnion('type', [
     aboutPhotos: z.array(z.object({ url: photo, alt: field.text(100) })).max(MOST_ABOUT).optional(),
     daysOff: z.array(z.object({ on: z.iso.date('Choose the day.'), why: field.text(40) })).max(MOST_DAYS_OFF, 'That is a lot of days. Take out the ones that are over.').optional(),
     brands: z.string().trim().transform((v) => brandsFrom(v)).refine((v) => v.length <= 30, 'Keep it to 30 names.').refine((v) => v.every((n) => n.length <= 30), 'Write one name on each line, or put commas between them.').transform((v) => v.join('\n')).optional(),
-    warrantyNew: words(400), warrantyUsed: words(400), warrantyRepair: words(400), returns: words(400), accountsOn: z.boolean().optional(),
+    warrantyNew: words(400), warrantyUsed: words(400), warrantyRepair: words(400), returns: words(400), usedChecksHow: words(1000), accountsOn: z.boolean().optional(),
     warrantyMonthsNew: months, warrantyMonthsUsed: months, warrantyMonthsRepair: months, callOver: amount.optional(), reviewUrl: link.optional(),
     whishNumber: z.union([z.literal(''), field.anyPhone]).optional(), omtDetails: words(300),
+    usedChecks: z.string().trim().transform((v) => [...new Set(v.split('\n').map((l) => l.trim()).filter(Boolean))]).refine((v) => v.length <= 40, 'Keep it to 40 lines.').refine((v) => v.every((l) => l.length <= 100), 'Keep every line under 100 characters.').transform((v) => v.join('\n')).optional(),
   }),
   // The home page: what stands in the banner, with which photo and words, and what stands first in a row. Prices and stock always come from the product.
   z.object({
@@ -246,7 +259,7 @@ const change = z.discriminatedUnion('type', [
 ]);
 
 /** Changes that no page of the shop shows. */
-const quiet = new Set(['about', 'order_not_home', 'order_note', 'order_details', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete', 'barcode', 'gift_given', 'gift_undo']);
+const quiet = new Set(['wish_done', 'about', 'order_not_home', 'order_note', 'order_details', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete', 'barcode', 'gift_given', 'gift_undo']);
 
 export const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
@@ -413,6 +426,13 @@ export const POST = endpoint('LIMIT_STAFF', async (ctx) => {
     }
     case 'barcode':
       await rpc('save_codes', { p_id: c.product_id, p_codes: [{ code: c.code, storage: c.storage, color: c.color }], p_all: false });
+      break;
+    case 'product_archive':
+      // Only what is gone: pieces in a box that nobody sees would be lost.
+      if (!(await update(`products?id=eq.${c.id}${c.on ? '&stock=eq.0' : ''}`, { archived_at: c.on ? new Date().toISOString() : null, ...(c.on && { active: false, shows_from: null }), updated_at: new Date().toISOString() })).length) throw new ApiError(409, 'still_there', 'There are pieces of it in stock. Sell them or count them first.');
+      break;
+    case 'wish_done':
+      await edit(`wishes?id=eq.${c.id}`, { done_at: new Date().toISOString() });
       break;
     case 'product_delete':
       await remove(`products?id=eq.${c.id}`);

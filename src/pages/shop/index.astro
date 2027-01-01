@@ -14,7 +14,8 @@ import { drawCard } from '~/lib/look';
 import { money } from '~/lib/money';
 import { oldShopLink } from '~/lib/old-links';
 import { storageOnly } from '~/lib/pieces';
-import { type Asked, askedIn, dress, find, PAGE, upTo } from '~/lib/shelf';
+import Wish from '~/islands/Wish';
+import { type Asked, askedIn, dress, find, PAGE, soldFrom, upTo } from '~/lib/shelf';
 import { partTitles } from '~/lib/titles';
 import { getShop } from '~/lib/shop';
 
@@ -35,7 +36,7 @@ const wished = Number(/^\d{1,5}$/.exec(Astro.url.searchParams.get('max') ?? '')?
 const steps = [...new Set([20, 50, 100, 200, 300, 500, 700, 1000, 1200, 1500, 2000, wished])].filter((n) => n && (n === wished || (n >= cheapest && n < dearest))).sort((a, b) => a - b);
 const there = new Set(items.flatMap((x) => x.choices.map((c) => c.family))), tones = colourFamilies.filter((f) => there.has(f.name));
 /** What somebody can sort by. */
-const sorts = [['', 'In stock first'], ['low', 'Lowest price'], ['high', 'Highest price'], ...(items.some((x) => x.look.was) ? [['saving', 'Biggest saving']] : []), ['new', 'Newest first'], ...(items.some((x) => x.battery) ? [['battery', 'Best battery']] : []), ['name', 'Name']];
+const sorts = [['', 'In stock first'], ...(items.filter((x) => x.sells < 9999).length > 2 ? [['best', 'Best sellers']] : []), ['low', 'Lowest price'], ['high', 'Highest price'], ...(items.some((x) => x.look.was) ? [['saving', 'Biggest saving']] : []), ['new', 'Newest first'], ...(items.some((x) => x.battery) ? [['battery', 'Best battery']] : []), ['name', 'Name']];
 /** What only some shops need: more than one brand, both new and pre-owned, a phone in more than one model, a battery that was read. */
 const brands = [...new Set(items.map((x) => x.brand).filter(Boolean))].sort((a, b) => a.localeCompare(b)), owned = items.some((x) => x.look.owned) && items.some((x) => !x.look.owned);
 const models = iphones.filter((m) => items.some((x) => x.model === m)), charges = [80, 85, 90, 95].filter((n) => items.some((x) => x.battery >= n));
@@ -55,7 +56,7 @@ const heading = phone && tab.slug === 'all' ? `What fits your ${phone}` : tab.sl
 const here = find(items, asked, sort);
 /** How many cards somebody has opened already stands in the address, so the back button finds the same place again. */
 const far = Math.min(10, Math.max(1, Math.floor(Number(link.get('n')) / PAGE) || 1)) * PAGE, shown = upTo(far, here.length);
-const sold = here.findIndex(({ m }) => m.left === 0);
+const sold = soldFrom(here);
 const gone = (hidden: boolean) => `<li class="gone-line" data-gone${hidden ? ' hidden' : ''}><h2>Sold out for now</h2><p>Open one and leave your number, and we tell you when it is back.</p></li>`;
 const list = here.slice(0, shown).map((f, i) => `${i === sold && i ? gone(false) : ''}<li data-i="${f.x.order}">${drawCard(dress(f, asked), { eager: i < 3, level: 'h2' })}</li>`).join('') + (sold < 1 || sold >= shown ? gone(true) : '');
 const more = new URLSearchParams(link);
@@ -145,6 +146,8 @@ const about = partTitles(tab.slug, tab.name);
         <ul class="shelf" data-grid><Fragment set:html={list} /></ul>
         {/* A link, so it also works without scripts. */}
         <div class="more" data-more hidden={shown >= here.length}><p class="num" role="status" data-upto>{shown} of {plural}</p><a class="btn line" href={`/shop?${more}`} data-next>Show more</a></div>
+        {/* What is not here today may come in tomorrow, and a pre-owned phone is always the only one. */}
+        <div class="wish" data-wish hidden={tab.slug !== 'pre-owned' || !all}><Wish client:visible /></div>
         <p class="unsure" data-unsure hidden><span></span> <a class="link" href="/contact">Ask us</a></p>
         <div class="none" data-none hidden={here.length > 0}>
           {all ? (
@@ -186,7 +189,7 @@ const about = partTitles(tab.slug, tab.name);
   .picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 16px; } .picks[hidden] { display: none; } .picks ul { display: flex; flex-wrap: wrap; gap: 8px; } .picks ul :global(button) { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px 0 16px; border: 0; border-radius: var(--r2); background: #fff; box-shadow: inset 0 0 0 1px #b3b6aa; color: var(--ink); font-size: 0.9375rem; font-weight: 500; } .picks :global(svg) { color: var(--text-soft); }
   .views { display: none; gap: 4px; padding: 4px; border-radius: var(--r2); background: #fff; box-shadow: inset 0 0 0 1px #d3d6cb; } .views button { display: grid; place-items: center; width: 44px; height: 40px; padding: 0; border: 0; border-radius: 12px; background: none; color: #63665c; } .views button[aria-pressed='true'] { background: var(--ink); color: #fff; }
   .more { display: grid; justify-items: center; gap: 16px; margin-top: 32px; color: var(--text-soft); }
-  .none { gap: 16px; } .none .row:empty { display: none; }
+  .none { gap: 16px; } .none .row:empty { display: none; } .wish { margin-top: 48px; } .none:not([hidden]) ~ .wish { margin-top: 24px; }
   /* Part of the list that comes as text, so it has no mark of this page. */
   .shelf > :global(.gone-line) { grid-column: 1 / -1; grid-row: auto; display: block; padding-top: 16px; } .shelf :global(.gone-line h2) { font-size: var(--f-sub); }
   .shelf :global(.gone-line p), .unsure { color: var(--text-soft); } .unsure { margin-top: 48px; }
@@ -224,7 +227,7 @@ const about = partTitles(tab.slug, tab.name);
   import { drawCard, type Look, noteClass, wayOf } from '~/lib/look';
   import { money } from '~/lib/money';
   import { srcset } from '~/lib/photo-size';
-  import { type Asked, dress, find, type Found, type Good, type Item, looks, near, PAGE, total, askedIn, itemsOf, upTo } from '~/lib/shelf';
+  import { type Asked, dress, find, type Found, type Good, type Item, looks, near, PAGE, soldFrom, total, askedIn, itemsOf, upTo } from '~/lib/shelf';
   import { icon } from '~/lib/look';
 
   // The page knows every product in short, so filtering is instant and needs no request. A card is drawn when somebody gets to it.
@@ -326,7 +329,7 @@ const about = partTitles(tab.slug, tab.name);
 
   /** The first cards of what was found, as far as somebody went. */
   function lay(a: Asked) {
-    const n = found.length, shown = upTo(far, n), sold = found.findIndex((f) => f.m.left === 0);
+    const n = found.length, shown = upTo(far, n), sold = soldFrom(found);
     gone.hidden = sold < 1 || sold >= shown;
     const list = found.slice(0, shown).flatMap((f, i) => (i === sold && i ? [gone, cardOf(f.x, dress(f, a))] : [cardOf(f.x, dress(f, a))]));
     if (gone.hidden) list.push(gone);
@@ -460,6 +463,7 @@ const about = partTitles(tab.slug, tab.name);
     const title = a.phone && a.show === 'all' ? (a.phone === myPhone() || !myPhone() ? `What fits your ${a.phone}` : `What fits an ${a.phone}`) : a.show === 'all' ? 'iPhones and accessories' : show.dataset.name!;
     $('h1').textContent = title;
     $('[data-lead]').hidden = Boolean(a.phone);
+    $('[data-wish]').hidden = a.show !== 'pre-owned' || !items.length;
     // Nobody has to say which iPhone they have to look at a Samsung or a watch.
     if (mine) mine.hidden = !items.some((x) => x.fit && x.parts.includes(a.show));
     if (onlyMine) {
@@ -539,7 +543,8 @@ const about = partTitles(tab.slug, tab.name);
     if (fits) fits.value = '';
   };
   root.addEventListener('change', (e) => {
-    if (e.target === search) return;
+    // The form for a phone that is not here is no filter: drawing the list again under a finger on its way to the button would swallow the tap.
+    if (e.target === search || (e.target as Element).closest('[data-wish]')) return;
     // New and pre-owned together is everything, so one of them takes the place of the other.
     if ((e.target as HTMLInputElement).name === 'state') for (const s of states) if (s !== e.target) s.checked = false;
     // The first answer is remembered. After that another iPhone is a look around, or a present, until they say it is theirs.

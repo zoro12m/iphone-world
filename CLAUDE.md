@@ -28,7 +28,7 @@ same commit as the work.
 - Prices, stock and totals come from the database, never from the browser
 - Never select or return `cost_price` outside the staff desk
 - Stock is counted for each colour and storage size in `product_stock`. `products.stock` is their sum, never typed by hand
-- Stock changes only through `place_order`, `staff_set_order_status`, `staff_edit_order`, `staff_return_item`, `staff_move_stock`, `customer_answer` when a customer cancels, purchases (`save_purchase`, `undo_purchase`) and the functions for phones
+- Stock changes only through `place_order`, `staff_set_order_status`, `staff_edit_order`, `staff_return_item`, `staff_move_stock`, `staff_save_list`, `customer_answer` when a customer cancels, purchases (`save_purchase`, `undo_purchase`) and the functions for phones
   of the ledger (`ledger_sync`, `ledger_put`, `ledger_take_out`, `ledger_swap`), which all use `change_stock`, and through `staff_save_product` (also for `staff_add_products`) for the first pieces
   of a new product. So the stock book stays complete.
   Lines in `stock_movements` are never changed or deleted
@@ -46,6 +46,7 @@ same commit as the work.
 - Every purchase keeps its own cost: `product_stock.cost` is the average of what lies there, and new goods never change the cost of a sale of the past
 - An accessory fits every iPhone only when `fits_all` says so. Without it and without a list, the site says nobody has checked. A Samsung, an iPad or a watch is no
   accessory (`isAccessory`), so nothing is said or asked about iPhones there
+- What was checked on a pre-owned phone shows only where staff ticked it on that one. An offer for many keeps every old price in `sale_before`, and every price that changes writes itself into `price_book`
 - Size, colour, price and stock in a filter always have to be true of the same piece: `src/lib/choice.ts`
 - The shop shows 24 products first, but search, filters, counts and sorting always look at all of them. Its cards are drawn by `src/lib/look.ts` and `src/lib/shelf.ts`, on the server and in the
   browser alike. A browser test that looks for one product searches for its name: it may not be among the first 24

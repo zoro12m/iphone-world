@@ -362,6 +362,8 @@ and shows once it is there.
 2. **Orders and daily work**: changing an order with the new total first, "nobody was there", returns with money back, ways to pay, notes, a second number, a gift for somebody else, the day a warranty ends, how it was, reminders,
    who looks after what, the drawer at the end of the day, and codes for a first order. On the way a mistake of before was found and put right: a list in the desk always opened with its first choice, so an owner whose name was
    corrected became staff, and a review lost its stars
+3. **Goods**: what the shop checks on a pre-owned phone, goes up later, coming soon, an archive, too few for each size, where it lies, what goes with it, every price it ever had, an offer for many until a day, prices and pieces
+   typed in one list, counting the shelf with the camera, and "did not find yours?". On the way: a form at the end of the shop lost its first tap, because leaving a field drew the list again
 
 ## Ready for 1,000 users?
 

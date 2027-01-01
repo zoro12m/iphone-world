@@ -14,6 +14,7 @@ import { ask, attempt, dayName, Empty, onDay, say, sure, Tabs, unsaved } from '.
 import { linkTo, nameOf, readPick, type DeskProduct, type Part, type Screen } from './desk-types';
 import { InLedger } from './DeskCheck';
 import { blank, productOf } from './DeskProducts';
+import { ManyPrices } from './DeskMany';
 import { Camera, NewCode, Picker, ScanWindow, type Heard } from './DeskScan';
 import { gridRows, PieceGrid } from './Pieces';
 import { chat, Field, Ico, niceDate, Note, useSubmit, values } from './ui';
@@ -22,7 +23,14 @@ interface Line { product_id: number | null; name: string; storage: string; color
 interface Payment { id: number; amount: number; day: string; note: string; by_name: string | null; undone_at: string | null }
 interface Purchase { number: string; supplier_id: number | null; supplier: string | null; phone: string | null; day: string; total: number; paid: number; owed: number; pay_by: string | null; note: string; by_name: string | null; undone_at: string | null; lines: Line[]; payments: Payment[] }
 interface Supplier { id: number; name: string; phone: string; note: string; purchases: number; bought: number; owed: number; last: string | null }
-interface Bought { purchases: Purchase[]; suppliers: Supplier[]; month: number; owed: number; speed: Speed[] }
+/** What a supplier asked for one of them, the last time it came from there. */
+interface Cost { product_id: number; storage: string; supplier: string; cost: number; day: string }
+interface Bought { purchases: Purchase[]; suppliers: Supplier[]; month: number; owed: number; speed: Speed[]; costs: Cost[] }
+/** "Ali $8, Sami $9": the cheapest first. Only with two or more, because one is no choice. */
+const whoAsks = (costs: Cost[], product: number, storage: string, least = 1) => {
+  const mine = costs.filter((c) => c.product_id === product && c.storage === storage).sort((a, b) => Number(a.cost) - Number(b.cost));
+  return mine.length >= least ? mine.slice(0, 3).map((c) => `${own(c.supplier)} ${money(Number(c.cost))}`).join(', ') : '';
+};
 
 const today = () => shopDay();
 const some = (n: number, one: string, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
@@ -36,6 +44,11 @@ const tellsLedger = (data: Part['data']) => Boolean(data.ledger?.link?.allowed.i
 
 const Paid = ({ of: b }: { of: Purchase }) => (b.undone_at ? <span class="dk-status" data-kind="gone">Undone</span> : b.owed > 0 ? <span class="dk-status" data-kind="new">{b.paid > 0 ? `${money(Number(b.owed))} left to pay` : 'Not paid yet'}</span> : <span class="dk-status" data-kind="done">Paid</span>);
 
+/** Whether it can go into an offer: customers see it, it has a price, and it is not reduced already. */
+const offers = (p: DeskProduct) => p.active && !p.price_on_request && p.compare_at_price == null && Number(p.price) > 0;
+/** Ten percent less to begin with, and less than that where ten would be under what it cost. */
+const roomFor = (rows: DeskProduct[]) => Math.max(1, Math.min(10, ...rows.filter((p) => p.cost_price != null).map((p) => Math.floor((1 - Number(p.cost_price) / Number(p.price)) * 100))));
+
 const tabs = ['buy', 'still', 'suppliers'];
 /** One whose only purchase was undone was a mistake, so it leaves the list by itself. */
 const real = (s: Supplier) => s.purchases > 0;
@@ -46,6 +59,7 @@ export default function Buying({ data, save, go, place }: Screen) {
   const [problem, setProblem] = useState<string | null>(null);
   const [text, setText] = useState('');
   const [form, setForm] = useState<Start | null>(null);
+  const [cheaper, setCheaper] = useState<DeskProduct[] | null>(null);
   const words = text.trim();
   useEffect(() => {
     let current = true;
@@ -81,16 +95,17 @@ export default function Buying({ data, save, go, place }: Screen) {
       <Tabs area="Buying" label="Show" at={at} items={[{ key: '', label: 'Purchases' }, { key: 'buy', label: 'What to buy', n: buy.length }, { key: 'still', label: 'Standing still', n: still.length }, { key: 'suppliers', label: 'Suppliers', n: found.suppliers.filter(real).length }]} />
       {problem && <Note>{problem}</Note>}
       {at === '' && <Purchases data={data} save={save} found={found} text={text} setText={setText} open={found.purchases.find((b) => b.number === picked) ?? older} close={() => { const last = picked; go('Buying'); requestAnimationFrame(() => document.getElementById(`dk-${last}`)?.focus({ preventScroll: true })); }} add={add} />}
-      {at === 'buy' && <ToBuyList rows={buy} onBuy={start} />}
+      {at === 'buy' && <ToBuyList rows={buy} costs={found.costs} onBuy={start} />}
       {at === 'still' && (still.length ? <>
-        <p class="soft">Nobody bought these for a while: pre-owned phones for 30 days, everything else for 60. A lower price turns them into money for something that sells.</p>
+        <div class="dk-find dk-looked"><p class="soft">Nobody bought these for a while: pre-owned phones for 30 days, everything else for 60. A lower price turns them into money for something that sells.</p>{still.filter(({ product: p }) => offers(p)).length > 1 && <button class="btn quiet" type="button" onClick={() => setCheaper(still.map(({ product: p }) => p).filter(offers))}>Make an offer with all of them</button>}</div>
         <ul class="dk-ledger">{still.map(({ product: p, days, stock, money: worth }) => (
           <li key={p.id}><div class="dk-title"><b>{nameOf(p)}</b><small>{some(days, 'day')} without a sale, {some(stock, 'piece')} there</small></div>
             <span class="num">{worth === null ? <small>{p.ledger ? 'Its cost is in your ledger' : 'No cost yet'}</small> : <>{money(worth)}<small>in it</small></>}</span>
-            <p class="dk-links"><a class="btn small quiet" href={linkTo('Products', '', String(p.id))} aria-label={`Open ${nameOf(p)}`}>Open</a></p></li>
+            <p class="dk-links">{offers(p) && <button class="btn small" type="button" aria-label={`Make an offer with ${nameOf(p)}`} onClick={() => setCheaper([p])}>Make an offer</button>}<a class="btn small quiet" href={linkTo('Products', '', String(p.id))} aria-label={`Open ${nameOf(p)}`}>Open</a></p></li>
         ))}</ul></> : <p class="dk-none">Nothing lies there for too long.</p>)}
       {at === 'suppliers' && <Suppliers save={save} rows={found.suppliers.filter(real)} onShow={(name) => { setText(name); go('Buying'); }} add={add} />}
-      {form && <Form data={data} save={save} start={form} suppliers={found.suppliers} onClose={close} onSaved={(number) => { setText(''); setForm(null); go('Buying', '', number); }} />}
+      {cheaper && <ManyPrices rows={cheaper} data={data} save={save} start={roomFor(cheaper)} onClose={() => setCheaper(null)} />}
+      {form && <Form data={data} save={save} start={form} suppliers={found.suppliers} costs={found.costs} onClose={close} onSaved={(number) => { setText(''); setForm(null); go('Buying', '', number); }} />}
     </>
   );
 }
@@ -199,7 +214,7 @@ const how = (x: ToBuy<DeskProduct>) => sentence([
   x.buy === null && `your limit is ${x.product.low_stock_threshold}`,
 ]);
 
-function ToBuyList({ rows, onBuy }: { rows: ToBuy<DeskProduct>[]; onBuy(items: Start): void }) {
+function ToBuyList({ rows, costs, onBuy }: { rows: ToBuy<DeskProduct>[]; costs: Cost[]; onBuy(items: Start): void }) {
   if (!rows.length) return <Empty title="Nothing to buy right now">This list fills by itself: what runs out within two weeks at the speed it sells, what is sold out, and what people asked for.</Empty>;
   const named = (x: ToBuy<DeskProduct>) => [x.product.name_en, pieceName(x)].filter(Boolean).join(', ');
   return (
@@ -207,7 +222,7 @@ function ToBuyList({ rows, onBuy }: { rows: ToBuy<DeskProduct>[]; onBuy(items: S
       <div class="dk-find dk-looked"><p class="soft">Enough for a month, at the speed each one sells.</p>
         <button class="btn quiet" type="button" onClick={() => attempt(() => navigator.clipboard.writeText(rows.map((x) => `${x.buy ?? ''} × ${named(x)}`.replace(/^ × /, '')).join('\n')), 'The list is copied. Paste it in a message to your supplier.')}>Copy the list</button></div>
       <ul class="dk-ledger dk-buys">{rows.map((x) => (
-        <li key={`${x.product.id}|${x.storage}|${x.color}`}><div class="dk-title"><b>{x.product.name_en}</b><small>{pieceName(x)}</small><small>{how(x)}</small></div>
+        <li key={`${x.product.id}|${x.storage}|${x.color}`}><div class="dk-title"><b>{x.product.name_en}</b><small>{pieceName(x)}</small><small>{how(x)}</small>{whoAsks(costs, x.product.id, x.storage) && <small>Last time: {whoAsks(costs, x.product.id, x.storage)}</small>}</div>
           <span class="num">{x.stock ? <>{x.stock}<small>left</small></> : <small data-late>Sold out</small>}</span>
           <p class="dk-links">{x.buy !== null && <span>Buy <b class="num">{x.buy}</b></span>}<button class="btn small" type="button" aria-label={`It came in: ${named(x)}`} onClick={() => onBuy([{ id: x.product.id, ...(x.buy && { counts: { [`${x.storage}|${x.color}`]: String(x.buy) } }) }])}>It came in</button></p></li>
       ))}</ul>
@@ -258,7 +273,7 @@ type HowPaid = 'all' | 'part' | 'nothing';
 interface Draft { supplier: string; phone: string; day: string; note: string; items: Item[]; paid: HowPaid; part: string; pay_by: string; /** Null until somebody chose. */ ledger: boolean | null }
 
 /** Writes down what came in. Saving puts the pieces on the shelf, each with its own cost. */
-function Form({ data, save, start, suppliers, onClose, onSaved }: Part & { start: Start; suppliers: Supplier[]; onClose(): void; onSaved(number: string): void }) {
+function Form({ data, save, start, suppliers, costs, onClose, onSaved }: Part & { start: Start; suppliers: Supplier[]; costs: Cost[]; onClose(): void; onSaved(number: string): void }) {
   const box = useRef<HTMLDialogElement>(null);
   const { busy, message, fields, form, run } = useSubmit();
   const first = useMemo<Draft>(() => ({ supplier: '', phone: '', day: today(), note: '', items: start.filter((s) => data.products.some((p) => p.id === s.id)).map((s) => ({ id: s.id, counts: s.counts ?? {}, costs: {}, imeis: {} })), paid: 'all', part: '', pay_by: '', ledger: null }), []);
@@ -349,7 +364,7 @@ function Form({ data, save, start, suppliers, onClose, onSaved }: Part & { start
                 {several && <PieceGrid rows={gridRows(p.storage_options.map((name) => ({ id: name, name })), p.colors.map((c) => ({ id: c.name, ...c })), (storage, color) => all.find((x) => x.storage === storage && x.color === color)!.stock)} name={`count-${p.id}`} values={it.counts} wrong={Boolean(nothing)} onValue={(k, v) => change(p.id, { counts: { ...it.counts, [k]: v } })} />}
                 <div class="dk-3">
                   {!several && <Field label="How many?" name={`count-${p.id}`} type="number" min="0" step="1" inputMode="numeric" value={it.counts[`${all[0].storage}|${all[0].color}`] ?? ''} hint={`${all[0].stock} there now`} error={nothing} onInput={(e) => change(p.id, { counts: { [`${all[0].storage}|${all[0].color}`]: (e.target as HTMLInputElement).value } })} />}
-                  {sizes.map((size) => <Field key={size} label={several && size ? `One of ${size} cost, in $` : 'One cost, in $'} name={`cost-${p.id}-${size}`} type="number" min="0" step="any" inputMode="decimal" value={it.costs[size] ?? ''} hint={was(size)} error={fields[`cost-${p.id}-${size}`]} onInput={(e) => change(p.id, { costs: { ...it.costs, [size]: (e.target as HTMLInputElement).value } })} />)}
+                  {sizes.map((size) => <Field key={size} label={several && size ? `One of ${size} cost, in $` : 'One cost, in $'} name={`cost-${p.id}-${size}`} type="number" min="0" step="any" inputMode="decimal" value={it.costs[size] ?? ''} hint={whoAsks(costs, p.id, size, 2) || was(size)} error={fields[`cost-${p.id}-${size}`]} onInput={(e) => change(p.id, { costs: { ...it.costs, [size]: (e.target as HTMLInputElement).value } })} />)}
                 </div>
                 {several && nothing && <p class="error">{nothing}</p>}
                 {isPhone(p) && mine.length > 0 && <details class="dk-fold"><summary>IMEI numbers</summary>

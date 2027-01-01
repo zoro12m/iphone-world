@@ -21,6 +21,7 @@ export default function Settings({ data, save, place, alerts, leave }: Screen & 
     { name: 'The shop', rooms: [
       { key: 'contact', icon: 'pin', name: 'Contact and hours', now: contact ?? s.phoneDisplay, missing: Boolean(contact), body: () => <Contact {...part} /> },
       { key: 'promises', icon: 'check', name: 'Warranty and returns', now: promises ?? 'Filled in', missing: Boolean(promises), body: () => <Promises {...part} /> },
+      { key: 'checks', icon: 'list', name: 'What you check', now: s.usedChecks ? count(s.usedChecks.split('\n').length, 'check') : 'No list yet', body: () => <UsedChecks {...part} /> },
       { key: 'days-off', icon: 'clock', name: 'Days off', now: s.daysOff.find((d) => d.on >= shopDay()) ? `Next: ${sayDay(s.daysOff.find((d) => d.on >= shopDay())!.on)}` : 'None ahead', body: () => <DaysOff {...part} /> },
       { key: 'terms', icon: 'list', name: 'Company and conditions', now: still(!s.companyLine && 'company', !s.saleTerms && 'conditions') ?? 'Filled in', body: () => <SaleTerms {...part} /> },
       { key: 'accounts', icon: 'user', name: 'Customer accounts', now: s.accountsOn ? 'On' : 'Off', body: () => <Accounts {...part} /> },
@@ -130,6 +131,21 @@ const Promises = ({ data: { settings: s }, save }: Part) => (
     </>}</Boxes>
   </section>
 );
+
+/** What most shops look at. Nothing of it is on the site until somebody saves it, and then only on phones where it is ticked. */
+const firstChecks = ['Screen and touch', 'True Tone', 'Face ID or Touch ID', 'All cameras', 'Speakers and microphones', 'Buttons', 'Charging', 'Wi-Fi, mobile network and Bluetooth', 'Signed out of iCloud', 'Parts and service page', 'IMEI not reported as stolen'];
+function UsedChecks({ data: { settings: s }, save }: Part) {
+  const [text, setText] = useState(s.usedChecks);
+  return (
+    <section><h2>What you check on a pre-owned phone</h2><p>Write down what you really look at, one thing on each line. Then you tick it on each pre-owned phone, and customers see what is ticked. The list also gets a page of its own.</p>
+      <Boxes save={save} button="Save the list">{(fields) => <>
+        <div class="dk-wide dk-tall"><Field area label="What you look at" name="usedChecks" value={text} error={fields.usedChecks} onInput={(e) => setText((e.target as unknown as HTMLTextAreaElement).value)} />
+          {!text.trim() && <button class="link" type="button" onClick={() => setText(firstChecks.join('\n'))}>Start with what most shops check</button>}</div>
+        <div class="dk-wide"><Field area label="How you do it (optional)" name="usedChecksHow" maxLength={1000} hint="A few words for the page: who looks at it, and what you do when something is not right." defaultValue={s.usedChecksHow} error={fields.usedChecksHow} /></div>
+      </>}</Boxes>
+    </section>
+  );
+}
 
 const Accounts = ({ data: { settings: s }, save }: Part) => (
   <section><h2>Customer accounts</h2><p>Everyone can order, book and track without one.</p>

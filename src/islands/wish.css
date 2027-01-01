@@ -1,0 +1,5 @@
+.wish-form { display: grid; gap: 16px; padding: 24px; border-radius: var(--r3); background: #fff; box-shadow: var(--low); }
+.wish-form h2 { font-size: var(--f-sub); letter-spacing: -0.03em; } .wish-form p { margin-top: 4px; color: var(--text-soft); }
+.wish-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 16px; align-items: start; }
+.wish-form .btn { justify-self: start; } @media (max-width: 560px) { .wish-form .btn { justify-self: stretch; } }
+.buy-side .wish-form { padding: 0; box-shadow: none; }

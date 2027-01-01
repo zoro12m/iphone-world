@@ -53,6 +53,9 @@ export interface ShopSettings {
   warrantyUsed: string;
   warrantyRepair: string;
   returns: string;
+  /** What the shop looks at on a pre-owned phone, one on each line, and a few words about how. */
+  usedChecks: string;
+  usedChecksHow: string;
   accountsOn: boolean;
   giftCard: GiftRules & { on: boolean };
   /** The last second of the sale, or nothing. Only `staff_set_sale` and `end_sale` write it. */
@@ -84,7 +87,7 @@ export function readSettings(rows: SettingRow[]): ShopSettings {
     whishNumber: text('whishNumber'), omtDetails: text('omtDetails'), reviewUrl: text('reviewUrl'), callOver: number('callOver'),
     warrantyMonthsNew: number('warrantyMonthsNew'), warrantyMonthsUsed: number('warrantyMonthsUsed'), warrantyMonthsRepair: number('warrantyMonthsRepair'),
     freeDeliveryOver: number('freeDeliveryOver'), saleTitle: text('saleTitle'),
-    warrantyNew: text('warrantyNew'), warrantyUsed: text('warrantyUsed'), warrantyRepair: text('warrantyRepair'), returns: text('returns'), accountsOn: saved.get('accountsOn') === true, giftCard: readGiftCard(saved.get('giftCard')),
+    warrantyNew: text('warrantyNew'), warrantyUsed: text('warrantyUsed'), warrantyRepair: text('warrantyRepair'), returns: text('returns'), usedChecks: text('usedChecks'), usedChecksHow: text('usedChecksHow'), accountsOn: saved.get('accountsOn') === true, giftCard: readGiftCard(saved.get('giftCard')),
     saleEnds: Number.isNaN(Date.parse(text('saleEnds'))) ? '' : text('saleEnds'),
   };
 }
@@ -108,6 +111,7 @@ function toShop(s: ShopSettings): Shop {
     pay: { whish: s.whishNumber || null, omt: orNothing(s.omtDetails) }, reviewUrl: s.reviewUrl || null,
     about: s.aboutEn ? { text: lines(s.aboutEn), photos: s.aboutPhotos, team: lines(s.aboutTeam) } : null, brands: brandsFrom(s.brands), reviews: s.reviews, home: s.home, freeDeliveryOver: s.freeDeliveryOver || start.freeDeliveryOver,
     terms: { warrantyNew: orNothing(s.warrantyNew), warrantyUsed: orNothing(s.warrantyUsed), warrantyRepair: orNothing(s.warrantyRepair), returns: orNothing(s.returns) },
+    usedChecks: lines(s.usedChecks), usedChecksHow: lines(s.usedChecksHow),
     accounts: s.accountsOn,
     // Without a gift there is nothing to promise.
     giftCard: s.giftCard.on && s.giftCard.gifts.length ? offerOf(s.giftCard) : null,

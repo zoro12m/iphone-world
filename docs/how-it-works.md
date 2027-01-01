@@ -153,6 +153,9 @@ repairs and parts, what is in the box, and the day it was checked. Each phone is
 a missing battery reading is said. Warranty and returns are the owner's own words from Settings: `src/lib/terms.ts` puts them on
 the product, in the bag and on the repair page.
 
+**What the shop looked at.** The owner writes the list under Settings, What you check, and staff tick it on each pre-owned phone (`products.checks`). Customers see what is ticked and nothing else, and `/how-we-check` shows the whole
+list with how it is done. Without a list there is no such page. A line that is changed in the list counts as not ticked any more, because nobody looked at the new one.
+
 ## Repairs and trade-ins
 
 With a WhatsApp number under Settings, a repair is one message (`src/components/RepairMessage.astro`): the customer writes what is wrong and sends it to the shop in WhatsApp. The iPhone and the problem from a link are written
@@ -164,12 +167,31 @@ then does tracking say "Visit confirmed". A repair without a known price says "A
 shows what the broken phone is worth, and the trade-in page takes the estimate off the price of another iPhone. Both are ranges and
 are called estimates.
 
+## What goes up later, what is to come, and the archive
+
+- **Goes up later** (`products.shows_from`): a product that is written down today and shows by itself at a time. `show_planned` puts it up, in the job that runs every 15 minutes
+- **Coming soon** (`products.coming`): on the site without a price in the bag, with "Tell me when it is here". It ends with the first piece that comes in
+- **Archive** (`products.archived_at`): out of every list of the desk and out of the shop. Only something without pieces can go there, and it comes back under "Show: Archive"
+- **Too few** can be a number for each size and colour (`products.lows`), next to the one for the whole product
+- **Where it lies** (`products.place`) shows when somebody scans or searches it. Staff only
+- **Goes with it** (`products.goes_with`): up to some products the owner puts next to one. Empty, the shop chooses by what fits
+
+## What people look for
+
+"Did not find yours?" stands under the pre-owned phones, and "Tell me when it costs less" on the page of a product (`src/islands/Wish.tsx`, `api/wishes.ts`, table `wishes`). The desk puts next to each what the shop has now that answers
+it (`src/lib/wishes.ts`), with a message ready in WhatsApp. Nothing is sent by itself. The same wish twice stands there once. Most wishes of one visitor are limited by `LIMIT_WRITES`, and they are on the privacy page.
+
 ## Sales
 
 The sale is every product with an old price. Staff give it a name and a last day under Website, Sale, which writes `saleTitle` and
 `saleEnds` in `settings`. `src/components/Until.astro` counts down to it, on the home page and on `/sale`, the page with everything that costs less. The first visitor after the end makes `src/middleware.ts`
 call `end_sale`, which puts the old prices back in one transaction, however many visitors come at that moment. So the countdown
 is never a trick. A size that already cost more than the old price keeps its price.
+
+**An offer for many.** `staff_set_offer` takes a percentage off everything that is chosen, until a day, and keeps what every size cost before in `products.sale_before`. `end_sale` puts back exactly that. "Make an offer" under Buying, Standing
+still, opens the same window with those products.
+
+**The price book** (`price_book`): a trigger writes down every price that changes, with who did it and why. It shows in the form of a product under "Prices before". Nobody writes there by hand, and it is for the desk only.
 
 ## Questions by WhatsApp
 
@@ -262,6 +284,14 @@ A parcel gets a label with the name, the number, the place and what to collect. 
 left out. They go to `/api/staff/products` in groups of 25, and `staff_add_products` puts in a whole group or none of it. Sending a group again adds nothing, so a lost connection never doubles a product. The cost is read only for the role `owner`.
 
 `src/islands/DeskMany.tsx` changes many prices at once. The desk sends what it showed next to what it wants, and `staff_set_prices` changes all of them or none. What is on sale stays out, because `end_sale` puts its old price back.
+
+### Prices and pieces in one list, and counting the shelf
+
+`src/islands/DeskList.tsx`. `#Products/list` is a list to type in: price, and pieces after a count. It goes to `/api/staff/list`, and `staff_save_list` changes all of it or nothing, with a line in the stock book for each number. Prices that are
+reduced, on request or differ by size are links to the product there, because one box cannot say them. `#Products/count` counts box by box with the camera or a scanner: each code adds one, and at the end it shows where the desk says
+something else. What was counted stays on the device until it is saved.
+
+`src/islands/DeskMore.tsx` holds the smaller parts of the form for a product. "Write the first words" puts a few plain sentences together from what the form knows (`src/lib/describe.ts`), and nothing else.
 
 ## The video of a product
 

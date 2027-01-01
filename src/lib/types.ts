@@ -24,6 +24,8 @@ export interface ProductImage {
   row?: number;
   /** Its background was taken away in the desk. */
   cut?: boolean;
+  /** Which side of a pre-owned phone it shows, or which page of its settings: src/lib/proof.ts. */
+  shows?: string;
 }
 
 /** What the public site may see. Cost price and supplier fields are never selected. */
@@ -56,8 +58,19 @@ export interface Product {
   /** Which iPhones an accessory fits. Empty means nobody has said, unless `fits_all` is true: see src/lib/fit.ts. */
   compatible_models: string[];
   fits_all: boolean;
-  /** For a pre-order: when it is expected, in the words of the shop. */
+  /** For a pre-order, and for what is still to come: when it is expected, in the words of the shop. */
   arrives: string;
+  /** It was never here yet. People can ask to hear when it is. */
+  coming?: boolean;
+  /** What the owner puts next to it. Empty: the shop chooses by what fits. */
+  goes_with?: number[];
+  /** What somebody looked at on this one, out of the list of the shop. */
+  checks?: string[];
+  /** Since when it costs less, and what each size cost before an offer. */
+  reduced_at?: string | null;
+  sale_before?: { price: number; sizes: Record<string, number> } | null;
+  /** Never sent to a browser: only its place among the others is. */
+  sold_count?: number;
   sort_order: number;
   /** When anything about it changed last. */
   updated_at?: string;

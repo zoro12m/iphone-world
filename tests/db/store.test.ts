@@ -2166,3 +2166,159 @@ describe('more about an order', () => {
     expect((await raw('cash_days?select=day', undefined, null)).ok).toBe(false);
   });
 });
+
+describe('more about the goods', () => {
+  const product = async (slug: string, cols = '*') => (await pool.query(`select ${cols} from products where slug = $1`, [slug])).rows[0];
+  const form = async (slug: string, over: object = {}) => {
+    const p = await product(slug, `name_en, description_en, brand, category_id, price::float, compare_at_price::float, low_stock_threshold, active, featured, best_seller, preorder, arrives, price_on_request, condition,
+      storage_options, storage_prices, colors, images, specs, compatible_models, fits_all`);
+    return { ...p, ...over };
+  };
+  const save = async (slug: string, over: object = {}) => rpc('staff_save_product', { p_id: (await product(slug, 'id')).id, p: await form(slug, over), p_by: 'Nour' });
+  /** What these tests wrote: the ones above change prices as well. */
+  let before = 0;
+  beforeAll(async () => { before = (await pool.query('select coalesce(max(id), 0)::int as n from price_book')).rows[0].n; });
+  const book = async (slug: string) => (await pool.query('select b.* from price_book b join products p on p.id = b.product_id where p.slug = $1 and b.id > $2 order by b.id', [slug, before])).rows;
+  const day = (ahead: number) => new Date(Date.now() + ahead * 86_400_000).toISOString().slice(0, 10);
+
+  it('every price that changes writes itself down, with who did it, and nothing else does', async () => {
+    expect((await save('usb-c-cable')).ok).toBe(true);
+    expect(await book('usb-c-cable')).toEqual([]);
+    await save('usb-c-cable', { price: 12 });
+    await save('usb-c-cable', { price: 12, compare_at_price: 15 });
+    const since = (await product('usb-c-cable', 'reduced_at')).reduced_at;
+    expect(since).not.toBeNull();
+    // A name that changes is no price, and the day it was reduced stays the same.
+    await save('usb-c-cable', { name_en: 'USB-C cable' });
+    expect((await product('usb-c-cable', 'reduced_at')).reduced_at).toEqual(since);
+    await save('usb-c-cable', { price: 15, compare_at_price: null });
+    expect(await product('usb-c-cable', 'price::float, compare_at_price, reduced_at, sale_before')).toEqual({ price: 15, compare_at_price: null, reduced_at: null, sale_before: null });
+    const rows = await book('usb-c-cable');
+    expect(rows.map((r) => [r.by_name, r.why, r.before.price, r.after.price, r.after.compare_at])).toEqual([['Nour', 'edited', 15, 12, null], ['Nour', 'edited', 12, 12, 15], ['Nour', 'edited', 12, 15, null]]);
+  });
+
+  it('an offer for many keeps what each size cost, and its end puts back exactly that', async () => {
+    const was = await product('iphone-15-pro', 'id, price::float, storage_prices'), cable = await product('usb-c-cable', 'id, price::float, storage_prices');
+    const sizes = Object.fromEntries(Object.entries(was.storage_prices as Record<string, number>).map(([k, v]) => [k, Math.round(Number(v) * 0.9)]));
+    const changes = [
+      { id: was.id, was: was.price, was_sizes: was.storage_prices, price: Math.round(was.price * 0.9), sizes },
+      { id: cable.id, was: cable.price, was_sizes: {}, price: 13, sizes: {} },
+    ];
+    const offer = (over: object = {}) => rpc('staff_set_offer', { p: { changes, title: 'January', until: day(3), by: 'Nour', ...over } });
+    // A day that is over, or a price somebody changed meanwhile: nothing happens at all.
+    expect((await offer({ until: day(-3) })).data.message).toBe('sale_day_past');
+    expect((await offer({ changes: [changes[0], { ...changes[1], was: 99 }] })).data.message).toBe('prices_changed');
+    expect((await offer({ changes: [changes[0], { ...changes[1], price: 15 }] })).data.message).toBe('prices_changed');
+    expect(await product('iphone-15-pro', 'price::float, compare_at_price')).toEqual({ price: was.price, compare_at_price: null });
+    expect(await offer()).toEqual({ ok: true, data: 2 });
+    expect(await product('iphone-15-pro', 'price::float, compare_at_price::float, storage_prices')).toEqual({ price: Math.round(was.price * 0.9), compare_at_price: was.price, storage_prices: sizes });
+    // Something else about it is saved in the middle of the offer, and one size gets another price.
+    const first = Object.keys(sizes)[0];
+    expect((await save('iphone-15-pro', { storage_prices: { ...sizes, [first]: 700 } })).ok).toBe(true);
+    // One that was reduced by hand, without an offer, goes back the way it always did.
+    await pool.query("update products set price = 30, compare_at_price = 39 where slug = 'magsafe-charger'");
+    await pool.query(`update settings set value = to_jsonb(now() - interval '1 minute') where key = 'saleEnds'`);
+    expect((await rpc('end_sale', {})).data).toBeGreaterThanOrEqual(3);
+    expect(await product('iphone-15-pro', 'price::float, compare_at_price, storage_prices, sale_before')).toEqual({ price: was.price, compare_at_price: null, storage_prices: was.storage_prices, sale_before: null });
+    expect(await product('usb-c-cable', 'price::float, compare_at_price')).toEqual({ price: 15, compare_at_price: null });
+    expect(await product('magsafe-charger', 'price::float, compare_at_price')).toEqual({ price: 39, compare_at_price: null });
+    expect((await book('iphone-15-pro')).map((r) => [r.why, r.by_name])).toEqual([['offer', 'Nour'], ['edited', 'Nour'], ['offer_over', null]]);
+    expect((await pool.query("select count(*)::int as n from settings where key in ('saleTitle', 'saleEnds')")).rows[0].n).toBe(0);
+  });
+
+  it('another old price typed by hand takes the place of what the offer remembered', async () => {
+    const { id } = await product('usb-c-cable', 'id');
+    await rpc('staff_set_offer', { p: { changes: [{ id, was: 15, was_sizes: {}, price: 10, sizes: {} }], title: '', until: day(2), by: 'Nour' } });
+    await save('usb-c-cable', { price: 10, compare_at_price: 14 });
+    expect((await product('usb-c-cable', 'sale_before')).sale_before).toBeNull();
+    await rpc('end_sale', { p_now: true });
+    expect(await product('usb-c-cable', 'price::float, compare_at_price')).toEqual({ price: 14, compare_at_price: null });
+    await save('usb-c-cable', { price: 15 });
+  });
+
+  it('a product that is planned goes up when its time has come, and not before', async () => {
+    const later = new Date(Date.now() + 3_600_000).toISOString();
+    await save('usb-c-cable', { active: false, shows_from: later });
+    expect((await rpc('show_planned', {})).data).toBe(0);
+    await pool.query("update products set shows_from = now() - interval '1 minute' where slug = 'usb-c-cable'");
+    // A form that does not know the plan leaves it alone.
+    await save('usb-c-cable', { active: false });
+    expect((await rpc('show_planned', {})).data).toBe(1);
+    expect(await product('usb-c-cable', 'active, shows_from')).toEqual({ active: true, shows_from: null });
+    // Shown by hand, there is nothing left to plan.
+    await save('usb-c-cable', { active: false, shows_from: later });
+    await save('usb-c-cable', { active: true, shows_from: later });
+    expect((await product('usb-c-cable', 'shows_from')).shows_from).toBeNull();
+  });
+
+  it('the parts a form leaves out stay, and the first pieces end "still to come" and the archive', async () => {
+    const charger = (await product('magsafe-charger', 'id')).id;
+    await save('usb-c-cable', { place: 'Drawer 3', goes_with: [charger], checks: ['Screen'], coming: true, lows: [{ storage: '', color: '', low: 4 }] });
+    await save('usb-c-cable', {});
+    expect(await product('usb-c-cable', 'place, goes_with, checks, coming, lows')).toEqual({ place: 'Drawer 3', goes_with: [charger], checks: ['Screen'], coming: true, lows: [{ storage: '', color: '', low: 4 }] });
+    await pool.query("update products set active = false, archived_at = now() where slug = 'usb-c-cable'");
+    const { id } = await product('usb-c-cable', 'id');
+    await rpc('staff_move_stock', { p: { product_id: id, reason: 'received', key: randomUUID(), by: 'Nour', pieces: [{ quantity: 1 }] } });
+    expect(await product('usb-c-cable', 'coming, archived_at')).toEqual({ coming: false, archived_at: null });
+    await rpc('staff_move_stock', { p: { product_id: id, reason: 'damaged', key: randomUUID(), by: 'Nour', pieces: [{ quantity: 1 }] } });
+    await save('usb-c-cable', { active: true, place: '', goes_with: [], checks: [], lows: [] });
+  });
+
+  it('a wish stands on the list once for each number, with what they want to pay', async () => {
+    const wish = (over: object = {}) => rpc('add_wish', { p: { kind: 'used', phone: '+9613123456', model: 'iPhone 14', most: 400, ...over } });
+    expect((await wish()).ok).toBe(true);
+    await wish({ most: 450 });
+    await wish({ model: '' , most: null });
+    await wish({ kind: 'price', slug: 'iphone-15-pro', storage: '512GB', most: 1 });
+    await wish({ kind: 'price', slug: 'usb-c-cable' });
+    expect((await wish({ kind: 'price', slug: 'nothing-like-it' })).data.message).toBe('not_found');
+    const { rows } = await pool.query('select w.kind, w.model, w.storage, w.most::float, p.slug from wishes w left join products p on p.id = w.product_id order by w.id');
+    const size = Number((await product('iphone-15-pro', 'storage_prices')).storage_prices['512GB']);
+    // What it costs now comes from the shop, whatever the browser says.
+    expect(rows).toEqual([{ kind: 'used', model: 'iPhone 14', storage: '', most: 450, slug: null }, { kind: 'used', model: '', storage: '', most: null, slug: null }, { kind: 'price', model: '', storage: '512GB', most: size, slug: 'iphone-15-pro' }, { kind: 'price', model: '', storage: '', most: 15, slug: 'usb-c-cable' }]);
+    // Done, and asked again: a new one.
+    await pool.query("update wishes set done_at = now() where kind = 'used'");
+    await wish();
+    expect((await pool.query("select count(*)::int as n from wishes where kind = 'used' and done_at is null")).rows[0].n).toBe(1);
+    await pool.query('delete from wishes');
+  });
+
+  it('the last price of each supplier stands next to the others, without purchases that were undone', async () => {
+    const { id } = await product('usb-c-cable', 'id');
+    const buy = (supplier: string, unit_cost: number, over: object = {}) => rpc('save_purchase', { p: { key: randomUUID(), supplier, phone: '', day: day(-2), note: '', paid: 0, pay_by: null, ledger: false, by: 'Nour', lines: [{ product_id: id, storage: '', color: '', quantity: 1, unit_cost, imeis: [] }], ...over } });
+    await buy('Cable house', 6, { day: day(-9) });
+    await buy('Cable house', 5);
+    await buy('Second shop', 4);
+    const wrong = await buy('Third shop', 1);
+    await rpc('undo_purchase', { p_number: wrong.data.number, p_by: 'Nour' });
+    const { costs } = (await rpc('staff_buying', {})).data as { costs: { product_id: number; supplier: string; cost: number }[] };
+    expect(costs.filter((c) => c.product_id === id).map((c) => [c.supplier, Number(c.cost)])).toEqual([['Second shop', 4], ['Cable house', 5]]);
+  });
+
+  it('prices and counts typed in one list are saved together, or not at all', async () => {
+    const [cable, charger] = [await product('usb-c-cable', 'id, price::float, stock'), await product('magsafe-charger', 'id, price::float, stock')];
+    const phone = await product('iphone-15-pro', 'id');
+    const price = (p: { id: number; price: number }, next: number) => ({ id: p.id, was: p.price, was_sizes: {}, price: next, sizes: {} });
+    const count = (p: { id: number }, quantity: number, key = randomUUID()) => ({ key, product_id: p.id, pieces: [{ storage: '', color: '', quantity }] });
+    const list = (prices: object[], counts: object[]) => rpc('staff_save_list', { p: { prices, counts, note: 'Counted the shelf', by: 'Nour' } });
+    const now = async () => [await product('usb-c-cable', 'price::float, stock'), await product('magsafe-charger', 'price::float, stock')].map((p) => [p.price, p.stock]);
+    // One price that changed meanwhile, or one piece nobody knows: nothing at all happens.
+    expect((await list([price(cable, 17), { ...price(charger, 41), was: 1 }], [count(cable, 3)])).ok).toBe(false);
+    expect((await list([price(cable, 17)], [count(charger, 3), { ...count(phone, 3), pieces: [{ storage: '9TB', color: '', quantity: 3 }] }])).ok).toBe(false);
+    expect(await now()).toEqual([[cable.price, cable.stock], [charger.price, charger.stock]]);
+    const key = randomUUID();
+    expect(await list([price(cable, 17)], [count(cable, 3, key), count(charger, 5)])).toEqual({ ok: true, data: { prices: 1, counts: 2 } });
+    expect(await now()).toEqual([[17, 3], [charger.price, 5]]);
+    // The book says why, and the same count sent twice stands in it once.
+    await list([], [count(cable, 3, key)]);
+    const { rows } = await pool.query("select reason, note, by_name from stock_movements where product_id = $1 and note = 'Counted the shelf'", [cable.id]);
+    expect(rows).toEqual([{ reason: 'counted', note: 'Counted the shelf', by_name: 'Nour' }]);
+    await list([{ ...price(cable, 15), was: 17 }], [count(cable, 20), count(charger, 20)]);
+  });
+
+  it('none of it is open to the public', async () => {
+    for (const path of ['price_book?select=*', 'wishes?select=*']) expect((await raw(path, undefined, null)).ok).toBe(false);
+    for (const f of ['add_wish', 'staff_set_offer']) expect((await raw(`rpc/${f}`, { p: {} }, null)).ok).toBe(false);
+    for (const f of ['show_planned', 'save_more', 'price_changed', 'staff_save_list']) expect((await raw(`rpc/${f}`, {}, null)).ok).toBe(false);
+  });
+});

@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect, open, phoneNumber, rest, restHeaders as headers, room, signIn, test } from './helpers';
+import { asOwner, expect, newProduct, open, phoneNumber, rest, restHeaders as headers, room, signIn, test } from './helpers';
 
 // What the owner writes about the shop shows on every page, so these run one after the other and when the others are done.
 test.describe.configure({ mode: 'serial' });
@@ -218,5 +218,73 @@ test('a way to pay is there once the shop typed it, and says where to send the m
   } finally {
     await page.request.delete(`${rest}/promo_codes?code=eq.${code}`, { headers });
     await empty(page, 'whishNumber,warrantyMonthsNew');
+  }
+});
+
+test('an offer for many products shows the old prices, and puts them back when it ends', async ({ page, request }) => {
+  const word = `Ov${crypto.randomUUID().slice(0, 5)}`;
+  await asOwner(request);
+  const made = await Promise.all([20, 30].map((price, i) => newProduct(request, { name_en: `${word} ${i}`, price, cost_price: 5 })));
+  const now = async () => (await (await request.get(`${rest}/products?name_en=like.${word}*&select=price,compare_at_price&order=price`, { headers })).json()).map((p: { price: number; compare_at_price: number | null }) => [Number(p.price), p.compare_at_price && Number(p.compare_at_price)]);
+  try {
+    await signIn(page);
+    await page.goto('/admin#Products');
+    await page.reload();
+    await page.getByLabel('Find a product').fill(word);
+    await page.getByRole('button', { name: 'Change many prices' }).click();
+    const form = page.getByRole('dialog');
+    await form.getByText('An offer that ends').click();
+    await form.getByLabel('How much less').fill('10');
+    await form.getByRole('button', { name: 'Start the offer on 2 products' }).click();
+    await expect(form.getByText('Choose the last day of the offer.')).toBeVisible();
+    await form.getByLabel('Last day').fill(day(3));
+    await form.getByLabel('Name of the offer').fill('Test days');
+    await form.getByRole('button', { name: 'Start the offer on 2 products' }).click();
+    await expect(form).toHaveCount(0);
+    expect(await now()).toEqual([[18, 20], [27, 30]]);
+    await page.goto(`/shop/${made[0].slug}`);
+    await expect(page.locator('main')).toContainText('$18');
+    await expect(page.locator('main s, main del').first()).toHaveText('$20');
+    expect((await request.post('/api/staff/desk', { data: { type: 'sale_end' } })).ok()).toBe(true);
+    expect(await now()).toEqual([[20, null], [30, null]]);
+  } finally {
+    await request.delete(`${rest}/products?name_en=like.${word}*`, { headers });
+    await empty(page, 'saleTitle,saleEnds');
+  }
+});
+
+test('what the shop checks on a pre-owned phone is ticked on each one, and has a page', async ({ page, request }) => {
+  await asOwner(request);
+  const p = await newProduct(request, { name_en: 'iPhone 13', condition: 'used', price: 300, pieces: [{ quantity: 1 }], specs: [{ label: 'Battery health', value: '90%' }] });
+  expect((await request.get('/how-we-check')).status()).toBe(404);
+  try {
+    await signIn(page);
+    await open(page, 'Settings');
+    await room(page, 'What you check');
+    await page.getByLabel('What you look at').fill('Screen and touch\nFace ID\nAll cameras');
+    await page.getByRole('button', { name: 'Save the list' }).click();
+    await expect(page.locator('.dk-rooms')).toContainText('Saved');
+    await page.goto(`/admin#Products//${p.id}`);
+    await page.reload();
+    const form = page.getByRole('dialog');
+    await form.getByLabel('Screen and touch').check();
+    await form.getByLabel('Face ID').check();
+    await form.getByRole('button', { name: 'Save product' }).click();
+    await expect(form).toHaveCount(0);
+    await page.goto(`/shop/${p.slug}`);
+    const box = page.locator('main', { hasText: 'We checked' });
+    await expect(box).toContainText('Face ID');
+    // What nobody ticked is not said to be checked.
+    await expect(box).not.toContainText('All cameras');
+    await fine(page);
+    await page.getByRole('link', { name: 'What we check on every one' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('What we check');
+    await expect(page.getByText('All cameras')).toBeVisible();
+    await page.setViewportSize({ width: 360, height: 780 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);
+    await fine(page);
+  } finally {
+    await request.delete(`${rest}/products?id=eq.${p.id}`, { headers });
+    await empty(page, 'usedChecks,usedChecksHow');
   }
 });

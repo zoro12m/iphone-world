@@ -17,8 +17,10 @@ interface Props {
   url: string;
   product: {
     slug: string; name: string; price: number; compareAt: number | null; preorder: boolean; priceOnRequest: boolean;
-    /** For a pre-order: when it is expected, in the words of the shop. */
-    arrives: string;
+    /** For a pre-order, and for what is still to come: when it is expected, in the words of the shop. */
+    arrives: string; coming: boolean;
+    /** What each size cost before an offer. */
+    before: Record<string, number>;
     storageOptions: string[]; storagePrices: Record<string, number>; colors: Color[]; images: { url: string; color: string | null }[];
     /** Every colour in every size, with how many there are. */
     pieces: Piece[];
@@ -45,7 +47,7 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
   const timer = useRef(0);
   const go = useRef<HTMLDivElement>(null);
   const price = storage ? Number(p.storagePrices[storage] ?? p.price) : p.price;
-  const shown = useCount(price);
+  const shown = useCount(price), old = Number((storage && p.before[storage]) || p.compareAt || 0);
   /** How many there are of a colour and size. Nobody counts what is still to come. */
   const left = (size: string | null, name: string | undefined) => (p.preorder ? 10 : p.pieces.find((x) => x.storage === (size ?? '') && x.color === (name ?? ''))?.stock ?? 0);
   const here = left(storage, color?.name);
@@ -105,11 +107,11 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
   };
   const label = p.priceOnRequest ? 'Ask for price' : money(price);
   // The message is a question that is ready to send: what it is, which one, and a link that opens the same one.
-  const asks = p.gone ? 'do you have another one like this?' : !available ? 'when will you have this again?' : p.priceOnRequest ? 'what does this cost today?' : p.preorder ? 'when does this arrive?' : 'do you still have this?';
+  const asks = p.gone ? 'do you have another one like this?' : !available ? (p.coming ? 'when does this come in?' : 'when will you have this again?') : p.priceOnRequest ? 'what does this cost today?' : p.preorder ? 'when does this arrive?' : 'do you still have this?';
   const one = choiceQuery({ storage: p.storageOptions.length > 1 ? storage ?? '' : '', color: p.colors.length > 1 ? color?.name ?? '' : '' });
   const which = [`${qty > 1 ? `${qty} x ` : ''}${p.name}`, storage, color?.name, available && !p.priceOnRequest && money(price * qty)].filter(Boolean).join(', ');
   const chat = whatsappLink({ whatsapp }, `Hello iPhone World, ${asks}\n${which}\n${url}${one && `?${one}`}`);
-  const stock = p.gone ? 'Sold' : !available ? 'Sold out for now' : p.preorder ? 'On pre-order' : here === 1 ? 'In stock, last one' : here === 2 ? 'In stock, two left' : 'In stock';
+  const stock = p.gone ? 'Sold' : !available ? (p.coming && !others.length ? (p.arrives ? `Expected ${p.arrives}` : 'Coming soon') : 'Sold out for now') : p.preorder ? 'On pre-order' : here === 1 ? 'In stock, last one' : here === 2 ? 'In stock, two left' : 'In stock';
 
   return (
     <div class="buy">
@@ -117,7 +119,7 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
         <p class="buy-price num">
           <span aria-hidden="true">{p.priceOnRequest ? label : money(shown)}</span>
           <span class="sr" aria-live="polite">{label}</span>
-          {!p.priceOnRequest && p.compareAt && p.compareAt > price ? <s><span class="sr">Before: </span>{money(Number(p.compareAt))}</s> : null}
+          {!p.priceOnRequest && old > price ? <s><span class="sr">Before: </span>{money(old)}</s> : null}
         </p>
         <p class={`buy-stock ${!available ? 'out' : !p.preorder && here <= 2 ? 'few' : ''}`}>{stock}</p>
       </div>
@@ -172,10 +174,11 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
               <div>{instead.map((x) => <button class="btn small quiet" type="button" key={pieceName(x)} onClick={() => choose(colorNamed(x.color) ?? color, x.storage || null)}>{pieceName(x)}</button>)}</div>
             </div>
           )}
-          <StockAlert key={`${storage}|${color?.name}`} slug={p.slug} storage={storage} color={color?.name ?? null} one={others.length > 0} />
+          <StockAlert key={`${storage}|${color?.name}`} slug={p.slug} storage={storage} color={color?.name ?? null} one={others.length > 0} coming={p.coming} />
         </>
       )}
       {chat && <a class="btn line buy-chat" href={chat} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />{!available ? 'Ask on WhatsApp' : p.priceOnRequest ? 'Ask the price on WhatsApp' : 'Ask about this on WhatsApp'}</a>}
+      {available && !p.preorder && !p.priceOnRequest && price >= 20 && <Cheaper slug={p.slug} storage={storage} price={price} />}
       {available && (
         <div class="buy-bar" data-on={away} inert={!away}>
           <span><b>{p.name}</b><small class="num">{[label, storage].filter(Boolean).join(', ')}</small></span>
@@ -187,21 +190,43 @@ export default function Buy({ product: p, whatsapp, url }: Props) {
   );
 }
 
+/** Somebody who waits for a lower price leaves their number. Behind one line, because most do not. */
+function Cheaper({ slug, storage, price }: { slug: string; storage: string | null; price: number }) {
+  const [open, setOpen] = useState(false), [done, setDone] = useState(false);
+  const { busy, message, fields, form, run } = useSubmit();
+  useLayoutEffect(() => { if (open) form.current?.querySelector('input')?.focus(); }, [open]);
+  if (done) return <p class="notice good" role="status">Saved. We will message you if it costs less than {money(price)}.</p>;
+  if (!open) return <button class="link buy-cheaper" type="button" onClick={() => setOpen(true)}>Tell me if it gets cheaper</button>;
+  return (
+    <form method="post" class="buy-alert" ref={form} noValidate onSubmit={(e) => {
+      e.preventDefault();
+      const { phone } = values(e.currentTarget as HTMLFormElement);
+      void run(async () => { need({ phone: phoneProblem(phone) }); await send('wishes', { kind: 'price', slug, phone, storage: storage ?? '' }); setDone(true); });
+    }}>
+      <p>It costs <b class="num">{money(price)}</b>today. Leave your number and we will message you if it costs less.</p>
+      <PhoneField error={fields.phone} />
+      {message && !fields.phone && <Note>{message}</Note>}
+      <button class="btn wide" disabled={busy}>{busy ? 'Saving' : 'Tell me if it gets cheaper'}</button>
+    </form>
+  );
+}
+
 /** `one`: only this size and colour is gone, not the whole product. */
-function StockAlert({ slug, storage, color, one }: { slug: string; storage: string | null; color: string | null; one: boolean }) {
+function StockAlert({ slug, storage, color, one, coming }: { slug: string; storage: string | null; color: string | null; one: boolean; coming: boolean }) {
   const [done, setDone] = useState(false);
   const { busy, message, fields, form, run } = useSubmit();
-  if (done) return <p class="notice good" role="status">Saved. We will message you when it is back.</p>;
+  const never = coming && !one, when = never ? 'when it is here' : 'when it is back';
+  if (done) return <p class="notice good" role="status">Saved. We will message you {when}.</p>;
   return (
     <form method="post" class="buy-alert" ref={form} noValidate onSubmit={(e) => {
       e.preventDefault();
       const { phone } = values(e.currentTarget as HTMLFormElement);
       void run(async () => { need({ phone: phoneProblem(phone) }); await send('stock-alerts', { slug, phone, storage: storage ?? '', color: color ?? '' }); setDone(true); });
     }}>
-      <p><b>{one ? `${pieceName({ storage: storage ?? '', color: color ?? '' })} is sold out.` : 'Sold out for now.'}</b> Leave your number and we will message you when it is back.</p>
+      <p><b>{one ? `${pieceName({ storage: storage ?? '', color: color ?? '' })} is sold out.` : never ? 'It is not here yet.' : 'Sold out for now.'}</b> Leave your number and we will message you {when}.</p>
       <PhoneField error={fields.phone} />
       {message && !fields.phone && <Note>{message}</Note>}
-      <button class="btn wide" disabled={busy}>{busy ? 'Saving' : 'Tell me when it is back'}</button>
+      <button class="btn wide" disabled={busy}>{busy ? 'Saving' : `Tell me ${when}`}</button>
     </form>
   );
 }

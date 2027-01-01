@@ -18,6 +18,8 @@ export interface Look {
   /** Without a photo: the sign of its kind. */
   sign?: IconName;
   gone?: boolean;
+  /** There is none because it is still to come. */
+  coming?: boolean;
   preorder?: boolean;
   owned?: boolean;
   /** What `fitsList` says about an accessory. */
@@ -64,7 +66,7 @@ export function drawCard(x: Look, { eager, level = 'h3', twin }: Card = {}): str
     ? `<button class="btn small wide put" type="button" data-add="${safe(JSON.stringify(line))}">${drawn.check}<span>Add to bag</span><span class="sr">: ${name}</span></button>`
     : `<a class="btn small wide line" href="${way}">${!x.gone ? (x.preorder ? 'Order it now' : 'Choose') : x.owned ? 'Have a look' : 'Notify me'}<span class="sr">: ${name}</span></a>`;
   // Four rows of the list itself (photo, name, price, button), so they are as high as the highest one next to them.
-  return `<article class="p-card${x.gone ? ' gone' : ''}"><div class="shot${x.photo && isCut(x.photo) ? '' : ' full'}"${twin ? '' : ` data-photo-of="${safe(x.slug)}"`}>${photoTag(x, { eager })}${x.fits?.startsWith('|') ? `<p class="fits" data-made-for="${safe(x.fits)}" hidden>${drawn.fits}<span></span></p>` : ''}</div>`
+  return `<article class="p-card${x.gone && !x.coming ? ' gone' : ''}"><div class="shot${x.photo && isCut(x.photo) ? '' : ' full'}"${twin ? '' : ` data-photo-of="${safe(x.slug)}"`}>${photoTag(x, { eager })}${x.fits?.startsWith('|') ? `<p class="fits" data-made-for="${safe(x.fits)}" hidden>${drawn.fits}<span></span></p>` : ''}</div>`
     + `<div class="text"><${level} class="name"><a href="${way}">${safe(held(x.name))}</a></${level}><div class="kept${x.many ? ' many' : ''}">`
     + (x.hues ? `<span class="hues"${x.many ? '' : ' aria-hidden="true"'}>${x.many ? `<span class="sr">${many === 1 ? '1 colour' : `${many} colours`}</span>` : ''}${x.hues.map(([n, hex]) => `<i style="background:${safe(hex)}" title="${safe(n)}"></i>`).join('')}${many > 5 ? `<small aria-hidden="true">+${many - 5}</small>` : ''}</span>` : '')
     + `<p class="about">${safe(x.about ?? '')}</p></div></div>`

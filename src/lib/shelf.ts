@@ -23,20 +23,22 @@ export interface Good extends Look {
   model?: string;
   /** What is left of its battery, when staff wrote it down. */
   battery?: number;
+  /** Its place among what sells best: 1 is the best. How many were sold stays with the shop. */
+  sells?: number;
 }
 export interface Item {
-  look: Look; choices: Choice[]; photos?: Record<string, string>; parts: string[]; fit?: string; order: number; id: number; brand: string; model: string; battery: number;
+  look: Look; choices: Choice[]; photos?: Record<string, string>; parts: string[]; fit?: string; order: number; id: number; brand: string; model: string; battery: number; sells: number;
   /** Everything people may search it by, and its name alone, the way `plain` writes them. Made when somebody searches, and not before. */
   readonly text: string;
   readonly name: string;
 }
 
 /** `names`: what the parts of the shop are called, because people search for those words too. */
-export const itemsOf = (goods: Good[], names: Record<string, string>): Item[] => goods.map(({ part, brand, also, choices: short, photos, id, model = '', battery = 0, ...look }, order) => {
+export const itemsOf = (goods: Good[], names: Record<string, string>): Item[] => goods.map(({ part, brand, also, choices: short, photos, id, model = '', battery = 0, sells = 9999, ...look }, order) => {
   const choices = lengthen(short);
   let text: string | undefined, name: string | undefined;
   return {
-    look, choices, photos, order, fit: look.fits, id, brand: brand ?? '', model, battery,
+    look, choices, photos, order, fit: look.fits, id, brand: brand ?? '', model, battery, sells,
     parts: ['all', part, ...(look.fits ? ['accessories'] : []), ...(look.was ? ['deals'] : [])],
     get text() { return (text ??= ` ${plain([look.name, brand, names[part], look.owned ? 'used' : '', look.was ? 'sale' : '', ...new Set(choices.flatMap((c) => [c.color, c.storage])), look.fits?.startsWith('|') ? look.fits.replaceAll('|', ' ') : also].join(' '))} `); },
     get name() { return (name ??= ` ${plain(look.name)} `); },
@@ -84,16 +86,21 @@ function meantBy(x: Item, words: string[]): Choice[] {
 }
 const byName = new Intl.Collator('en', { numeric: true });
 
+/** What is here comes first, then what is still to come, and what is sold out last. */
+const lies = ({ x, m }: Found) => (m.left > 0 ? 2 : x.look.coming ? 1 : 0);
+/** Where the part begins that is sold out, or -1. */
+export const soldFrom = (found: Found[]) => found.findIndex((f) => lies(f) === 0);
+
 /** Size, colour, price and stock are tested on the same one: see src/lib/choice.ts. What is sold out comes last, however cheap it is. */
 export function find(items: Item[], a: Asked, sort: string): Found[] {
   const by = ({ low: 1, high: -1 } as Record<string, number>)[sort];
   const right = !sort && a.words.length > 0;
   const less = ({ x, m }: Found) => (x.look.was && m.best.price !== null ? Math.max(0, x.look.was - m.best.price) : 0);
-  const other = (p: Found, q: Found) => (sort === 'saving' ? less(q) - less(p) : sort === 'name' ? byName.compare(p.x.look.name, q.x.look.name) : sort === 'new' ? q.x.id - p.x.id : sort === 'battery' ? q.x.battery - p.x.battery : 0);
+  const other = (p: Found, q: Found) => (sort === 'saving' ? less(q) - less(p) : sort === 'name' ? byName.compare(p.x.look.name, q.x.look.name) : sort === 'new' ? q.x.id - p.x.id : sort === 'battery' ? q.x.battery - p.x.battery : sort === 'best' ? p.x.sells - q.x.sells : 0);
   // A price nobody gave has no place between the others, so it comes last.
   const cost = (m: Match) => m.best.price ?? Number.POSITIVE_INFINITY * by;
   return near(items, a).flatMap((x) => { const own = meantBy(x, a.words), m = match(own, a) ?? match(x.choices, a); return m ? [{ x, m, named: own.length < x.choices.length && own.includes(m.best) }] : []; })
-    .sort((p, q) => Number(q.m.left > 0) - Number(p.m.left > 0)
+    .sort((p, q) => lies(q) - lies(p)
       || (by && cost(p.m) !== cost(q.m) ? by * (cost(p.m) - cost(q.m)) : 0) || other(p, q) || (right ? answers(q.x, a.words) - answers(p.x, a.words) : 0) || (sort ? 0 : Number(madeFor(q.x.fit, a.phone)) - Number(madeFor(p.x.fit, a.phone))) || p.x.order - q.x.order);
 }
 
