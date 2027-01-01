@@ -111,3 +111,20 @@ test('a file that is no video says so, and the form stays as it was', async ({ p
   await expect(page.getByText('That file is not a video we can open.')).toBeVisible();
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Film test');
 });
+
+test('a very small and very short film goes in, and so does one that a phone made larger than it was asked for', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/admin#Products//add');
+  await page.evaluate(() => {
+    // The first try comes out with 12 MB, as on a phone that does not listen. The second one weighs what it weighs.
+    const real = Object.getOwnPropertyDescriptor(Blob.prototype, 'size')!.get!, tries = new Set<Blob>();
+    Object.defineProperty(Blob.prototype, 'size', { configurable: true, get(this: Blob) { if (this.type === 'video/mp4' && !(this instanceof File)) { tries.add(this); (window as unknown as { tries: number }).tries = tries.size; if ([...tries][0] === this) return 12_000_000; } return real.call(this); } });
+  });
+  await page.getByLabel('Add a video').setInputFiles('tests/support/small.mp4');
+  const preview = page.locator('.dk-film video');
+  await expect(preview).toBeVisible({ timeout: 30_000 });
+  expect(await page.evaluate(() => (window as unknown as { tries: number }).tries)).toBeGreaterThan(1);
+  await expect(page.getByText('This video is small, so it looks a little soft.')).toBeVisible();
+  await expect(page.getByText('This video is shorter than a second.')).toBeVisible();
+  await expect.poll(() => preview.evaluate((v: HTMLVideoElement) => [v.videoWidth, v.videoHeight])).toEqual([240, 426]);
+});

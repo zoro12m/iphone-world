@@ -329,7 +329,7 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
 
   const add = (files: FileList | null) => void run(async () => {
     const all = [...(files ?? [])];
-    let wrong: unknown;
+    const wrong: [string, unknown][] = [];
     try {
       // One after the other: a phone has no room for five open photos of its camera.
       for (const [i, file] of all.entries()) {
@@ -340,13 +340,15 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
           setD((now) => ({ ...now, images: [...now.images, { url, color: null, ...(first === shot.clear && { cut: true }) }] }));
         } catch (e) {
           // The good ones still go in.
-          wrong ??= e;
+          wrong.push([file.name, e]);
         }
       }
     } finally {
       setUploading('');
     }
-    if (wrong) throw wrong;
+    if (!wrong.length) return;
+    // Among many, somebody has to know which one it was.
+    throw all.length === 1 || !(wrong[0][1] instanceof Error) ? wrong[0][1] : new SendError(`${wrong.length} of ${all.length} photos did not go in: ${wrong.slice(0, 3).map(([name]) => name).join(', ')}${wrong.length > 3 ? ' and more' : ''}. ${wrong[0][1].message}`, 'photo');
   });
 
   /** Both ways of the photos that were added or changed since this form was opened, under the address of either. */

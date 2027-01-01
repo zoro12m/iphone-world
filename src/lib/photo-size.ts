@@ -4,6 +4,8 @@
  * before it sends them, since resizing them at Cloudflare or Supabase is not free. A photo without a number has one size.
  */
 export const SMALL = 640;
+/** No photo that is sent weighs more, in bytes. The desk packs it again until that is so, and the shop takes nothing heavier. */
+export const HEAVIEST = 4_000_000;
 const uploaded = /-(\d+)w(\.\w+)$/;
 const ours = (url: string) => url.startsWith('/photos/');
 

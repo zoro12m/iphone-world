@@ -22,7 +22,7 @@ const kindOf = (name: string) => filmName.exec(name)?.[3] as Kind | undefined;
 export async function keepFilm(name: string, bytes: ArrayBuffer, now = Date.now()): Promise<string> {
   const kv = store(), kind = kindOf(name);
   if (!kind) throw new ApiError(422, 'film_name', 'The video did not upload. Try again.');
-  if (bytes.byteLength > (kind === 'mp4' ? FILM.most : 1_000_000)) throw new ApiError(413, 'film_size', 'That video is too large. Choose a shorter one.');
+  if (bytes.byteLength > (kind === 'mp4' ? FILM.most : FILM.still)) throw new ApiError(413, 'film_size', 'That video is too large. Choose a shorter one.');
   // What a browser calls a file can be wrong, so the shop looks for itself.
   if (!starts[kind].test(String.fromCharCode(...new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength))))) throw new ApiError(415, 'film_type', 'That file is not a video we can show.');
   if (kind === 'mp4' && (await room(now)) + bytes.byteLength > FILM.all) {

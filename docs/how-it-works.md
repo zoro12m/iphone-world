@@ -323,7 +323,7 @@ something else. What was counted stays on the device until it is saved.
 
 Under Video in the form of a product, staff choose a film from their phone. Everything happens there before it is sent (`src/client/film-maker.ts`, with [Mediabunny](https://mediabunny.dev),
 fetched only then): at most one minute, 1280 px on its longer side, H.264 with AAC, so every phone plays it, about 2 Mbit a second, never more than 10 MB. The film does not say any more where and when it was made. A still picture goes
-along with it.
+along with it. A very small or very short one goes in as well, with a line that says so. Some phones write more than they were asked for: then it is made again with less, up to three times.
 
 Both lie in Cloudflare KV, in the store `FILMS` (`src/lib/films.ts`), and show from `/video/<name>` (`src/pages/video/[name].ts`), in parts, as iPhones want it. A part is cut out while the film comes from the store, so the Worker never holds a whole film. Not in Supabase: its free plan counts what it sends, and films would use that up.
 The name holds the size, so the page keeps the right room. `products.video_url` was there from the start. A film that no product has shown for a day goes away when the next one is added, and all together may take 500 MB: after that the desk says so.
@@ -652,6 +652,10 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
   again until it has at most 0.1 byte for each pixel: its JPEGs were four times too large. The database keeps the address at Supabase, and
   `photos.ts` turns it into `/img/<name>`, which `src/pages/img/[name].ts` reads from Supabase once and Cloudflare then keeps. `src/lib/photo-size.ts` knows the copies.
   Photos from before have one size, and still show
+- **No photo is refused for its size or its kind** (1 January 2027). One whose longer side has fewer than about 920 pixels is made larger first, up to three times and up to 1200 pixels, in the worker beside the page (`src/lib/enlarge.ts`):
+  plain arithmetic, no model that makes things up, and no pixel gets lighter or darker than the ones it came from. So its edges are cut out as finely as those of any other photo, and it stands in the shop as sharply as it can.
+  The same happens to the part inside a frame. Under 500 pixels the desk says under the photo that it looks a little soft, and that it can be changed later. A photo that would weigh more than 4 MB is packed again until it does not.
+  What only shows on a page, like an SVG, goes in as a picture of itself. Among many photos, one that is no photo is named, and the others go in
 - The background of every new photo goes away by itself, so the shop shows only the item. The browser sends the photo to `/api/staff/cutout`, where Cloudflare Images takes everything
   away that is not the product. Nothing is kept there. Then the browser finds the product, leaves out crumbs, cleans the edges of the old colour and puts it in the middle of a square, so all
   products of a list look equally large (`src/lib/cutout.ts`)

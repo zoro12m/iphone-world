@@ -80,6 +80,7 @@ same commit as the work.
 - Every new photo loses its background, always: the shop has no clear place to take pictures, and the owner wants only the item to show (`src/client/photos.ts`). Only photos of the shop itself on the About page keep it. Then it goes through the studio
   (`src/lib/studio.ts`), so all photos look like one series, in the style large brands show their products: straight, in the same light, on a pale wall in the colour of the item, with a soft shadow. Nothing on the item
   itself is painted or made up, and its colour stays: a customer has to see what they get
+- No photo is refused for being small, heavy or of a rare kind: it is made larger by plain arithmetic (`src/lib/enlarge.ts`), and a line under it says that it looks a little soft. Never with a model that makes details up
 - A photo somebody chose is opened with `openPhoto` (`src/client/open-photo.ts`), never with `createImageBitmap` alone: phones save HEIC, which Chrome cannot open, and the owner's Samsung does
 - What the customer gets on paper (`DeskPaper.tsx`) has nothing on it that only staff need, and promises only what the owner typed under Settings
 - A phone number is checked by `phoneProblem` and written by `tidyPhone` (`src/lib/phone.ts`), in the browser and on the server. Search and the shop page understand words in one place, `src/lib/words.ts`

@@ -16,6 +16,21 @@ function readable(file: Blob): Promise<Blob | null> {
   });
 }
 
+/** A picture of a kind that only shows on a page, like an SVG: what it looks like there, on white. */
+async function shown(file: Blob): Promise<Blob | null> {
+  const img = new Image(), here = URL.createObjectURL(file);
+  try {
+    img.src = here;
+    await img.decode();
+    const w = img.naturalWidth || 1200, h = img.naturalHeight || 1200, by = file.type === 'image/svg+xml' ? 1600 / Math.max(w, h) : Math.min(1, 4096 / Math.max(w, h));
+    const canvas = Object.assign(document.createElement('canvas'), { width: Math.max(1, Math.round(w * by)), height: Math.max(1, Math.round(h * by)) }), pen = canvas.getContext('2d')!;
+    pen.fillStyle = '#fff';
+    pen.fillRect(0, 0, canvas.width, canvas.height);
+    pen.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.95));
+  } catch { return null; } finally { URL.revokeObjectURL(here); }
+}
+
 /** What a file is, in the words of the message when it cannot be opened. */
 const kind = (file: Blob) => [file.type || (file instanceof File && file.name.includes('.') ? file.name.split('.').pop() : '') || 'unknown kind', `${(file.size / 1e6).toFixed(1)} MB`].join(', ');
 
@@ -23,7 +38,7 @@ const kind = (file: Blob) => [file.type || (file instanceof File && file.name.in
 export async function openPhoto(file: Blob): Promise<Opened> {
   const open = (blob: Blob | null) => (blob ? createImageBitmap(blob).then((image) => ({ image, file: blob }), () => null) : null);
   const itself = () => open(file), other = async () => open(await readable(file));
-  const opened = file.size > HEAVY ? await other() ?? await itself() : await itself() ?? await other();
+  const opened = (file.size > HEAVY ? await other() ?? await itself() : await itself() ?? await other()) ?? await open(await shown(file));
   if (opened) return opened;
   // A photo that lies in the cloud of the phone, or was moved in the meantime: there is a name, and nothing behind it.
   const there = await file.slice(0, 12).arrayBuffer().then((b) => b.byteLength > 0, () => false);

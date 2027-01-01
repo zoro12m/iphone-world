@@ -1,11 +1,14 @@
-import { findSubject, place, type Frame } from '~/lib/cutout';
-import { SMALL } from '~/lib/photo-size';
+import { findSubject, place, share, type Frame } from '~/lib/cutout';
+import { growth } from '~/lib/enlarge';
+import { HEAVIEST, SMALL } from '~/lib/photo-size';
 import { boxOf } from '~/lib/studio';
 import { openPhoto } from './open-photo';
 import { SendError } from './send';
+import type { Job } from './studio.worker';
 
-/** The picture is shown up to 600 pixels wide, twice as many on a sharp screen. Below this it looks blurry everywhere. */
-const SMALLEST = 500;
+/** The picture is shown up to 600 pixels wide, twice as many on a sharp screen. Below this the desk says that it is a little soft. No photo is refused for its size. */
+const SHARP = 500;
+const soft = (side: number) => `This photo is small (${side} pixels), so it looks a little soft up close. You can use it, and change it when you have a larger one.`;
 /** How large a photo goes to have its background taken away. The product is only a part of it, so more than the shop shows. */
 const TO_CUT = 2400;
 
@@ -35,6 +38,8 @@ async function pack(image: Picture, side: number, quality = 0.84, finished = fal
   const { canvas, pen } = draw(image.width * scale, image.height * scale, (p) => p.drawImage(image, 0, 0, p.canvas.width, p.canvas.height));
   const as = (type: string, q = quality) => new Promise<Blob | null>((done) => canvas.toBlob(done, type, q));
   let blob = await as('image/webp');
+  // A table full of crumbs or a carpet can be too heavy to send.
+  for (let q = quality - 0.12; blob?.type === 'image/webp' && blob.size > HEAVIEST && q > 0.3; q -= 0.12) blob = await as('image/webp', q);
   if (blob?.type !== 'image/webp') {
     // Safari cannot write WebP. It says nothing and gives a PNG, more than ten times as large. A JPEG has no see-through parts, so white goes behind it.
     pen.globalCompositeOperation = 'destination-over';
@@ -42,6 +47,7 @@ async function pack(image: Picture, side: number, quality = 0.84, finished = fal
     pen.fillRect(0, 0, canvas.width, canvas.height);
     blob = await as('image/jpeg');
     for (let q = quality - 0.08; finished && blob && q > 0.6 && blob.size > canvas.width * canvas.height * PER_PIXEL; q -= 0.08) blob = await as('image/jpeg', q);
+    for (let q = Math.min(quality, 0.76); blob && blob.size > HEAVIEST && q > 0.3; q -= 0.12) blob = await as('image/jpeg', q);
   }
   if (!blob) throw new SendError('That photo could not be prepared. Try another one.', 'photo');
   return { canvas, blob };
@@ -54,29 +60,42 @@ async function shrink(image: Picture, quality?: number): Promise<Version> {
   return { side: to, photo: blob, copy: to > SMALL ? (await pack(canvas, SMALL, quality, true)).blob : null };
 }
 
+/** Work on every pixel, done beside the page. Null where a browser does not let that happen, or when it does not come to an end. */
+const beside = (job: Job) => new Promise<ArrayBuffer | 'late' | null>((done) => {
+  try {
+    const room = new Worker(new URL('./studio.worker.ts', import.meta.url), { type: 'module' });
+    const end = (p: ArrayBuffer | 'late' | null) => { clearTimeout(late); room.terminate(); done(p); };
+    const late = setTimeout(() => end('late'), 60_000);
+    room.onmessage = (e: MessageEvent<ArrayBuffer>) => end(e.data);
+    room.onerror = () => end(null);
+    room.postMessage(job);
+  } catch { done(null); }
+});
+
+/** A small photo, large enough for the shop: src/lib/enlarge.ts. Any other one comes back as it is, and so does one that could not be worked on. */
+async function roomy(image: Picture): Promise<Picture> {
+  const { width: w, height: h } = image, by = growth(w, h), to: [number, number] = [Math.round(w * by), Math.round(h * by)];
+  if (by === 1) return image;
+  const old = draw(w, h, (p) => p.drawImage(image, 0, 0)).pen.getImageData(0, 0, w, h).data;
+  let made = await beside({ pixels: old.buffer, from: [w, h], to });
+  if (made === 'late') return image;
+  made ??= (await import('~/lib/enlarge')).enlarge(old, w, h, ...to).buffer as ArrayBuffer;
+  return draw(...to, (p) => p.putImageData(new ImageData(new Uint8ClampedArray(made), to[0]), 0, 0)).canvas;
+}
+
 /** The product in the studio of the shop: straight, in good light, on a wall in its own colour. All of it is worked out in src/lib/studio.ts. */
 async function develop(pixels: ImageData, whole: boolean, wall: boolean): Promise<ImageData | null> {
-  const side = pixels.width;
-  const beside = await new Promise<ArrayBuffer | 'late' | null>((done) => {
-    try {
-      const room = new Worker(new URL('./studio.worker.ts', import.meta.url), { type: 'module' });
-      const end = (p: ArrayBuffer | 'late' | null) => { clearTimeout(late); room.terminate(); done(p); };
-      const late = setTimeout(() => end('late'), 60_000);
-      room.onmessage = (e: MessageEvent<ArrayBuffer>) => end(e.data);
-      room.onerror = () => end(null);
-      room.postMessage({ pixels: pixels.data.buffer, side, whole, wall });
-    } catch { done(null); }
-  });
-  if (beside === 'late') return null;
-  if (beside) return new ImageData(new Uint8ClampedArray(beside), side);
+  const side = pixels.width, made = await beside({ pixels: pixels.data.buffer, side, whole, wall });
+  if (made === 'late') return null;
+  if (made) return new ImageData(new Uint8ClampedArray(made), side);
   // A browser that does not let it work beside the page still gets its photo. The page only stands still for a moment.
   const [{ cleanEdges }, { studio }] = await Promise.all([import('~/lib/cutout'), import('~/lib/studio')]);
   cleanEdges(pixels.data, side, side);
   return new ImageData(new Uint8ClampedArray(studio(pixels.data, side, whole, wall)), side);
 }
 
-/** The product alone, as a photo that looks like all the others of the shop. Without a picture, the note says why. */
-async function clear(image: Picture, framed: boolean, wall = true): Promise<{ picture: HTMLCanvasElement | null; note: string | null }> {
+/** The product alone, as a photo that looks like all the others of the shop. Without a picture, the note says why. `taken` is how large the photo was before it grew. */
+async function clear(image: Picture, taken: { width: number; height: number }, framed: boolean, wall = true): Promise<{ picture: HTMLCanvasElement | null; note: string | null }> {
   const short = Math.min(image.width, image.height), sent = await pack(image, short * Math.min(1, TO_CUT / Math.max(image.width, image.height)), 0.92);
   const failed = 'The background could not be taken away just now. Tap Clear background to try again.';
   const ask = () => fetch('/api/staff/cutout', { method: 'POST', headers: { 'Content-Type': sent.blob.type }, body: sent.blob, signal: AbortSignal.timeout(40_000) }).catch(() => null);
@@ -92,6 +111,8 @@ async function clear(image: Picture, framed: boolean, wall = true): Promise<{ pi
     const subject = findSubject(copy.pen.getImageData(0, 0, lw, lh).data, lw, lh);
     if (!subject) return { picture: null, note: framed ? 'The product cannot be told apart from what is around it. Take it again on something of another colour.' : 'It is not clear which thing in this photo is the product. Tap Frame the item, and show it.' };
     const { side, scale, x, y } = place(subject, w, h);
+    /** The item itself, in the pixels of the photo as it came. */
+    const wide = subject.width * taken.width, high = subject.height * taken.height, few = Math.max(wide, high) * 1.05 < SHARP * share(wide / high);
     const { canvas, pen } = draw(side, side, (p) => p.drawImage(cut, x, y, w * scale, h * scale));
     if (subject.loose.includes(1)) {
       const loose = draw(lw, lh, (p) => { const d = p.createImageData(lw, lh); subject.loose.forEach((on, i) => { d.data[i * 4 + 3] = on * 255; }); p.putImageData(d, 0, 0); });
@@ -104,18 +125,18 @@ async function clear(image: Picture, framed: boolean, wall = true): Promise<{ pi
     return {
       picture: canvas,
       note: subject.cutOff ? framed ? 'This ends in a straight line, where your frame ends. Make the frame a little larger.' : 'This ends in a straight line, where the photo ends. Take it again with some space around the product, or tap Frame the item if something else is in it.'
-        : scale > 1.05 ? 'The product is small in this photo, so it is a little blurry. Take it from closer.' : null,
+        : !few ? null : Math.min(taken.width, taken.height) < SHARP && !framed ? soft(Math.min(taken.width, taken.height)) : 'The product is small in this photo, so it is a little blurry. Take it from closer.',
     };
   } finally {
     cut.close();
   }
 }
 
-/** Works on what lies in the frame, and puts that part away after it. */
-async function within<T>(image: Picture, f: Frame | undefined, job: (part: Picture) => Promise<T>): Promise<T> {
-  if (!f) return job(image);
-  const { width: w, height: h } = image, part = await createImageBitmap(image, Math.round(f.left * w), Math.round(f.top * h), Math.round(f.width * w), Math.round(f.height * h));
-  try { return await job(part); } finally { part.close(); }
+/** The product of what lies in the frame, or of the whole photo. */
+async function alone(image: Picture, f?: Frame, wall = true, grown?: Picture) {
+  if (!f) return clear(grown ?? await roomy(image), image, false, wall);
+  const { width: w, height: h } = image, part = await createImageBitmap(image, Math.round(f.left * w), Math.round(f.top * h), Math.max(1, Math.round(f.width * w)), Math.max(1, Math.round(f.height * h)));
+  try { return await clear(await roomy(part), part, true, wall); } finally { part.close(); }
 }
 
 /**
@@ -125,10 +146,9 @@ async function within<T>(image: Picture, f: Frame | undefined, job: (part: Pictu
 export async function prepare(taken: Blob, frame?: Frame, studio = true): Promise<Shot> {
   const { image, file } = await openPhoto(taken);
   try {
-    const side = Math.min(image.width, image.height);
-    if (side < SMALLEST) throw new SendError(`That photo is only ${side} pixels on its short side, so it looks blurry in the shop. Choose one of ${SMALLEST} or more.`, 'photo');
-    const [original, cut] = await Promise.all([shrink(image), studio ? within(image, frame, (part) => clear(part, !!frame)) : { picture: null, note: null }]);
-    return { source: file, original, clear: cut.picture && await shrink(cut.picture, 0.9), note: cut.note };
+    const side = Math.min(image.width, image.height), grown = await roomy(image);
+    const [original, cut] = await Promise.all([shrink(grown), studio ? alone(image, frame, true, grown) : { picture: null, note: null }]);
+    return { source: file, original, clear: cut.picture && await shrink(cut.picture, 0.9), note: cut.note ?? (!cut.picture && side < SHARP ? soft(side) : null) };
   } finally {
     image.close();
   }
@@ -143,7 +163,7 @@ const STANDS = 900;
 export async function standFree(taken: Blob, frame?: Frame): Promise<{ version: Version | null; narrow: boolean; note: string | null }> {
   const { image } = await openPhoto(taken);
   try {
-    const { picture, note } = await within(image, frame, (part) => clear(part, !!frame, false));
+    const { picture, note } = await alone(image, frame, false);
     const box = picture && boxOf(picture.getContext('2d')!.getImageData(0, 0, picture.width, picture.height).data, picture.width);
     if (!picture || !box) return { version: null, narrow: false, note };
     const by = Math.min(1, STANDS / Math.max(box.w, box.h)), { canvas } = draw(box.w * by, box.h * by, (p) => p.drawImage(picture, box.x, box.y, box.w, box.h, 0, 0, p.canvas.width, p.canvas.height));

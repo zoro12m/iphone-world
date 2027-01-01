@@ -72,6 +72,7 @@ What the newest work touches:
 | `src/client/film.ts`, `film-maker.ts`, `src/lib/video.ts`, `films.ts`, `src/pages/api/staff/video.ts`, `src/pages/video/` | The video of a product: made small in the browser, kept in Cloudflare KV, shown in parts |
 | `supabase/migrations/20261231063242_not_mjamrak.sql`, `src/lib/firestore.ts`, `src/islands/DeskLedger.tsx` | Phones that are not mjamrak |
 | `src/islands/desk-parts.tsx` (`useMore`), `src/lib/bidi.ts` | Long lists in parts, names in Arabic next to numbers |
+| `src/lib/enlarge.ts`, `src/client/studio.worker.ts` | A small photo becomes large enough for the shop |
 | `tests/big/` | The big check, with its own README |
 | `src/styles/shop.css`, `src/layouts/Page.astro` | **The look of the shop**, for pages with the class `site` on `<html>`. The desk is not one of them |
 | `src/lib/card.ts`, `src/components/CardLook.astro` | The card of a product, written once for every list |
@@ -129,6 +130,8 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 `design-test-3/` too. New there: `src/repair-message.tsx` (a repair as one message), `cut/` (the shop's own photos without their coloured walls, and the two scripts that make them), a new `src/style.css` from the first line on, and in `check.mjs` a part that measures whether the cards of a row have one height and their prices and buttons one line.
 
 ## 4. What changed
+
+**1 January 2027, evening: no photo is refused for its size any more. On `claude/next-version`, waits for the owner's yes.** The owner added a picture of 447 by 447 pixels to a new arrival of their own, and the desk said no because it wanted 500. They asked to solve this, and everything like it, completely. What changed: [docs/roadmap.md](docs/roadmap.md), the same list, number 8. No database change. Tried with the very picture the owner had chosen (it is not in the repository), and with photos of 24 pixels, a strip, an SVG, a file that is no photo, and a small video. Cloudflare's own cutting out was made up in these tests, as always here: nobody has seen yet how it cuts that picture. 390 tests for the database and the rules and 352 in the browser pass, 1 is skipped on purpose. The trial copy does not have it.
 
 **1 January 2027, midday: a new arrival of the owner's own. Live since 10:21 UTC, commit `9df3c69`.** The owner wanted to put something under New arrivals without choosing a product or a price first, with a picture and words of their own, and "Buy now" going to the page of the product, because the same iPhone can have several prices. They asked for it live at once, **without the trial copy**, to save work. In the desk: Website, New arrivals, "Make your own". No database change: it is part of the setting `homeBanner`, a slide with a number below zero and `to`, the product it opens. Before one is chosen the button says "Ask us about it". The trial copy does not have it yet: build it again with the next larger change.
 

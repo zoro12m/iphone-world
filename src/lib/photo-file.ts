@@ -1,4 +1,5 @@
 import { ApiError } from './api';
+import { HEAVIEST } from './photo-size';
 
 export const photoTypes: Record<string, string> = { 'image/webp': 'webp', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/avif': 'avif' };
 
@@ -10,7 +11,7 @@ export async function photoIn(request: Request): Promise<{ type: string; bytes: 
   const type = request.headers.get('Content-Type') ?? '';
   if (!photoTypes[type]) throw new ApiError(415, 'photo_type', 'Use a JPG, PNG, WebP or AVIF photo.');
   const bytes = await request.arrayBuffer();
-  if (bytes.byteLength > 4_000_000) throw new ApiError(413, 'photo_size', 'That photo is over 4 MB. Choose a smaller one.');
+  if (bytes.byteLength > HEAVIEST) throw new ApiError(413, 'photo_size', 'That photo is over 4 MB. Choose a smaller one.');
   if (!starts[photoTypes[type]].test(String.fromCharCode(...new Uint8Array(bytes, 0, Math.min(16, bytes.byteLength))))) throw new ApiError(415, 'photo_type', 'That file is not a photo we can show. Use a JPG, PNG, WebP or AVIF photo.');
   return { type, bytes };
 }

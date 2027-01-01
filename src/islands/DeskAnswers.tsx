@@ -74,9 +74,9 @@ export function About({ data, save }: Part) {
 
 /** Photos of the place itself. They keep their background: here it is what people want to see. */
 function AboutPhotos({ data, save }: Part) {
-  const { now, setNow, changed, undo } = useDraft(data.settings.aboutPhotos), [doing, setDoing] = useState(false);
+  const { now, setNow, changed, undo } = useDraft(data.settings.aboutPhotos), [doing, setDoing] = useState(false), [note, setNote] = useState<string | null>(null);
   const { busy, message, run } = useSubmit();
-  const add = (file?: File) => file && void run(async () => { setDoing(true); try { const shot = await prepare(file, undefined, false), url = await upload(shot.original); setNow((list) => [...list, { url, alt: '' }].slice(0, MOST_ABOUT)); } finally { setDoing(false); } });
+  const add = (file?: File) => file && void run(async () => { setDoing(true); setNote(null); try { const shot = await prepare(file, undefined, false), url = await upload(shot.original); setNote(shot.note); setNow((list) => [...list, { url, alt: '' }].slice(0, MOST_ABOUT)); } finally { setDoing(false); } });
   return (
     <>
       <h3 class="dk-sub">Photos of the shop</h3><p>The front from the street helps people find you. Take the photo by day, without customers on it.</p>
@@ -85,6 +85,7 @@ function AboutPhotos({ data, save }: Part) {
           <Moves name={p.alt || `photo ${i + 1}`} i={i} n={now.length} onMove={(to) => setNow(moveTo(now, i, to))} onOut={() => setNow(now.filter((x) => x !== p))} /></li>
       ))}</ol>}
       {now.length < MOST_ABOUT && <p><label class="btn quiet dk-file"><input class="sr" type="file" accept="image/*" disabled={busy} onChange={(e) => { const input = e.target as HTMLInputElement; add(input.files?.[0]); input.value = ''; }} /><Ico name="plus" size={20} />{doing ? 'Preparing the photo' : 'Add a photo'}</label></p>}
+      {note && changed && <p class="soft" role="status">{note}</p>}
       {message && !changed && <Note>{message}</Note>}
       {changed && <Keep busy={busy} message={message} button="Save the photos" onSave={() => void run(async () => { await save({ type: 'settings', aboutPhotos: now }); say('The photos are on the site'); })} onUndo={undo} />}
       {!data.settings.aboutEn && now.length > 0 && <p class="soft">They show once there is a text above.</p>}

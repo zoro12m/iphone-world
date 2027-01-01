@@ -374,6 +374,9 @@ and shows once it is there.
    And when a total grew in the very moment somebody tapped “Place order”, the order went out with a number nobody had read. Within a second of such a change the bag now asks first (`Checkout.tsx`)
 7. **A new arrival of the owner's own**, later the same day, straight to the live site because the owner asked for it that way: a picture and words first, without a product and without a price, and "Buy now" opens the product once one is
    chosen. The price of an iPhone can differ by storage size. By colour it cannot yet: each colour with a price of its own would have to be a product of its own
+8. **The desk refuses no photo for its size any more**, the same evening. The owner added the picture of an iPhone with 447 pixels to the banner, and the desk wanted 500. A small photo now grows by plain arithmetic, without anything made up,
+   and a line under it says that it looks a little soft. The same kind of refusal is gone everywhere: products, the banner, the photos of the shop, a heavy photo, an SVG, a very small or very short video, and a video that a phone
+   made larger than asked. Among many photos the desk names the one that is no photo. What is still refused, and has to be: a file that is no photo or no video, and a video when the free 500 MB for all of them are full
    Found by the tests on the way, both older than this: with much larger letters "Ask for price" ran out of its card, and an order that waited for the internet could still go out when somebody said no in the very moment the
    connection came back
 

@@ -27,10 +27,13 @@ const lies = (n: number, bytes: number, days: number, end = 'mp4') => kept.set(`
 beforeEach(() => { kept.clear(); used = []; env.FILMS = store; });
 
 describe('films of products', () => {
-  it('keeps the shape, never makes one larger, and has even sides', () => {
+  it('keeps the shape, makes only a very small one larger, and has even sides', () => {
     expect(sizeFor(2160, 3840)).toEqual({ width: 720, height: 1280 });
     expect(sizeFor(1920, 1080)).toEqual({ width: 1280, height: 720 });
     expect(sizeFor(405, 721)).toEqual({ width: 406, height: 722 });
+    // A film somebody sent in a chat. And a strip stays inside the longest side.
+    expect(sizeFor(144, 256)).toEqual({ width: 240, height: 426 });
+    expect(sizeFor(1600, 90)).toEqual({ width: 1280, height: 72 });
   });
 
   it('a long film weighs no more than there is room for', () => {
