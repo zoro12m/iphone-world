@@ -215,7 +215,7 @@ const change = z.discriminatedUnion('type', [
 /** Changes that no page of the shop shows. */
 const quiet = new Set(['order_note', 'order_details', 'order_delete', 'order_price', 'repair', 'trade_in', 'message_read', 'message_delete', 'alert_done', 'notice_again', 'notice_done', 'account', 'promo', 'promo_delete', 'barcode', 'gift_given', 'gift_undo']);
 
-const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
+export const slugify = (name: string) => name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 80);
 
 /** The film of a product, when somebody changed it. */
 export const saveFilm = async (id: number, video_url?: string | null) => { if (video_url !== undefined) await update(`products?id=eq.${id}`, { video_url }); };

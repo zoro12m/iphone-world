@@ -7,6 +7,7 @@ import Top from '~/components/Top.astro';
 import Repair from '~/islands/Repair';
 import Page from '~/layouts/Page.astro';
 import { getCatalog, pageCache } from '~/lib/catalog';
+import { modelPage } from '~/lib/fit';
 import { publicAuth } from '~/lib/public-auth';
 import { getShop } from '~/lib/shop';
 import { repairTerms } from '~/lib/terms';
@@ -35,7 +36,7 @@ const steps: [string, string][] = chat ? [
           <Top eyebrow="Repairs" title="Send one message, get a price" text="Write what is wrong with your iPhone. We answer with what it may be and what it costs." />
           <RepairMessage shop={shop} id="problem" />
         </div>
-        {priced.length > 0 && <details class="promise" open={priced.length < 6}><summary>What it costs</summary><ul>{priced.map((m) => <li><b>{m.model}</b><span>{m.prices.join(', ')}</span></li>)}</ul><p>We check the phone first and tell you the price before we start.</p></details>}
+        {priced.length > 0 && <details class="promise" open={priced.length < 6}><summary>What it costs</summary><ul>{priced.map((m) => <li><a class="link" href={modelPage(m.model)}>{m.model}</a><span>{m.prices.join(', ')}</span></li>)}</ul><p>We check the phone first and tell you the price before we start.</p></details>}
         {terms.map((t) => <section class="promise"><h2>{t.name}</h2>{t.text.map((line) => <p>{line}</p>)}</section>)}
       </>
     ) : (

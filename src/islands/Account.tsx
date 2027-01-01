@@ -1,6 +1,6 @@
 import type { AuthError, GoTrueClient } from '@supabase/auth-js';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { accessToken, authClient, type AuthConfig } from '~/client/auth';
+import { accessToken, authClient, hasSession, type AuthConfig } from '~/client/auth';
 import { send, SendError } from '~/client/send';
 import { wave, type Side } from '~/client/wave';
 import { statusText } from '~/config/services';
@@ -37,7 +37,7 @@ export default function Account({ auth }: { auth: AuthConfig | null }) {
     if (!auth) return;
     let stop = () => {};
     // Skip the library for people who have never signed in, unless they came back from an email link.
-    if (!localStorage.getItem('iw-session') && !/[?&#](code|error|access_token)=/.test(location.href)) return setChecking(false);
+    if (!hasSession() && !/[?&#](code|error|access_token)=/.test(location.href)) return setChecking(false);
     void authClient(auth).then(async (client) => {
       const { data } = client.onAuthStateChange((event) => {
         if (event === 'PASSWORD_RECOVERY') setMode('new');

@@ -8,7 +8,7 @@ import Page from '~/layouts/Page.astro';
 import { getCatalog, pageCache } from '~/lib/catalog';
 import { type Choice, anything } from '~/lib/choice';
 import { colourFamilies } from '~/lib/colour';
-import { families, iphones } from '~/lib/fit';
+import { families, iphones, modelPage } from '~/lib/fit';
 import { goodsOf } from '~/lib/goods';
 import { drawCard } from '~/lib/look';
 import { money } from '~/lib/money';
@@ -75,7 +75,7 @@ const about = partTitles(tab.slug, tab.name);
   <div class="wrap page" data-shop>
     <Top eyebrow="Shop" title={heading}>
       <p class="lead" data-lead hidden={Boolean(phone) || !all}>Pay cash when you get your order.</p>
-      {accessories && <button class="link only" type="button" data-only-mine hidden={!phone}>{phone && 'Show the whole shop'}</button>}
+      {accessories && <p class="only-row"><button class="link only" type="button" data-only-mine hidden={!phone}>{phone && 'Show the whole shop'}</button><a class="link only" href={phone ? modelPage(phone) : '/repair'} data-model-page hidden={!phone}>{phone && `Repairs and more for the ${phone}`}</a></p>}
     </Top>
     <div data-bar hidden={tabs.length < 3}><ShopParts parts={tabs.map(({ slug, name, n }) => ({ slug, name, n }))} now={tab.slug} /></div>
     <p class="gift" data-gift hidden><span></span> <button class="link" type="button" data-make-mine>This is my iPhone now</button></p>
@@ -168,7 +168,7 @@ const about = partTitles(tab.slug, tab.name);
 </Page>
 
 <style>
-  .only { min-height: 48px; padding: 0; border: 0; background: none; text-align: start; }
+  .only-row { display: flex; flex-wrap: wrap; gap: 0 24px; max-width: none; } .only-row:not(:has(> :not([hidden]))) { display: none; } .only { display: inline-flex; align-items: center; min-height: 48px; padding: 0; border: 0; background: none; text-align: start; } .only[hidden] { display: none; }
   .gift { width: fit-content; max-width: none; margin-top: 16px; padding: 12px 16px; border-radius: var(--r2); background: #fff; box-shadow: var(--low); }
   .shop { margin-top: 8px; } .bare :is(.side, .tools-row) { display: none; }
   .tools-row { display: flex; gap: 8px; }
@@ -216,6 +216,8 @@ const about = partTitles(tab.slug, tab.name);
   import { edges } from '~/client/edges';
   import { countSearch } from '~/client/count';
   import { markFits } from '~/client/fits';
+  import { modelPage } from '~/lib/fit';
+  import { phoneIn } from '~/lib/words';
   import { myPhone, onPhone, setPhone } from '~/client/phone';
   import { tellAll } from '~/client/put';
   import { anything, match, matches } from '~/lib/choice';
@@ -365,6 +367,9 @@ const about = partTitles(tab.slug, tab.name);
     if (a.battery) list.push(['Any battery', () => { battery!.value = ''; }, { ...a, battery: 0 }]);
     if (a.inStock) list.push(['Also what is sold out', () => { inStock.checked = false; }, { ...a, inStock: false }]);
     if (a.show !== 'all') list.push(['In the whole shop', () => { shows[0].checked = true; }, { ...a, show: 'all' }]);
+    // "iphone 13 pro case", and there is no such case: what there is for that iPhone is closer than the whole shop.
+    const theirs = phoneIn(a.words)?.phone, known = theirs && fits && [...fits.options].find((o) => o.value.toLowerCase() === theirs)?.value;
+    if (known) list.push([`Everything that fits the ${known}`, () => { search.value = ''; said = askedIn(items, ''); fits!.value = known; }, { ...a, words: [], phone: known }]);
     if (a.words.length) list.push([`Without \u201c${search.value.trim()}\u201d`, () => { search.value = ''; said = askedIn(items, ''); }, { ...a, words: [] }]);
     // Never by itself: what does not fit their iPhone is only shown when they say so.
     if (a.phone) list.push(['For any iPhone', () => { fits!.value = ''; }, { ...a, phone: '' }]);
@@ -460,6 +465,9 @@ const about = partTitles(tab.slug, tab.name);
     if (onlyMine) {
       onlyMine.hidden = !a.phone && !myPhone();
       onlyMine.textContent = a.phone ? 'Show the whole shop' : `Only what fits my ${myPhone()}`;
+      const more = $<HTMLAnchorElement>('[data-model-page]');
+      more.hidden = !a.phone;
+      if (a.phone) { more.href = modelPage(a.phone); more.textContent = `Repairs and more for the ${a.phone}`; }
     }
     const gift = $('[data-gift]');
     gift.hidden = !a.phone || !myPhone() || a.phone === myPhone();

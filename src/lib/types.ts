@@ -122,4 +122,6 @@ export interface Receipt {
   payment_method: string;
   has_price_on_request: boolean;
   eta: string | null;
+  /** Opens this order without typing anything. */
+  link_key?: string;
 }

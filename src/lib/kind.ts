@@ -23,6 +23,8 @@ function read(name: string): Kind {
   return 'other';
 }
 
+export const conditionLabel = (condition: string) => ({ new: 'New', used: 'Pre-owned', refurbished: 'Refurbished' })[condition] ?? condition;
+
 export const isPhone = (p: Pick<Product, 'name_en'>) => kindOf(p.name_en) === 'phone';
 
 /** The groups a customer can browse. Empty ones are never shown. */

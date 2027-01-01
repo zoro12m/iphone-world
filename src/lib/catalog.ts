@@ -1,6 +1,6 @@
 import { cache } from 'cloudflare:workers';
 import sample from '~/data/sample.json';
-import { isAvailable, isGone, isPreOwned } from './kind';
+import { conditionLabel, isAvailable, isGone, isPreOwned } from './kind';
 import type { APIContext } from 'astro';
 import { photosFor } from './photos';
 import { count, listed } from './pieces';
@@ -100,5 +100,4 @@ export async function clearPagesNow() {
 
 export { isAvailable, isGone, isPreOwned };
 
-export const conditionLabel = (condition: string) =>
-  ({ new: 'New', used: 'Pre-owned', refurbished: 'Refurbished' })[condition] ?? condition;
+export { conditionLabel };

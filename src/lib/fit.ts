@@ -8,6 +8,9 @@ export const iphones: string[] = repairModels.filter((m) => m.startsWith('iPhone
 /** "iPhone 17 Pro Max" and "iPhone 17e" belong to 17, "iPhone Air" to Air. */
 export const familyOf = (model: string) => /\d+/.exec(model)?.[0] ?? model.replace('iPhone ', '');
 
+/** The page with everything for one iPhone: "/iphone/13-pro". */
+export const modelPage = (model: string) => `/iphone/${model.replace('iPhone ', '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '')}`;
+
 export const families = [...new Set(iphones.map(familyOf))].map((name) => ({ name, models: iphones.filter((m) => familyOf(m) === name) }));
 
 /**

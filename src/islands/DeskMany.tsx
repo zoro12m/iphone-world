@@ -18,7 +18,7 @@ export function ManyPrices({ rows, save, onClose }: { rows: DeskProduct[]; save:
   const [done, setDone] = useState<Change[] | null>(null);
   const { busy, message, form, run } = useSubmit();
   useLayoutEffect(() => box.current?.showModal(), []);
-  const could = rows.filter((p) => !p.price_on_request && p.compare_at_price == null), left = rows.length - could.length;
+  const could = rows.filter((p) => !p.price_on_request && p.compare_at_price == null && Number(p.price) > 0), left = rows.length - could.length;
   const n = Number(by), turn = { by: up ? n : -n, percent, step }, right = n > 0 && (!percent || up || n < 100);
   const changes = right ? could.map((p): Change & { p: DeskProduct } => ({ p, id: p.id, was: Number(p.price), was_sizes: p.storage_prices, price: newPrice(Number(p.price), turn), sizes: Object.fromEntries(Object.entries(p.storage_prices).map(([size, price]) => [size, newPrice(Number(price), turn)])) }))
     .filter((c) => c.price !== c.was || Object.entries(c.sizes).some(([size, price]) => price !== Number(c.was_sizes[size]))) : [];

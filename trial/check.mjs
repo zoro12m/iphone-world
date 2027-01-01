@@ -120,6 +120,39 @@ const walks = {
     await done('many');
     await at.shoot('prices-after');
   },
+  /** What came with the second round of 1 January: a customer who cancels alone, a page for an iPhone, many products from a list, a picture to post. */
+  async own(at) {
+    const { shop, desk, page, done, tap } = at, small = page.viewportSize().width < 1021;
+    const open = async (step, n = 0) => { if (small) await page.locator('#tabs [data-view-to=guide]').click(); const act = page.locator(`#step-${step} .act`).nth(n); if (!(await act.isVisible())) await page.locator(`#step-${step} .name`).click(); await act.click(); };
+    await open('look', 2);
+    await shop.getByRole('heading', { name: 'iPhone 15 Pro', level: 1 }).waitFor();
+    await shop.getByText('$219').first().waitFor();
+    await at.shoot('model');
+    await open('answer');
+    await tap(shop, /Add to bag/);
+    await shop.getByRole('link', { name: /^Bag/ }).filter({ visible: true }).first().click();
+    await shop.locator('.choice', { hasText: 'I will pick it up' }).locator('input').check({ force: true });
+    await shop.getByLabel('Full name').fill('Trial Person');
+    await shop.getByLabel('Phone number').fill('70 555 444');
+    await tap(shop, /Place order/);
+    await shop.getByRole('link', { name: 'Track this order' }).click();
+    await tap(shop, 'Cancel this order');
+    await at.shoot('cancel');
+    await tap(shop, 'Yes, cancel it');
+    await shop.getByRole('heading', { name: 'Cancelled' }).waitFor();
+    await done('answer');
+    await open('list');
+    await desk.getByRole('textbox', { name: 'Your list' }).fill('Trial cable 2m - 9$\n3 x Trial case iPhone 16 - 12.5$');
+    await at.shoot('list');
+    await tap(desk, 'Add 2 products');
+    await done('list');
+    await desk.getByRole('dialog', { name: 'Add many products' }).getByRole('button', { name: 'Close' }).click();
+    await open('cut');
+    await desk.getByRole('button', { name: /iPhone 13 Pro/ }).or(desk.getByRole('link', { name: /iPhone 13 Pro/ })).filter({ visible: true }).first().click();
+    await tap(desk, 'Picture to post');
+    await desk.getByRole('img', { name: /^The picture to post/ }).waitFor();
+    await at.shoot('post');
+  },
   async gift(at) {
     const { shop, desk, page, tap } = at, small = page.viewportSize().width < 1021;
     await page.locator('#step-gift .name').click();

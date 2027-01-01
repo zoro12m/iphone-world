@@ -136,8 +136,8 @@ export const kindOf = (status: string) => (fresh.has(status) ? 'new' : status ==
 export const Status = ({ status }: { status: string }) => <span class="dk-status" data-kind={kindOf(status)}>{statusName(status)}</span>;
 
 /** Nothing here yet: what will show up, and how to start. */
-export const Empty = ({ title, children, action }: { title: string; children?: ComponentChildren; action?: ComponentChildren }) => (
-  <div class="dk-empty"><h2>{title}</h2>{children && <p>{children}</p>}{action}</div>
+export const Empty = ({ title, children, action, more }: { title: string; children?: ComponentChildren; action?: ComponentChildren; more?: ComponentChildren }) => (
+  <div class="dk-empty"><h2>{title}</h2>{children && <p>{children}</p>}{action}{more}</div>
 );
 
 export const clock = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });

@@ -1,6 +1,7 @@
 import { json } from '~/lib/api';
 import { getCatalog, isAvailable, isGone, isPreOwned, pageCache } from '~/lib/catalog';
 import { repairName, repairs } from '~/config/services';
+import { fitsList } from '~/lib/fit';
 import { groupName, onSale } from '~/lib/kind';
 import { lowestPrice, money, priceLabel } from '~/lib/money';
 import { small } from '~/lib/photos';
@@ -19,6 +20,11 @@ export interface Answer {
   i?: string;
   /** What it costs at least, for "under 500". Not there when it is sold out or has no price yet. */
   p?: number;
+  /** Which iPhones an accessory fits, the way `fitsList` says it. */
+  f?: string;
+  /** Its sizes and its colours, when there is something to choose. */
+  z?: string[];
+  c?: string[];
 }
 
 const words: Record<string, string> = {
@@ -36,8 +42,8 @@ export const GET: APIRoute = async ({ cache }) => {
   const answers: Answer[] = [
     ...products.filter((p) => !isGone(p)).sort((a, b) => Number(isAvailable(b)) - Number(isAvailable(a))).map((p): Answer => ({
       t: 'Products', n: p.name_en, h: `/shop/${p.slug}`, i: p.images[0] && small(p.images[0].url),
-      d: isAvailable(p) ? `${isPreOwned(p) ? 'Pre-owned, ' : ''}${priceLabel(p)}` : 'Sold out for now', p: isAvailable(p) && !p.price_on_request ? lowestPrice(p) : undefined,
-      k: [p.brand, groupName(p), isPreOwned(p) ? 'used' : 'new', onSale(p) ? 'sale' : '', ...p.colors.map((c) => c.name), ...p.storage_options, ...p.compatible_models].join(' '),
+      d: isAvailable(p) ? `${isPreOwned(p) ? 'Pre-owned, ' : ''}${priceLabel(p)}` : 'Sold out for now', p: isAvailable(p) && !p.price_on_request ? lowestPrice(p) : undefined, f: fitsList(p) ?? undefined, z: p.storage_options.length ? p.storage_options : undefined, c: p.colors.length ? p.colors.map((c) => c.name) : undefined,
+      k: [p.brand, groupName(p), isPreOwned(p) ? 'used' : 'new', onSale(p) ? 'sale' : '', ...p.compatible_models].join(' '),
     })),
     ...repairs.map((r): Answer => ({ t: 'Repairs', n: `${r.name} repair`, d: r.what, h: `/repair?fix=${r.slug}`, k: `repair ${words[r.slug]}` })),
     ...repairPrices.map((r): Answer => ({

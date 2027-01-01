@@ -38,6 +38,10 @@ test('buy a phone, watch it leave, then track it', async ({ page }) => {
   expect(number).toMatch(/^IW-[A-Z0-9]{6}$/);
 
   await page.getByRole('link', { name: 'Track this order' }).click();
+  // Their own link opens it at once. The reference and the number still do, for whoever lost the link.
+  await expect(page.locator('.journey h2')).toHaveText('Order received');
+  await page.getByRole('button', { name: 'Look up another one' }).click();
+  await page.getByLabel('Reference').fill(number);
   await page.getByLabel('Phone number you gave us').fill(`+961 ${phone}`);
   await page.getByRole('button', { name: 'Find it' }).click();
   await expect(page.locator('.journey h2')).toHaveText('Order received');

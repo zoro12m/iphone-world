@@ -11,6 +11,7 @@ import { whatsappLink, type Shop } from '~/config/shop';
 import { choiceQuery } from '~/lib/choice';
 import { modelOf } from '~/lib/fit';
 import { money } from '~/lib/money';
+import { mapLink } from '~/lib/spot';
 import { small } from '~/lib/photo-size';
 import { bagTerms } from '~/lib/terms';
 import type { BagLine, Quote, Receipt, Zone } from '~/lib/types';
@@ -64,6 +65,10 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
   /** What was just taken out, for as long as somebody may want it back. */
   const [taken, setTaken] = useState<BagLine | null>(null);
   const [remember, setRemember] = useState(false);
+  /** Where they are, for the driver, when they tapped for it. It goes along with this order and is kept nowhere else. */
+  const [spot, setSpot] = useState('');
+  /** The order is placed. The bag is empty from then on, and only the picture of it stays until the truck has left. */
+  const ordered = useRef(false);
   const thanks = useRef<HTMLHeadingElement>(null);
   const { message, fields, form, run } = useSubmit();
 
@@ -74,7 +79,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
     // A code that came with a link is tried by itself. Whether it counts is said by the database, like with one that was typed.
     if (linkedCode()) setCode(linkedCode());
     if (bagLines().length) countOnce('bag');
-    return onBag(() => setLines(bagLines()));
+    return onBag(() => { if (!ordered.current) setLines(bagLines()); });
   }, []);
 
   const cleared = useKept(form, 'order', ['name', 'phone', 'city', 'address', 'notes'], [ready, how, lines.length > 0], { ...myDetails() });
@@ -194,12 +199,15 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         const work = accessToken(auth).then((token) =>
           send<Receipt>('orders', {
             key: key.get(), name: v.name, phone: v.phone, email: '', payment_method: how, zone_id: how === 'cod' ? zone : null,
-            city: v.city ?? '', address: v.address ?? '', notes: v.notes ?? '', promo_code: code, items, expected_total: Number(checked.total),
+            city: v.city ?? '', address: v.address ?? '', notes: [v.notes, how === 'cod' && spot && mapLink(spot)].filter(Boolean).join('\n'), promo_code: code, items, expected_total: Number(checked.total),
           }, token),
         );
         // The truck needs a second to get its wheels on. The order is already on its way meanwhile.
         const [result] = await Promise.all([work, wait(1000)]);
         key.done();
+        // Right away, not after the truck: whoever leaves the page now must not find a full bag and order twice.
+        ordered.current = true;
+        clearBag();
         cleared();
         dropCode();
         keepRef(result.number);
@@ -225,10 +233,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
     });
   };
 
-  const gone = () => {
-    setPhase('gone');
-    clearBag();
-  };
+  const gone = () => setPhase('gone');
   // Before the confirmation is drawn: start at its top, and move focus there because the button is gone.
   useLayoutEffect(() => {
     if (phase !== 'gone') return;
@@ -253,7 +258,8 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
     const { order: o, priced, what } = receipt;
     const pickup = o.payment_method === 'pickup';
     const open = o.has_price_on_request;
-    const keepIt = `https://wa.me/?text=${encodeURIComponent(['My order at iPhone World', `Reference: ${o.number}`, ...what, ...(!open || priced ? [`${open ? 'So far' : 'Total'}: ${money(Number(o.total))}${feeUnknown ? ', plus delivery' : ''}`] : []), `${site}/track?ref=${o.number}`].join('\n'))}`;
+    const follow = `/track?ref=${o.number}${o.link_key ? `&key=${o.link_key}` : ''}`;
+    const keepIt = `https://wa.me/?text=${encodeURIComponent(['My order at iPhone World', `Reference: ${o.number}`, ...what, ...(!open || priced ? [`${open ? 'So far' : 'Total'}: ${money(Number(o.total))}${feeUnknown ? ', plus delivery' : ''}`] : []), `${site}${follow}`].join('\n'))}`;
     const sum = <strong class="num">{money(Number(o.total))}</strong>;
     return (
       <div class="co done">
@@ -263,7 +269,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         {(!open || priced) && <p>{open ? 'Everything else comes to ' : 'You pay '}{sum}{pickup ? ' at the shop' : ' in cash when it arrives'}{feeUnknown ? ', plus delivery. We tell you that price when we call' : ''}.</p>}
         <ul class="co-got" aria-label="What you ordered">{what.map((w) => <li key={w}>{w}</li>)}</ul>
         {pickup && <Pickup shop={shop} />}
-        <div class="co-actions"><a class="btn" href={`/track?ref=${o.number}`}>Track this order</a><a class="btn line" href={keepIt} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />Send it to yourself</a><a class="btn quiet" href="/shop">Keep shopping</a></div>
+        <div class="co-actions"><a class="btn" href={follow}>Track this order</a><a class="btn line" href={keepIt} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />Send it to yourself</a><a class="btn quiet" href="/shop">Keep shopping</a></div>
         {giftCard && <CardLine number={o.number} />}
       </div>
     );
@@ -325,6 +331,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
             )}
             <Field label="Town or city" name="city" autocomplete="address-level2" error={fields.city} required />
             <Field label="Street, building and floor" name="address" autocomplete="street-address" error={fields.address} hint="Name a place nearby too, so we find you quickly." required />
+            <Here at={spot} onAt={setSpot} />
           </div>
         )}
         </section>
@@ -333,7 +340,7 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         <div class="co-fields">
           <Field label="Full name" name="name" autocomplete="name" error={fields.name} required />
           <PhoneField error={fields.phone} hint="We call this number to confirm." />
-          <Field label="Note for us (optional)" name="notes" error={fields.notes} />
+          <Field label="Note for us (optional)" name="notes" maxLength={400} error={fields.notes} />
           <label class="co-keep full"><input type="checkbox" checked={remember} onChange={(e) => { const on = (e.target as HTMLInputElement).checked; setRemember(on); if (!on) keepDetails(null); }} /><span>Remember this on my device for next time</span></label>
         </div>
         </section>
@@ -362,6 +369,30 @@ export default function Checkout({ zones, freeOver, auth, shop, site, extras, gi
         {terms.length > 0 && <details class="co-terms"><summary>{terms.some((t) => t.name.startsWith('Warranty')) ? 'Warranty and returns' : 'Returns'}</summary>{terms.map((t) => <div key={t.name}><b>{t.name}</b>{t.text.map((line) => <p key={line}>{line}</p>)}</div>)}</details>}
       </aside>
     </form>
+  );
+}
+
+/** "Azmi street, near the bakery" is not enough for every driver. One tap adds the place on the map, and only then is it asked for. */
+function Here({ at, onAt }: { at: string; onAt(spot: string): void }) {
+  const [state, setState] = useState<'' | 'asking' | 'no'>('');
+  const [can, setCan] = useState(false);
+  useEffect(() => setCan('geolocation' in navigator && isSecureContext), []);
+  if (!can) return null;
+  const ask = () => {
+    setState('asking');
+    navigator.geolocation.getCurrentPosition(({ coords: c }) => {
+      // A computer often knows only its town. That sends a driver to the wrong street.
+      const exact = c.accuracy <= 300;
+      onAt(exact ? `${c.latitude.toFixed(5)},${c.longitude.toFixed(5)}` : '');
+      setState(exact ? '' : 'no');
+    }, () => setState('no'), { enableHighAccuracy: true, timeout: 12_000, maximumAge: 60_000 });
+  };
+  return (
+    <div class="co-here full">
+      {at ? <p role="status"><Ico name="check" size={20} />The driver gets this place on the map. <button class="link" type="button" onClick={() => onAt('')}>Take it out</button></p>
+        : <button class="btn small line" type="button" disabled={state === 'asking'} onClick={ask}>{state === 'asking' ? 'Looking for you' : 'Add where I am now'}</button>}
+      {!at && <p class="hint" role="status">{state === 'no' ? 'We could not see exactly where you are. The address is enough.' : 'Only if the order comes to where you are. The driver finds you faster.'}</p>}
+    </div>
   );
 }
 

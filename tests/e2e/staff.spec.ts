@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { choose, expect, newProduct, open, phoneNumber, room, signIn, test } from './helpers';
+import { choose, expect, newProduct, open, openGood, phoneNumber, room, signIn, test } from './helpers';
 
 test('staff move an order along, and the customer sees it without staff names', async ({ page, request }) => {
   const phone = phoneNumber();
@@ -473,7 +473,7 @@ test('a new iPhone: choose the model, tap what is there, and type only price and
 
   // Opened again, the same buttons are on. Off and on again changes nothing.
   await page.getByLabel('Find a product').fill(name);
-  await page.locator('.dk-good', { hasText: name }).click();
+  await openGood(page, name);
   await expect(edit.getByLabel('Colour name')).toHaveCount(0);
   for (const what of ['256GB', 'Night sky']) { await tap(what).uncheck(); await tap(what).check(); }
   await expect(edit.getByText('not of a size and colour on this list')).toHaveCount(0);

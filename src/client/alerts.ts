@@ -1,3 +1,4 @@
+import { deviceOf } from '~/lib/device';
 import { send, SendError } from './send';
 
 /** How the desk sends a change. It loads the desk again afterwards, so its list of devices is right. */
@@ -19,14 +20,7 @@ const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.tes
 const installed = () => matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 const can = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 
-/** What people call the thing in their hand. */
-export function deviceName(): string {
-  const agent = navigator.userAgent;
-  if (/iPad/.test(agent) || (/Mac/.test(agent) && navigator.maxTouchPoints > 1)) return 'iPad';
-  if (/iPhone|iPod/.test(agent)) return 'iPhone';
-  if (/Android/.test(agent)) return /Mobile/.test(agent) ? 'Android phone' : 'Android tablet';
-  return /Windows/.test(agent) ? 'Windows computer' : /Mac/.test(agent) ? 'Mac' : 'Computer';
-}
+export const deviceName = () => deviceOf(navigator.userAgent, navigator.maxTouchPoints > 1);
 /** "this phone", as the desk speaks about it. */
 export const thisDevice = () => { const name = deviceName(); return /iPhone|phone$/.test(name) ? 'this phone' : /iPad|tablet$/.test(name) ? 'this tablet' : 'this computer'; };
 

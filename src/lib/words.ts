@@ -128,5 +128,28 @@ export function understand(question: string, known?: Iterable<string>): Meant {
   return { words, max, low, instead: changed ? words.map(shown).join(' ') : null };
 }
 
+/** What goes with a phone: next to one of these, "iPhone 13" says which phone they have, and not which one they want. */
+const goesWith = new Set([...same.slice(0, 6).map(([w]) => w), 'holder', 'stand', 'strap', 'mount', 'skin']);
+const sizes = new Set(['pro', 'plus', 'max', 'mini']);
+const theirs = new WeakMap<string[], { phone: string; rest: string[] } | null>();
+/**
+ * "iphone 13 pro case": the phone they have, and the words for what they look for. A case for the iPhone 13 has both words in it and does not fit, and a
+ * charger for every iPhone has neither "iphone" nor "13" in it and does. So the phone is asked of the list of what fits: `goes`.
+ */
+export function phoneIn(words: string[]): { phone: string; rest: string[] } | null {
+  const before = theirs.get(words);
+  if (before !== undefined) return before;
+  const first = words.map((w) => w.split('|')[0]), after = (i: number) => first[i - 1] === 'iphone';
+  const at = first.findIndex((w, i) => /^1[1-9]e?$/.test(w) || (after(i) && /^(air|duo|se|x[rs]?)$/.test(w)));
+  let end = at + 1;
+  while (sizes.has(first[end])) end++;
+  const rest = at < 0 ? [] : words.filter((_, i) => i < (after(at) ? at - 1 : at) || i >= end);
+  const found = rest.some((w) => goesWith.has(w.split('|')[0])) && !first.some((w) => never.has(w) || w === 'samsung' || w === 'galaxy') ? { phone: `iphone ${first.slice(at, end).join(' ')}`, rest } : null;
+  theirs.set(words, found);
+  return found;
+}
+/** Whether an accessory goes with that iPhone. `fit` is what `fitsList` says, and `name` is written the way `plain` does. When nobody checked, only its own name counts. */
+export const goes = (fit: string, name: string, phone: string) => fit === '*' || fit.includes(`|${phone}|`) || (fit === '?' && new RegExp(` ${phone}(?! (?:pro|plus|max|mini)\\b) `).test(name));
+
 /** Every word of these texts once. */
 export const wordsIn = (texts: Iterable<string>) => { const all = new Set<string>(); for (const t of texts) for (const w of t.split(' ')) if (w.length > 2) all.add(w); return all; };

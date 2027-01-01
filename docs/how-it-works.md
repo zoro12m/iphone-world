@@ -26,6 +26,18 @@ The order carries `expected_total`, the total on the customer's screen. If the d
 answer, the bag says "About" and offers to check again. Something with a price on request is "Price to agree": the total is "So far"
 until staff type the agreed price into the order (`staff_agree_price`).
 
+## The link of a customer
+
+Every order, repair and trade-in has a `link_key`. `/track?ref=IW-ABC234&key=…` opens it without a phone number: the thank-you page leads there, and every ready message of the desk has it (`followLink`). Staff see the key, the public never does: no page, list or answer
+holds it, except the answer to the order itself. A wrong key says the same as a wrong number.
+
+There a customer can settle what they would call for: cancel an order that is not confirmed, a visit or a request, and say yes or no to the price of a repair or to an offer. `/api/answer` calls `customer_answer`, which looks at the state again while the row is locked. Whoever taps too late, or
+saw another price, is told how it stands now. A cancelled order puts its pieces back through `staff_set_order_status`, like one the desk cancels. An answer to a price stays in the history with the amount, so a new price is a new question.
+
+A phone number can have five open orders a day (`orders_not_too_many`). Orders that staff write down do not count.
+
+With a tap on "Add where I am now" the place goes along in the note of the order, as a link to the map (`src/lib/spot.ts`). The desk makes a link only of exactly that form. `Permissions-Policy` allows the question for the bag alone.
+
 ## Catalogue
 
 `getCatalog` reads six small tables in parallel and keeps them for 30 seconds in the Worker. Public pages are also kept at
@@ -70,6 +82,11 @@ changes. Pages are the same for everyone, so Cloudflare can keep them, and the b
 - The shop page filters with `?fits=iPhone+15+Pro`. The product page says when something is not made for the visitor's iPhone
 - Next to a phone and in the bag, only accessories that fit that phone are suggested
 
+## A page for each iPhone
+
+`/iphone/13-pro` (`src/pages/iphone/[model].astro`, `modelPage` in `src/lib/fit.ts`) puts together what the shop has for one iPhone: those in stock, the repair prices the owner typed, accessories that fit, and what an old one brings. Nothing is made up: without a price the page says how to get one.
+It is in the sitemap and open to search engines only when there is something for exactly that model. The shop page and the price list of the repairs lead there.
+
 ## Filters and links
 
 A product is a list of choices, one for each size in each colour, with a price and how many are left: `src/lib/choice.ts`. A filter
@@ -94,6 +111,9 @@ and then takes up to three different products, each with the reason.
 `src/lib/words.ts` turns a question into words of the shop: small letters, digits everybody knows, one word for one thing ("cover" is a case, "شاحن" a charger), a price ("under 400"), and "cheapest". A word nobody knows is compared with every
 word of the shop, and one that is one or two letters away takes its place. The box then says "Showing charger". Numbers are never guessed, and names of brands neither: whoever looks for a Nokia does not mean something else.
 `src/client/find.ts` answers in the search box, `src/lib/shelf.ts` on the page of the shop, with the same words. When fewer than half of the words are there, the answer is that there is none, with a way to ask.
+
+A phone in the words means two things. `phoneIn` finds it, and `goes` asks: a phone has to be that one, an accessory has to fit it. So "iphone 11 charger" finds what fits every iPhone, and "iphone 11 case" never the one of the 11 Pro Max. A size or a colour in the words picks the piece: its
+price, its photo and its link (`meantBy`). When there is no such case, one button shows everything that fits that iPhone.
 
 ## What a browser remembers
 
@@ -207,7 +227,18 @@ so the numbers next to it stay on their side.
 
 `src/islands/DeskDaily.tsx`. A repair that came by WhatsApp goes through `book_repair` like one of the site, so it has a reference, a paper and a place in the money. Nobody is told about it: staff wrote it down themselves. The list for the driver holds
 every order that is confirmed or on its way, with what to collect. Correcting a name or an address never changes the total, and never an order that is finished. The table of all orders (`api/staff/orders-table.ts`) is for the role `owner`, and a cell that
-looks like a formula is only words in it.
+looks like a formula is only words in it. It can be of one month or one year (`?from=&to=`), by the clock in Lebanon.
+
+A parcel gets a label with the name, the number, the place and what to collect. "All 3 are on their way" moves every confirmed delivery at once.
+
+**A picture to post**: `src/client/post.ts` draws a product for Instagram or WhatsApp on the device of whoever asks, as a post (1080 x 1350) or a story (1080 x 1920). `src/lib/post.ts` writes the words, with what is there now and nothing else, and says when the photo is not of that exact one.
+
+**A sign-in from a device nobody has seen** sends an alert with the name of that person and the kind of device. The browser then keeps a mark for a year (`iw_desk_known`), which opens nothing. It never keeps anybody out.
+
+### Many products from a list
+
+`src/islands/DeskPaste.tsx`. Somebody pastes a list, or opens a file of Excel. `src/client/sheet.ts` reads the file in the browser, without a library and without sending it anywhere. `src/lib/paste.ts` finds out which column is what, and staff correct it above the table. Names that are there already are
+left out. They go to `/api/staff/products` in groups of 25, and `staff_add_products` puts in a whole group or none of it. Sending a group again adds nothing, so a lost connection never doubles a product. The cost is read only for the role `owner`.
 
 `src/islands/DeskMany.tsx` changes many prices at once. The desk sends what it showed next to what it wants, and `staff_set_prices` changes all of them or none. What is on sale stays out, because `end_sale` puts its old price back.
 
@@ -407,7 +438,8 @@ Not in a copy: the photos the shop uploaded, which the owner keeps, and customer
 
 ## Counts
 
-`site_counts` holds how often, for each day: searches, searches that found nothing and their words, visits to the bag, taps on WhatsApp.
+`site_counts` holds how often, for each day: visits, which products were opened, searches, searches that found nothing and their words, visits to the bag, taps on WhatsApp, and pages of ours that broke, with what the browser said. A device where somebody signed in to the desk is left out, so the
+owner and staff are no visitors. What breaks for them still counts.
 `src/client/count.ts` sends each at most once in a visit. The database drops words that look like a phone number, an email or a
 reference, keeps at most 200 different words a day, and deletes everything after about 180 days.
 

@@ -28,8 +28,8 @@ same commit as the work.
 - Prices, stock and totals come from the database, never from the browser
 - Never select or return `cost_price` outside the staff desk
 - Stock is counted for each colour and storage size in `product_stock`. `products.stock` is their sum, never typed by hand
-- Stock changes only through `place_order`, `staff_set_order_status`, `staff_move_stock`, purchases (`save_purchase`, `undo_purchase`) and the functions for phones
-  of the ledger (`ledger_sync`, `ledger_put`, `ledger_take_out`, `ledger_swap`), which all use `change_stock`, and through `staff_save_product` for the first pieces
+- Stock changes only through `place_order`, `staff_set_order_status`, `staff_move_stock`, `customer_answer` when a customer cancels, purchases (`save_purchase`, `undo_purchase`) and the functions for phones
+  of the ledger (`ledger_sync`, `ledger_put`, `ledger_take_out`, `ledger_swap`), which all use `change_stock`, and through `staff_save_product` (also for `staff_add_products`) for the first pieces
   of a new product. So the stock book stays complete.
   Lines in `stock_movements` are never changed or deleted
 - Nothing in `public` is granted to `anon` or `authenticated`. The Worker uses the secret key
@@ -37,6 +37,9 @@ same commit as the work.
 - Nobody can put more of a piece into the bag than there are, on a card, on its page, in the bag or in an order staff write down. The line of the bag knows how many there are (`most`), and
   the answer of the shop always wins. What was too much goes out again, and the bag says so. The database refuses it as well
 - An order carries the total the customer saw. When the database works out another one, nothing is ordered until they agree
+- The link of a customer (`link_key`) opens their order without a phone number. It goes only to that customer: in the answer to the order and in the ready messages of the desk. No page, list, log or alert shows it
+- A customer cancels only what nobody has started. Once an order is confirmed, they talk to the shop
+- Where somebody is, is asked only after their own tap in the bag, goes along with that one order, and is kept nowhere else
 - Money counts as earned when it is collected: an order on the day it is delivered, a repair on the day it is picked up
 - What goods cost, what the shop owes its suppliers and what it earns is only for the role `owner`. For other staff it never leaves the server
 - Every purchase keeps its own cost: `product_stock.cost` is the average of what lies there, and new goods never change the cost of a sale of the past

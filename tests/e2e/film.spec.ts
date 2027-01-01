@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { asOwner, expect, newProduct, signIn, test } from './helpers';
+import { asOwner, expect, newProduct, openGood, signIn, test } from './helpers';
 
 /** Three seconds as a phone films them: upright, 1080 by 1920, 60 pictures a second, with a sound, and with the place where they were taken. */
 const film = 'tests/support/film.mp4';
@@ -9,7 +9,7 @@ const film = 'tests/support/film.mp4';
 async function open(page: Page, name: string) {
   await page.goto('/admin#Products');
   await page.getByLabel('Find a product').fill(name);
-  await page.locator('.dk-good', { hasText: name }).click();
+  await openGood(page, name);
 }
 const save = async (page: Page, name: string) => { await page.getByRole('button', { name: /^Save/ }).click(); await expect(page.getByText(`${name} is saved`)).toBeVisible(); await expect(page.locator('.dk-edit')).toHaveCount(0); };
 

@@ -49,6 +49,23 @@ describe('the list of the shop', () => {
     expect(total(goodsOf(many).items, { ...none, words: ['cable'] })).toBe(60);
   });
 
+  it('finds a case for the iPhone somebody has, and never one for another', () => {
+    const list = [product('Clear case', { compatible_models: ['iPhone 13 Pro'] }), product('Hard case', { compatible_models: ['iPhone 13', 'iPhone 14 Pro'] }), product('Any case', { fits_all: true }), product('iPhone 13 thin case'), product('iPhone 13'), product('Leather case')];
+    expect(names(list, { words: wordsOf('iphone 13 case') }).sort()).toEqual(['Any case', 'Hard case', 'iPhone 13 thin case']);
+    expect(names(list, { words: wordsOf('case for 13 pro') }).sort()).toEqual(['Any case', 'Clear case']);
+    expect(names(list, { words: wordsOf('iphone 12 pro max cover') })).toEqual(['Any case']);
+    expect(names(list, { words: wordsOf('iphone 13') })).toContain('iPhone 13');
+    expect(names(list, { words: wordsOf('case') })).toHaveLength(5);
+  });
+
+  it('opens the size and the colour that somebody typed', () => {
+    const at = (text: string) => card([phone()], { words: wordsOf(text) });
+    expect(at('iphone 15 pro 512')).toMatchObject({ ask: 'storage=512GB&colour=Blue', price: '$999', photo: '/photos/blue.webp' });
+    expect(at('iphone 15 pro 256 black')).toMatchObject({ ask: 'storage=256GB&colour=Black', price: '$799', photo: '/photos/black.webp' });
+    expect(at('iphone 15 pro').ask).toBe(card([phone()], {}).ask);
+    expect(names([phone()], { words: wordsOf('iphone 15 pro 1tb') })).toEqual([]);
+  });
+
   it('puts what is sold out last, however cheap it is, and a price nobody gave after every other', () => {
     const list = [product('Sold out', { price: 1, stock: 0, pieces: [{ storage: '', color: '', stock: 0 }] }), product('Ask', { price_on_request: true }), product('Dear', { price: 900 }), product('Cheap', { price: 10 })];
     expect(names(list)).toEqual(['Ask', 'Dear', 'Cheap', 'Sold out']);

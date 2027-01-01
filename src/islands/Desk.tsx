@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { alertsHere, turnOff, type Alerts } from '~/client/alerts';
+import { ours } from '~/client/count';
 import { send, SendError } from '~/client/send';
 import { ask, Asker, Said, unsaved } from './desk-parts';
 import { areaAt, canOpen, fresh, isRef, linkTo, menu, type Area, type DeskData, type DeskNews, type Go, type Place, type Save } from './desk-types';
@@ -80,6 +81,7 @@ export default function Desk() {
       // A slow answer must not replace a newer one.
       if (wait() || turn < shown.current) return;
       shown.current = turn;
+      if (!signedIn.current) ours();
       signedIn.current = true;
       // Somebody else signed in: nothing of the one before stays on the screen.
       if (who.current !== null && who.current !== next.staff.id) { typed().forEach((x) => x.removeAttribute('data-dirty')); location.reload(); return; }

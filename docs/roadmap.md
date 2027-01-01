@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 31 December 2026. Change this file in the same commit as the work it describes.
+Updated 1 January 2027. Change this file in the same commit as the work it describes.
 
 ## Done
 
@@ -230,6 +230,23 @@ Updated 31 December 2026. Change this file in the same commit as the work it des
   number, and an accessory said only behind a word which iPhones it fits
 - Tests: 260 for the database and the rules behind the shop, 258 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk, and the big check in `tests/big/`
+
+- **A second round of checks and changes, 1 January 2027. In the trial copy only: it waits for the owner's yes, together with the large check under it.** The owner asked for still more checks and for whatever else makes the site
+  better. New kinds of checks this time: a hand that taps at random, a browser that keeps nothing or kept rubbish, 5,000 products and 50,000 orders, every address as a guest, as staff and as the owner, requests nobody should send, words
+  made by chance, and whole orders with a connection that is lost, taps that come twice and prices that change in between. It needs one more migration, `20270101090000_customers_answer.sql`:
+  - **Customers settle things by themselves.** Each order, repair and trade-in has a link of its own. It opens the right page without typing anything, and there they cancel what nobody has started, or say yes or no to a price or an offer.
+    The desk hears it at once. The ready messages for WhatsApp carry that link
+  - Whoever left the page while the truck was still driving found a full bag again and could have ordered twice. The bag is empty now as soon as the order is in. A phone number can have five open orders a day, and the desk shows the others that are open
+  - **A page for every iPhone** (`/iphone/15-pro`): which ones are in the shop, what a repair costs, what fits, what an old one is worth
+  - Search knows that the phone in the words can be the one somebody has: "iphone 11 charger" finds chargers that fit every iPhone, "iphone 11 case" no longer finds one for the 11 Pro Max, and "iphone 15 pro 512 blue" shows that one, with its price and photo
+  - In the bag, one tap tells the driver where somebody is. Only after that tap, only with this order, and only when the place is exact
+  - A pre-owned phone says how much less it costs than the new one of the same size
+  - The desk: **many products at once from a list or a file of Excel**, labels for parcels, all deliveries on their way with one tap, the numbers of any days with last month and what sold by kind, which products are looked at most, which page broke, the table of orders
+    by month or year, a **picture to post** on Instagram or WhatsApp with its words, and an alert when somebody signs in from a device nobody has seen
+  - Opening hours are understood in more ways of writing, and the desk shows what the site understood. The account page opens also with half a session in the browser
+  - Found late, and put right: one product for $0 kept "Put the old prices back" from giving any product its old price again. In a pasted message, "20$ 40 pcs" could become 20 pieces for $40. The owner and staff were counted as visitors
+  - The checks: about 236,000, most of them made by a machine out of chance, 40,000 of them the big check with 560 products. 312 tests for the rules and the database, and 296 in the browser pass, 1 is skipped on purpose
+  - Left out on purpose: a bag that can be shared by link, and a description that writes itself, because the page says already what is known
 
 - **A large check of the whole site, and what it asked for, 31 December 2026. In the trial copy only: it waits for the owner's yes.** The owner asked for more than 3,000 checks, for more than
   500 ideas, and then for all changes that can be made without them, in the trial copy. 17,888 new checks found 914 things that were not right, next to the tests there were. It needs one migration, `20261231213000_prices_together.sql`:

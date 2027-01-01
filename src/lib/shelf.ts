@@ -1,7 +1,7 @@
 import { type Choice, anything, choiceQuery, lengthen, madeFor, match, type Match, matches, type Short, suits, type Wish } from './choice';
 import type { Look } from './look';
 import { money } from './money';
-import { plain, stands, understand, wordsIn } from './words';
+import { goes, phoneIn, plain, stands, understand, wordsIn } from './words';
 
 /**
  * The list of the shop: what belongs in it for somebody who asked for something, in which order, and what each card then says. The server draws the
@@ -62,16 +62,26 @@ export function askedIn(items: Item[], text: string) {
 }
 export const wordsOf = (text: string) => understand(text).words;
 
-export const looks = (x: Item, a: Pick<Asked, 'show' | 'words'>) => x.parts.includes(a.show) && a.words.every((w) => stands(w)(x.text));
+export const looks = (x: Item, a: Pick<Asked, 'show' | 'words'>) => {
+  const mine = x.fit ? phoneIn(a.words) : null;
+  return x.parts.includes(a.show) && (mine ? mine.rest : a.words).every((w) => stands(w)(x.text)) && (!mine || goes(x.fit!, x.name, mine.phone));
+};
 /** How well a name answers the words: an iPhone 16 before a case for it, and before an iPhone 16 Pro Max. */
-const answers = (x: Item, words: string[]) => words.reduce((n, w) => n + (stands(w)(x.name) ? 3 : 0), 0) + (x.name.startsWith(` ${words.join(' ')} `) ? 3 : 0) - x.name.length / 100;
+const answers = (x: Item, words: string[]) => (x.fit?.includes(`|${phoneIn(words)?.phone}|`) ? 4 : 0) + words.reduce((n, w) => n + (stands(w)(x.name) ? 3 : 0), 0) + (x.name.startsWith(` ${words.join(' ')} `) ? 3 : 0) - x.name.length / 100;
 /** The same is true of every piece of it, so these are asked of the product. */
 const kind = (x: Item, a: Asked) => (!a.brands?.length || a.brands.includes(x.brand)) && (!a.state || (a.state === 'owned') === Boolean(x.look.owned)) && (!a.model || x.model === a.model) && (!a.battery || x.battery >= a.battery);
 /** What is right apart from size, colour, price and stock. */
 export const near = (items: Item[], a: Asked) => items.filter((x) => looks(x, a) && kind(x, a) && suits(x.fit, a));
 export const total = (items: Item[], a: Asked) => near(items, a).filter((x) => matches(x.choices, a)).length;
 
-export interface Found { x: Item; m: Match }
+export interface Found { x: Item; m: Match; /** Their words name a size or a colour of it: "iphone 15 pro 512 black". */ named: boolean }
+/** The sizes and colours their words mean, or all of them. Words of the name itself say nothing about a size. */
+function meantBy(x: Item, words: string[]): Choice[] {
+  if (!words.length || x.choices.length < 2) return x.choices;
+  const texts = x.choices.map((c) => ` ${plain(`${c.color} ${c.storage}`)} `), said = words.filter((w) => !stands(w)(x.name) && texts.some(stands(w)));
+  const right = said.length ? x.choices.filter((_, i) => said.every((w) => stands(w)(texts[i]))) : [];
+  return right.length ? right : x.choices;
+}
 const byName = new Intl.Collator('en', { numeric: true });
 
 /** Size, colour, price and stock are tested on the same one: see src/lib/choice.ts. What is sold out comes last, however cheap it is. */
@@ -82,17 +92,17 @@ export function find(items: Item[], a: Asked, sort: string): Found[] {
   const other = (p: Found, q: Found) => (sort === 'saving' ? less(q) - less(p) : sort === 'name' ? byName.compare(p.x.look.name, q.x.look.name) : sort === 'new' ? q.x.id - p.x.id : sort === 'battery' ? q.x.battery - p.x.battery : 0);
   // A price nobody gave has no place between the others, so it comes last.
   const cost = (m: Match) => m.best.price ?? Number.POSITIVE_INFINITY * by;
-  return near(items, a).flatMap((x) => { const m = match(x.choices, a); return m ? [{ x, m }] : []; })
+  return near(items, a).flatMap((x) => { const own = meantBy(x, a.words), m = match(own, a) ?? match(x.choices, a); return m ? [{ x, m, named: own.length < x.choices.length && own.includes(m.best) }] : []; })
     .sort((p, q) => Number(q.m.left > 0) - Number(p.m.left > 0)
       || (by && cost(p.m) !== cost(q.m) ? by * (cost(p.m) - cost(q.m)) : 0) || other(p, q) || (right ? answers(q.x, a.words) - answers(p.x, a.words) : 0) || (sort ? 0 : Number(madeFor(q.x.fit, a.phone)) - Number(madeFor(p.x.fit, a.phone))) || p.x.order - q.x.order);
 }
 
 /** The card says what the match costs, and its link opens that one. */
-export function dress({ x, m }: Found, a: Asked): Look {
+export function dress({ x, m, named }: Found, a: Asked): Look {
   const { look } = x, price = m.best.price;
   // The phone in the picture has the colour they asked for, when there is a photo of it.
-  const own = a.families.length > 0 && x.photos?.[m.best.color], shown: Look = own ? { ...look, photo: own, tint: m.best.color } : look;
-  if (x.choices.length < 2 || (!a.sizes.length && !a.families.length && a.max === anything.max)) return shown;
+  const own = (a.families.length > 0 || named) && x.photos?.[m.best.color], shown: Look = own ? { ...look, photo: own, tint: m.best.color } : look;
+  if (x.choices.length < 2 || (!named && !a.sizes.length && !a.families.length && a.max === anything.max)) return shown;
   const cheaper = price === null || (look.was ?? 0) > price;
   // A product that is gone altogether, or not here yet, says so already.
   const note: Look['note'] = look.preorder || x.choices.every((c) => c.left === 0) ? look.note

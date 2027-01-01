@@ -9,11 +9,12 @@ import type { LedgerState } from '~/lib/ledger';
 import type { LedgerRequest, Unsent } from '~/lib/ledger-check';
 import { proofLabels, proofValue } from '~/lib/proof';
 import type { ShopSettings } from '~/lib/shop';
+import type { SoldKind } from '~/pages/api/staff/sales';
 import type { Color, Piece, ProductImage, RepairPrice, TradeInValue } from '~/lib/types';
 
 /** What happened, oldest first. `by` is the member of staff, and is empty when the customer did it on the site. */
-export interface Step { status: string; at: string; by?: string }
-interface Person { number: string; customer_name: string; phone: string; status: string; history: Step[]; created_at: string; updated_at: string }
+export interface Step { status: string; at: string; by?: string; /** The price somebody said yes or no to. */ amount?: number }
+interface Person { number: string; /** For the link of the customer: it opens this one without typing anything. */ link_key?: string; customer_name: string; phone: string; status: string; history: Step[]; created_at: string; updated_at: string }
 export interface Order extends Person { email: string | null; city: string | null; address: string | null; notes: string | null; admin_note: string | null; subtotal: number; discount: number; promo_code: string | null; total: number; zone_id: number | null; delivery_fee: number; payment_method: string; source: string; has_price_on_request: boolean; order_items: { id: number; product_id: number | null; name: string; quantity: number; storage: string | null; color: string | null; unit_price: number; price_on_request: boolean }[] }
 export interface Booking extends Person { model: string; services: string[]; details: string | null; preferred_date: string | null; preferred_time: string | null; estimate: number | null; quote: number | null }
 export interface Trade extends Person { model: string; storage: string; condition: string; battery: string | null; estimate_low: number | null; estimate_high: number | null; offer: number | null; wanted: string | null }
@@ -75,8 +76,8 @@ export interface Movement { id: number; product_id: number | null; product_name:
 /** `profit` and `uncosted` are for the owner. `uncosted` is how many sold lines have no cost, so they are not in the profit. */
 interface Total { sales: number; deals: number; profit?: number; uncosted?: number; online: number; shop: number; repairs: number; fees: number }
 /** What visitors did, counted without knowing who they are. */
-interface Visitors { searches: number; none: number; bags: number; chats: number; orders: number; words: { words: string; times: number }[] }
-export interface Sales { visitors: Visitors; waiting: { orders: number; amount: number; unpriced: number }; totals: { now: Total; before: Total }; days: { day: string; sales: number; deals: number }[]; top: { name: string; quantity: number; sales: number }[] }
+interface Visitors { visits: number; looks: number; looked: { id: number; name: string; times: number }[]; /** Pages that broke, as the browser said it. */ errors: { what: string; times: number }[]; searches: number; none: number; bags: number; chats: number; orders: number; words: { words: string; times: number }[] }
+export interface Sales { visitors: Visitors; waiting: { orders: number; amount: number; unpriced: number }; totals: { now: Total; before: Total }; days: { day: string; sales: number; deals: number }[]; top: { name: string; quantity: number; sales: number }[]; kinds: SoldKind[] }
 export interface Customer { name: string; phone: string; city: string | null; orders: number; repairs: number; trades: number; spent: number; last: string; /** How many places of their gift card are full. Null without a card. */ card: number | null }
 
 /** Sends a change and loads the desk again, so the screen always shows what the database has. */
@@ -126,7 +127,14 @@ export interface Place { area: Area; show: string; pick: string; n: number }
 export const fresh = new Set(['pending', 'booked', 'requested']);
 export const closed = new Set(['delivered', 'collected', 'completed', 'cancelled', 'declined']);
 /** The same steps the customer sees, in the words of the shop. */
-export const statusName = (status: string) => ({ pending: 'New order', requested: 'New request', out_for_delivery: 'On its way', waiting_approval: 'Waiting for approval' })[status] ?? statusText[status] ?? status;
+export const statusName = (status: string) => ({ pending: 'New order', requested: 'New request', out_for_delivery: 'On its way', waiting_approval: 'Waiting for approval', price_yes: 'They said yes to the price', price_no: 'They said no to the price' })[status] ?? statusText[status] ?? status;
+/** The page that shows a customer how it stands. With the key of the row it opens by itself, and they can answer there. */
+export const followLink = (row: Person) => `${location.origin}/track?ref=${row.number}${row.link_key ? `&key=${row.link_key}` : ''}`;
+/** What the customer said to the price that stands there now. */
+export function saidTo(r: Booking): 'yes' | 'no' | null {
+  const last = (r.history ?? []).findLast((h) => h.status.startsWith('price_'));
+  return r.status === 'waiting_approval' && last && Number(last.amount) === Number(r.quote) ? (last.status === 'price_yes' ? 'yes' : 'no') : null;
+}
 const DAY = 86_400_000;
 /** Days since anything happened to unfinished work, once that is two or more. A visit that is agreed only counts from its day on. */
 export function waited(row: Person & { preferred_date?: string | null }): number {

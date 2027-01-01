@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { send, SendError } from '~/client/send';
 import type { Copy } from '~/lib/backup';
 import { shopDay } from '~/lib/day';
+import { readHours, sayHours } from '~/lib/hours';
 import { AlertSettings } from './DeskAlerts';
 import { LedgerSettings } from './DeskLedger';
 import { Boxes, Rooms, say, touched, useSaved, type Room } from './desk-parts';
@@ -40,6 +41,14 @@ export default function Settings({ data, save, place, alerts, leave }: Screen & 
   return <Rooms area="Settings" at={place.show} groups={groups} foot={<p class="dk-links dk-foot-links" data-phone><a class="btn small quiet" href="/" target="_blank" rel="noopener">See the shop</a><button class="btn small quiet" type="button" onClick={leave}>Sign out</button></p>} />;
 }
 
+/** The hours, and under them how the site understands what was typed: then nobody finds out from a customer that "Open now" is wrong. */
+function Hours({ now, error }: { now: string; error?: string }) {
+  const [text, setText] = useState(now);
+  const typed = text.split('\n').map((l) => l.trim()).filter(Boolean), read = readHours(typed);
+  return <Field area label="Opening hours" name="hoursEn" placeholder={'Monday to Saturday: 9:00 to 20:00\nFriday: 9:00 to 11:30, 14:00 to 20:00\nSunday: closed'} defaultValue={now} onInput={(e) => setText((e.target as HTMLTextAreaElement).value)} error={error}
+    hint={read ? `The site understands: ${sayHours(read)}. It says “Open now” by itself.` : typed.length ? 'It shows as you typed it, but the site cannot tell from it whether you are open. Write it like Monday to Saturday: 9:00 to 20:00.' : 'One line for each group of days, like Monday to Saturday: 9:00 to 20:00. The site then says “Open now” by itself.'} />;
+}
+
 const Contact = ({ data: { settings: s }, save }: Part) => (
   <section><h2>Contact and hours</h2><p>These show on every page. Leave a box empty and the site leaves it out.</p>
     <Boxes save={save} button="Save contact">{(fields) => <>
@@ -48,7 +57,7 @@ const Contact = ({ data: { settings: s }, save }: Part) => (
       <Field label="Email" name="email" type="email" placeholder="hello@example.com" defaultValue={s.email} error={fields.email} />
       <Field label="Google Maps link" name="mapsUrl" inputMode="url" placeholder="https://maps.app.goo.gl/..." defaultValue={s.mapsUrl} error={fields.mapsUrl} />
       <Field area label="Address" name="addressEn" hint="One line for the street, one for the town." defaultValue={s.addressEn} error={fields.addressEn} />
-      <Field area label="Opening hours" name="hoursEn" placeholder={'Monday to Saturday: 9:00 to 20:00\nSunday: closed'} hint="One line for each group of days, like Monday to Saturday: 9:00 to 20:00. The site then says “Open now” by itself." defaultValue={s.hoursEn} error={fields.hoursEn} />
+      <Hours now={s.hoursEn} error={fields.hoursEn} />
       <Field label="Closed on this day (optional)" name="closedOn" type="date" hint="For a holiday or today. It is over by itself the day after." defaultValue={s.closedOn >= shopDay() ? s.closedOn : ''} error={fields.closedOn} />
       <Field label="Instagram link" name="instagram" inputMode="url" placeholder="instagram.com/yourshop" hint={`For your page there: ${location.host}/links has everything of the shop behind one link.`} defaultValue={s.instagram} error={fields.instagram} />
       <Field label="Facebook link" name="facebook" inputMode="url" placeholder="facebook.com/yourshop" defaultValue={s.facebook} error={fields.facebook} />

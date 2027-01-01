@@ -10,7 +10,7 @@ import { AlertCard } from './DeskAlerts';
 import { differencesOf } from './DeskCheck';
 import { LedgerTrouble, ledgerWork } from './DeskLedger';
 import { clock, dayName, Status } from './desk-parts';
-import { fresh, isBack, justMade, linkTo, runsLow, toFinish, tryPrice, waited, type Area, type DeskData, type Part, type Sales, type Screen } from './desk-types';
+import { fresh, isBack, justMade, linkTo, runsLow, saidTo, toFinish, tryPrice, waited, type Area, type DeskData, type Part, type Sales, type Screen } from './desk-types';
 import { Ico, niceDate, niceTime, Note, useCount, useSubmit } from './ui';
 
 const spans = [[1, 'Today', 'yesterday', 'Today'], [7, '7 days', 'the 7 days before', 'The last 7 days'], [30, '30 days', 'the 30 days before', 'The last 30 days']] as const;
@@ -18,24 +18,31 @@ const count = (n: number, one: string, more: string) => `${n} ${n === 1 ? one : 
 
 /** The money of the chosen days, counted again whenever the desk loads new orders. */
 function useSales(data: DeskData) {
-  const [days, setDays] = useState<1 | 7 | 30>(kept.days);
+  const [days, setDays] = useState<1 | 7 | 30>(kept.days), [own, setOwn] = useState<Range | null>(null);
   const [sales, setSales] = useState<Sales | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
     let current = true;
     kept.days = days;
-    send<Sales>(`staff/sales?days=${days}`).then((s) => { if (current) { setSales(s); setProblem(null); } }, (e: SendError) => current && setProblem(e.message));
+    send<Sales>(`staff/sales?${own ? new URLSearchParams({ from: own.from, to: own.to }) : `days=${days}`}`).then((s) => { if (current) { setSales(s); setProblem(null); } }, (e: SendError) => current && setProblem(e.message));
     return () => { current = false; };
-  }, [days, data]);
-  const period = <div class="dk-seg" role="group" aria-label="Period">{spans.map(([d, label]) => <button key={d} type="button" aria-pressed={d === days ? 'true' : 'false'} onClick={() => setDays(d)}>{label}</button>)}</div>;
-  return { days, sales, problem, period, span: spans.find(([d]) => d === days)! };
+  }, [days, own, data]);
+  const period = <div class="dk-seg" role="group" aria-label="Period">{spans.map(([d, label]) => <button key={d} type="button" aria-pressed={!own && d === days ? 'true' : 'false'} onClick={() => { setOwn(null); setDays(d); }}>{label}</button>)}</div>;
+  const last = spans.find(([d]) => d === days)!, long = own ? Math.round((Date.parse(own.to) - Date.parse(own.from)) / 86_400_000) + 1 : days;
+  return { days: long, own, setOwn, sales, problem, period, than: own ? (long === 1 ? 'the day before' : `the ${long} days before`) : last[2], title: last[3], span: own ? (own.name ?? (long === 1 ? niceDate(own.from) : `${niceDate(own.from)} to ${niceDate(own.to)}`)) : last[1] };
+}
+interface Range { from: string; to: string; name?: string }
+/** This month so far, and the whole one before it, by the clock in Lebanon. */
+function months(): Range[] {
+  const today = shopDay(), first = `${today.slice(0, 8)}01`, end = new Date(Date.parse(first) - 86_400_000).toISOString().slice(0, 10);
+  return [{ from: first, to: today, name: 'This month' }, { from: `${end.slice(0, 8)}01`, to: end, name: 'Last month' }];
 }
 /** The page with all numbers opens with the days somebody chose on the dashboard. */
 const kept: { days: 1 | 7 | 30 } = { days: 7 };
 
 /** The day at a glance: the money, what waits, and who comes. Everything that is only read now and then is one tap further, under "All numbers". */
 const Glance = ({ data, save, alerts }: Screen) => {
-  const owner = data.staff.role === 'owner', { sales, problem, period, span } = useSales(data);
+  const owner = data.staff.role === 'owner', { sales, problem, period, than, title } = useSales(data);
 
   const low = data.products.filter(runsLow), back = data.alerts.filter((a) => isBack(data.products, a));
   const isNew = (rows: { status: string }[]) => rows.filter((r) => fresh.has(r.status)).length;
@@ -44,6 +51,7 @@ const Glance = ({ data, save, alerts }: Screen) => {
   const todo = ([
     ['bag', isNew(data.orders), 'new order to confirm', 'new orders to confirm', 'Orders'],
     ['repair', isNew(data.repairs), 'repair visit to confirm', 'repair visits to confirm', 'Repairs'],
+    ['repair', data.repairs.filter((r) => saidTo(r) === 'yes').length, 'repair to start: they said yes', 'repairs to start: they said yes', 'Repairs', 'shop'],
     ['trade', isNew(data.tradeIns), 'trade-in to price', 'trade-ins to price', 'Trade-ins'],
     ['chat', data.messages.filter((m) => !m.read).length, 'message to answer', 'messages to answer', 'Messages'],
     ['gift', data.gifts.due.length, 'gift card is full', 'gift cards are full', 'Website', 'gifts'],
@@ -70,7 +78,7 @@ const Glance = ({ data, save, alerts }: Screen) => {
         <section class="dk-cash">
           <header><h2>Collected</h2>{period}</header>
           <Sum value={now?.sales} />
-          {now && sales ? <Change now={now.sales} before={sales.totals.before.sales} than={span[2]} /> : <small>{problem ? 'Not known right now' : 'Counting'}</small>}
+          {now && sales ? <Change now={now.sales} before={sales.totals.before.sales} than={than} /> : <small>{problem ? 'Not known right now' : 'Counting'}</small>}
           <nav class="dk-quick" aria-label="Start something">
             <a href={linkTo('Products')}><i><Ico name="cash" /></i>Counter sale</a>
             <a href={linkTo('Orders', '', 'add')}><i><Ico name="bag" /></i>New order</a>
@@ -92,7 +100,7 @@ const Glance = ({ data, save, alerts }: Screen) => {
 
       {problem && <Note>{problem}</Note>}
       {now && open && (
-        <section class="dk-glance"><header><h2>{span[3]}</h2><a class="link" href={linkTo('Dashboard', 'numbers')}>All numbers</a></header>
+        <section class="dk-glance"><header><h2>{title}</h2><a class="link" href={linkTo('Dashboard', 'numbers')}>All numbers</a></header>
           <Figures now={now} open={open} /></section>
       )}
       <div class="dk-pair">
@@ -117,26 +125,30 @@ const Figures = ({ now, open }: { now: Sales['totals']['now']; open: Sales['wait
 
 /** Everything the desk counts, for somebody who sits down to look at it. */
 function Numbers({ data }: { data: DeskData }) {
-  const { days, sales, problem, period, span } = useSales(data), now = sales?.totals.now;
+  const { days, own: range, setOwn, sales, problem, period, than, span } = useSales(data), now = sales?.totals.now, today = shopDay();
   return (
     <>
       <p class="dk-up"><a class="link" href={linkTo('Dashboard')}><Ico name="left" size={18} />Dashboard</a></p>
       <header class="dk-numbers"><h2>All numbers</h2>{period}</header>
+      <div class="dk-days">{months().map((m) => <button key={m.name} class="btn small quiet" type="button" aria-pressed={range?.from === m.from && range.to === m.to ? 'true' : 'false'} onClick={() => setOwn(m)}>{m.name}</button>)}
+        <label class="field"><span>From</span><input type="date" max={range?.to ?? today} value={range?.from ?? ''} onChange={(e) => { const from = (e.target as HTMLInputElement).value; if (from) setOwn({ from, to: range && range.to >= from ? range.to : today }); }} /></label>
+        <label class="field"><span>To</span><input type="date" min={range?.from} max={today} value={range?.to ?? ''} onChange={(e) => { const to = (e.target as HTMLInputElement).value; if (to) setOwn({ from: range && range.from <= to ? range.from : to, to }); }} /></label></div>
       {problem && <Note>{problem}</Note>}
       {now && sales ? (
         <>
           <section class="dk-sales">
-            <p class="dk-total-of"><span>Collected</span><b class="num">{money(now.sales)}</b><Change now={now.sales} before={sales.totals.before.sales} than={span[2]} /></p>
+            <p class="dk-total-of"><span>Collected</span><b class="num">{money(now.sales)}</b><Change now={now.sales} before={sales.totals.before.sales} than={than} /></p>
             <Figures now={now} open={sales.waiting} />
-            <Bars days={sales.days} span={days} />
+            {days <= 31 && <Bars days={sales.days} span={days} own={Boolean(range)} />}
             <Where now={now} />
             <p class="dk-foot">An order counts on the day it is delivered, a repair on the day it is collected.</p>
           </section>
           <div class="dk-pair">
             <section><header><h2>Sold most</h2></header>
               {sales.top.length ? <ol class="dk-rank">{sales.top.map((t) => <li key={t.name}><span>{t.name}</span><small class="num">{t.quantity} sold</small><b class="num">{money(Number(t.sales))}</b></li>)}</ol> : <p class="soft">Nothing sold in this period yet.</p>}
+              {sales.kinds.length > 0 && <><h3>By kind</h3><ul class="dk-rank">{sales.kinds.map((k) => <li key={k.kind}><span>{k.kind}</span><small class="num">{k.quantity} sold{k.profit ? `, ${money(k.profit)} profit` : ''}</small><b class="num">{money(k.sales)}</b></li>)}</ul></>}
             </section>
-            <Visitors seen={sales.visitors} span={span[1]} />
+            <Visitors seen={sales.visitors} span={span} />
           </div>
         </>
       ) : !problem && <p role="status" class="soft">Counting</p>}
@@ -205,9 +217,11 @@ function Unsaved({ data }: { data: DeskData }) {
 function Visitors({ seen: v, span }: { seen: Sales['visitors']; span: string }) {
   return (
     <section><header><h2>On the site</h2></header>
-      <ul class="dk-rank">{([['Went to the bag to order', v.bags], ['Orders from the site', v.orders], ['WhatsApp opened', v.chats], ['Searches', v.searches]] as const).map(([label, n]) => <li key={label}><span>{label}</span><b class="num">{n}</b></li>)}</ul>
+      <ul class="dk-rank">{([['Visits', v.visits], ['Products opened', v.looks], ['Went to the bag to order', v.bags], ['Orders from the site', v.orders], ['WhatsApp opened', v.chats], ['Searches', v.searches]] as const).map(([label, n]) => <li key={label}><span>{label}</span><b class="num">{n}</b></li>)}</ul>
+      {v.looked.length > 0 && <><h3>Opened most</h3><ul class="dk-rank">{v.looked.map((p) => <li key={p.id}><span>{p.name}</span><b class="num">{p.times}</b></li>)}</ul></>}
+      {v.errors.length > 0 && <><h3>Pages that had a problem</h3><p class="soft">Send this to whoever builds the site.</p><ul class="dk-rank dk-broke">{v.errors.map((e) => <li key={e.what}><span>{e.what}</span><b class="num">{e.times}</b></li>)}</ul></>}
       {v.words.length > 0 && <><h3>Looked for, not found</h3><p class="dk-words">{v.words.map((w) => <span key={w.words}>{w.words}<b class="num">{w.times}</b></span>)}</p></>}
-      <p class="dk-foot">{span === 'Today' ? 'Today' : `The last ${span}`}, counted without knowing who it was.</p>
+      <p class="dk-foot">{/^\d+ days$/.test(span) ? `The last ${span}` : span}, counted without knowing who it was. Devices of the shop, where somebody signed in here, are left out.</p>
     </section>
   );
 }
@@ -270,11 +284,11 @@ const roundUp = (n: number) => {
 };
 
 /** Sales per day for a month, with the chosen period in ink. Point at a day, or read the table underneath with a screen reader. */
-function Bars({ days, span }: { days: Sales['days']; span: number }) {
+function Bars({ days, span, own }: { days: Sales['days']; span: number; /** Days somebody chose: then the last one is not today. */ own: boolean }) {
   const [at, setAt] = useState<number | null>(null);
   const most = Math.max(0, ...days.map((d) => d.sales));
-  if (!most && days.some((d) => d.sales < 0)) return <p class="dk-none">More came back than was sold in the last 30 days.</p>;
-  if (!most) return <p class="dk-none">No sales in the last 30 days. Online orders, sales at the counter and collected repairs add up here.</p>;
+  if (!most && days.some((d) => d.sales < 0)) return <p class="dk-none">More came back than was sold in these 30 days.</p>;
+  if (!most) return <p class="dk-none">{own ? 'No sales in the 30 days until then.' : 'No sales in the last 30 days.'} Online orders, sales at the counter and collected repairs add up here.</p>;
   const top = roundUp(most);
   const point = (e: PointerEvent) => {
     const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
@@ -283,7 +297,7 @@ function Bars({ days, span }: { days: Sales['days']; span: number }) {
   const day = at === null ? null : days[at];
   return (
     <figure class="dk-chart">
-      <figcaption>Each day of the last 30{span < 30 && (span === 1 ? ', with today in black' : `, with the last ${span} in black`)}</figcaption>
+      <figcaption>{own ? `Each day until ${niceDate(days.at(-1)!.day)}${span < days.length ? `, with ${span === 1 ? 'the one you chose' : `the ${span} you chose`} in black` : ''}` : 'Each day of the last 30'}{!own && span < 30 && (span === 1 ? ', with today in black' : `, with the last ${span} in black`)}</figcaption>
       <div class="dk-plot">
         {[top, top / 2, 0].map((v) => <span class="dk-grid num" key={v} style={`bottom:${(v / top) * 100}%`}><span>{money(v)}</span></span>)}
         <div class="dk-bars" onPointerMove={point} onPointerDown={point} onPointerLeave={() => setAt(null)} aria-hidden="true">
@@ -291,7 +305,7 @@ function Bars({ days, span }: { days: Sales['days']; span: number }) {
           {day && <p class="dk-tip" style={`left:${((at! + 0.5) / days.length) * 100}%`} data-side={at! < 5 ? 'start' : at! > 24 ? 'end' : undefined}><b class="num">{money(day.sales)}</b>{niceDate(day.day)}<br />{count(day.deals, 'sale', 'sales')}</p>}
         </div>
       </div>
-      <p class="dk-ends" aria-hidden="true"><span>{niceDate(days[0].day)}</span><span>Today</span></p>
+      <p class="dk-ends" aria-hidden="true"><span>{niceDate(days[0].day)}</span><span>{own ? niceDate(days.at(-1)!.day) : 'Today'}</span></p>
       <div class="sr"><table><caption>Sales per day</caption><thead><tr><th scope="col">Day</th><th scope="col">Sold</th></tr></thead><tbody>{days.filter((d) => d.deals).map((d) => <tr key={d.day}><th scope="row">{niceDate(d.day)}</th><td>{money(d.sales)}</td></tr>)}</tbody></table></div>
     </figure>
   );

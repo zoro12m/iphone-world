@@ -135,7 +135,7 @@ describe('checkout', () => {
     await setStock('usb-c-cable', 40);
     const a = { slug: 'iphone-15-pro', qty: 1, storage: '256GB', color: 'Blue titanium' };
     const b = { slug: 'usb-c-cable', qty: 1 };
-    const results = await Promise.all(Array.from({ length: 40 }, (_, i) => rpc('place_order', { p: order({ items: i % 2 ? [a, b] : [b, a] }) })));
+    const results = await Promise.all(Array.from({ length: 40 }, (_, i) => rpc('place_order', { p: order({ phone: `70 ${100_000 + i}`, items: i % 2 ? [a, b] : [b, a] }) })));
     expect(results.every((r) => r.ok)).toBe(true);
     expect(await stock('usb-c-cable')).toBe(0);
   });
@@ -191,6 +191,118 @@ describe('repairs, trade-ins and tracking', () => {
     }
     expect((await rpc('track', { p_number: data.number, p_phone: '03999999' })).data).toBeNull();
     expect((await rpc('track', { p_number: data.number, p_phone: '' })).data).toBeNull();
+  });
+});
+
+describe('what customers answer by themselves', () => {
+  const phone = '03 123 456';
+  const say = async (number: string, answer: string, over: object = {}) => { const { ok, data } = await rpc('customer_answer', { p_number: number, p_phone: phone, p_key: null, p_answer: answer, p_amount: null, ...over }); return ok ? data.status : data.message; };
+  const key = async (table: string, number: string) => (await pool.query(`select link_key from ${table} where number = $1`, [number])).rows[0].link_key as string;
+  const told = async (number: string) => (await pool.query('select body from notifications where ref = $1 order by id desc limit 1', [number])).rows[0]?.body as string;
+
+  it('opens with the link of the customer, and with nothing that is close to it', async () => {
+    const { data } = await rpc('place_order', { p: order() });
+    expect(data.link_key).toMatch(/^[0-9a-f]{12}$/);
+    const open = async (args: object) => (await rpc('track', { p_number: data.number, ...args })).data?.number ?? null;
+    expect(await open({ p_key: data.link_key })).toBe(data.number);
+    for (const wrong of [{}, { p_key: '' }, { p_key: 'a'.repeat(12) }, { p_key: data.link_key.slice(0, 11) }, { p_key: '%' }, { p_phone: '12345' }]) expect(await open(wrong)).toBeNull();
+    // A key belongs to one order.
+    const other = (await rpc('place_order', { p: order() })).data;
+    expect((await rpc('track', { p_number: other.number, p_key: data.link_key })).data).toBeNull();
+  });
+
+  it('cancels an order nobody has confirmed, puts the goods back and tells the shop', async () => {
+    await setStock('iphone-15-pro', 3);
+    const { data } = await rpc('place_order', { p: order() });
+    expect(await stock('iphone-15-pro')).toBe(2);
+    expect(await say(data.number, 'cancel', { p_phone: '03999999' })).toBe('no_match');
+    expect(await say(data.number, 'yes')).toBe('answer_late');
+    expect(await say(data.number, 'cancel')).toBe('cancelled');
+    expect(await stock('iphone-15-pro')).toBe(3);
+    expect(await told(data.number)).toContain('The customer cancelled it');
+    expect((await pool.query('select history -> -1 as last from orders where number = $1', [data.number])).rows[0].last).not.toHaveProperty('by');
+    expect(await say(data.number, 'cancel')).toBe('answer_late');
+    expect(await stock('iphone-15-pro')).toBe(3);
+  });
+
+  it('cannot cancel what the shop is preparing already, also when both tap at once', async () => {
+    await setStock('iphone-15-pro', 3);
+    const { data } = await rpc('place_order', { p: order() });
+    await Promise.all([rpc('staff_set_order_status', { p_number: data.number, p_status: 'confirmed', p_by: 'Rana' }), say(data.number, 'cancel')]);
+    const { status } = (await pool.query('select status from orders where number = $1', [data.number])).rows[0];
+    expect(await stock('iphone-15-pro')).toBe(status === 'cancelled' ? 3 : 2);
+    await rpc('staff_set_order_status', { p_number: data.number, p_status: 'confirmed', p_by: 'Rana' });
+    if (status !== 'cancelled') expect(await say(data.number, 'cancel')).toBe('answer_late');
+  });
+
+  it('says yes or no to the price of a repair they saw, and to no other one', async () => {
+    const { data } = await rpc('book_repair', { p: { key: randomUUID(), name: 'Test', phone, model: 'iPhone 13', services: ['screen'] } });
+    expect(await say(data.number, 'yes', { p_amount: 80 })).toBe('answer_late');
+    const price = (quote: number) => rpc('staff_update_repair', { p_number: data.number, p_status: 'waiting_approval', p_quote: quote, p_by: 'Rana' });
+    await price(80);
+    expect(await say(data.number, 'yes', { p_amount: 70 })).toBe('answer_late');
+    expect(await say(data.number, 'yes', { p_amount: 80, p_phone: null, p_key: await key('repair_bookings', data.number) })).toBe('waiting_approval');
+    expect(await say(data.number, 'yes', { p_amount: 80 })).toBe('waiting_approval');
+    const history = async () => (await rpc('track', { p_number: data.number, p_phone: phone })).data.history.filter((h: { status: string }) => h.status.startsWith('price_')).map((h: { status: string; amount: number }) => [h.status, Number(h.amount)]);
+    expect(await history()).toEqual([['price_yes', 80]]);
+    expect(await told(data.number)).toBe(`Yes to the repair ${data.number}\nThe customer agrees to $80. You can start.`);
+    await price(95.5);
+    expect(await say(data.number, 'no', { p_amount: 95.5 })).toBe('waiting_approval');
+    expect(await history()).toEqual([['price_yes', 80], ['price_no', 95.5]]);
+    expect(await say(data.number, 'cancel')).toBe('answer_late');
+  });
+
+  it('cancels a visit, and answers an offer', async () => {
+    const visit = (await rpc('book_repair', { p: { key: randomUUID(), name: 'Test', phone, model: 'iPhone 13', services: ['screen'] } })).data;
+    expect(await say(visit.number, 'cancel')).toBe('cancelled');
+    const ask = async () => (await rpc('request_trade_in', { p: { key: randomUUID(), name: 'Test', phone, model: 'iPhone 13', storage: '128GB', condition: 'good' } })).data.number as string;
+    const offer = (number: string, amount: number) => rpc('staff_update_trade_in', { p_number: number, p_status: 'offered', p_offer: amount, p_by: 'Rana' });
+    const [one, two, three] = [await ask(), await ask(), await ask()];
+    await Promise.all([offer(one, 250), offer(two, 250)]);
+    expect(await say(one, 'yes', { p_amount: 300 })).toBe('answer_late');
+    expect(await say(one, 'yes', { p_amount: 250 })).toBe('accepted');
+    expect(await say(two, 'no', { p_amount: 250 })).toBe('declined');
+    expect(await say(three, 'cancel')).toBe('cancelled');
+    expect(await told(one)).toContain('They take $250');
+    expect(await say('IW-NOBODY', 'cancel')).toBe('no_match');
+  });
+
+  it('keeps at most five orders that wait for one phone number, however it is typed', async () => {
+    await setStock('usb-c-cable', 50);
+    const one = async (number: string, over: object = {}) => { const r = await rpc('place_order', { p: order({ phone: number, items: [{ slug: 'usb-c-cable', qty: 1 }], ...over }) }); return r.ok ? r.data.number as string : r.data.message as string; };
+    const first = await one('03 777 888');
+    for (const n of ['+961 3 777888', '03777888', '9613777888', '03-777-888']) expect(await one(n)).toMatch(/^IW-/);
+    expect(await one('03777888')).toBe('too_many_open');
+    expect(await stock('usb-c-cable')).toBe(45);
+    // Somebody else can go on, and so can staff, and the number itself once the shop answered one of them.
+    expect(await one('03 777 889')).toMatch(/^IW-/);
+    expect(await one('03777888', { staff: 'Rana' })).toMatch(/^IW-/);
+    await rpc('staff_set_order_status', { p_number: first, p_status: 'confirmed', p_by: 'Rana' });
+    expect(await one('03777888')).toMatch(/^IW-/);
+  });
+
+  it('is closed to visitors', async () => {
+    expect((await raw('rpc/customer_answer', { p_number: 'x', p_phone: 'x', p_key: 'x', p_answer: 'yes' }, null)).ok).toBe(false);
+  });
+});
+
+describe('the money of any days', () => {
+  it('adds up the days somebody chose, and says what sold with what it earned', async () => {
+    await setStock('usb-c-cable', 10);
+    await setCost('usb-c-cable', 5);
+    const { data } = await rpc('place_order', { p: order({ items: [{ slug: 'usb-c-cable', qty: 2 }], payment_method: 'pickup' }) });
+    await rpc('staff_set_order_status', { p_number: data.number, p_status: 'delivered', p_by: 'Rana' });
+    await pool.query(`update orders set history = jsonb_build_array(jsonb_build_object('status', 'delivered', 'at', '2026-11-30T21:30:00Z')) where number = $1`, [data.number]);
+    const on = async (days: number, until: string) => (await rpc('staff_sales', { p_days: days, p_until: until })).data;
+    // Half past eleven in the evening in Lebanon: still November.
+    const november = await on(30, '2026-11-30'), december = await on(31, '2026-12-31');
+    expect(november.totals.now).toMatchObject({ sales: Number(data.total), deals: 1, profit: Number(data.total) - 10 });
+    expect(november.goods).toMatchObject([{ quantity: 2, sales: Number(data.total), profit: Number(data.total) - 10 }]);
+    expect(december.totals.now.deals).toBe(0);
+    expect(december.totals.before.deals).toBe(1);
+    expect(december.days).toHaveLength(31);
+    expect((await on(1, '2026-12-01')).totals.before.deals).toBe(1);
+    await setCost('usb-c-cable', null);
   });
 });
 
@@ -452,7 +564,7 @@ describe('small counts', () => {
     await Promise.all(Array.from({ length: 5 }, () => rpc('count_event', { p_event: 'bag' })));
     await rpc('count_event', { p_event: 'search' });
     for (const w of ['Galaxy  S25', 'galaxy s25', 'ipad']) await rpc('count_event', { p_event: 'search_none', p_label: w });
-    expect(await words()).toEqual({ bags: 5, chats: 0, searches: 4, none: 3, orders: 0, words: [{ words: 'galaxy s25', times: 2 }, { words: 'ipad', times: 1 }] });
+    expect(await words()).toEqual({ visits: 0, looks: 0, looked: [], errors: [], bags: 5, chats: 0, searches: 4, none: 3, orders: 0, words: [{ words: 'galaxy s25', times: 2 }, { words: 'ipad', times: 1 }] });
   });
 
   it('never keeps a phone number, an email or a reference, and cannot be filled up', async () => {
@@ -462,6 +574,18 @@ describe('small counts', () => {
     await rpc('count_event', { p_event: 'search_none', p_label: 'one more' });
     expect((await pool.query("select label from site_counts where label not like 'word %'")).rows).toEqual([{ label: '' }]);
     expect((await rpc('count_event', { p_event: 'anything' })).data.message).toBe('bad_event');
+  });
+
+  it('counts visits, the products people open and what broke, and nothing that is made up', async () => {
+    const { id, name_en: name } = (await pool.query("select id, name_en from products where slug = 'usb-c-cable'")).rows[0];
+    for (const l of [String(id), String(id), '999999', 'somebody', '1; drop']) await rpc('count_event', { p_event: 'look', p_label: l });
+    for (const l of ['/checkout TypeError: x is not a function', '/track 70 123 456', '/track me@example.test', '/track IW-7K2MQX']) await rpc('count_event', { p_event: 'error', p_label: l });
+    await rpc('count_event', { p_event: 'visit', p_label: 'whoever this is' });
+    expect(await words()).toMatchObject({ visits: 1, looks: 2, looked: [{ id, name, times: 2 }], errors: [{ what: '/checkout typeerror: x is not a function', times: 1 }] });
+    expect((await pool.query("select label from site_counts where event = 'visit'")).rows).toEqual([{ label: '' }]);
+    // The days somebody chose, and no others.
+    await pool.query("insert into site_counts values ('2026-11-03', 'visit', '', 7), ('2026-11-04', 'visit', '', 9)");
+    expect((await rpc('staff_counts', { p_days: 3, p_until: '2026-11-03' })).data.visits).toBe(7);
   });
 
   it('is closed to visitors', async () => {
@@ -939,6 +1063,40 @@ describe('sale', () => {
   it('is closed to visitors', async () => {
     expect((await raw('rpc/end_sale', { p_now: true }, null)).ok).toBe(false);
     expect((await raw('rpc/staff_set_sale', { p_title: 'x', p_until: day(1) }, null)).ok).toBe(false);
+  });
+});
+
+describe('many products at once', () => {
+  const good = (name: string, over: object = {}) => ({ name_en: name, slug: name.toLowerCase().replace(/\W+/g, '-'), description_en: '', brand: '', category_id: null, price: 9, compare_at_price: null, cost_price: 4, low_stock_threshold: 1, active: true, featured: false, best_seller: false,
+    preorder: false, price_on_request: false, condition: 'new', storage_options: [], storage_prices: {}, colors: [], images: [], specs: [], compatible_models: [], pieces: [{ quantity: 2 }], ...over });
+  const add = (list: object[]) => rpc('staff_add_products', { p_products: list, p_by: 'x' });
+  const there = async (like: string) => (await pool.query('select name_en, slug, stock, condition from products where name_en like $1 order by id', [like])).rows;
+  const away = (like: string) => pool.query('delete from products where name_en like $1', [like]);
+
+  it('puts all of them in, with their first pieces in the stock book, and never twice', async () => {
+    const list = [good('Many cable'), good('Many case', { pieces: [] }), good('Many phone', { condition: 'used' })];
+    expect((await add(list)).data).toHaveLength(3);
+    expect((await there('Many%')).map((p) => [p.name_en, p.stock])).toEqual([['Many cable', 2], ['Many case', 0], ['Many phone', 2]]);
+    expect((await pool.query("select count(*)::int n from stock_movements m join products p on p.id = m.product_id where p.name_en like 'Many%'")).rows[0].n).toBe(2);
+    // The answer got lost and the desk sends it again, twice in the same moment. The same name in another state is another product.
+    const again = await Promise.all([add(list), add([...list, good('many CABLE'), good('Many cable', { condition: 'used' })])]);
+    expect(again.map((a) => a.data.length).sort()).toEqual([0, 1]);
+    expect(await there('Many%')).toHaveLength(4);
+    await away('Many%');
+  });
+
+  it('puts none of them in when one of them cannot be', async () => {
+    expect((await add([good('Whole one'), good('Whole two', { category_id: 999999 })])).ok).toBe(false);
+    expect(await there('Whole%')).toHaveLength(0);
+  });
+
+  it('gives each an address of its own, also when two lists come in the same moment', async () => {
+    const lists = await Promise.all([1, 2, 3, 4].map((n) => add([good(`Same place ${n}`, { slug: 'same-place' }), good(`Shared place`, { slug: 'same-place' })])));
+    expect(lists.every((l) => l.ok)).toBe(true);
+    const made = await there('S%place%');
+    expect(made).toHaveLength(5);
+    expect(new Set(made.map((p) => p.slug)).size).toBe(5);
+    await away('S%place%');
   });
 });
 

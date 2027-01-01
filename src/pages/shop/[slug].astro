@@ -46,6 +46,8 @@ const cost = lowestPrice(product), same = (p: Product) => Number(modelOf(p.name_
 if (phone && !isAvailable(product)) kin.sort((a, b) => same(a) - same(b) || away(a) - away(b));
 /** The same iPhone, new for whoever looks at a used one and the other way round: the cheapest one that is there. */
 const twin = phone ? others.filter((p) => modelOf(p.name_en) === model && isPreOwned(p) !== isPreOwned(product) && isAvailable(p) && !p.price_on_request).sort((a, b) => lowestPrice(a) - lowestPrice(b))[0] : undefined;
+/** What this used one costs less than the new one in the same size. Nothing is said when the sizes are not the same. */
+const fresh = isPreOwned(product) && twin && product.storage_options.length === 1 && !product.price_on_request ? twin.storage_options.includes(product.storage_options[0]) && twin.pieces.some((x) => x.storage === product.storage_options[0] && (x.stock > 0 || twin.preorder)) ? Number(twin.storage_prices[product.storage_options[0]] ?? twin.price) - cost : 0 : 0;
 const related = [...kin, ...others.filter((p) => !kin.includes(p) && !goesWith.includes(p) && (!isAccessory(p) || (!phone && alike(p)) || fitUnknown(p) || p.fits_all))].slice(0, 4);
 const rows = [
   ...(phone && !isAvailable(product) ? [{ eyebrow: 'In stock', title: 'The closest to this one', href: `/shop?show=${group.slug}`, all: 'See all', items: kin.slice(0, 4) }] : []),
@@ -115,7 +117,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
 <Page title={`${named} in ${place.city}`} shareTitle={named} description={words.length > 300 ? `${words.slice(0, 297).replace(/\s+\S*$/, '')}\u2026` : words} schema={isSample ? undefined : schema} image={photos[0]?.wall ?? photos[0]?.url} imageAlt={[product.name_en, photos[0]?.color].filter(Boolean).join(', ')}
   product={product.price_on_request ? undefined : { price: lowestPrice(product), there: isAvailable(product), used }} trail={[['Shop', '/shop'], [group.name, `/shop?show=${group.slug}`], [named, `/shop/${product.slug}`]]}>
   <div class="wrap page">
-    <div class="product">
+    <div class="product" data-product-id={product.id}>
       <div class="gallery" data-gallery>
         <div class="view" style={film ? `--film: ${shapeOf(film)}` : undefined}>
           {photos.length ? photos.map((img, i) => (
@@ -158,7 +160,7 @@ const credits = [...new Set(photos.map((i) => i.credit).filter(Boolean))];
         )}
         <dl class="sure">
           {fitting && !fitUnknown(product) && <div><dt>Fits</dt><dd>{fitting}</dd></div>}
-          {twin && <div><dt>{isPreOwned(twin) ? 'Pre-owned' : 'New'}</dt><dd><a class="link" href={`/shop/${twin.slug}`}>The same iPhone from {money(lowestPrice(twin))}</a></dd></div>}
+          {twin && <div><dt>{isPreOwned(twin) ? 'Pre-owned' : 'New'}</dt><dd><a class="link" href={`/shop/${twin.slug}`}>The same iPhone from {money(lowestPrice(twin))}</a>{fresh > 0 && <>. This one costs <b class="num">{money(fresh)}</b> less</>}</dd></div>}
           <div><dt>Payment</dt><dd>Cash, when you get it</dd></div>
           <div><dt>Pick up</dt><dd>Free at the shop{shop.address && `, ${shop.address.join(', ')}`}</dd></div>
           {(zones.length > 0 || shop.announcement) && <div><dt>Delivery</dt><dd>{zones.length ? `${zones.map((z) => `${z.name_en}: ${Number(z.fee) ? money(Number(z.fee)) : 'free'}`).join(', ')}${shop.freeDeliveryOver > 0 ? `. Free from ${money(shop.freeDeliveryOver)}` : ''}` : shop.announcement}</dd></div>}

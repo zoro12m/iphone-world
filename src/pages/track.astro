@@ -2,21 +2,26 @@
 import Head from '~/components/Head.astro';
 import QuickHelp from '~/components/QuickHelp.astro';
 import Top from '~/components/Top.astro';
-import Track from '~/islands/Track';
+import Track, { type Found } from '~/islands/Track';
 import Page from '~/layouts/Page.astro';
 import { getShop } from '~/lib/shop';
-const shop = await getShop();
+import { isConfigured, rpc } from '~/lib/supabase';
+// The link of a customer names the order and has its key, so it opens by itself. It is not for anybody else, so no copy of this page is kept anywhere.
+const ref = Astro.url.searchParams.get('ref')?.slice(0, 20) ?? '', key = Astro.url.searchParams.get('key') ?? '';
+const mine = isConfigured() && /^[0-9a-f]{12}$/.test(key) ? rpc<Found | null>('track', { p_number: ref, p_phone: null, p_key: key }).catch(() => null) : null;
+const [shop, found] = await Promise.all([getShop(), mine]);
+if (key) Astro.response.headers.set('Cache-Control', 'no-store');
 const refs = [['IW', 'An order. You saw it right after ordering.'], ['RP', 'A repair. It is on your repair ticket.'], ['TI', 'A trade-in. You saw it after asking for an offer.']];
 ---
 <Page title="Track an order or repair" description="See where your order, repair or trade-in is, with your reference and phone number.">
   <div class="wrap page">
-    <Top eyebrow="Track" title="Where is my order or repair?" text="Type the reference we gave you and the phone number you used." />
-    <div class="sheet-card"><Track client:load giftCard={Boolean(shop.giftCard)} whatsapp={shop.whatsapp} /></div>
-    <section class="part">
+    <Top eyebrow="Track" title="Where is my order or repair?" text={found ? 'Here is how it stands right now.' : 'Type the reference we gave you and the phone number you used.'} />
+    <div class="sheet-card"><Track client:load giftCard={Boolean(shop.giftCard)} whatsapp={shop.whatsapp} opened={found && { found, key }} /></div>
+    {!found && <section class="part">
       <Head eyebrow="Your reference" title="Where do I find it?" />
       <dl class="sheet-card">{refs.map(([start, text]) => <div><dt>{start}</dt><dd>{text}</dd></div>)}</dl>
       <p class="lost">Lost it? {shop.accounts && <><a class="link" href="/account">Sign in to your account</a>, or </>}<a class="link" href="/contact">{shop.accounts ? 'ask us' : 'Ask us'}</a>{!shop.accounts && ' and we look it up with your phone number'}.</p>
-    </section>
+    </section>}
     <section class="part"><Head eyebrow="Help" title="Something else?" /><QuickHelp but="/track" /></section>
   </div>
 </Page>

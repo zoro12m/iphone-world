@@ -20,14 +20,36 @@ function minutes(text: string, after = -1): number | null {
   return min < 60 && all <= 1440 ? all : null;
 }
 
-/** Every day with its hours, or nothing when a line cannot be read. A day that is not there, or closed, is left out. */
+/** Past midnight only when it is written so that nobody can read it as the afternoon: "01:00", "1 am" or "24:00", and not later than five. */
+const night = (text: string, closes: number) => closes <= 300 && /^0|am$/i.test(text.trim()) ? closes + 1440 : null;
+
+const span = /^(?:from )?([\d:.]+ ?(?:am|pm)?) ?(?:to|-|–|until) ?([\d:.]+ ?(?:am|pm)?)$/i;
+/** One or more times of a day: "9:00 to 13:00, 15:00 to 20:00". Each one has to start after the one before it. */
+function spans(text: string): [number, number][] | null {
+  const all: [number, number][] = [];
+  for (const part of text.split(/\s*(?:,|;|&|\band\b|\bthen\b)\s*/i)) {
+    const time = span.exec(part.trim());
+    const opens = time && minutes(time[1]);
+    let closes = time && opens !== null ? minutes(time[2], opens) : null;
+    if (opens === null || closes === null) return null;
+    if (closes <= opens) closes = night(time![2], closes);
+    if (closes === null || opens < (all.at(-1)?.[1] ?? 0)) return null;
+    all.push([opens, closes]);
+  }
+  return all;
+}
+
+/**
+ * Every day with its hours, or nothing when a line cannot be read. A day that is not there, or closed, is left out. A day with a break in the middle is there twice,
+ * and a day that ends after midnight closes at more than 24 hours.
+ */
 export function readHours(lines: string[] | null): Day[] | null {
   if (!lines?.length) return null;
-  const found = new Map<number, Day | null>();
+  const found = new Map<number, Day[]>();
   for (const line of lines) {
-    const m = /^\s*(every ?day|daily|[a-z]+(?:\s*(?:to|-|–|until|,|and|&)\s*[a-z]+)*)\s*[:,]?\s+(.+)$/i.exec(line.replace(/\s+/g, ' ').replace(/^([^:]*?):/, '$1 : ').replace(' : ', ' '));
+    const m = /^(every ?day|daily|[a-z]+(?:\s*(?:to|-|–|until|,|and|&)\s*[a-z]+)*)\s*[:,]?\s+(.+)$/i.exec(line.trim().replace(/\s+/g, ' ').replace(/^([a-z ,&–-]+?) ?: ?/i, '$1 '));
     if (!m) return null;
-    const who = m[1].toLowerCase();
+    const who = m[1].toLowerCase().replace(/days\b/g, 'day');
     let days: number[];
     if (/^(every ?day|daily)$/.test(who)) days = [0, 1, 2, 3, 4, 5, 6];
     else {
@@ -42,14 +64,23 @@ export function readHours(lines: string[] | null): Day[] | null {
         if (days.some((d) => d < 0)) return null;
       }
     }
-    if (/^closed\b/i.test(m[2])) { days.forEach((d) => found.set(d, null)); continue; }
-    const time = /^(?:from )?([\d:.]+ ?(?:am|pm)?) ?(?:to|-|–|until) ?([\d:.]+ ?(?:am|pm)?)$/i.exec(m[2].trim());
-    const opens = time && minutes(time[1]), closes = time && opens !== null ? minutes(time[2], opens) : null;
-    if (opens === null || closes === null || closes <= opens) return null;
-    days.forEach((day) => found.set(day, { day, opens, closes }));
+    const times = /^closed\b/i.test(m[2]) ? [] : spans(m[2]);
+    if (!times) return null;
+    days.forEach((day) => found.set(day, times.map(([opens, closes]) => ({ day, opens, closes }))));
   }
-  const open = [...found.values()].filter((d): d is Day => Boolean(d));
-  return open.length ? open.sort((a, b) => a.day - b.day) : null;
+  const open = [...found.values()].flat();
+  return open.length ? open.sort((a, b) => a.day - b.day || a.opens - b.opens) : null;
+}
+
+/** The same hours in the words of the site, a week from Monday on: for the desk, so the owner sees at once whether the site understood them. */
+export function sayHours(days: Day[]): string {
+  const of = (d: number) => days.filter((x) => x.day === d).map((x) => `${clock(x.opens)} to ${clock(x.closes)}`).join(' and ') || 'closed';
+  const groups: { from: number; to: number; text: string }[] = [];
+  for (const d of [1, 2, 3, 4, 5, 6, 0]) {
+    const last = groups.at(-1), text = of(d);
+    if (last?.text === text) last.to = d; else groups.push({ from: d, to: d, text });
+  }
+  return groups.length === 1 ? `Every day ${groups[0].text}` : groups.map((g) => `${g.from === g.to ? dayNames[g.from] : `${dayNames[g.from]} to ${dayNames[g.to]}`} ${g.text}`).join(', ');
 }
 
 export const clock = (min: number) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
@@ -62,9 +93,12 @@ export function inLebanon(now = new Date()): { day: number; at: number } {
 
 /** "Open now, until 20:00", or when it opens again. `shut`: the shop said that it is closed today. */
 export function openNow(days: Day[], { day, at }: { day: number; at: number }, shut = false): { open: boolean; text: string } {
-  const today = shut ? undefined : days.find((d) => d.day === day);
-  if (today && at >= today.opens && at < today.closes) return { open: true, text: `Open now, until ${clock(today.closes)}` };
-  if (today && at < today.opens) return { open: false, text: `Closed now. Opens today at ${clock(today.opens)}` };
+  // Yesterday can end after midnight.
+  const late = days.find((d) => d.day === (day + 6) % 7 && at + 1440 < d.closes);
+  const today = shut ? [] : days.filter((d) => d.day === day);
+  const now = late ?? today.find((d) => at >= d.opens && at < d.closes), soon = today.find((d) => at < d.opens);
+  if (now) return { open: true, text: `Open now, until ${clock(now.closes)}` };
+  if (soon) return { open: false, text: `Closed now. Opens today at ${clock(soon.opens)}` };
   for (let n = 1; n < 8; n++) {
     const next = days.find((d) => d.day === (day + n) % 7);
     if (next) return { open: false, text: `${shut ? 'Closed today' : 'Closed now'}. Opens ${n === 1 ? 'tomorrow' : dayNames[next.day]} at ${clock(next.opens)}` };

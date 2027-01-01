@@ -10,8 +10,8 @@ export const test = base.extend<{ problems: string[] }>({
       const problems: string[] = [];
       // Chromium says this by itself, now and then, when a page is left while the move from one to the next is still being prepared. No script of the site
       // takes part in it, and nothing shows. Every other error counts.
-      const given = 'Transition was aborted because of invalid state. ViewTransition opt-in disabled';
-      page.on('pageerror', (e) => { if (e.message !== given) problems.push(e.message); });
+      const given = /^Transition was aborted because of invalid state\. (ViewTransition opt-in disabled|Page already revealed)/;
+      page.on('pageerror', (e) => { if (!given.test(e.message)) problems.push(e.message); });
       page.on('console', (m) => {
         // The browser logs refused requests by itself. Tests check those answers directly.
         if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) problems.push(m.text());
@@ -90,6 +90,12 @@ export async function open(page: Page, name: string) {
   const place = Object.keys(inside).find((x) => inside[x].includes(name));
   await page.locator('.dk-side nav').getByRole('link', { name: place ?? name }).click();
   if (place || inside[name]) await page.locator('.dk-switch').getByRole('link', { name }).click();
+}
+
+/** Opens a product from the list of the desk. Other tests add products at the same time, so it is looked for by its name: it may not be among the first 60. */
+export async function openGood(page: Page, name: string) {
+  await page.getByLabel('Find a product').fill(name);
+  await page.locator('.dk-good', { hasText: name }).click();
 }
 
 /** Opens one part of the website or the settings from the list of them. */

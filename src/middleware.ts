@@ -7,7 +7,7 @@ import { getShop, saleIsOver } from '~/lib/shop';
 import { isConfigured, rpc } from '~/lib/supabase';
 
 /** Pages with prices. The first visitor after the end of a sale makes the database put the old prices back. */
-const withPrices = /^\/(shop(\/.*)?|checkout\/?)?$/;
+const withPrices = /^\/((shop|iphone)(\/.*)?|checkout\/?)?$/;
 async function endSale(ctx: APIContext) {
   // Asked for now and used by the page itself in a moment, so this check does not make it wait.
   void getCatalog().catch(() => {});
@@ -32,9 +32,9 @@ export const onRequest = defineMiddleware(async (ctx, next) => {
   headers.set('X-Content-Type-Options', 'nosniff');
   headers.set('X-Frame-Options', 'DENY');
   headers.set('Referrer-Policy', 'strict-origin-when-cross-origin');
-  // Only the staff desk may ask for the camera, to scan barcodes. Its reader is WebAssembly.
+  // Only the staff desk may ask for the camera, to scan barcodes. Its reader is WebAssembly. Only the bag may ask where somebody is, for the driver.
   const desk = /^\/admin\/?$/.test(url.pathname);
-  headers.set('Permissions-Policy', `camera=(${desk ? 'self' : ''}), microphone=(), geolocation=(), payment=()`);
+  headers.set('Permissions-Policy', `camera=(${desk ? 'self' : ''}), microphone=(), geolocation=(${/^\/checkout\/?$/.test(url.pathname) ? 'self' : ''}), payment=()`);
   if (url.protocol === 'https:') headers.set('Strict-Transport-Security', 'max-age=31536000');
 
   const policy = headers.get('Content-Security-Policy');

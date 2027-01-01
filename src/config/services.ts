@@ -40,6 +40,9 @@ export const statusText: Record<string, string> = {
   out_for_delivery: 'Out for delivery',
   delivered: 'Delivered',
   cancelled: 'Cancelled',
+  // What a customer answered. It stands in the history only, never as the status of the repair.
+  price_yes: 'You said yes to the price',
+  price_no: 'You said no to the price',
   booked: 'Visit requested',
   visit_confirmed: 'Visit confirmed',
   received: 'Phone received',

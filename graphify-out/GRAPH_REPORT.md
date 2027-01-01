@@ -1,17 +1,17 @@
-# Graph Report - iphone-world  (2026-12-31)
+# Graph Report - iphone-world  (2027-01-01)
 
 ## Corpus Check
-- 348 files · ~364,889 words
+- 365 files · ~387,088 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 15 file(s) not represented in the graph (top: (none) 5, .woff2 4, .webmanifest 2)
 
 ## Summary
-- 3043 nodes · 8733 edges · 118 communities (104 shown, 14 thin omitted)
-- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 102 edges (avg confidence: 0.88)
+- 3207 nodes · 9314 edges · 127 communities (112 shown, 15 thin omitted)
+- Extraction: 99% EXTRACTED · 1% INFERRED · 0% AMBIGUOUS · INFERRED: 110 edges (avg confidence: 0.89)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `c94394b7`
+- Built from commit: `fa918d4a`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -24,7 +24,7 @@
 - How it works
 - config/shop.ts
 - shelf.ts
-- Checkout.tsx
+- Truck.tsx
 - desk.ts
 - lib/backup.ts
 - public.orders
@@ -42,9 +42,9 @@
 - 20261226060606_buying_stock.sql
 - shop/index.astro
 - lib/ledger.ts
-- types.ts
-- words.ts
-- build-preview.mjs
+- pages/index.astro
+- client/find.ts
+- money
 - SendError
 - api.ts
 - firebase.js
@@ -60,41 +60,41 @@
 - store.test.ts
 - build.mjs
 - Planets.astro
-- lib/cutout.ts
+- paste.ts
 - ledger-check.ts
 - Store
 - core.js
 - check.mjs
 - 20261224115259_money_fit_and_visits.sql
-- bag.ts
-- catalog.ts
+- Checkout.tsx
+- lib/shop.ts
 - Roadmap
-- submissionKey
+- public.orders
 - launch.md
 - Putting it online
-- supabase.ts
-- Icon.astro
-- fit.ts
+- ask
+- client/post.ts
+- kind.ts
 - film.test.ts
 - early.ts
-- SendError
-- Repair.tsx
+- NewOrder
+- ui.tsx
 - DeskProducts.tsx
 - gateway.mjs
 - Header.astro
 - Page.astro
 - Editor
 - work.mjs
-- public.order_items
+- ApiError
 - planets.ts
-- findCorners
+- types.ts
 - [slug].astro
 - pendulums
 - backup.test.ts
 - page.js
 - Shop
 - 20261224055737_baseline.sql
-- @playwright/test
+- buying.spec.ts
 - alerts.spec.ts
 - cutout.spec.ts
 - The trial copy
@@ -107,11 +107,11 @@
 - scripts
 - Track.tsx
 - 5. What failed, and why
-- studio.test.ts
+- RepairMessage.astro
 - DeskPaper.tsx
 - goods.mjs
 - iPhone World: notes for the developer
-- around
+- [model].astro
 - heic
 - public.staff_set_prices
 - DeskWork.tsx
@@ -119,45 +119,53 @@
 - ledger
 - trial/package.json
 - dataApi
+- words.ts
+- films.ts
+- goods.ts
+- sheet.ts
 - Handoff
 - cloudflare.config.ts
+- ok
+- wave
 - cutter.js
 - globals.js
 - same
+- astro.config.mjs
+- PasteProducts
 - big/README.md
 
 ## God Nodes (most connected - your core abstractions)
-1. `money()` - 100 edges
-2. `Note()` - 82 edges
-3. `useSubmit()` - 78 edges
-4. `SendError` - 53 edges
-5. `public.products` - 53 edges
-6. `Field()` - 49 edges
-7. `ApiError` - 47 edges
-8. `public.orders` - 46 edges
-9. `Ico()` - 45 edges
-10. `say()` - 45 edges
+1. `money()` - 107 edges
+2. `Note()` - 88 edges
+3. `useSubmit()` - 82 edges
+4. `SendError` - 58 edges
+5. `public.products` - 56 edges
+6. `public.orders` - 54 edges
+7. `say()` - 50 edges
+8. `Field()` - 50 edges
+9. `ApiError` - 49 edges
+10. `body()` - 48 edges
 
 ## Surprising Connections (you probably didn't know these)
-- `While a page is still loading` --references--> `useSubmit()`  [INFERRED]
-  docs/how-it-works.md → src/islands/ui.tsx
-- `The home page` --references--> `arrange()`  [INFERRED]
-  docs/how-it-works.md → src/lib/home.ts
+- `The link of a customer` --references--> `followLink()`  [INFERRED]
+  docs/how-it-works.md → src/islands/desk-types.ts
 - `Catalogue` --references--> `getCatalog()`  [INFERRED]
   docs/how-it-works.md → src/lib/catalog.ts
-- `The visitor's iPhone` --references--> `isAccessory()`  [INFERRED]
-  docs/how-it-works.md → src/lib/kind.ts
-- `What a browser remembers` --references--> `useKept()`  [INFERRED]
-  docs/how-it-works.md → src/islands/ui.tsx
+- `A page for each iPhone` --references--> `modelPage()`  [INFERRED]
+  docs/how-it-works.md → src/lib/fit.ts
+- `The home page` --references--> `arrange()`  [INFERRED]
+  docs/how-it-works.md → src/lib/home.ts
+- `Filters and links` --references--> `drawCard()`  [INFERRED]
+  docs/how-it-works.md → src/lib/look.ts
 
 ## Import Cycles
 - None detected.
 
-## Communities (118 total, 14 thin omitted)
+## Communities (127 total, 15 thin omitted)
 
 ### Community 0 - "choice.ts"
-Cohesion: 0.08
-Nodes (44): vitest, setPhone(), amounts, Guide(), go(), next(), Packed, Shot() (+36 more)
+Cohesion: 0.09
+Nodes (41): setPhone(), amounts, Guide(), go(), next(), Packed, Shot(), Steps() (+33 more)
 
 ### Community 1 - "package.json"
 Cohesion: 0.12
@@ -172,156 +180,156 @@ Cohesion: 0.12
 Nodes (18): categories, extra(), phone(), plain(), product(), products, q(), repair (+10 more)
 
 ### Community 4 - "studio.ts"
-Cohesion: 0.16
-Nodes (21): 4. What changed, Box, buttons(), clamp(), Corners, lab(), light(), line() (+13 more)
+Cohesion: 0.08
+Nodes (39): 4. What changed, around(), share(), Box, buttons(), clamp(), Corners, extent() (+31 more)
 
 ### Community 5 - "How it works"
 Cohesion: 0.07
-Nodes (30): Alerts, Backups, Buying stock, Catalogue, Counts, Emails when the site itself needs help, Filters and links, How it works (+22 more)
+Nodes (30): A page for each iPhone, Alerts, Backups, Buying stock, Catalogue, Counts, Emails when the site itself needs help, Filters and links (+22 more)
 
 ### Community 6 - "config/shop.ts"
-Cohesion: 0.16
-Nodes (15): Rules, ends, known, { shop }, days, Props, ways, whatsapp (+7 more)
+Cohesion: 0.10
+Nodes (22): ends, known, { shop }, days, Props, ways, whatsapp, phoneLink() (+14 more)
 
 ### Community 7 - "shelf.ts"
-Cohesion: 0.08
-Nodes (39): madeFor(), Short, suits(), Wish, modelOf(), Goods, goodsOf(), made (+31 more)
-
-### Community 8 - "Checkout.tsx"
 Cohesion: 0.09
-Nodes (30): AuthConfig, dropCode(), Checkout(), answerFor(), isAsked(), refresh(), submit(), unitOf() (+22 more)
+Nodes (34): What people type into the search, madeFor(), matches(), Short, suits(), Wish, answers(), Asked (+26 more)
+
+### Community 8 - "Truck.tsx"
+Cohesion: 0.38
+Nodes (4): Props, Truck(), TruckPhase, Wheel()
 
 ### Community 9 - "desk.ts"
-Cohesion: 0.11
-Nodes (28): brandsFrom(), rounds(), ledgerOn(), LedgerState, look(), lookSoon(), update(), upsert() (+20 more)
+Cohesion: 0.10
+Nodes (36): clearPages(), ledgerOn(), look(), lookSoon(), requireOwner(), update(), upsert(), change (+28 more)
 
 ### Community 10 - "lib/backup.ts"
-Cohesion: 0.14
-Nodes (20): backupsOn(), copies(), Copy, lastCopy(), makeCopy(), openCopy(), join(), readEnd() (+12 more)
+Cohesion: 0.15
+Nodes (17): backupsOn(), copies(), lastCopy(), makeCopy(), openCopy(), join(), readEnd(), store() (+9 more)
 
 ### Community 11 - "public.orders"
 Cohesion: 0.07
-Nodes (40): public.orders, notifications_due_idx, order_items_product_idx, orders_idempotency_idx, orders_user_idx, public.claim_notifications(), public.my_activity(), public.new_reference() (+32 more)
+Nodes (43): public.order_items, notifications_due_idx, order_items_product_idx, orders_idempotency_idx, orders_user_idx, public.book_repair(), public.claim_notifications(), public.my_activity() (+35 more)
 
 ### Community 12 - "scan.ts"
-Cohesion: 0.15
-Nodes (16): zxing-wasm, beside(), CameraError, canvas(), codesIn(), Eye, kinds, Picture (+8 more)
+Cohesion: 0.07
+Nodes (38): zxing-wasm, beside(), CameraError, canvas(), codesIn(), Eye, kinds, Picture (+30 more)
 
 ### Community 13 - "DeskLedger.tsx"
-Cohesion: 0.07
-Nodes (66): Small jobs of a day, Staff desk, attempt(), Empty(), sure(), Tabs(), when(), DeskData (+58 more)
+Cohesion: 0.15
+Nodes (30): aboutPhone(), ago(), Alike, alike(), Doors, FromLedger(), greyProduct(), hasWords() (+22 more)
 
 ### Community 14 - "DeskBuying.tsx"
 Cohesion: 0.07
-Nodes (47): dayName(), dayOf(), onDay(), Bought, Buying(), Draft, Form(), cost() (+39 more)
+Nodes (55): onDay(), find(), nameOf(), pickOf(), Bought, Draft, Form(), cost() (+47 more)
 
 ### Community 15 - "DeskAlerts.tsx"
-Cohesion: 0.13
-Nodes (27): Alerts, alertsHere(), AlertState, can(), current(), deviceName(), installed(), isApple() (+19 more)
+Cohesion: 0.15
+Nodes (24): Alerts, alertsHere(), AlertState, can(), current(), deviceName(), installed(), isApple() (+16 more)
 
 ### Community 16 - "compilerOptions"
 Cohesion: 0.17
 Nodes (11): astro/tsconfigs/strict, compilerOptions, allowImportingTsExtensions, baseUrl, ignoreDeprecations, jsx, jsxImportSource, paths (+3 more)
 
 ### Community 17 - "helpers.ts"
-Cohesion: 0.12
-Nodes (26): order(), crowd(), Product, bag, addPhone(), addToBag(), allOfIt(), asOwner() (+18 more)
+Cohesion: 0.11
+Nodes (29): order(), crowd(), Product, bag, addPhone(), addToBag(), allOfIt(), asOwner() (+21 more)
 
 ### Community 19 - "ledger.spec.ts"
 Cohesion: 0.12
 Nodes (22): accessories(), Asked, asked(), decide(), deliver(), desk(), everything, has() (+14 more)
 
 ### Community 20 - "desk.ts"
-Cohesion: 0.10
-Nodes (38): RFC-8292, fromBase64(), toBase64(), canWriteTo(), forget(), Listening, listening(), mostDevices (+30 more)
+Cohesion: 0.07
+Nodes (44): RFC-8188, RFC-8292, [file], canWriteTo(), forget(), Listening, listening(), mostDevices (+36 more)
 
 ### Community 21 - "ledger.mjs"
 Cohesion: 0.04
-Nodes (44): all_, at, back, bills, book, byName, can, colors (+36 more)
+Nodes (42): all_, at, back, bills, book, byName, can, colors (+34 more)
 
 ### Community 22 - "DeskSettings.tsx"
-Cohesion: 0.10
-Nodes (44): 3. Files involved, Boxes(), More(), Question, Room, Rooms(), useMore(), useSaved() (+36 more)
+Cohesion: 0.07
+Nodes (67): SendError, Boxes(), submit(), Room, Rooms(), say(), useSaved(), Promo (+59 more)
 
 ### Community 23 - "db-local.sh"
 Cohesion: 0.60
 Nodes (5): as_pg(), JWT_SECRET, db-local.sh script, start(), stop()
 
 ### Community 24 - "20261226060606_buying_stock.sql"
-Cohesion: 0.12
-Nodes (21): public.book_repair(), public.repair_prices, public.book_repair(), public.add_payment(), public.pay_purchase(), public.purchase_lines, public.purchase_payments, public.purchases (+13 more)
+Cohesion: 0.15
+Nodes (18): public.add_payment(), public.pay_purchase(), public.purchase_lines, public.purchase_payments, public.purchases, public.save_purchase(), public.staff_buying(), public.suppliers (+10 more)
 
 ### Community 25 - "shop/index.astro"
-Cohesion: 0.06
-Nodes (30): Props, partTitles(), about, accessories, asked, brands, charges, cheapest (+22 more)
+Cohesion: 0.05
+Nodes (45): edges(), Props, iphones, groupName(), groupOf(), moved, oldShopLink(), typed (+37 more)
 
 ### Community 26 - "lib/ledger.ts"
 Cohesion: 0.09
-Nodes (43): Buy stock, not money out, about(), allowedIn(), answers, answersIn(), LedgerRow, phonesIn(), plainFields() (+35 more)
+Nodes (47): Buy stock, not money out, fromBase64(), toBase64(), about(), allowedIn(), answers, answersIn(), LedgerRow (+39 more)
 
-### Community 28 - "types.ts"
-Cohesion: 0.08
-Nodes (26): edges(), fill(), best(), groupName(), groupOf(), onSale(), { banner, deals, today, phones }, base (+18 more)
-
-### Community 29 - "words.ts"
+### Community 28 - "pages/index.astro"
 Cohesion: 0.07
-Nodes (38): count(), countOnce(), countSearch(), Event, watchChat(), find(), Known, known() (+30 more)
+Nodes (30): markFits(), listeners, model, onPhone(), small, Props, Props, cards (+22 more)
 
-### Community 30 - "build-preview.mjs"
-Cohesion: 0.22
-Nodes (5): names, out, pages, sample, server
+### Community 29 - "client/find.ts"
+Cohesion: 0.16
+Nodes (17): find(), Known, known(), none, opened(), one(), read, Results (+9 more)
+
+### Community 30 - "money"
+Cohesion: 0.08
+Nodes (43): Empty(), Tabs(), when(), followLink(), isRef(), linkTo(), Buying(), Suppliers() (+35 more)
 
 ### Community 31 - "SendError"
-Cohesion: 0.14
-Nodes (20): @supabase/auth-js@^2.121.0, @supabase/auth-js, accessToken(), authClient(), ease(), Side, wave(), draw() (+12 more)
+Cohesion: 0.18
+Nodes (17): @supabase/auth-js, accessToken(), authClient(), AuthConfig, hasSession(), Account(), Activity, Door() (+9 more)
 
 ### Community 32 - "api.ts"
-Cohesion: 0.08
-Nodes (57): zod, repairs, ApiError, body(), clean(), endpoint(), field, json() (+49 more)
+Cohesion: 0.09
+Nodes (54): zod, repairs, body(), clean(), endpoint(), field, Limiter, messages (+46 more)
 
 ### Community 33 - "firebase.js"
 Cohesion: 0.07
 Nodes (19): became(), browserLocalPersistence, browserSessionPersistence, clean(), createUserWithEmailAndPassword(), EmailAuthProvider, getDocFromServer(), getDocsFromServer() (+11 more)
 
 ### Community 34 - "DeskDashboard.tsx"
-Cohesion: 0.10
-Nodes (36): repairName(), clock(), runsLow(), toFinish(), tryPrice(), differencesOf(), Bars(), Change() (+28 more)
+Cohesion: 0.08
+Nodes (37): repairName(), clock(), runsLow(), saidTo(), toFinish(), tryPrice(), waited(), differencesOf() (+29 more)
 
 ### Community 36 - "DeskHome.tsx"
 Cohesion: 0.07
-Nodes (48): fetchPhoto(), ownAddress(), upload(), put(), about, Banner(), Choose(), Dress() (+40 more)
+Nodes (43): FindBox(), about, Banner(), keep(), Choose(), Keep(), Moves(), moveTo() (+35 more)
 
 ### Community 37 - "requireStaff"
-Cohesion: 0.10
-Nodes (35): clearPages(), like(), openAndRecent(), searchWords(), work, Work, encoder, endSession() (+27 more)
+Cohesion: 0.12
+Nodes (31): clearPagesNow(), complete(), example, load(), like(), openAndRecent(), searchWords(), work (+23 more)
 
 ### Community 38 - "public.products"
 Cohesion: 0.10
-Nodes (30): public.delivery_zones, public.products, public.settings, public.order_receipt(), public.price_order(), public.public_history(), products_log_stock_insert, products_log_stock_update (+22 more)
+Nodes (32): public.delivery_zones, public.products, public.promo_codes, public.settings, public.price_order(), public.public_history(), products_log_stock_insert, products_log_stock_update (+24 more)
 
 ### Community 39 - "vitest"
 Cohesion: 0.22
 Nodes (6): ApiError, asked, env, images, png, said
 
 ### Community 40 - "client/photos.ts"
-Cohesion: 0.15
-Nodes (17): Finding things, kind(), Opened, openPhoto(), other(), readable(), clear(), draw() (+9 more)
+Cohesion: 0.08
+Nodes (32): Finding things, kind(), Opened, openPhoto(), other(), readable(), clear(), develop() (+24 more)
 
 ### Community 41 - "public.staff_login"
 Cohesion: 0.23
 Nodes (8): public.admins, public.staff_login(), public.staff_login_attempts, public.staff_change_password(), public.staff_login(), public.staff_save_account(), public.staff_devices, staff_devices_admin_idx
 
 ### Community 42 - "20261226060720_ledger_requests.sql"
-Cohesion: 0.07
-Nodes (35): ledger_phones_order_idx, ledger_phones_product_idx, order_items_keep_ledger_phones, orders_free_ledger_phones, public.free_ledger_phones(), public.keep_ledger_phones(), public.ledger_link, public.ledger_phones (+27 more)
+Cohesion: 0.08
+Nodes (34): ledger_phones_order_idx, ledger_phones_product_idx, orders_free_ledger_phones, public.free_ledger_phones(), public.keep_ledger_phones(), public.ledger_link, public.ledger_phones, public.ledger_sync() (+26 more)
 
 ### Community 43 - "Linking the shop with the money ledger"
 Cohesion: 0.29
 Nodes (7): Going online, Linking the shop with the money ledger, One rule, The door that is already there, The parts, in this order, The two systems, Watch out for
 
 ### Community 44 - "store.test.ts"
-Cohesion: 0.16
-Nodes (8): Asked, busyShop(), Marks, order(), pool, raw(), rpc(), setStock()
+Cohesion: 0.09
+Nodes (13): names, out, pages, sample, server, Asked, busyShop(), Marks (+5 more)
 
 ### Community 45 - "build.mjs"
 Cohesion: 0.08
@@ -331,13 +339,13 @@ Nodes (22): all, built, client, code, extra, { files, remote_package_size: size 
 Cohesion: 0.12
 Nodes (15): font, icon(), shot(), square(), lines, Props, whatsapp, words (+7 more)
 
-### Community 47 - "lib/cutout.ts"
-Cohesion: 0.15
-Nodes (15): arrows, corners, FrameWindow(), drag(), findSubject(), Frame, Grip, moveFrame() (+7 more)
+### Community 47 - "paste.ts"
+Cohesion: 0.10
+Nodes (26): Kind, amount(), Column, columnNames, conditionOf(), fitsOf(), headOf(), heads (+18 more)
 
 ### Community 48 - "ledger-check.ts"
-Cohesion: 0.13
-Nodes (15): bothSides(), Difference, differences(), Goods, inBook(), live, Phone, Side (+7 more)
+Cohesion: 0.14
+Nodes (13): Difference, differences(), Goods, live, Phone, Side, Unsent, diff() (+5 more)
 
 ### Community 50 - "core.js"
 Cohesion: 0.16
@@ -345,23 +353,27 @@ Nodes (18): DB, LEDGER, make(), tables, pictures(), web, books(), cents() (+10 m
 
 ### Community 51 - "check.mjs"
 Cohesion: 0.08
-Nodes (20): wide, drawingOf(), fakeCamera(), G, L, madeUpBarcode(), photoOf(), R (+12 more)
+Nodes (19): drawingOf(), fakeCamera(), G, L, madeUpBarcode(), photoOf(), R, side (+11 more)
 
 ### Community 52 - "20261224115259_money_fit_and_visits.sql"
 Cohesion: 0.14
 Nodes (15): public.stock_alerts, public.staff_save_product(), public.staff_counts(), public.staff_save_product(), public.export_shop(), public.export_shop(), public.export_shop(), public.staff_save_product() (+7 more)
 
-### Community 53 - "bag.ts"
-Cohesion: 0.12
-Nodes (28): addToBag(), allInBag(), bagLines(), clearBag(), heed(), held(), inBag(), LIMIT (+20 more)
+### Community 53 - "Checkout.tsx"
+Cohesion: 0.06
+Nodes (57): addToBag(), allInBag(), bagLines(), clearBag(), heed(), held(), inBag(), lineKey() (+49 more)
 
-### Community 54 - "catalog.ts"
+### Community 54 - "lib/shop.ts"
 Cohesion: 0.07
-Nodes (36): RFC-9116, astro, clearPagesNow(), complete(), example, getCatalog(), load(), pageCache (+28 more)
+Nodes (35): RFC-9116, astro, Found, brandsFrom(), rounds(), getCatalog(), oldAddress(), MOST_REVIEWS (+27 more)
 
 ### Community 55 - "Roadmap"
 Cohesion: 0.20
 Nodes (10): Before opening, Done, Free plan limits, Next, Photos, Ready for 1,000 users?, Roadmap, The competition (+2 more)
+
+### Community 56 - "public.orders"
+Cohesion: 0.11
+Nodes (21): public.orders, public.count_event(), public.site_counts, orders_ask_ledger, gifts_created, orders_gift, orders_on_card, public.gift_card() (+13 more)
 
 ### Community 57 - "launch.md"
 Cohesion: 0.42
@@ -371,73 +383,73 @@ Nodes (3): Change the usual things, iPhone World, Run it
 Cohesion: 0.25
 Nodes (8): 1. Database, 2. Website, 3. Customer sign-in, 4. Shop details, 5. Own domain, 6. Try it as a customer, 7. If the data is lost, Putting it online
 
-### Community 59 - "supabase.ts"
-Cohesion: 0.38
-Nodes (9): call(), DbError, headers(), isConfigured(), readPhoto(), rpcBytes(), uploadPhoto(), GET() (+1 more)
+### Community 59 - "ask"
+Cohesion: 0.12
+Nodes (27): Many products from a list, Small jobs of a day, Staff desk, answer(), ask(), attempt(), dayName(), sure() (+19 more)
 
-### Community 60 - "Icon.astro"
-Cohesion: 0.17
-Nodes (8): Props, belt, calm, rounds, { shop }, write, points, icons
+### Community 60 - "client/post.ts"
+Cohesion: 0.14
+Nodes (21): fetchPhoto(), ownAddress(), upload(), put(), lines(), makePost(), ready(), Shape (+13 more)
 
-### Community 61 - "fit.ts"
-Cohesion: 0.06
-Nodes (40): markFits(), listeners, model, onPhone(), Props, curves, Props, show() (+32 more)
+### Community 61 - "kind.ts"
+Cohesion: 0.09
+Nodes (41): The visitor's iPhone, curves, Props, show(), lookOf(), families, familyOf(), fitsList() (+33 more)
 
 ### Community 63 - "film.test.ts"
-Cohesion: 0.08
-Nodes (32): Film, keep(), put(), makeFilm(), makeFilm(), wrong(), addFilm(), cutOut() (+24 more)
+Cohesion: 0.10
+Nodes (21): Film, keep(), put(), makeFilm(), makeFilm(), wrong(), addFilm(), bitsFor() (+13 more)
 
 ### Community 64 - "early.ts"
 Cohesion: 0.33
 Nodes (8): Filled, filled, isTick(), keep(), remember(), repeat(), tapped, waits()
 
-### Community 65 - "SendError"
-Cohesion: 0.06
-Nodes (53): SendError, submit(), explain(), answer(), ask(), submit(), say(), submit() (+45 more)
+### Community 65 - "NewOrder"
+Cohesion: 0.42
+Nodes (9): choicesOf(), keyOf(), NewOrder(), add(), change(), filled(), leave(), submit() (+1 more)
 
-### Community 66 - "Repair.tsx"
-Cohesion: 0.11
-Nodes (28): myPhone(), Ask(), submit(), Booked, key, Props, Repair(), submit() (+20 more)
+### Community 66 - "ui.tsx"
+Cohesion: 0.05
+Nodes (65): Rules, preact, LIMIT, myPhone(), send(), submissionKey(), stored(), IconName (+57 more)
 
 ### Community 67 - "DeskProducts.tsx"
-Cohesion: 0.05
-Nodes (84): qrCode(), Props, FindBox(), Heads(), Sort, sorted(), DeskProduct, find() (+76 more)
+Cohesion: 0.08
+Nodes (32): Shot, Heads(), Sort, sorted(), looseName(), needPrice, Categories(), change() (+24 more)
 
 ### Community 68 - "gateway.mjs"
-Cohesion: 0.21
+Cohesion: 0.24
 Nodes (9): b64(), files, jwt(), ledger, pushed, session(), telegram, users (+1 more)
 
 ### Community 69 - "Header.astro"
 Cohesion: 0.16
-Nodes (12): bagCount(), linkFor(), at(), counts, links, mine, nav, pages (+4 more)
+Nodes (11): bagCount(), linkFor(), counts, links, mine, nav, pages, previous (+3 more)
 
 ### Community 70 - "Page.astro"
 Cohesion: 0.08
-Nodes (13): ~/client/move.js?raw, help, Props, Props, place, ~/fonts/inter.woff2?url, ~/fonts/poppins-800.woff2?url, Props (+5 more)
+Nodes (14): ~/client/move.js?raw, Props, Props, help, Props, belt, calm, rounds (+6 more)
 
 ### Community 71 - "Editor"
-Cohesion: 0.08
-Nodes (33): Alike, pieceOf(), place(), Editor(), at(), choose(), sizePrice(), text() (+25 more)
+Cohesion: 0.07
+Nodes (32): vitest, fits(), Editor(), at(), choose(), sizePrice(), text(), flip() (+24 more)
 
 ### Community 72 - "work.mjs"
-Cohesion: 0.07
-Nodes (27): act(), list(), all(), cents(), owner, at, book, cell() (+19 more)
+Cohesion: 0.08
+Nodes (26): act(), list(), cents(), owner, at, book, cell(), counter() (+18 more)
 
-### Community 73 - "public.order_items"
-Cohesion: 0.27
-Nodes (13): public.order_items, public.promo_codes, public.notifications, public.place_order(), public.staff_set_order_status(), public.place_order(), public.place_order(), public.staff_set_order_status() (+5 more)
+### Community 73 - "ApiError"
+Cohesion: 0.14
+Nodes (15): ApiError, photoIn(), photoTypes, starts, csv(), POST, GET, Row (+7 more)
 
 ### Community 74 - "planets.ts"
 Cohesion: 0.07
-Nodes (65): alpha(), begin(), between(), Bit, blank(), calm(), chips(), circle() (+57 more)
+Nodes (64): alpha(), begin(), between(), Bit, blank(), calm(), chips(), circle() (+56 more)
 
-### Community 75 - "findCorners"
-Cohesion: 0.24
-Nodes (8): extent(), findCorners(), meet(), side(), size(), hull(), outline(), turn()
+### Community 75 - "types.ts"
+Cohesion: 0.16
+Nodes (18): Props, Good, standing(), Still, ToBuy, toBuy(), Wait, isPhone() (+10 more)
 
 ### Community 76 - "[slug].astro"
 Cohesion: 0.06
-Nodes (47): Props, Props, Props, cardHtml(), lookOf(), photoHtml(), waiting, conditionLabel() (+39 more)
+Nodes (30): place, Known, otherSpecs(), ProofLabel, proofLabels, parts, partTitles(), about (+22 more)
 
 ### Community 77 - "pendulums"
 Cohesion: 0.21
@@ -452,67 +464,63 @@ Cohesion: 0.21
 Nodes (11): @electric-sql/pglite, Device, answer(), lines, listen(), load(), open(), say() (+3 more)
 
 ### Community 80 - "Shop"
-Cohesion: 0.18
-Nodes (12): lastDay, Props, strip, tick(), turn(), units, Shop, Props (+4 more)
+Cohesion: 0.33
+Nodes (6): lastDay, Props, strip, tick(), turn(), units
 
 ### Community 81 - "20261224055737_baseline.sql"
 Cohesion: 0.12
 Nodes (14): categories_slug_idx, order_items_order_idx, orders_created_idx, orders_number_idx, orders_phone_idx, products_active_idx, products_category_idx, products_slug_idx (+6 more)
 
-### Community 82 - "@playwright/test"
-Cohesion: 0.11
-Nodes (6): launchOptions, @axe-core/playwright, @playwright/test, inDays(), purchase(), pages
-
 ### Community 83 - "alerts.spec.ts"
-Cohesion: 0.14
-Nodes (10): RFC-8188, arrived(), Sent, titles(), newDevice(), newKey(), TestDevice, unlock() (+2 more)
+Cohesion: 0.22
+Nodes (3): arrived(), Sent, titles()
 
 ### Community 84 - "cutout.spec.ts"
-Cohesion: 0.12
-Nodes (6): [file], add(), blue, lit, wall, open()
+Cohesion: 0.11
+Nodes (10): launchOptions, @axe-core/playwright, @playwright/test, add(), blue, lit, wall, open() (+2 more)
 
 ### Community 86 - "The trial copy"
 Cohesion: 0.40
 Nodes (4): Building and checking, How it works, Publishing, The trial copy
 
 ### Community 87 - "lib/photos.ts"
-Cohesion: 0.09
-Nodes (34): items, list, part, Props, again, cutOf(), cuts, photoName() (+26 more)
+Cohesion: 0.08
+Nodes (39): items, list, part, Props, Props, again, cutOf(), cuts (+31 more)
 
 ### Community 91 - "repair.astro"
-Cohesion: 0.23
-Nodes (9): repairModels, publicAuth(), bagTerms(), productTerms(), repairTerms(), term(), chat, priced (+1 more)
+Cohesion: 0.19
+Nodes (10): Props, publicAuth(), bagTerms(), productTerms(), repairTerms(), Term, term(), chat (+2 more)
 
 ### Community 92 - "package.json"
-Cohesion: 0.13
-Nodes (15): dependencies, astro@^7.5.3, @astrojs/cloudflare@^15.0.0, @astrojs/preact@^6.1.7, @fontsource-variable/mona-sans@^5.3.1, mediabunny@1.66.8, preact@^11.3.0, uqr@0.1.3 (+7 more)
+Cohesion: 0.17
+Nodes (12): dependencies, astro@^7.5.3, @fontsource-variable/mona-sans@^5.3.1, mediabunny@1.66.8, preact@^11.3.0, @supabase/auth-js@^2.121.0, uqr@0.1.3, zod@^4.6.7 (+4 more)
 
 ### Community 93 - "Reach.astro"
-Cohesion: 0.21
-Nodes (16): clock(), Day, dayNames, dayOf(), inLebanon(), minutes(), names, openNow() (+8 more)
+Cohesion: 0.17
+Nodes (21): Hours(), clock(), Day, dayNames, dayOf(), inLebanon(), minutes(), names (+13 more)
 
 ### Community 94 - "desk-types.ts"
 Cohesion: 0.05
-Nodes (53): IconName, Again(), Desk(), badge(), load(), out(), save(), start() (+45 more)
+Nodes (61): 3. Files involved, Again(), Desk(), badge(), checkAlerts(), leave(), load(), out() (+53 more)
 
 ### Community 95 - "scripts"
 Cohesion: 0.17
 Nodes (12): scripts, build, build:local, check, db, deploy, dev, icons (+4 more)
 
 ### Community 97 - "Track.tsx"
-Cohesion: 0.10
-Nodes (29): Details, dropRefs(), get(), keepDetails(), keepRef(), linkedCode(), myDetails(), myRefs() (+21 more)
+Cohesion: 0.14
+Nodes (22): keepRef(), myRefs(), orderSteps, repairSteps, statusText, tradeInSteps, answered(), Asked (+14 more)
 
 ### Community 98 - "5. What failed, and why"
 Cohesion: 0.22
 Nodes (9): 5. What failed, and why, Code, Database, Decisions and design, Going online, Testing, Asker(), close() (+1 more)
 
-### Community 99 - "studio.test.ts"
-Cohesion: 0.31
-Nodes (7): at(), Colour, dot, ends(), orange, phone(), picture()
+### Community 99 - "RepairMessage.astro"
+Cohesion: 0.15
+Nodes (15): count(), countOnce(), countSearch(), Event, isOurs(), ours(), watchChat(), watchTrouble() (+7 more)
 
 ### Community 100 - "DeskPaper.tsx"
-Cohesion: 0.41
+Cohesion: 0.45
 Nodes (10): day(), ended(), Foot(), Head(), lines(), orderPaper(), reach(), reached() (+2 more)
 
 ### Community 101 - "goods.mjs"
@@ -523,9 +531,9 @@ Nodes (18): between(), chance(), from(), good(), odd, others, phones, price() (+
 Cohesion: 0.40
 Nodes (4): Before a commit, iPhone World: notes for the developer, Look and motion, Start here
 
-### Community 103 - "around"
-Cohesion: 0.40
-Nodes (4): develop(), around(), cleanEdges(), layer()
+### Community 103 - "[model].astro"
+Cohesion: 0.13
+Nodes (13): Props, Next, pageCache, modelPage(), model, offers, prices, query (+5 more)
 
 ### Community 105 - "heic"
 Cohesion: 0.29
@@ -536,12 +544,12 @@ Cohesion: 0.29
 Nodes (3): ledger_requests_corrects_idx, public.staff_set_prices(), stock_alerts_product_id_idx
 
 ### Community 107 - "DeskWork.tsx"
-Cohesion: 0.06
-Nodes (67): preact, send(), lastVisitDay(), StockAlert(), kindOf(), Status(), unsaved, Booking (+59 more)
+Cohesion: 0.07
+Nodes (45): kindOf(), Status(), Booking, Order, Person, statusName(), Trade, About() (+37 more)
 
 ### Community 108 - "shop.mjs"
-Cohesion: 0.12
-Nodes (17): browser, screens, sizes, ago(), look(), near(), table(), talk() (+9 more)
+Cohesion: 0.14
+Nodes (12): browser, screens, sizes, all(), base, COUNT, data, parts (+4 more)
 
 ### Community 109 - "ledger"
 Cohesion: 0.28
@@ -555,9 +563,33 @@ Nodes (12): esbuild, onnxruntime-web, dependencies, @electric-sql/pglite@0.6.4, 
 Cohesion: 0.48
 Nodes (11): bad(), condition(), dataApi(), columns(), statement(), group(), name(), parts() (+3 more)
 
+### Community 112 - "words.ts"
+Cohesion: 0.13
+Nodes (16): apart(), filler, goesWith, joined, meant(), Meant, never, others (+8 more)
+
+### Community 113 - "films.ts"
+Cohesion: 0.26
+Nodes (13): json(), cutOut(), keepFilm(), Kind, kindOf(), partOf(), place(), readFilm() (+5 more)
+
+### Community 114 - "goods.ts"
+Cohesion: 0.25
+Nodes (12): modelOf(), Goods, goodsOf(), made, groups, isGone(), ownCategories(), Item (+4 more)
+
+### Community 115 - "sheet.ts"
+Cohesion: 0.43
+Nodes (7): column(), excel(), openSheet(), unzip(), utf8, words(), xml()
+
 ### Community 116 - "Handoff"
 Cohesion: 0.33
 Nodes (6): 1. The goal, 2. Where things stand, 6. Next step, 7. Important, 8. Working on it, Handoff
+
+### Community 118 - "ok"
+Cohesion: 0.32
+Nodes (8): ago(), look(), near(), staff(), table(), talk(), to(), ok()
+
+### Community 119 - "wave"
+Cohesion: 0.43
+Nodes (6): ease(), Side, wave(), draw(), rest(), topEdge()
 
 ### Community 120 - "cutter.js"
 Cohesion: 0.40
@@ -571,25 +603,33 @@ Nodes (3): clone(), constructor(), own()
 Cohesion: 0.67
 Nodes (4): desk(), keeps(), shelves(), same()
 
+### Community 124 - "astro.config.mjs"
+Cohesion: 0.40
+Nodes (4): @astrojs/cloudflare@^15.0.0, @astrojs/preact@^6.1.7, @astrojs/cloudflare, @astrojs/preact
+
+### Community 125 - "PasteProducts"
+Cohesion: 0.40
+Nodes (3): PasteProducts(), leave(), open()
+
 ## Knowledge Gaps
-- **9 isolated node(s):** `astro/tsconfigs/strict`, `RFC-8292`, `RFC-8291`, `JWT_SECRET`, `RFC-9116` (+4 more)
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 987 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **14 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **9 isolated node(s):** `~/fonts/inter.woff2?url`, `~/fonts/poppins-800.woff2?url`, `RFC-8291`, `RFC-8292`, `RFC-8291` (+4 more)
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1030 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **15 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `vitest` connect `choice.ts` to `package.json`, `GiftCard.tsx`, `config/shop.ts`, `shelf.ts`, `desk.ts`, `lib/backup.ts`, `DeskBuying.tsx`, `DeskSettings.tsx`, `lib/ledger.ts`, `words.ts`, `DeskDashboard.tsx`, `DeskHome.tsx`, `vitest`, `store.test.ts`, `build.mjs`, `lib/cutout.ts`, `ledger-check.ts`, `bag.ts`, `film.test.ts`, `SendError`, `DeskProducts.tsx`, `Editor`, `planets.ts`, `[slug].astro`, `backup.test.ts`, `alerts.spec.ts`, `lib/photos.ts`, `Reach.astro`, `desk-types.ts`, `studio.test.ts`, `DeskWork.tsx`?**
-  _High betweenness centrality (0.085) - this node is a cross-community bridge._
+- **Why does `vitest` connect `Editor` to `choice.ts`, `package.json`, `GiftCard.tsx`, `studio.ts`, `shelf.ts`, `scan.ts`, `desk.ts`, `DeskSettings.tsx`, `lib/ledger.ts`, `client/find.ts`, `DeskDashboard.tsx`, `DeskHome.tsx`, `vitest`, `client/photos.ts`, `store.test.ts`, `build.mjs`, `paste.ts`, `ledger-check.ts`, `Checkout.tsx`, `lib/shop.ts`, `kind.ts`, `film.test.ts`, `ui.tsx`, `ApiError`, `planets.ts`, `types.ts`, `backup.test.ts`, `lib/photos.ts`, `Reach.astro`, `desk-types.ts`, `DeskWork.tsx`?**
+  _High betweenness centrality (0.062) - this node is a cross-community bridge._
 - **Are the 2 inferred relationships involving `useSubmit()` (e.g. with `While a page is still loading` and `Code`) actually correct?**
   _`useSubmit()` has 2 INFERRED edges - model-reasoned connections that need verification._
-- **What connects `astro/tsconfigs/strict`, `RFC-8292`, `RFC-8291` to the rest of the system?**
+- **What connects `~/fonts/inter.woff2?url`, `~/fonts/poppins-800.woff2?url`, `RFC-8291` to the rest of the system?**
   _9 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `choice.ts` be split into smaller, more focused modules?**
-  _Cohesion score 0.08116883116883117 - nodes in this community are weakly interconnected._
-- **Why does `say()` connect `page.js` to `config/shop.ts`, `fit.ts`?**
-  _High betweenness centrality (0.053) - this node is a cross-community bridge._
+  _Cohesion score 0.09098639455782313 - nodes in this community are weakly interconnected._
+- **Why does `money()` connect `money` to `choice.ts`, `GiftCard.tsx`, `config/shop.ts`, `shelf.ts`, `scan.ts`, `DeskBuying.tsx`, `DeskSettings.tsx`, `shop/index.astro`, `SendError`, `DeskDashboard.tsx`, `DeskHome.tsx`, `Checkout.tsx`, `ask`, `kind.ts`, `NewOrder`, `ui.tsx`, `DeskProducts.tsx`, `Editor`, `[slug].astro`, `lib/photos.ts`, `repair.astro`, `desk-types.ts`, `Track.tsx`, `[model].astro`, `DeskWork.tsx`, `PasteProducts`?**
+  _High betweenness centrality (0.048) - this node is a cross-community bridge._
 - **Should `package.json` be split into smaller, more focused modules?**
   _Cohesion score 0.11904761904761904 - nodes in this community are weakly interconnected._
-- **Why does `money()` connect `DeskDashboard.tsx` to `choice.ts`, `GiftCard.tsx`, `shelf.ts`, `Checkout.tsx`, `DeskLedger.tsx`, `DeskBuying.tsx`, `DeskSettings.tsx`, `shop/index.astro`, `SendError`, `DeskHome.tsx`, `bag.ts`, `catalog.ts`, `SendError`, `Repair.tsx`, `DeskProducts.tsx`, `Page.astro`, `Editor`, `[slug].astro`, `lib/photos.ts`, `repair.astro`, `desk-types.ts`, `Track.tsx`, `DeskWork.tsx`?**
-  _High betweenness centrality (0.045) - this node is a cross-community bridge._
+- **Why does `shopDay()` connect `DeskSettings.tsx` to `config/shop.ts`, `desk.ts`, `DeskBuying.tsx`, `ledger.spec.ts`, `DeskDashboard.tsx`, `requireStaff`, `lib/shop.ts`, `ask`, `ui.tsx`, `ApiError`, `buying.spec.ts`, `desk-types.ts`, `5. What failed, and why`, `DeskWork.tsx`?**
+  _High betweenness centrality (0.036) - this node is a cross-community bridge._

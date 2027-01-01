@@ -9,6 +9,7 @@ describe('many prices at once', () => {
     expect(newPrice(499, { by: 10, percent: false, step: 5 })).toBe(510);
     expect(newPrice(9.99, { by: 10, percent: true, step: 0 })).toBe(10.99);
   });
+  it('leaves what has no price alone', () => expect(newPrice(0, { by: 10, percent: true, step: 1 })).toBe(0));
   it('never makes something free', () => {
     expect(newPrice(8, { by: -20, percent: false, step: 1 })).toBe(1);
     expect(newPrice(0.02, { by: -90, percent: true, step: 0 })).toBe(0.01);

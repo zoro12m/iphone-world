@@ -16,9 +16,22 @@ export function authClient(config: AuthConfig): Promise<GoTrueClient> {
   ));
 }
 
+/** Whether somebody signed in here. What cannot be a session is thrown away: the library would stop at it, and nobody could sign in again. */
+export function hasSession(): boolean {
+  try {
+    const kept = localStorage.getItem(KEEP);
+    if (!kept) return false;
+    let known: unknown = null;
+    try { known = JSON.parse(kept); } catch { /* Half a session. */ }
+    if (known && typeof known === 'object' && typeof (known as { access_token?: unknown }).access_token === 'string') return true;
+    localStorage.removeItem(KEEP);
+  } catch { /* This browser keeps nothing. */ }
+  return false;
+}
+
 /** The signed-in customer's token, or null. Guests never download the auth library. */
 export async function accessToken(config: AuthConfig | null): Promise<string | null> {
-  if (!config || !localStorage.getItem(KEEP)) return null;
+  if (!config || !hasSession()) return null;
   try {
     const { data } = await (await authClient(config)).getSession();
     return data.session?.access_token ?? null;

@@ -1,7 +1,8 @@
+import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { linkCard } from '~/client/card';
 import { dropRefs, keepRef, myDetails, myRefs, type Ref } from '~/client/mine';
-import { send } from '~/client/send';
+import { send, type SendError } from '~/client/send';
 import { whatsappLink } from '~/config/shop';
 import { orderSteps, repairName, repairSteps, statusText, tradeInSteps } from '~/config/services';
 import { money } from '~/lib/money';
@@ -16,7 +17,7 @@ export interface Found {
   status: string;
   created_at: string;
   updated_at: string;
-  history: { status: string; at: string }[];
+  history: { status: string; at: string; /** The price they said yes or no to. */ amount?: number }[];
   subtotal?: number;
   discount?: number;
   delivery_fee?: number;
@@ -51,17 +52,25 @@ const next: Record<string, string> = {
   ready: 'It is fixed. Come and collect it.',
   collected: 'All done. Contact us if the problem comes back.',
   requested: 'We are preparing your offer.',
-  offered: 'We have an offer for you. Bring the phone in to accept it.',
+  offered: 'We have an offer for you. Say yes here, then bring the phone in.',
   accepted: 'Bring the phone in. Turn off Find My before you hand it over.',
   completed: 'This trade-in is finished.',
   cancelled: 'This was cancelled. Contact us if you did not expect that.',
   declined: 'This trade-in was not taken further.',
 };
 
+/** What they said to the price that stands there now. An answer to an older price does not count any more. */
+const answered = (f: Found) => { const last = f.history.findLast((h) => h.status.startsWith('price_')); return f.status === 'waiting_approval' && last && Number(last.amount) === Number(f.quote) ? last.status : null; };
+const word = (f: Found) => {
+  if (f.has_price_on_request && f.status === 'pending') return 'We call you first with the price that is still open. Nothing is final until you say yes.';
+  const said = answered(f);
+  return said === 'price_yes' ? 'You said yes to the price. We start, and you see here when it is ready.' : said === 'price_no' ? 'You said no to the price, so we do not repair it. Did you change your mind? Write to us.' : next[f.status];
+};
+
 /** Steps that only some customers pass through are left out until they happen. */
 function stepsFor(f: Found): string[] {
   const seen = new Set(f.history.map((h) => h.status));
-  if (f.status === 'cancelled' || f.status === 'declined') return [...new Set([...f.history.map((h) => h.status), f.status])];
+  if (f.status === 'cancelled' || f.status === 'declined') return [...new Set([...f.history.map((h) => h.status).filter((s) => !s.startsWith('price_')), f.status])];
   if (f.kind === 'order') return f.payment_method === 'pickup' ? orderSteps.filter((s) => s !== 'out_for_delivery' || seen.has(s)) : orderSteps;
   if (f.kind === 'repair') return repairSteps.filter((s) => seen.has(s) || f.status === s || (s !== 'waiting_approval' && (s !== 'visit_confirmed' || f.status === 'booked')));
   return tradeInSteps;
@@ -79,7 +88,7 @@ function Vehicle({ kind }: { kind: Found['kind'] }) {
   );
 }
 
-export function Journey({ found: f }: { found: Found }) {
+export function Journey({ found: f, children }: { found: Found; /** A question to them, right under what it is about. */ children?: ComponentChildren }) {
   const steps = stepsFor(f);
   const now = Math.max(0, steps.indexOf(f.status));
   const stopped = f.status === 'cancelled' || f.status === 'declined';
@@ -95,7 +104,8 @@ export function Journey({ found: f }: { found: Found }) {
     <section class="journey" data-stopped={stopped} aria-label={`Progress of ${f.number}`}>
       <p class="journey-ref num">{f.number}</p>
       <h2>{statusText[f.status] ?? f.status}</h2>
-      <p class="journey-next">{f.has_price_on_request && f.status === 'pending' ? 'We call you first with the price that is still open. Nothing is final until you say yes.' : next[f.status]}</p>
+      <p class="journey-next">{word(f)}</p>
+      {children}
       <ol class="road" style={{ '--n': steps.length, '--at': moved ? now : 0 }}>
         <span class="road-done" aria-hidden="true" />
         <span class="road-now" aria-hidden="true"><Vehicle kind={f.kind} /></span>
@@ -121,32 +131,72 @@ export function Journey({ found: f }: { found: Found }) {
   );
 }
 
+interface Question { ask: string; yes?: string; no?: string; /** Said before something is cancelled. */ cancel?: [button: string, sure: string]; amount?: number }
+/** What a customer can settle here without calling: a price, an offer, or that they do not need it any more. Once the shop has started, they talk to it. */
+function questionOf(f: Found): Question | null {
+  if (f.kind === 'repair' && f.status === 'waiting_approval' && f.quote != null && !answered(f)) return { ask: `Shall we repair it for ${money(Number(f.quote))}?`, yes: 'Yes, repair it', no: 'No, leave it', amount: Number(f.quote) };
+  if (f.kind === 'trade_in' && f.status === 'offered' && f.offer != null) return { ask: `Do you take ${money(Number(f.offer))} for your ${f.model}?`, yes: 'Yes, I take it', no: 'No, thank you', amount: Number(f.offer) };
+  if (f.kind === 'order' && f.status === 'pending') return { ask: 'Do you not need it any more?', cancel: ['Cancel this order', 'Cancel the whole order?'] };
+  if (f.kind === 'repair' && ['booked', 'visit_confirmed'].includes(f.status)) return { ask: 'Can you not come?', cancel: ['Cancel this visit', 'Cancel the visit?'] };
+  if (f.kind === 'trade_in' && f.status === 'requested') return { ask: 'Do you not want an offer any more?', cancel: ['Cancel this request', 'Cancel the request?'] };
+  return null;
+}
+
+function Answer({ found, asked, onSaid, onLate }: { found: Found; asked: Asked; onSaid(f: Found): void; onLate(): void }) {
+  const [sure, setSure] = useState(false);
+  const { busy, message, run } = useSubmit();
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => { if (sure) back.current?.focus(); }, [sure]);
+  const q = questionOf(found);
+  if (!q) return null;
+  const say = (answer: 'yes' | 'no' | 'cancel') => void run(async () => {
+    try { onSaid(await send<Found>('answer', { ...asked, answer, amount: q.amount ?? null })); } catch (error) {
+      if ((error as SendError).code === 'answer_late') onLate();
+      throw error;
+    }
+  });
+  return (
+    <section class="tr-say" data-asks={q.yes ? 'true' : undefined} aria-label={q.ask}>
+      {(q.yes || sure) && <h3>{sure ? q.cancel![1] : q.ask}</h3>}
+      <p class="row">{q.yes ? <><button class="btn" type="button" disabled={busy} onClick={() => say('yes')}>{busy ? 'Sending' : q.yes}</button><button class="btn quiet" type="button" disabled={busy} onClick={() => say('no')}>{q.no}</button></>
+        : sure ? <><button class="btn" type="button" disabled={busy} onClick={() => say('cancel')}>{busy ? 'Sending' : 'Yes, cancel it'}</button><button class="btn quiet" type="button" ref={back} disabled={busy} onClick={() => setSure(false)}>Keep it</button></>
+        : <>{q.ask} <button class="link" type="button" onClick={() => setSure(true)}>{q.cancel![0]}</button></>}</p>
+      {message && <Note>{message}</Note>}
+    </section>
+  );
+}
+
 /** Nothing changes any more after these. */
 const over = new Set(['delivered', 'collected', 'completed', 'cancelled', 'declined']);
+const now = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 const tidy = (ref: string) => ref.trim().toUpperCase().replace(/^(IW|RP|TI)[\s-]*/, '$1-');
 
-export default function Track({ giftCard, whatsapp }: { giftCard: boolean; whatsapp: string | null }) {
+type Asked = { number: string; phone: string | null; key: string | null };
+/** `opened`: what the link of a customer opened, already drawn by the server. Then nobody has to type anything. */
+export default function Track({ giftCard, whatsapp, opened }: { giftCard: boolean; whatsapp: string | null; opened: { found: Found; key: string } | null }) {
   const [ref, setRef] = useState('');
-  const [found, setFound] = useState<Found | null>(null);
+  const [found, setFound] = useState<Found | null>(opened?.found ?? null);
+  const [typing, setTyping] = useState(!opened);
   const [refs, setRefs] = useState<Ref[]>([]);
   const [at, setAt] = useState('');
-  const asked = useRef<{ number: string; phone: string } | null>(null);
+  const asked = useRef<Asked | null>(opened && { number: opened.found.number, phone: null, key: opened.key });
   const { busy, message, fields, form, run } = useSubmit();
   // Before anybody can type: after the first picture it would take away their first letter. Without a reference in the link it is the newest one of this device.
   useLayoutEffect(() => {
     const mine = myRefs();
     setRefs(mine);
     setRef(new URLSearchParams(location.search).get('ref') ?? mine[0]?.number ?? '');
+    if (opened) { setAt(now()); keepRef(opened.found.number); }
   }, []);
-  useKept(form, 'track', ['phone'], [], { phone: myDetails()?.phone });
+  useKept(form, 'track', ['phone'], [typing], { phone: myDetails()?.phone });
 
-  const show = (result: Found) => { setFound(result); setAt(new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })); };
+  const show = (result: Found) => { setFound(result); setAt(now()); };
   const find = (question: { number: string; phone: string }, move: boolean) => run(async () => {
     need({ number: question.number.length < 4 && 'Enter your reference, like IW-7K2MQX.', phone: plainDigits(question.phone).replace(/\D/g, '').length < 6 && 'Enter the phone number you gave us.' });
     setFound(null);
     const result = await send<Found>('track', question);
     show(result);
-    asked.current = question;
+    asked.current = { ...question, key: null };
     keepRef(result.number);
     setRefs(myRefs());
     // The same two answers open the gift card of this number.
@@ -161,6 +211,7 @@ export default function Track({ giftCard, whatsapp }: { giftCard: boolean; whats
   };
   // Straight from the thank-you page, or after a reload: both answers are known in this tab, so nobody types them again.
   useEffect(() => {
+    if (opened) return;
     const phone = form.current?.querySelector<HTMLInputElement>('[name=phone]')?.value, number = new URLSearchParams(location.search).get('ref');
     if (number && phone) void find({ number: tidy(number), phone }, false);
   }, []);
@@ -180,9 +231,10 @@ export default function Track({ giftCard, whatsapp }: { giftCard: boolean; whats
 
   const chat = found && whatsappLink({ whatsapp }, `Hello iPhone World, I have a question about ${found.number}: `);
   const thing = found?.kind === 'order' && found.status === 'delivered' ? found.items?.[0]?.name : undefined;
+  const first = Boolean(found && questionOf(found)?.yes), answer = found && asked.current && <Answer key={found.number + found.status} found={found} asked={asked.current} onSaid={show} onLate={() => void send<Found>('track', asked.current).then(show, () => {})} />;
   return (
     <div class="tr">
-      <form method="post" onSubmit={look} ref={form} noValidate>
+      {typing && <form method="post" onSubmit={look} ref={form} noValidate>
         <Field label="Reference" name="number" value={ref} onInput={(e) => setRef((e.target as HTMLInputElement).value)} placeholder="IW-7K2MQX" autocomplete="off" autocapitalize="characters" spellcheck={false} error={fields.number} required />
         <Field label="Phone number you gave us" name="phone" type="tel" inputMode="tel" autocomplete="tel" error={fields.phone} required />
         <button class="btn" disabled={busy}>{busy ? 'Looking' : 'Find it'}</button>
@@ -191,13 +243,15 @@ export default function Track({ giftCard, whatsapp }: { giftCard: boolean; whats
             <button class="link" type="button" onClick={() => { dropRefs(); setRefs([]); }}>Forget these</button></div>
         )}
         {message && <Note>{message} <a class="link" href="/contact">Lost your reference? Ask us</a></Note>}
-      </form>
-      <div aria-live="polite">{found && <Journey found={found} key={found.number + found.updated_at} />}</div>
+      </form>}
+      <div aria-live="polite">{found && <Journey found={found} key={found.number + found.updated_at}>{first && answer}</Journey>}</div>
+      {!first && answer}
       {found && (
         <div class="tr-next">
           {!over.has(found.status) && <p class="soft">Looked up at <span class="num">{at}</span>. This page looks again by itself while it is open.</p>}
           <p class="row">{chat ? <a class="btn line" href={chat} target="_blank" rel="noopener"><Ico name="whatsapp" size={21} />Ask about it</a> : <a class="btn line" href={`/contact?${new URLSearchParams({ ref: found.number })}`}>Ask about it</a>}
             {thing && <a class="btn quiet" href={`/shop?${new URLSearchParams({ q: thing })}`}>Buy it again</a>}</p>
+          {!typing && <p><button class="link" type="button" onClick={() => { setTyping(true); setFound(null); setRef(''); asked.current = null; history.replaceState(history.state, '', '/track'); }}>Look up another one</button></p>}
         </div>
       )}
       {giftCard && found?.kind === 'order' && <CardLine number={found.number} />}

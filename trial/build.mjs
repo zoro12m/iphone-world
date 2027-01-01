@@ -65,8 +65,8 @@ for (const f of readdirSync(join(built, 'assets/_astro'))) {
   else if (f.endsWith('.js')) writeFileSync(to, readFileSync(from, 'utf8').replace(/(?:window\.)?location\.(?=href=(?!=)|reload\(|assign\()/g, 'trialPlace.').replace(/startsWith\((["'`])\/photos\/\1\)/g, 'includes($1/photos/$1)')
     // What a part needs is fetched ahead from the top of an address, where nothing lies here. It comes with the part itself.
     .replace(/__vite__mapDeps\(\[[\d,]*\]\)/g, '[]')
-    // The readers of barcodes and of HEIC photos lie next to the scripts here.
-    .replace(/(["'`])\/_astro\/([\w.-]+\.worker-[\w-]+\.js)\1/g, '$1$2$1').replace(/(["'`])\/_astro\/([\w.-]+\.wasm)\1/g, 'new URL($1$2$1,import.meta.url).href'));
+    // The readers of barcodes and of HEIC photos, and the letters of a picture to post, lie next to the scripts here.
+    .replace(/(["'`])\/_astro\/([\w.-]+\.worker-[\w-]+\.js)\1/g, '$1$2$1').replace(/(["'`])\/_astro\/([\w.-]+\.(?:wasm|woff2))\1/g, 'new URL($1$2$1,import.meta.url).href'));
   else cpSync(from, to);
 }
 

@@ -16,7 +16,9 @@ import { FromLedger, hasWords, needPrice, Waiting, waitingGroups, type Alike } f
 import { ask, Empty, FindBox, Heads, say, sorted, sure, useMore, unsaved, type Sort } from './desk-parts';
 import { FrameWindow } from './DeskFrame';
 import { ManyPrices } from './DeskMany';
+import { PasteProducts } from './DeskPaste';
 import { DeskLabels } from './DeskLabels';
+import { DeskPost } from './DeskPost';
 import { Camera, ScanWindow, type Heard } from './DeskScan';
 import { Asked, Book, Move, type Reason } from './DeskStock';
 import { find, linkTo, nameOf, readPick, runsLow, toFinish, type DeskProduct, type Go, type Part, type Screen } from './desk-types';
@@ -113,17 +115,18 @@ export default function Products({ data, save, go, place }: Screen) {
   /** The phones of the ledger that the open form puts in the shop. */
   const [putting, setPutting] = useState<Alike | null>(null);
   const [many, setMany] = useState<DeskProduct[] | null>(null);
+  const [pasting, setPasting] = useState(false);
   // A link can open one product, the form for a new one, or the window to sell one: "sell-12".
   useEffect(() => {
     const p = data.products.find((x) => String(x.id) === pick), todo = readPick(pick), product = todo && data.products.find((x) => x.id === todo.id);
     // A barcode that nobody knows yet: "code-194253397168".
-    if (pick === 'add') setOpen(blank); else if (product) setMoving({ product, reason: { sell: 'sold', in: 'received', count: 'counted', add: 'received' }[todo.what] as Reason, piece: todo.piece }); else if (pick.startsWith('phone-')) {
+    if (pick === 'add') setOpen(blank); else if (pick === 'many') setPasting(true); else if (product) setMoving({ product, reason: { sell: 'sold', in: 'received', count: 'counted', add: 'received' }[todo.what] as Reason, piece: todo.piece }); else if (pick.startsWith('phone-')) {
       // A phone of the ledger that is not in the shop yet. One more of a product that is there has a button of its own on the page behind.
       const at = waiting.find(({ group, to }) => !to && group.some((f) => f.id === pick.slice(6)));
       if (at) put(at.group);
     } else if (pick.startsWith('code-')) setOpen({ ...blank, codes: [{ code: pick.slice(5), storage: '', color: '' }] }); else if (p) setOpen(edit(p));
   }, [place.n]);
-  const close = () => { setOpen(null); setPutting(null); setMoving(null); if (pick && show !== 'book') go('Products', show); };
+  const close = () => { setOpen(null); setPutting(null); setMoving(null); setPasting(false); if (pick && show !== 'book') go('Products', show); };
   const { products } = data, waits = new Map<number, number>();
   for (const a of data.alerts) waits.set(a.product_id, (waits.get(a.product_id) ?? 0) + 1);
   /** The questions somebody has about the shelf. One that nothing answers now does not stand in the list. */
@@ -137,12 +140,12 @@ export default function Products({ data, save, go, place }: Screen) {
     (p, by) => (by === 'name' ? nameOf(p) : by === 'stock' ? p.stock : by === 'earns' ? earns(p) : p.price_on_request ? null : Number(p.price)));
   const part = useMore(found, [view, text, category, sort.by, sort.down].join('|'));
   const editor = open && <Editor key={putting?.[0].id ?? open.id ?? 'new'} draft={open} phones={putting ?? undefined} data={data} save={save} go={go} onClose={close} onCount={(product) => { setOpen(null); setMoving({ product, reason: 'counted' }); }} onCopy={(d) => setOpen({ ...d, id: null, code: '', codes: [], name_en: `${d.name_en} copy`, stock: '0', counts: {}, active: false })} />;
-  const windows = <>{editor}{moving && <Move key={moving.product.id} {...moving} data={data} save={save} onClose={close} />}</>;
+  const windows = <>{editor}{moving && <Move key={moving.product.id} {...moving} data={data} save={save} onClose={close} />}{pasting && <PasteProducts data={data} save={save} onClose={close} />}</>;
   const back = <p class="dk-up"><a class="link" href={linkTo('Products')}><Ico name="left" size={18} />All products</a></p>;
   if (show === 'book') return <Book data={data} first={pick} />;
   if (show === 'categories') return <>{back}<h2>Categories</h2><Categories data={data} save={save} />{windows}</>;
   if (show === 'ledger') return <>{back}<h2>Phones from your ledger</h2><FromLedger data={data} save={save} {...doors} />{windows}</>;
-  if (!products.length && !n) return <><Empty title="No products yet" action={<button class="btn lime" type="button" onClick={() => setOpen(blank)}>Add a product</button>}>Choose the iPhone, tap the sizes and colours you have, and type the price. It is in the shop as soon as you save it.</Empty>{windows}</>;
+  if (!products.length && !n) return <><Empty title="No products yet" action={<button class="btn lime" type="button" onClick={() => setOpen(blank)}>Add a product</button>} more={<button class="link" type="button" onClick={() => setPasting(true)}>Add many from a list</button>}>Choose the iPhone, tap the sizes and colours you have, and type the price. It is in the shop as soon as you save it.</Empty>{windows}</>;
   // Phones of the ledger that somebody looks for show here too. They have no category yet. A price that was typed keeps them there, whatever is looked for next.
   const phones = !view && n > 0 && (begun || !category && Boolean(text.trim()) && waiting.some(({ group }) => group.some((f) => hasWords(f, text))));
   const about = (p: DeskProduct) => [p.code, p.ledger && 'From your ledger', p.preorder && 'Pre-order', waits.get(p.id) && `${waits.get(p.id)} waiting for it`, !p.active && 'Hidden from the shop'].filter(Boolean).join(', ');
@@ -181,7 +184,7 @@ export default function Products({ data, save, go, place }: Screen) {
       </ul>
       {part.more}
       {many && <ManyPrices rows={many} save={save} onClose={() => setMany(null)} />}
-      <p class="dk-links dk-under">{found.length > 1 && <button class="link" type="button" onClick={() => setMany(found)}>Change many prices</button>}<a class="link" href={linkTo('Products', 'categories')}>Change the categories</a>{data.ledger?.link && <a class="link" href={linkTo('Products', 'ledger')}>Phones from your ledger</a>}</p>
+      <p class="dk-links dk-under"><button class="link" type="button" onClick={() => setPasting(true)}>Add many from a list</button>{found.length > 1 && <button class="link" type="button" onClick={() => setMany(found)}>Change many prices</button>}<a class="link" href={linkTo('Products', 'categories')}>Change the categories</a>{data.ledger?.link && <a class="link" href={linkTo('Products', 'ledger')}>Phones from your ledger</a>}</p>
       {windows}
     </>
   );
@@ -235,6 +238,7 @@ function Editor({ draft, phones, data, save, go, onClose, onCount, onCopy }: { d
   const [d, setD] = useState(draft);
   const [uploading, setUploading] = useState('');
   const [fitSome, setFitSome] = useState(false);
+  const [posting, setPosting] = useState(false);
   const [labels, setLabels] = useState(false);
   const box = useRef<HTMLDialogElement>(null);
   const { busy, message, form, run } = useSubmit();
@@ -497,9 +501,10 @@ function Editor({ draft, phones, data, save, go, onClose, onCount, onCopy }: { d
         <div class="dk-toggles">{tick('active', 'Show in the shop')}{tick('featured', 'Show it before others')}{tick('best_seller', 'Best seller')}{tick('preorder', 'Pre-order')}{tick('price_on_request', 'Price on request')}</div>
         {d.preorder && <label class="field"><span>When does it arrive? (optional)</span><input maxLength={60} placeholder="End of January" value={d.arrives} onInput={(e) => set({ arrives: (e.target as HTMLInputElement).value })} /><span class="hint">Customers read this before they order. Leave it empty if you do not know.</span></label>}
         </section>
-        {d.id !== null && <p class="dk-links dk-tail"><button class="btn small quiet" type="button" onClick={() => onCopy(d)}>Make a copy</button>{draft.active && <a class="btn small quiet" href={`/shop/${data.products.find((p) => p.id === d.id)?.slug}`} target="_blank" rel="noopener">See it in the shop</a>}<button class="link dk-bad" type="button" onClick={erase}>Delete this product</button></p>}
+        {d.id !== null && <p class="dk-links dk-tail"><button class="btn small quiet" type="button" onClick={() => onCopy(d)}>Make a copy</button>{draft.active && saved?.photo && <button class="btn small quiet" type="button" onClick={() => setPosting(true)}>Picture to post</button>}{draft.active && <a class="btn small quiet" href={`/shop/${data.products.find((p) => p.id === d.id)?.slug}`} target="_blank" rel="noopener">See it in the shop</a>}<button class="link dk-bad" type="button" onClick={erase}>Delete this product</button></p>}
         <footer>{message && <Note>{message}</Note>}<button class="btn lime" disabled={busy}>{filming ? 'Preparing the video' : uploading || turning ? 'Preparing photos' : busy ? 'Saving' : phones ? 'Put in the shop' : 'Save product'}</button></footer>
       </form>
+      {posting && saved && <DeskPost product={saved} onClose={() => setPosting(false)} />}
       {labels && saved && <DeskLabels product={saved} onClose={() => setLabels(false)} />}
       {framing && <FrameWindow photo={shots.current.get(framing.url)?.original.photo ?? ownAddress(framing.url)} onFrame={(f) => turn(framing, f)} onClose={() => setFraming(null)} />}
     </dialog>

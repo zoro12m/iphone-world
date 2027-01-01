@@ -40,6 +40,18 @@ export async function startSession(ctx: APIContext, staff: { id: number; session
   });
 }
 
+/** What a browser keeps for a year after somebody signed in with it, so the next time is nothing new. It says nothing and opens nothing. */
+const KNOWN = 'iw_desk_known';
+const mark = async (id: number) => toBase64(new Uint8Array(await crypto.subtle.sign('HMAC', await signingKey(), encoder.encode(`known:${id}`)))).slice(0, 24);
+
+/** Whether this person signed in with this browser before. From now on they did. Several people may share one computer. */
+export async function isNewDevice(ctx: APIContext, id: number): Promise<boolean> {
+  const mine = await mark(id), known = (ctx.cookies.get(KNOWN)?.value ?? '').split('.').filter((x) => /^[\w+/=-]{24}$/.test(x)).slice(-7);
+  const there = known.includes(mine);
+  ctx.cookies.set(KNOWN, [...known.filter((x) => x !== mine), mine].join('.'), { httpOnly: true, secure: ctx.url.protocol === 'https:', sameSite: 'strict', path: '/api/staff', maxAge: 365 * 86_400 });
+  return !there;
+}
+
 export const endSession = (ctx: APIContext) => ctx.cookies.delete(COOKIE, { path: '/' });
 
 const refuse = () => new ApiError(401, 'sign_in', 'Sign in to continue.');

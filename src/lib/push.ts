@@ -113,7 +113,7 @@ export async function push(device: Device, alert: Alert, secret: string): Promis
   }
 }
 
-const areas: Record<string, string> = { order: 'Orders', repair: 'Repairs', trade_in: 'Trade-ins', message: 'Messages' };
+const areas: Record<string, string> = { order: 'Orders', repair: 'Repairs', trade_in: 'Trade-ins', message: 'Messages', sign_in: 'Settings' };
 /** Cut between signs, so half an emoji never stays behind. */
 const short = (text: string, most: number) => { const signs = [...text]; return signs.length > most ? `${signs.slice(0, most - 1).join('').trimEnd()}…` : text; };
 
@@ -126,6 +126,6 @@ export function alertOf({ kind, ref, body }: { kind: string; ref: string; body: 
     title: short(title, 80),
     body: short(tellable.join('\n'), 240),
     tag: `${kind}-${ref}`.replace(/[^\w-]/g, '').slice(0, 32),
-    url: `/admin${area ? `#${area}${kind === 'message' ? '' : `/${encodeURIComponent(ref)}`}` : ''}`,
+    url: `/admin${area ? `#${area}${kind === 'message' || kind === 'sign_in' ? '' : `/${encodeURIComponent(ref)}`}` : ''}`,
   };
 }

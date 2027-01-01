@@ -4,9 +4,10 @@ import { lastVisitDay, repairModels, repairs } from '~/config/services';
 import { own } from '~/lib/bidi';
 import { shopDay } from '~/lib/day';
 import { money } from '~/lib/money';
-import { phoneProblem } from '~/lib/phone';
+import { fullNumber, phoneProblem } from '~/lib/phone';
+import { noteParts } from '~/lib/spot';
 import { ask, say, unsaved } from './desk-parts';
-import type { Go, Order, Part } from './desk-types';
+import { linkTo, type Go, type Order, type Part } from './desk-types';
 import { Field, Ico, Note, useSubmit, values } from './ui';
 
 /** A repair that came by WhatsApp, by phone or over the counter, written down by staff: from then on it has a reference, a paper and a place in the money. */
@@ -65,9 +66,16 @@ const place = (o: Order) => [o.address, o.city].filter(Boolean).join(', ');
 const goods = (o: Order) => o.order_items.map((i) => `${i.quantity} x ${[i.name, i.storage, i.color].filter(Boolean).join(', ')}`).join('; ');
 
 /** Everything that has to be brought to somebody, with what each one pays: to print, or to send to whoever drives. */
-export function Deliveries({ rows, onClose }: { rows: Order[]; onClose(): void }) {
+export function Deliveries({ rows, save, onLabels, onClose }: { rows: Order[]; save: Part['save']; onLabels(): void; onClose(): void }) {
   const box = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => box.current?.showModal(), []);
+  const { busy, message, run } = useSubmit();
+  // The driver leaves with all of them, so nobody opens each order to say so.
+  const here = rows.filter((o) => o.status === 'confirmed');
+  const leave = () => run(async () => {
+    for (const o of here) await save({ type: 'order', number: o.number, status: 'out_for_delivery' });
+    say(here.length === 1 ? '1 order is on its way' : `${here.length} orders are on their way`);
+  });
   const cash = rows.reduce((n, o) => n + Number(o.total), 0);
   const text = ['Deliveries', ...rows.map((o, i) => `${i + 1}. ${o.customer_name}, ${o.phone}\n${place(o)}${o.notes ? `\nNote: ${o.notes}` : ''}\n${goods(o)}\nTo collect: ${o.has_price_on_request ? 'ask the shop' : money(Number(o.total))} (${o.number})`), `All together: ${money(cash)}`].join('\n\n');
   return (
@@ -75,17 +83,47 @@ export function Deliveries({ rows, onClose }: { rows: Order[]; onClose(): void }
       <div>
         <header><h2 id="dk-deliver-title">To deliver</h2><button class="btn small quiet" type="button" onClick={() => box.current?.close()}>Close</button></header>
         <p class="soft">Every order that is confirmed or on its way. Only the driver should get this list: it has names, numbers and addresses.</p>
-        <ol>{rows.map((o) => (
-          <li key={o.number}><p><b>{own(o.customer_name)}</b><span class="num">{o.has_price_on_request ? 'Price to agree' : money(Number(o.total))}</span></p>
-            <p>{own(place(o))}{o.notes && <small>{o.notes}</small>}<small>{goods(o)}</small></p>
-            <p class="dk-links dk-screen"><a class="btn small quiet" href={`tel:${o.phone}`}>Call {o.phone}</a><a class="btn small quiet" href={`https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: `${place(o)}, Lebanon` })}`} target="_blank" rel="noopener">Map</a></p>
+        <ol>{rows.map((o) => { const note = noteParts(o.notes ?? ''); return (
+          <li key={o.number}><p><b>{own(o.customer_name)}</b>{o.status === 'out_for_delivery' && <small class="dk-screen">On its way</small>}<span class="num">{o.has_price_on_request ? 'Price to agree' : money(Number(o.total))}</span></p>
+            <p>{own(place(o))}{note.text && <small>{note.text}</small>}<small>{goods(o)}</small></p>
+            <p class="dk-links dk-screen"><a class="btn small quiet" href={`tel:${o.phone}`}>Call {o.phone}</a><a class="btn small quiet" href={note.map ?? `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: `${place(o)}, Lebanon` })}`} target="_blank" rel="noopener">{note.map ? 'Their place on the map' : 'Map'}</a></p>
             <p class="dk-print">{o.phone}, {o.number}</p></li>
-        ))}</ol>
+        ); })}</ol>
         <p class="dk-all"><b>Cash to collect</b><b class="num">{money(cash)}</b></p>
-        <footer class="dk-links"><a class="btn lime" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener"><Ico name="whatsapp" size={20} />Send to the driver</a><button class="btn quiet" type="button" onClick={() => window.print()}><Ico name="print" size={18} />Print</button></footer>
+        {message && <Note>{message}</Note>}
+        <footer class="dk-links">{here.length > 0 && <button class="btn" type="button" disabled={busy} onClick={() => void leave()}>{busy ? 'Saving' : here.length === 1 ? 'It is on its way' : `All ${here.length} are on their way`}</button>}<a class="btn lime" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener"><Ico name="whatsapp" size={20} />Send to the driver</a><button class="btn quiet" type="button" onClick={() => window.print()}><Ico name="print" size={18} />Print the list</button><button class="btn quiet" type="button" onClick={() => { box.current?.close(); onLabels(); }}><Ico name="print" size={18} />Labels for the parcels</button></footer>
       </div>
     </dialog>
   );
+}
+
+/** What sticks on a parcel: where it goes, whom to call and what to collect. One for each, on a label printer or on a page to cut. */
+export function ParcelLabels({ rows, onClose }: { rows: Order[]; onClose(): void }) {
+  const box = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => box.current?.showModal(), []);
+  const label = (o: Order) => (
+    <div class="dk-label dk-parcel" key={o.number}><p><span>{o.number}</span><b>{own(o.customer_name)}</b><strong class="num">{o.phone}</strong><span>{o.payment_method === 'pickup' ? 'Picks up at the shop' : own(place(o))}</span>{noteParts(o.notes ?? '').text && <small>{noteParts(o.notes ?? '').text}</small>}<em>{o.has_price_on_request ? 'Ask the shop for the price' : `To collect ${money(Number(o.total))}`}</em></p></div>
+  );
+  return (
+    <dialog class="dk-move dk-labels" ref={box} onClose={onClose} aria-labelledby="dk-parcel-title">
+      <div>
+        <header><h2 id="dk-parcel-title">{rows.length === 1 ? 'Label for the parcel' : `Labels for ${rows.length} parcels`}</h2><button class="btn small quiet" type="button" onClick={() => box.current?.close()}>Close</button></header>
+        <p class="soft">Stick it on the parcel, and the driver knows where it goes and what to collect.</p>
+        <div class="dk-parcels">{rows.map(label)}</div>
+        <footer><span /><button class="btn lime" type="button" onClick={() => print()}>Print {rows.length === 1 ? 'the label' : `${rows.length} labels`}</button></footer>
+      </div>
+      <div class="dk-sheet" aria-hidden="true">{rows.map(label)}</div>
+    </dialog>
+  );
+}
+
+/** What staff should know before they confirm: the same person has another open order, or did not take the last ones. */
+export function Watch({ order: o, orders }: { order: Order; orders: Order[] }) {
+  if (o.status !== 'pending') return null;
+  const theirs = orders.filter((x) => x.number !== o.number && fullNumber(x.phone) === fullNumber(o.phone));
+  const open = theirs.filter((x) => ['pending', 'confirmed'].includes(x.status)), lost = theirs.filter((x) => x.status === 'cancelled').length;
+  if (!open.length && lost < 2) return null;
+  return <p class="notice">{open.length > 0 && <>This number has {open.length === 1 ? 'another open order' : `${open.length} other open orders`}: {open.slice(0, 3).map((x, i) => <>{i > 0 && ', '}<a class="link num" href={linkTo('Orders', '', x.number)}>{x.number}</a></>)}. Ask whether they want all of it. </>}{lost > 1 && `${lost} orders of this number were cancelled before.`}</p>;
 }
 
 /** Where it goes and whom to call, put right as long as it is not there yet. The total stays: another delivery area is a price, and that is agreed by phone. */

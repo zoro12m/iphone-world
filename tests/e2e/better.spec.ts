@@ -166,7 +166,7 @@ test.describe('the desk', () => {
   });
   test('many prices go up together and come back with one tap', async ({ page, request }) => {
     await asOwner(request);
-    const word = `Zq${crypto.randomUUID().slice(0, 5)}`, made = await Promise.all([20, 30].map((price, i) => newProduct(request, { name_en: `${word} ${i}`, price })));
+    const word = `Zq${crypto.randomUUID().slice(0, 5)}`, made = await Promise.all([0, 20, 30].map((price, i) => newProduct(request, { name_en: `${word} ${i}`, price })));
     const prices = async () => (await (await request.get(`${rest}/products?name_en=like.${word}*&select=price&order=price`, { headers })).json()).map((p: { price: number }) => Number(p.price));
     try {
       await signIn(page);
@@ -176,14 +176,16 @@ test.describe('the desk', () => {
       await page.getByRole('button', { name: 'Change many prices' }).click();
       const form = page.getByRole('dialog');
       await form.getByLabel('By how much').fill('10');
+      // One that has no price yet stays as it is. It must never keep the others from getting their old price back.
+      await expect(form).toContainText('1 is on sale or without a price');
       await form.getByRole('button', { name: 'Change 2 prices' }).click();
       await expect(form).toContainText('2 products have a new price');
-      expect(await prices()).toEqual([22, 33]);
+      expect(await prices()).toEqual([0, 22, 33]);
       await form.getByRole('button', { name: 'Put the old prices back' }).click();
-      await expect.poll(prices).toEqual([20, 30]);
+      await expect.poll(prices).toEqual([0, 20, 30]);
     } finally {
       await request.delete(`${rest}/products?name_en=like.${word}*`, { headers });
-      expect(made).toHaveLength(2);
+      expect(made).toHaveLength(3);
     }
   });
 });

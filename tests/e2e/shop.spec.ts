@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { addToBag, asOwner, cards, choose, expect, newProduct, phoneNumber, rest, restHeaders, test } from './helpers';
+import { addToBag, asOwner, cards, choose, expect, newProduct, phoneNumber, rest, restHeaders, signIn, test } from './helpers';
 
 /** One card, by the address of its product: a new and a pre-owned iPhone can have the same name. */
 const cardOf = (page: Page, slug: string) => cards(page).filter({ has: page.locator(`.name a[href="/shop/${slug}"], .name a[href^="/shop/${slug}?"]`) });
@@ -164,6 +164,20 @@ test('a broken phone is worth something too, and the way to another one keeps th
   await expect(page.getByRole('heading', { name: 'We have your request' })).toBeVisible();
   const number = (await page.locator('.ti-done strong').innerText()).trim();
   expect(await (await request.post('/api/track', { data: { number, phone } })).json()).toMatchObject({ wanted: label, status: 'requested' });
+});
+
+test('the people of the shop are not counted as visitors, on the device they use for the desk', async ({ page }) => {
+  const sent: string[] = [];
+  await page.exposeFunction('heard', (text: string) => { sent.push(text); });
+  await page.addInitScript(() => { navigator.sendBeacon = (_, data) => { void (data as Blob).text().then((window as unknown as { heard(text: string): void }).heard); return true; }; });
+  await page.goto('/shop/usb-c-cable');
+  await expect.poll(() => sent.map((s) => JSON.parse(s).event).sort()).toEqual(['look', 'visit']);
+  await signIn(page);
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto('/shop/magsafe-charger');
+  await page.waitForLoadState('networkidle');
+  await page.evaluate(() => new Promise((done) => { requestIdleCallback(() => setTimeout(done, 100)); }));
+  expect(sent).toHaveLength(2);
 });
 
 test('a search without an answer and a visit to the bag are counted once, without anybody in it', async ({ page, request }) => {

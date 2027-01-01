@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Page } from '@playwright/test';
-import { addToBag, allOfIt, choose, deskAddress, expect, newProduct, open, phoneNumber, room, rest, restHeaders, signIn, test } from './helpers';
+import { addToBag, allOfIt, choose, deskAddress, expect, newProduct, open, openGood, phoneNumber, rest, restHeaders, room, signIn, test } from './helpers';
 
 /** The order, repair or trade-in that is open next to the list. */
 const pane = (page: Page) => page.locator('.dk-pane');
@@ -162,7 +162,7 @@ test('staff never receive what goods cost or what the shop earns, and cannot wip
   expect((await helper.request.post('/api/staff/desk', { data: { type: 'product', id: p.id, product: { ...p.product, price: 21, cost_price: 1 } } })).ok()).toBe(true);
   await there.reload();
   await open(there, 'Products');
-  await there.locator('.dk-good', { hasText: p.name_en }).click();
+  await openGood(there, p.name_en);
   await expect(there.locator('.dk-edit').getByLabel('Price in $')).toHaveValue('21');
   await expect(there.locator('.dk-edit').getByLabel(/cost/i)).toHaveCount(0);
   await helper.close();

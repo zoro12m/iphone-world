@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
 import { fakeCamera, madeUpBarcode, photoOf } from '../support/barcode';
-import { asOwner, expect, newProduct, rest, restHeaders, signIn, test } from './helpers';
+import { asOwner, expect, newProduct, openGood, rest, restHeaders, signIn, test } from './helpers';
 
 const wide = { width: 1280, height: 900 };
 const box = (page: Page, name: string) => page.getByRole('dialog', { name, exact: true });
@@ -124,7 +124,7 @@ test('a short code finds a product in every search, and can be changed', async (
   const made = products.find((x: { id: number }) => x.id === p.id).code as string;
   const mine = `ZZ${crypto.randomUUID().slice(0, 5)}`.toUpperCase();
   await page.getByLabel('Find a product').fill(made);
-  await page.locator('.dk-good', { hasText: p.name_en }).click();
+  await openGood(page, p.name_en);
   const form = box(page, `Edit ${p.name_en}`);
   await form.getByLabel('Short code').fill(products.find((x: { id: number }) => x.id === other.id).code);
   await form.getByRole('button', { name: 'Save product' }).click();
@@ -176,7 +176,7 @@ test('the form of a product keeps its barcodes, refuses those of others, and pri
   const { products } = await (await page.request.get('/api/staff/desk')).json();
   expect(products.find((x: { id: number }) => x.id === p.id).codes).toEqual([{ code: mine, storage: '256 GB', color: '' }]);
 
-  await page.locator('.dk-good', { hasText: p.name_en }).click();
+  await openGood(page, p.name_en);
   await form.getByRole('button', { name: 'Print labels' }).click();
   const labels = box(page, 'Print labels');
   await expect(labels.getByRole('img', { name: 'QR code' })).toBeVisible();

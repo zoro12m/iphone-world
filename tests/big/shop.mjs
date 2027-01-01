@@ -97,8 +97,8 @@ if (process.argv[1]?.endsWith('shop.mjs')) {
     ok(!r.text.includes('cost_price') && !r.text.includes('"cost"') && !(w.codes[0] && r.text.includes(w.codes[0].code)), `${n} tells a cost or a barcode`);
     const json = /<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/.exec(r.text)?.[1];
     // A price on request stands nowhere in the page, not even where only a curious person looks.
-    if (w.price_on_request) return ok(!json && seen.includes('Ask for price') && !/&quot;(price|compareAt)&quot;:\[0,[1-9]|&quot;storagePrices&quot;:\[0,\{&quot;/.test(r.text), `${n} is on request, and tells a price`);
-    let about = null; try { about = JSON.parse(json); } catch { /* Said below. */ }
+    if (w.price_on_request) return ok(!/"(price|offers)"/.test(json ?? '') && seen.includes('Ask for price') && !/&quot;(price|compareAt)&quot;:\[0,[1-9]|&quot;storagePrices&quot;:\[0,\{&quot;/.test(r.text), `${n} is on request, and tells a price`);
+    let about = null; try { const all = JSON.parse(json); about = all['@graph'] ? all['@graph'].find((x) => /^Product/.test(x['@type'])) : all; } catch { /* Said below. */ }
     if (!ok(about, `${n} has nothing for search engines`)) return;
     const offers = (about.hasVariant ?? [about]);
     same(offers.length, Math.max(1, w.storage_options.length) * Math.max(1, w.colors.length), `${n}: how many there are to choose from`);

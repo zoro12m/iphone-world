@@ -23,8 +23,8 @@ function Box({ label, now, words, onSave }: { label: string; now: string; /** Te
   useEffect(() => { if (!busy && again.current) { again.current = false; keep(); } }, [busy]);
   const keep = () => {
     if (busy) { again.current = true; return; }
-    // A sign that is no number reads as an empty box, and an empty box takes the price away.
-    const odd = box.current!.validity.badInput;
+    // A sign that is no number reads as an empty box, and an empty box takes the price away. Whoever goes on while they type has left the box already: what it held is still saved.
+    const odd = box.current?.validity.badInput ?? false;
     const same = words ? text.trim() === now : num(text) === num(now);
     if (same && !odd && !message) return;
     void run(async () => {
