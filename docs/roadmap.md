@@ -231,9 +231,9 @@ Updated 1 January 2027. Change this file in the same commit as the work it descr
 - Tests: 260 for the database and the rules behind the shop, 258 in the browser on desktop and phone, including an accessibility
   scan of every page and every part of the staff desk, and the big check in `tests/big/`
 
-- **A second round of checks and changes, 1 January 2027. In the trial copy only: it waits for the owner's yes, together with the large check under it.** The owner asked for still more checks and for whatever else makes the site
+- **A second round of checks and changes, 1 January 2027. Live since 05:54 UTC that day, with the owner's yes, together with the large check under it.** The owner asked for still more checks and for whatever else makes the site
   better. New kinds of checks this time: a hand that taps at random, a browser that keeps nothing or kept rubbish, 5,000 products and 50,000 orders, every address as a guest, as staff and as the owner, requests nobody should send, words
-  made by chance, and whole orders with a connection that is lost, taps that come twice and prices that change in between. It needs one more migration, `20270101055154_customers_answer.sql`:
+  made by chance, and whole orders with a connection that is lost, taps that come twice and prices that change in between. It came with one more migration, `20270101055154_customers_answer.sql`:
   - **Customers settle things by themselves.** Each order, repair and trade-in has a link of its own. It opens the right page without typing anything, and there they cancel what nobody has started, or say yes or no to a price or an offer.
     The desk hears it at once. The ready messages for WhatsApp carry that link
   - Whoever left the page while the truck was still driving found a full bag again and could have ordered twice. The bag is empty now as soon as the order is in. A phone number can have five open orders a day, and the desk shows the others that are open
@@ -248,8 +248,8 @@ Updated 1 January 2027. Change this file in the same commit as the work it descr
   - The checks: about 236,000, most of them made by a machine out of chance, 40,000 of them the big check with 560 products. 312 tests for the rules and the database, and 296 in the browser pass, 1 is skipped on purpose
   - Left out on purpose: a bag that can be shared by link, and a description that writes itself, because the page says already what is known
 
-- **A large check of the whole site, and what it asked for, 31 December 2026. In the trial copy only: it waits for the owner's yes.** The owner asked for more than 3,000 checks, for more than
-  500 ideas, and then for all changes that can be made without them, in the trial copy. 17,888 new checks found 914 things that were not right, next to the tests there were. It needs one migration, `20270101055044_prices_together.sql`:
+- **A large check of the whole site, and what it asked for, 31 December 2026. Live since 1 January 2027, with the owner's yes.** The owner asked for more than 3,000 checks, for more than
+  500 ideas, and then for all changes that can be made without them, in the trial copy. 17,888 new checks found 914 things that were not right, next to the tests there were. It came with one migration, `20270101055044_prices_together.sql`:
   - Phone numbers: `71/123456`, `76.123.456` and Arabic digits are accepted and written in one way, numbers nobody can have are not, and a mistake shows when somebody leaves the field
   - Search understands slips of the finger, `iphone15`, words such as cover or refurbished, Arabic words, also in Latin letters ("sha7en"), prices ("under 400", "cheapest") and references. Without an answer it offers to ask the shop. The search box and the page of the shop use the same rules (`src/lib/words.ts`)
   - The shop: filters by condition, brand, model and battery, sorting by newest and by battery, and what is chosen stands above the list, each to be taken away with one tap. "Which iPhone" comes first

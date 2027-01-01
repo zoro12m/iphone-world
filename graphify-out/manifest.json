@@ -552,9 +552,9 @@
     "semantic_hash": ""
   },
   "docs/roadmap.md": {
-    "mtime": 1798771859.4238572,
-    "seen": 1798771906.331159,
-    "ast_hash": "e6fc26ab8e22ea6fbcc4bcb429cf93a7",
+    "mtime": 1798782977.4471452,
+    "seen": 1798782989.6503494,
+    "ast_hash": "413e69e8c8a794efbca109828a84c7ab",
     "semantic_hash": ""
   },
   "public/apple-touch-icon.png": {
@@ -1260,9 +1260,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798771859.4264271,
-    "seen": 1798771906.3311608,
-    "ast_hash": "6911b93fd06311c2f50df5062d71c444",
+    "mtime": 1798782983.391865,
+    "seen": 1798782989.6503503,
+    "ast_hash": "0705255b3dc8504eba1b9ba92141b9a1",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {
@@ -2555,12 +2555,6 @@
     "ast_hash": "43822bed7ee3307c5a82744455394a05",
     "semantic_hash": ""
   },
-  "supabase/migrations/20261231213000_prices_together.sql": {
-    "mtime": 1798752577.6935925,
-    "seen": 1798753817.654362,
-    "ast_hash": "c949cc2f03b63b5c5dde3716f9259a52",
-    "semantic_hash": ""
-  },
   "tests/e2e/better.spec.ts": {
     "mtime": 1798771434.7284546,
     "seen": 1798771906.3310218,
@@ -2657,12 +2651,6 @@
     "ast_hash": "6cb31299df3bac518f196bb1becafd60",
     "semantic_hash": ""
   },
-  "supabase/migrations/20270101090000_customers_answer.sql": {
-    "mtime": 1798770538.6893044,
-    "seen": 1798771906.3309855,
-    "ast_hash": "f0cb60ee5cca89aad49d79e48d263fda",
-    "semantic_hash": ""
-  },
   "tests/e2e/journeys.spec.ts": {
     "mtime": 1798770529.6229515,
     "seen": 1798771906.3310392,
@@ -2691,6 +2679,18 @@
     "mtime": 1798769982.5869718,
     "seen": 1798771906.3311214,
     "ast_hash": "2239c832d1209a2d163fb91da82d23c6",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20270101055044_prices_together.sql": {
+    "mtime": 1798752577.6935925,
+    "seen": 1798782989.6502314,
+    "ast_hash": "c949cc2f03b63b5c5dde3716f9259a52",
+    "semantic_hash": ""
+  },
+  "supabase/migrations/20270101055154_customers_answer.sql": {
+    "mtime": 1798770538.6893044,
+    "seen": 1798782989.6502333,
+    "ast_hash": "f0cb60ee5cca89aad49d79e48d263fda",
     "semantic_hash": ""
   }
 }
