@@ -72,7 +72,7 @@ What the newest work touches:
 | `src/client/film.ts`, `film-maker.ts`, `src/lib/video.ts`, `films.ts`, `src/pages/api/staff/video.ts`, `src/pages/video/` | The video of a product: made small in the browser, kept in Cloudflare KV, shown in parts |
 | `supabase/migrations/20261231063242_not_mjamrak.sql`, `src/lib/firestore.ts`, `src/islands/DeskLedger.tsx` | Phones that are not mjamrak |
 | `src/islands/desk-parts.tsx` (`useMore`), `src/lib/bidi.ts` | Long lists in parts, names in Arabic next to numbers |
-| `src/lib/enlarge.ts`, `src/client/studio.worker.ts` | A small photo becomes large enough for the shop |
+| `src/lib/enlarge.ts`, `src/client/studio-work.ts`, `src/lib/pictures.ts`, `src/pages/api/staff/larger.ts` | Every photo in high resolution: made larger at Cloudflare, held against the one it came from |
 | `tests/big/` | The big check, with its own README |
 | `src/styles/shop.css`, `src/layouts/Page.astro` | **The look of the shop**, for pages with the class `site` on `<html>`. The desk is not one of them |
 | `src/lib/card.ts`, `src/components/CardLook.astro` | The card of a product, written once for every list |
@@ -130,6 +130,8 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 `design-test-3/` too. New there: `src/repair-message.tsx` (a repair as one message), `cut/` (the shop's own photos without their coloured walls, and the two scripts that make them), a new `src/style.css` from the first line on, and in `check.mjs` a part that measures whether the cards of a row have one height and their prices and buttons one line.
 
 ## 4. What changed
+
+**1 January 2027, night: every photo in high resolution. Put live the same night, with the owner's yes ("once you are sure of it, put it live").** The owner wants each photo to be made better always, with a high resolution. What changed: [docs/roadmap.md](docs/roadmap.md), the same list, number 9. No database change. **Not seen yet: what the real network of Cloudflare draws.** The one on this machine only stretches, and the tests were done with another network of the same family (Real-ESRGAN). If the real one refuses, the desk goes on by itself with plain arithmetic, as since this evening. So look at the first small photo after it is live, and at the log for `larger_failed`.
 
 **1 January 2027, evening: no photo is refused for its size any more. Live since 20:22 UTC, commit `1fdd466`, with the owner's yes.** The owner added a picture of 447 by 447 pixels to a new arrival of their own, and the desk said no because it wanted 500. They asked to solve this, and everything like it, completely. What changed: [docs/roadmap.md](docs/roadmap.md), the same list, number 8. No database change. Tried with the very picture the owner had chosen (it is not in the repository), and with photos of 24 pixels, a strip, an SVG, a file that is no photo, and a small video. Cloudflare's own cutting out was made up in these tests, as always here: nobody has seen yet how it cuts that picture. Afterwards, on the live site and only reading: the main pages answer, and its own worker made the 447 pixels into 1200 in half a second. 390 tests for the database and the rules and 352 in the browser pass, 1 is skipped on purpose. The trial copy does not have it.
 

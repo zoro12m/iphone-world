@@ -12,7 +12,7 @@ export const cuts: Record<string, { file: string; row?: number }> = {
   '1670cb2d-61db-4a52-88c3-e80eaad4cc5f': { file: 'pad' },
 };
 /** The name of an uploaded photo, without its size and its kind. */
-export const photoName = (url: string) => url.slice(url.lastIndexOf('/') + 1).replace(/(-\d+w)?\.\w+$/, '');
+export const photoName = (url: string) => url.slice(url.lastIndexOf('/') + 1).replace(/(-\d+wm?)?\.\w+$/, '');
 /** The copy of a photo without its wall, when there is one. A photo that is such a copy already is its own. */
 export const cutOf = (url: string) => cuts[photoName(url)] ?? Object.values(cuts).find((c) => url === `/cut/${c.file}.webp`);
 /** The same photo a second time, in front of another wall. Next to the one without a wall it says nothing new. */

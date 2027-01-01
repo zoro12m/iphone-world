@@ -9,7 +9,7 @@ const YEAR = 31_536_000;
  * the browser keep it for a year. Only names the desk gives a photo are looked up.
  */
 export const GET: APIRoute = async ({ params, cache }) => {
-  const [, type] = /^[0-9a-f-]{36}(?:-\d{3,4}w)?\.(webp|jpg|png|avif)$/.exec(params.name ?? '') ?? [];
+  const [, type] = /^[0-9a-f-]{36}(?:-\d{3,4}wm?)?\.(webp|jpg|png|avif)$/.exec(params.name ?? '') ?? [];
   if (!type || !isConfigured()) return new Response(null, { status: 404 });
   try {
     const photo = await readPhoto(params.name!);

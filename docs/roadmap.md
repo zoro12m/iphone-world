@@ -377,6 +377,9 @@ and shows once it is there.
 8. **The desk refuses no photo for its size any more**, the same evening. The owner added the picture of an iPhone with 447 pixels to the banner, and the desk wanted 500. A small photo now grows by plain arithmetic, without anything made up,
    and a line under it says that it looks a little soft. The same kind of refusal is gone everywhere: products, the banner, the photos of the shop, a heavy photo, an SVG, a very small or very short video, and a video that a phone
    made larger than asked. Among many photos the desk names the one that is no photo. What is still refused, and has to be: a file that is no photo or no video, and a video when the free 500 MB for all of them are full
+9. **Every photo in high resolution**, the same night, because the owner asked for it: always better, always sharp. All photos of products now come out with 2000 pixels instead of at most 1600, however small they came. A small one
+   is made sharp by a network of Cloudflare, free of charge, and then held against the photo it came from, so nothing is on it that was not there. A phone gets a size of its own in the middle, so no page became heavier.
+   How: [how-it-works.md](how-it-works.md)
    Found by the tests on the way, both older than this: with much larger letters "Ask for price" ran out of its card, and an order that waited for the internet could still go out when somebody said no in the very moment the
    connection came back
 
@@ -425,7 +428,7 @@ the iPhone 17 and 18 are chosen but not downloaded yet: the library limits how o
   of the scheduled job from about 5,000 orders on
 - The same 1 GB also holds the videos of the products. A minute takes at most 10 MB, a usual one of 20 seconds about 5. All together may take 500 MB, so the copies always have room. Reading is free up to 100,000 times a day, and a phone asks a
   few times for each video. When the store is full, it refuses and does not charge
-- Cloudflare Images, for backgrounds of product photos: 5,000 photos a month. Then it answers with an error until the next month and does not charge, as long as nobody buys its paid plan.
+- Cloudflare Images, for backgrounds of product photos and for making small ones sharp: 5,000 pictures a month, so at least 2,500 photos. Then it answers with an error until the next month and does not charge, as long as nobody buys its paid plan.
   Photos then stay as they are, and the desk says why
 - Supabase also counts what it sends out: 5 GB a month, and 5 GB more for what its own cache answers. Above that it stops the project until the next month, or until somebody pays. Photos were
   the one thing that could reach it, so the shop shows them from its own address and Cloudflare asks Supabase for each one only now and then

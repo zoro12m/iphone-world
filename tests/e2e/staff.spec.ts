@@ -46,7 +46,7 @@ test('a photo from an iPhone arrives small, and lists show a smaller copy of it'
     await editor.getByLabel('Name', { exact: true }).fill(name);
     await editor.getByLabel('Price in $').fill('19.5');
     await editor.locator('input[type=file][accept^=image]').setInputFiles(files);
-    await expect(editor.locator('.dk-photos img')).toHaveCount(files.length);
+    await expect(editor.locator('.dk-photos img')).toHaveCount(files.length, { timeout: 30_000 });
     await editor.getByRole('button', { name: 'Save product' }).click();
     await expect(editor).toHaveCount(0);
     return `/shop/${name.toLowerCase().replaceAll(' ', '-')}`;
@@ -62,9 +62,12 @@ test('a photo from an iPhone arrives small, and lists show a smaller copy of it'
 
   const photo = 'public/photos/iphone-16-pro-natural.webp';
   const one = await shown(await pictures([photo]));
-  expect(one.large).toMatch(/^\/img\/[0-9a-f-]{36}-1000w\.webp$/);
-  expect(one.set).toBe(`${one.large.replace('1000w', '640w')} 640w, ${one.large} 1000w`);
-  const [large, copy] = await Promise.all([size(one.large), size(one.large.replace('1000w', '640w'))]);
+  // Twice as large as it came, one for phones, and a small one for lists.
+  expect(one.large).toMatch(/^\/img\/[0-9a-f-]{36}-2000wm\.webp$/);
+  expect(one.set).toBe(`${one.large.replace('2000wm', '640w')} 640w, ${one.large.replace('2000wm', '1320w')} 1320w, ${one.large} 2000w`);
+  const [large, middle, copy] = await Promise.all([size(one.large), size(one.large.replace('2000wm', '1320w')), size(one.large.replace('2000wm', '640w'))]);
+  expect(middle.type).toBe('image/webp');
+  expect(middle.bytes).toBeLessThan(large.bytes);
   expect(large).toMatchObject({ type: 'image/webp', kept: 'public, max-age=31536000, immutable' });
   expect(copy.bytes).toBeLessThan(large.bytes);
 
@@ -75,13 +78,15 @@ test('a photo from an iPhone arrives small, and lists show a smaller copy of it'
     HTMLCanvasElement.prototype.toBlob = function (done, type, quality) { real.call(this, done, type === 'image/webp' ? 'image/png' : type, 1 - (1 - quality!) ** 1.6); };
   });
   const two = await shown(await pictures(['public/photos/iphone-16-pro-natural-2.webp', 'public/apple-touch-icon.png']));
-  expect(two.large).toMatch(/^\/img\/[0-9a-f-]{36}-1000w\.jpg$/);
-  const [largeJpeg, copyJpeg] = await Promise.all([size(two.large), size(two.large.replace('1000w', '640w'))]);
+  expect(two.large).toMatch(/^\/img\/[0-9a-f-]{36}-2000wm\.jpg$/);
+  const [largeJpeg, middleJpeg, copyJpeg] = await Promise.all([size(two.large), size(two.large.replace('2000wm', '1320w')), size(two.large.replace('2000wm', '640w'))]);
   expect(largeJpeg).toMatchObject({ type: 'image/jpeg' });
   // Nobody waits for a photo longer because it was added with an iPhone.
-  expect(largeJpeg.bytes).toBeLessThan(150_000);
+  expect(middleJpeg.bytes).toBeLessThan(150_000);
+  // And this is only for who looks closer.
+  expect(largeJpeg.bytes).toBeLessThan(400_000);
   expect(copyJpeg.bytes).toBeLessThan(80_000);
-  // One that is still small after it grew, here from 180 to 540 pixels, has one size.
+  // One that is still small after it grew, here from 180 to 720 pixels, has one size.
   expect(await page.locator('img[src^="/img/"]:not([src*="w."])').count()).toBeGreaterThan(0);
 
   // Only photos of the shop come from this address.

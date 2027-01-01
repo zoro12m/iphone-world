@@ -25,8 +25,8 @@ describe('the product in a photo without a background', () => {
     expect(place(find([40, 30, 10, 10])!, 1000, 800)).toMatchObject({ side: 500, scale: expect.closeTo(3.5, 1) });
     expect(place(find([20, 10, 60, 60])!, 1000, 800).scale).toBeCloseTo(1, 2);
     const large = place(find([5, 5, 90, 70])!, 4000, 3200);
-    expect(large.side).toBe(1600);
-    expect(large.scale).toBeCloseTo((1600 * share(3600 / 2800)) / 3600, 3);
+    expect(large.side).toBe(2000);
+    expect(large.scale).toBeCloseTo((2000 * share(3600 / 2800)) / 3600, 3);
   });
 
   it('takes as much of the square as makes all of them look equally large', () => {

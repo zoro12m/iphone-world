@@ -167,9 +167,10 @@ export function straighten(p: Pixels, side: number, corners: Corners, long: (rat
   const box = { x: Math.round((side - w) / 2), y: Math.round((side - h) / 2), w, h }, from = origin(box, corners), { src, bare } = runOn(p, side), out = new Uint8ClampedArray(p.length), solid = new Float32Array(side * side), empty = new Float32Array(side * side);
   const rim = Math.round(w * 0.03), x0 = Math.max(0, box.x - rim), x1 = Math.min(side, box.x + w + rim), y0 = Math.max(0, box.y - rim), y1 = Math.min(side, box.y + h + rim);
   // Between four pixels on each side, so writing on a box stays sharp.
-  const weights = (t: number) => [((-t + 2) * t - 1) * t * 0.5, ((3 * t - 5) * t * t + 2) * 0.5, ((-3 * t + 4) * t + 1) * t * 0.5, (t - 1) * t * t * 0.5];
+  const wx = new Float64Array(4), wy = new Float64Array(4), weigh = (into: Float64Array, t: number) => { into[0] = ((-t + 2) * t - 1) * t * 0.5; into[1] = ((3 * t - 5) * t * t + 2) * 0.5; into[2] = ((-3 * t + 4) * t + 1) * t * 0.5; into[3] = (t - 1) * t * t * 0.5; };
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-    const q = from(x + 0.5, y + 0.5), fx = Math.floor(q.x - 0.5), fy = Math.floor(q.y - 0.5), wx = weights(q.x - 0.5 - fx), wy = weights(q.y - 0.5 - fy), i = (y * side + x) * 4;
+    const q = from(x + 0.5, y + 0.5), fx = Math.floor(q.x - 0.5), fy = Math.floor(q.y - 0.5), i = (y * side + x) * 4;
+    weigh(wx, q.x - 0.5 - fx); weigh(wy, q.y - 0.5 - fy);
     let red = 0, green = 0, blue = 0, full = 0;
     for (let v = 0; v < 4; v++) {
       const row = clamp(fy + v - 1, 0, side - 1) * side;

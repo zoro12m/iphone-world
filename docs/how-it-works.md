@@ -647,19 +647,26 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
   (`photo-reader.worker.ts`, with libheif, 0.5 MB, loaded the first time it is needed) makes a JPEG of it. It reads tile by tile, so a photo of 200 megapixels takes 17 MB of memory and not 1.4 GB.
   A photo over 10 MB is opened smaller at once. When a file cannot be opened, the message names its kind and size, so a screenshot is enough to find out why.
   The licence of the reader is in `public/licences/libheif.txt`
-- A photo added in the desk is made smaller in the browser (`src/client/photos.ts`) and sent twice under one number: `<id>-1200w` for the page of the product and
-  `<id>-640w` for lists. The number is its short side. Safari cannot write WebP, so an iPhone sends JPEG, and packs a finished photo
-  again until it has at most 0.1 byte for each pixel: its JPEGs were four times too large. The database keeps the address at Supabase, and
-  `photos.ts` turns it into `/img/<name>`, which `src/pages/img/[name].ts` reads from Supabase once and Cloudflare then keeps. `src/lib/photo-size.ts` knows the copies.
-  Photos from before have one size, and still show
-- **No photo is refused for its size or its kind** (1 January 2027). One whose longer side has fewer than about 920 pixels is made larger first, up to three times and up to 1200 pixels, in the worker beside the page (`src/lib/enlarge.ts`):
-  plain arithmetic, no model that makes things up, and no pixel gets lighter or darker than the ones it came from. So its edges are cut out as finely as those of any other photo, and it stands in the shop as sharply as it can.
-  The same happens to the part inside a frame. Under 500 pixels the desk says under the photo that it looks a little soft, and that it can be changed later. A photo that would weigh more than 4 MB is packed again until it does not.
-  What only shows on a page, like an SVG, goes in as a picture of itself. Among many photos, one that is no photo is named, and the others go in
+- A photo added in the desk is worked on in the browser (`src/client/photos.ts`) and sent in up to three sizes under one number: `<id>-2000wm` for who looks closer, `<id>-1320w` for the page of the
+  product on a phone, and `<id>-640w` for lists. The number is its short side, and the `m` says that there is one in the middle. Photos from before are called `<id>-1200w`, have no middle one, and still show. So do
+  those with one size. All three weigh about 200 KB together. Safari cannot write WebP, so an iPhone sends JPEG, and packs a finished photo again until it has at most 0.08 byte for each pixel: its JPEGs were four
+  times too large. The database keeps the address at Supabase, and `photos.ts` turns it into `/img/<name>`, which `src/pages/img/[name].ts` reads from Supabase once and Cloudflare then keeps.
+  `src/lib/photo-size.ts` knows the copies
+- **Every photo ends up in the same high resolution, 2000 pixels** (1 January 2027), and none is refused for its size or its kind:
+  1. One whose longer side has fewer than 1600 pixels goes to `/api/staff/larger`, where Cloudflare Images makes it up to four times as large (`upscale: 'generate'`, a network called ESRGAN). That counts as one of the 5,000 free
+     pictures a month, like a background, and never costs anything: after that it stops until the next month
+  2. Such a network draws what it has seen elsewhere. In our tests it gave the cloth of a speaker stripes. So the browser holds the answer against the photo it came from (`trueTo` in `src/lib/enlarge.ts`): made small
+     again it has to be the same photo, and no place may be darker or lighter than what was around it. A scratch comes back, a wrong colour goes back, stripes disappear, and the sharp edges stay. Measured with eight photos that
+     were made small on purpose, the result is closer to the real one than the network alone (33.6 against 30.3 dB) and than plain arithmetic (33.3), and it has clean edges
+  3. When no answer comes, the browser makes it larger by plain arithmetic (`enlarge`). Then the photo is softer, and the desk says so
+  4. An item that is small in a large photo goes the same way, alone. Its colours come from the photo as it was taken, and no more from what Cloudflare sent back without the background
+  5. A browser that makes a photo smaller takes some of its bite. Each finished size gets it back (`crisp`), without anything glowing at the edges and without more grain
+  Under 500 pixels the desk asks to look at the photo once. A photo that would weigh more than 4 MB is packed again until it does not. What only shows on a page, like an SVG, goes in as a picture of itself.
+  Among many photos, one that is no photo is named, and the others go in
 - The background of every new photo goes away by itself, so the shop shows only the item. The browser sends the photo to `/api/staff/cutout`, where Cloudflare Images takes everything
   away that is not the product. Nothing is kept there. Then the browser finds the product, leaves out crumbs, cleans the edges of the old colour and puts it in the middle of a square, so all
   products of a list look equally large (`src/lib/cutout.ts`)
-- After that the photo goes through the studio (`src/lib/studio.ts`), in a worker beside the page (`src/client/studio.worker.ts`), so the desk never stands still. A browser that does not allow that does it in the page. It costs nothing. In this order:
+- After that the photo goes through the studio (`src/lib/studio.ts`), in a worker beside the page (`src/client/studio.worker.ts`, the work itself is in `studio-work.ts`), so the desk never stands still. A browser that does not allow that does it in the page. It costs nothing. In this order:
   1. A thing with four straight sides, such as a phone, a case or a box, is pulled straight, as if the camera had been right above it. A line goes through most of the points of each side, so a button or a
      finger does not count. Headphones, cables, speakers and anything seen at a slant stay as they lie. So does a phone with a piece missing where a hand was, and one that runs out of its
      photo: it would look like a short phone otherwise

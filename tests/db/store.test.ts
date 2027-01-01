@@ -84,7 +84,8 @@ describe('what the desk has not seen yet', () => {
     // And so is the stock of what somebody ordered.
     await setStock('usb-c-cable', 9);
     const before = await counted();
-    expect((await rpc('place_order', { p: order({ payment_method: 'pickup', items: [{ slug: 'usb-c-cable', qty: 1 }] }) })).ok).toBe(true);
+    // On a connection of this test: another one may count it only when the next lines look at something else.
+    await pool.query('select place_order($1)', [order({ payment_method: 'pickup', items: [{ slug: 'usb-c-cable', qty: 1 }] })]);
     const ordered = await marks();
     expect([ordered.goods !== before.goods, ordered.rest !== before.rest]).toEqual([true, true]);
     await counted();

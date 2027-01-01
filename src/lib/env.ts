@@ -14,10 +14,10 @@ interface Store {
   list<T>(options: { prefix: string; cursor?: string }): Promise<{ keys: { name: string; metadata?: T }[]; list_complete?: boolean; cursor?: string }>;
 }
 
-/** The part of Cloudflare Images that takes a background away. */
+/** The part of Cloudflare Images that takes a background away, and makes a photo larger and sharper. */
 interface Pictures {
   input(photo: ReadableStream<Uint8Array>): {
-    transform(how: { segment: 'foreground' }): { output(as: { format: 'image/webp'; quality: number }): Promise<{ image(): ReadableStream<Uint8Array> }> };
+    transform(how: { segment: 'foreground' } | { width: number; height: number; fit: 'contain'; upscale: 'generate' }): { output(as: { format: 'image/webp'; quality: number }): Promise<{ image(): ReadableStream<Uint8Array> }> };
   };
 }
 
@@ -39,7 +39,7 @@ export const env = bindings as unknown as {
   BACKUPS?: Store;
   /** The films of products, which everybody may see: src/lib/films.ts. */
   FILMS?: Store;
-  /** Only for src/pages/api/staff/cutout.ts. */
+  /** Only for src/lib/pictures.ts. */
   IMAGES?: Pictures;
   LIMIT_WRITES?: RateLimiter;
   LIMIT_LOOKUPS?: RateLimiter;

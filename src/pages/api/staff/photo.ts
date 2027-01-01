@@ -3,8 +3,8 @@ import { photoIn, photoTypes } from '~/lib/photo-file';
 import { requireStaff } from '~/lib/staff';
 import { uploadPhoto } from '~/lib/supabase';
 
-/** The two sizes of a photo arrive one after the other under one name: see src/lib/photo-size.ts. */
-const named = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}-\d{3,4}w$/;
+/** The sizes of a photo arrive one after the other under one name: see src/lib/photo-size.ts. */
+const named = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}-\d{3,4}wm?$/;
 
 /** The browser shrinks the photo first, which protects the free plan's 1 GB of storage. */
 export const POST = endpoint('LIMIT_STAFF', async (ctx) => {

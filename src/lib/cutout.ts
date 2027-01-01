@@ -65,20 +65,29 @@ export function findSubject(pixels: Pixels, w: number, h: number): Subject | nul
   };
 }
 
-/** The sum of every pixel and its neighbours up to `r` away, first along the rows and then along the columns. */
+/** The sum of every pixel and its neighbours up to `r` away, first along the rows and then along the columns. All columns go down together, because a phone reads a picture much faster row by row. */
 export function around(from: Float32Array, w: number, h: number, r: number): Float32Array {
-  const rows = new Float32Array(from.length), out = new Float32Array(from.length);
-  const slide = (a: Float32Array, b: Float32Array, at: number, step: number, length: number) => {
+  const rows = new Float32Array(from.length), out = new Float32Array(from.length), sums = new Float64Array(w);
+  for (let y = 0; y < h; y++) {
+    const at = y * w;
     let sum = 0;
-    for (let i = 0; i < Math.min(r, length); i++) sum += a[at + i * step];
-    for (let i = 0; i < length; i++) {
-      if (i + r < length) sum += a[at + (i + r) * step];
-      if (i - r > 0) sum -= a[at + (i - r - 1) * step];
-      b[at + i * step] = sum;
+    for (let x = 0; x < Math.min(r, w); x++) sum += from[at + x];
+    for (let x = 0; x < w; x++) {
+      if (x + r < w) sum += from[at + x + r];
+      if (x - r > 0) sum -= from[at + x - r - 1];
+      rows[at + x] = sum;
     }
-  };
-  for (let y = 0; y < h; y++) slide(from, rows, y * w, 1, w);
-  for (let x = 0; x < w; x++) slide(rows, out, x, w, h);
+  }
+  for (let y = 0; y < Math.min(r, h); y++) for (let x = 0; x < w; x++) sums[x] += rows[y * w + x];
+  for (let y = 0; y < h; y++) {
+    const at = y * w, next = (y + r) * w, gone = (y - r - 1) * w;
+    if (y + r < h && gone >= 0) for (let x = 0; x < w; x++) out[at + x] = sums[x] = sums[x] + rows[next + x] - rows[gone + x];
+    else {
+      if (y + r < h) for (let x = 0; x < w; x++) sums[x] += rows[next + x];
+      if (gone >= 0) for (let x = 0; x < w; x++) sums[x] -= rows[gone + x];
+      for (let x = 0; x < w; x++) out[at + x] = sums[x];
+    }
+  }
   return out;
 }
 
@@ -113,7 +122,8 @@ export function cleanEdges(pixels: Pixels, w: number, h: number): void {
  * Something as wide as it is high would look larger than a phone then, so it takes less.
  */
 export const share = (ratio: number) => Math.min(0.86, 0.7 / Math.sqrt(Math.min(ratio, 1 / ratio)));
-const LARGEST = 1600, SMALLEST = 500;
+export const LARGEST = 2000;
+const SMALLEST = 500;
 
 /** Where the picture goes on a new square, so that the product is in the middle of it. Only one that is very small in its photo is made larger. */
 export function place(s: Subject, w: number, h: number): { side: number; x: number; y: number; scale: number } {
