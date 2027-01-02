@@ -1260,9 +1260,9 @@
     "semantic_hash": ""
   },
   "handoff.md": {
-    "mtime": 1798887935.5145438,
-    "seen": 1798888175.4743137,
-    "ast_hash": "fe3c05e266f9e4ab83920b60dd8c2ecd",
+    "mtime": 1798900743.6971195,
+    "seen": 1798900761.189353,
+    "ast_hash": "517813fd9b821b783118fb46f1d41e2b",
     "semantic_hash": ""
   },
   "src/islands/Pieces.tsx": {
@@ -3213,6 +3213,24 @@
     "mtime": 1798887236.5741885,
     "seen": 1798888175.474234,
     "ast_hash": "e28cfca0a8ea30fc00a02efe5a3fe789",
+    "semantic_hash": ""
+  },
+  "live-calm-a.png": {
+    "mtime": 1798900529.1012363,
+    "seen": 1798900761.1893678,
+    "ast_hash": "149bab0253d68b178db00a3699b7d35b",
+    "semantic_hash": ""
+  },
+  "live-desk-a.png": {
+    "mtime": 1798900527.7900927,
+    "seen": 1798900761.18937,
+    "ast_hash": "e3667d32c138a07da5a7346580bab318",
+    "semantic_hash": ""
+  },
+  "live-phone-a.png": {
+    "mtime": 1798900529.1023653,
+    "seen": 1798900761.189371,
+    "ast_hash": "5a08c4f3503cac7bce83917f62d46333",
     "semantic_hash": ""
   }
 }
