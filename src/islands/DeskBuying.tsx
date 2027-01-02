@@ -311,7 +311,9 @@ function Form({ data, save, start, suppliers, costs, onClose, onSaved }: Part & 
     set({ items: d.items.some((it) => it.id === id) ? d.items.map((it) => (it.id === id ? item : it)) : [...d.items, item] });
     setHeard({ text: n === null ? `${name} is on the list. Type below how many of each came in.` : `${[name, ...k!.split('|')].filter(Boolean).join(', ')}: ${some(n, 'piece')}` });
     // Whoever chose it by name types the number next. A scanner goes on with the next box.
-    if (k == null && !scanning) requestAnimationFrame(() => form.current?.querySelector<HTMLElement>(`[name="count-${id}"]`)?.focus());
+    // The cursor goes to how many there are, unless somebody is in another field already.
+    const was = document.activeElement;
+    if (k == null && !scanning) requestAnimationFrame(() => { if ([was, document.body].includes(document.activeElement)) form.current?.querySelector<HTMLElement>(`[name="count-${id}"]`)?.focus(); });
   };
   const putPiece = (p: DeskProduct, piece?: Pick<Piece, 'storage' | 'color'>, scanned = true) => {
     const all = listed(p), one = all.length === 1 ? all[0] : piece && all.find((x) => same(x, piece));

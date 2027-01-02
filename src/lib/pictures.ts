@@ -17,6 +17,7 @@ export async function pictured(bytes: ArrayBuffer, how: How, quality: number, sa
   } catch (error) {
     const code = (error as { code?: number }).code;
     console.error(JSON.stringify({ event: `${say.event}_failed`, code, error: String(error) }));
-    throw code === USED_UP ? new ApiError(503, `${say.event}_used_up`, say.usedUp) : new ApiError(502, `${say.event}_failed`, say.failed);
+    // What Cloudflare said stays on the server: for src/lib/sharper.ts.
+    throw Object.assign(code === USED_UP ? new ApiError(503, `${say.event}_used_up`, say.usedUp) : new ApiError(502, `${say.event}_failed`, say.failed), { detail: `${code ?? ''} ${error}`.trim() });
   }
 }

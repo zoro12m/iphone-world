@@ -1,5 +1,42 @@
 import AxeBuilder from '@axe-core/playwright';
+import { RECIPE } from '../../src/lib/photo-size';
 import { choose, expect, newProduct, open, openGood, phoneNumber, room, signIn, test } from './helpers';
+
+test('a desk that was left open hears of a newer one: by itself when nobody is there, with a button otherwise', async ({ page }) => {
+  let build: string | null = null, loads = 0;
+  page.on('load', () => { loads += 1; });
+  await page.route(/\/api\/staff\/desk(\?|$)/, async (route) => {
+    if (route.request().method() !== 'GET' || !build) return route.continue();
+    const res = await route.fetch();
+    await route.fulfill({ response: res, json: { ...(await res.json()), build } });
+  });
+  await page.clock.install();
+  await signIn(page);
+  await open(page, 'Orders');
+  await expect(page.locator('.dk-newer')).toHaveCount(0);
+  const before = loads;
+
+  // Somebody is at it, so the desk only says it.
+  build = 'newer-one';
+  await page.clock.runFor(61_000);
+  const bar = page.locator('.dk-newer');
+  await expect(bar).toContainText('The desk was updated');
+  expect((await new AxeBuilder({ page }).include('.dk-newer').analyze()).violations).toEqual([]);
+  expect(loads).toBe(before);
+  await bar.getByRole('button', { name: 'Load again' }).click();
+  await expect.poll(() => loads).toBe(before + 1);
+
+  // Nobody is there for half an hour: it loads by itself, and only once for each version, whatever the server says after that.
+  await expect(page.locator('.dk-head h1')).toBeVisible();
+  build = 'one-more';
+  await page.clock.fastForward(31 * 60_000);
+  await expect.poll(() => loads).toBe(before + 2);
+  await expect(page.locator('.dk-head h1')).toBeVisible();
+  await page.clock.fastForward(31 * 60_000);
+  await expect(bar).toBeVisible();
+  expect(loads).toBe(before + 2);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
 
 test('staff move an order along, and the customer sees it without staff names', async ({ page, request }) => {
   const phone = phoneNumber();
@@ -92,7 +129,11 @@ test('a photo from an iPhone arrives small, and lists show a smaller copy of it'
   // Only photos of the shop come from this address.
   for (const wrong of ['x.webp', `${crypto.randomUUID()}.webp`, `${crypto.randomUUID()}.svg`, '..%2F..%2Fsecret.webp']) expect((await request.get(`/img/${wrong}`)).status(), wrong).toBe(404);
   await page.goto('/admin');
-  expect((await page.request.post('/api/staff/photo?name=../other', { data: Buffer.from('RIFF0000WEBP'), headers: { 'Content-Type': 'image/webp' } })).status()).toBe(422);
+  expect((await page.request.post('/api/staff/photo?name=../other', { data: Buffer.from('RIFF0000WEBP'), headers: { 'Content-Type': 'image/webp', 'X-Photo': RECIPE } })).status()).toBe(422);
+  // A desk that was left open since before an update would go on with the old way of making photos.
+  const old = await page.request.post('/api/staff/photo', { data: Buffer.from('RIFF0000WEBP'), headers: { 'Content-Type': 'image/webp' } });
+  expect(old.status()).toBe(409);
+  expect((await old.json()).message).toContain('Load the page again');
 });
 
 test('the list of orders on a phone says who it is and where it goes', async ({ page, request }) => {

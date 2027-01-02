@@ -1,6 +1,6 @@
 import { findSubject, LARGEST, place, share, type Frame } from '~/lib/cutout';
 import { growth, ROOMY } from '~/lib/enlarge';
-import { HEAVIEST, MIDDLE, SMALL } from '~/lib/photo-size';
+import { HEAVIEST, MIDDLE, RECIPE, SMALL } from '~/lib/photo-size';
 import { boxOf } from '~/lib/studio';
 import { openPhoto } from './open-photo';
 import { SendError } from './send';
@@ -219,7 +219,7 @@ export async function standFree(taken: Blob, frame?: Frame): Promise<{ version: 
 /** Sends one way of a photo to the shop. Only what is really used is sent, and only once. */
 export function upload(v: Version): Promise<string> {
   const put = async (body: Blob, name: string) => {
-    const res = await fetch(`/api/staff/photo${name}`, { method: 'POST', headers: { 'Content-Type': body.type }, body }).catch(() => null);
+    const res = await fetch(`/api/staff/photo${name}`, { method: 'POST', headers: { 'Content-Type': body.type, 'X-Photo': RECIPE }, body }).catch(() => null);
     const result = (await res?.json().catch(() => null)) as { url?: string; message?: string } | null;
     if (!res?.ok || !result?.url) throw new SendError(result?.message ?? 'The photo did not upload. Try again.', 'photo');
     return result.url;

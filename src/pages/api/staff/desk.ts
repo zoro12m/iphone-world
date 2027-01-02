@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { lastVisitDay, orderSteps, repairs, repairSteps, tradeInSteps } from '~/config/services';
 import { ApiError, body, endpoint, field } from '~/lib/api';
 import { brandsFrom } from '~/lib/brands';
+import { BUILD } from '~/lib/build';
 import { clearPages } from '~/lib/catalog';
 import { cleanCode } from '~/lib/codes';
 import { MOST_DAYS_OFF, shopDay } from '~/lib/day';
@@ -24,6 +25,7 @@ import { backupsOn, lastCopy } from '~/lib/backup';
 import { readHouse } from '~/lib/house';
 import { isLeaked, LEAKED } from '~/lib/leaked';
 import { rowOf, saidOf, settingsSaid } from '~/lib/log';
+import { lastTried } from '~/lib/sharper';
 import { note, readSession, requireOwner, requireStaff } from '~/lib/staff';
 import { DbError, insert, remove, rpc, select, selectAll, update, upsert } from '~/lib/supabase';
 import { filmAddress } from '~/lib/video';
@@ -47,9 +49,9 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   const goods = !marks || seen[0] !== marks[0], some = goods || seen[1] !== marks[1];
   // While the desk opens, the site looks whether the ledger changed. What it finds is on the screen the next time the desk loads.
   lookSoon(ctx);
-  if (!some) return { staff, marks, link: ledgerOn() ? await ledgerState(owner) : null };
+  if (!some) return { staff, marks, build: BUILD, link: ledgerOn() ? await ledgerState(owner) : null };
   const message = 'messages?select=id,name,phone,body,ref,topic,read,created_at&order=created_at.desc,id.desc';
-  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts, people, wishes, notes] = await Promise.all([
+  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts, people, wishes, notes, sharper] = await Promise.all([
     openAndRecent('orders'),
     openAndRecent('repairs'),
     openAndRecent('tradeIns'),
@@ -88,10 +90,11 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     selectAll('wishes?select=id,kind,phone,model,storage,product_id,most,created_at&done_at=is.null&order=created_at,id'),
     // What the team wrote about a customer, next to their orders.
     selectAll('customer_notes?select=phone_key,note,tags&order=phone_key'),
+    owner ? lastTried().catch(() => null) : null,
   ]);
   const fromLedger = new Set(phones.filter((f) => !f.gone_at).map((f) => f.product_id));
-  return { staff, marks, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products?.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, wishes, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
-    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), house: readHouse(settings, owner), notes, team: team.map(({ second, ...m }) => ({ ...m, second: Boolean(second?.on_since) })), people: [...new Set(people.map((m) => m.name))], ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, gifts, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
+  return { staff, marks, build: BUILD, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products?.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, wishes, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
+    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), house: readHouse(settings, owner), notes, team: team.map(({ second, ...m }) => ({ ...m, second: Boolean(second?.on_since) })), people: [...new Set(people.map((m) => m.name))], ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, gifts, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null, sharper };
 });
 
 const amount = z.number('Enter a number.').min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.');

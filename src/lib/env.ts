@@ -39,6 +39,8 @@ export const env = bindings as unknown as {
   BACKUPS?: Store;
   /** The films of products, which everybody may see: src/lib/films.ts. */
   FILMS?: Store;
+  /** The files of the site itself. */
+  ASSETS?: { fetch(request: Request): Promise<Response> };
   /** Only for src/lib/pictures.ts. */
   IMAGES?: Pictures;
   LIMIT_WRITES?: RateLimiter;

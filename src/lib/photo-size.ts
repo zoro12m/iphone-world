@@ -7,6 +7,8 @@
 export const SMALL = 640, MIDDLE = 1320;
 /** No photo that is sent weighs more, in bytes. The desk packs it again until that is so, and the shop takes nothing heavier. */
 export const HEAVIEST = 4_000_000;
+/** How the desk makes a photo, as a number that goes along with it. One more when photos are made in another way: a desk that was left open since before would go on with the old one, and is asked to load again instead. */
+export const RECIPE = '2';
 const uploaded = /-(\d+)w(m?)(\.\w+)$/;
 const ours = (url: string) => url.startsWith('/photos/');
 

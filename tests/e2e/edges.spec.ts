@@ -1,3 +1,4 @@
+import { RECIPE } from '../../src/lib/photo-size';
 import type { APIRequestContext, Page } from '@playwright/test';
 import { asOwner, expect, newProduct, phoneNumber, shift, test } from './helpers';
 
@@ -50,7 +51,7 @@ test('staff get a reason too, and the longest product fits', async ({ page }) =>
   const { request } = page;
   expect((await answer(request, 'staff/desk', { type: 'zone_delete', id: Number.MAX_SAFE_INTEGER }))[0]).toBe(422);
   expect((await request.get('/api/staff/stock?product=1e30')).status()).toBe(200);
-  const fake = await request.post('/api/staff/photo', { data: Buffer.from('this is a text'), headers: { 'Content-Type': 'image/png' } });
+  const fake = await request.post('/api/staff/photo', { data: Buffer.from('this is a text'), headers: { 'Content-Type': 'image/png', 'X-Photo': RECIPE } });
   expect([fake.status(), (await fake.json()).error]).toEqual([415, 'photo_type']);
   // Every sentence is one that staff understand.
   expect(await answer(request, 'staff/desk', { type: 'order', number: 'IW-NOPE00', status: 'eaten' })).toEqual([422, 'Check the form and try again.']);

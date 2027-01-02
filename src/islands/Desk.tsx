@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import { alertsHere, turnOff, type Alerts } from '~/client/alerts';
 import { ours } from '~/client/count';
 import { send, SendError } from '~/client/send';
+import { BUILD } from '~/lib/build';
 import { ask, Asker, Said, unsaved } from './desk-parts';
 import { areaAt, canOpen, fresh, isRef, linkTo, menu, type Area, type DeskData, type DeskNews, type Go, type Place, type Save } from './desk-types';
 import { stopAndLeave } from './DeskAlerts';
@@ -81,12 +82,29 @@ export default function Desk() {
   /** A change was made and the desk is being read again. */
   const reading = useRef(0);
 
+  /** The site was renewed while this desk was open. Left alone it would go on with its old program for days. */
+  const [newer, setNewer] = useState(false);
+  const touched = useRef(Date.now());
+  /** Loads the page again by itself only when nobody has been at it for half an hour and nothing is typed, and once for each version. Otherwise it asks. */
+  const renew = (build: string, left: number) => {
+    const alone = left > 30 * 60_000 && !typed().length && !document.querySelector('dialog[open]');
+    try {
+      if (alone && sessionStorage.getItem('iw-desk-build') !== build) { sessionStorage.setItem('iw-desk-build', build); location.reload(); return; }
+    } catch { /* Then it asks. */ }
+    setNewer(true);
+  };
+  const again = async () => {
+    if (typed().length && !(await ask(unsaved))) return;
+    typed().forEach((x) => x.removeAttribute('data-dirty'));
+    location.reload();
+  };
+
   /** `quiet` is a refresh nobody asked for: it never changes the screen under someone who is editing. */
   const load = async (quiet = false) => {
     const wait = () => quiet && (!signedIn.current || document.visibilityState !== 'visible' || Boolean(document.querySelector('dialog[open], form[data-dirty]')));
     // All of it is on its way already.
     if (wait() || (quiet && reading.current)) return;
-    const turn = ++asked.current, { marks, at } = seen.current;
+    const turn = ++asked.current, { marks, at } = seen.current, left = Date.now() - touched.current;
     // Only what changed. All of it from time to time, because some of it changes with the clock: bills that are due, or phones sold long ago.
     const news = quiet && marks && Date.now() - at < 15 * 60_000;
     if (!quiet) reading.current += 1;
@@ -100,8 +118,9 @@ export default function Desk() {
       // Somebody else signed in: nothing of the one before stays on the screen.
       if (who.current !== null && who.current !== next.staff.id) { typed().forEach((x) => x.removeAttribute('data-dirty')); location.reload(); return; }
       who.current = next.staff.id;
+      if (next.build && BUILD && next.build !== BUILD) renew(next.build, left);
       seen.current = { marks: next.marks, at: next.products ? Date.now() : at };
-      const { link, ...rest } = next;
+      const { link, build: _, ...rest } = next;
       setData((old) => {
         const now = { ...old, ...rest } as DeskData;
         return link && now.ledger ? { ...now, ledger: { ...now.ledger, link } } : now;
@@ -167,12 +186,11 @@ export default function Desk() {
       if (search) setSearching(true); else if (key === 'n') location.hash = linkTo('Orders', '', 'add'); else setKeys(true);
     };
     // A computer that several people use does not stay open when everybody has left.
-    let touch = Date.now();
-    const alive = () => { touch = Date.now(); };
+    const alive = () => { touched.current = Date.now(); };
     const left = () => {
       let many = false;
       try { many = localStorage.getItem(SHARED) === '1'; } catch { /* Then it is nobody else's. */ }
-      if (!many || !signedIn.current || Date.now() - touch < 20 * 60_000) return;
+      if (!many || !signedIn.current || Date.now() - touched.current < 20 * 60_000) return;
       setIdle(true);
       void send('staff/logout', {}).catch(() => {});
       out();
@@ -296,6 +314,7 @@ export default function Desk() {
       <div class="dk-main" key={area} data-area={area}>
         <header class="dk-head" data-quiet={spots.length > 1 || undefined}><h1 ref={title} tabIndex={-1}>{at.name}</h1>{area === 'Dashboard' && <p>{today}</p>}</header>
         {spots.length > 1 && <nav class="dk-switch" aria-label={here.name}>{spots.map((s) => <a key={s.name} href={linkTo(s.area, s.show)} aria-current={s === at ? 'page' : undefined}><Ico name={s.icon} size={20} /><span>{s.name}</span>{badge([s.area])}</a>)}</nav>}
+        {newer && <div class="notice dk-newer" role="status"><p><b>The desk was updated.</b> Load it again to work with the new one.</p><button class="btn small" type="button" onClick={again}>Load again</button></div>}
         {problem && <Note>{problem}</Note>}
         {area === 'Dashboard' && <Dashboard {...part} />}
         {area === 'Orders' && <Orders {...part} />}

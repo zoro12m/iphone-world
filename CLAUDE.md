@@ -81,6 +81,8 @@ same commit as the work.
   (`src/lib/studio.ts`), so all photos look like one series, in the style large brands show their products: straight, in the same light, on a pale wall in the colour of the item, with a soft shadow. Nothing on the item
   itself is painted or made up, and its colour stays: a customer has to see what they get
 - No photo is refused for being small, heavy or of a rare kind, and every photo ends up with 2000 pixels: the owner wants all of them in high resolution, always. A network at Cloudflare draws a small one larger, and what it drew is always held against the photo it came from (`trueTo` in `src/lib/enlarge.ts`), so nothing is on it that was not there. Never show what such a network drew without that
+- A desk can stay open for days. It compares its own print with the one of the server (`src/lib/build.ts`) and loads again or asks. Whoever changes how a photo is made raises `RECIPE` in `src/lib/photo-size.ts`, so an old desk
+  cannot go on with the old way
 - A photo somebody chose is opened with `openPhoto` (`src/client/open-photo.ts`), never with `createImageBitmap` alone: phones save HEIC, which Chrome cannot open, and the owner's Samsung does
 - What the customer gets on paper (`DeskPaper.tsx`) has nothing on it that only staff need, and promises only what the owner typed under Settings
 - A phone number is checked by `phoneProblem` and written by `tidyPhone` (`src/lib/phone.ts`), in the browser and on the server. Search and the shop page understand words in one place, `src/lib/words.ts`

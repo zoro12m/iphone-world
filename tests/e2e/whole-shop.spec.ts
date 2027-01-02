@@ -536,7 +536,7 @@ test('an open desk is sent only what changed', async ({ page, request, browser, 
 
   await expect(async () => {
     const { marks } = await look(page.request), same = await look(page.request, marks);
-    expect(Object.keys(JSON.parse(same.text)).sort()).toEqual(['link', 'marks', 'staff']);
+    expect(Object.keys(JSON.parse(same.text)).sort()).toEqual(['build', 'link', 'marks', 'staff']);
     expect(same.text.length).toBeLessThan(600);
     // What a customer sends is there at once, without all products behind it.
     const phone = phoneNumber();

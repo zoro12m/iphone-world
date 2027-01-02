@@ -659,6 +659,8 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
 - **Every photo ends up in the same high resolution, 2000 pixels** (1 January 2027), and none is refused for its size or its kind:
   1. One whose longer side has fewer than 1600 pixels goes to `/api/staff/larger`, where Cloudflare Images makes it up to four times as large (`upscale: 'generate'`, a network called ESRGAN). That counts as one of the 5,000 free
      pictures a month, like a background, and never costs anything: after that it stops until the next month
+     Once a day `src/lib/sharper.ts` lets it make one photo of the shop larger, so the desk knows that it works. The answer and the picture lie in the private store of the copies, under `check/larger` and `check/larger.webp`.
+     A photo goes up with the number of the way it was made (`RECIPE`), and one of an older way is refused.
   2. Such a network draws what it has seen elsewhere. In our tests it gave the cloth of a speaker stripes. So the browser holds the answer against the photo it came from (`trueTo` in `src/lib/enlarge.ts`): made small
      again it has to be the same photo, and no place may be darker or lighter than what was around it. A scratch comes back, a wrong colour goes back, stripes disappear, and the sharp edges stay. Measured with eight photos that
      were made small on purpose, the result is closer to the real one than the network alone (33.6 against 30.3 dB) and than plain arithmetic (33.3), and it has clean edges

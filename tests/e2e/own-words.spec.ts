@@ -320,7 +320,8 @@ test('a note for the team, a goal, the evening alert and who changed what', asyn
     await expect(page.locator('.dk-log > li').first()).toContainText('Test owner');
     await fine(page);
     await room(page, 'Is everything working?');
-    await expect(page.locator('.dk-health li')).toHaveCount(5);
+    // The line about small photos is there once the job of every 15 minutes has tried it.
+    await expect(page.locator('.dk-health li').filter({ hasNotText: 'Small photos made sharp' })).toHaveCount(5);
     await expect(page.locator('.dk-health')).toContainText('No page broke');
     await fine(page);
 

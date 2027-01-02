@@ -387,6 +387,10 @@ and shows once it is there.
     - "IPhone duo" and "xiaomi" are shown as "iPhone Duo" and "Xiaomi", however a phone wrote them: products, new arrivals and brands (`src/lib/spelling.ts`)
     - Smaller: one green button in the offer instead of two, an empty bag without a tall empty card, two tiles on the home page fill the row, fewer single words on a last line
 
+11. **A desk that was left open notices that it is old**, 2 January 2027. The owner added a photo ten hours after number 9 was live and saw no difference: their desk was still open from before, and made the photo the old way, with 900
+    pixels. Nothing had said so. Now the desk says that it was updated, with a button, and loads again by itself when nobody was at it for half an hour and nothing is typed. The shop takes no photo from a desk that makes them the
+    old way, and says what to do. And once a day the shop tries by itself whether Cloudflare makes small photos sharp: the answer stands under "Is everything working?"
+
    Found by the tests on the way, both older than this: with much larger letters "Ask for price" ran out of its card, and an order that waited for the internet could still go out when somebody said no in the very moment the
    connection came back
 
