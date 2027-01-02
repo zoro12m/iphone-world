@@ -125,3 +125,36 @@ export async function freshDesk(page: Page, place: string) {
   await page.goto('about:blank');
   await page.goto(`/admin#${place}`);
 }
+
+/** As on an iPhone: Safari cannot write WebP, and hands over a PNG without a word. Its JPEGs are much finer than those of others, so much larger too. Counts from the next load of the page on. */
+export const likeSafari = (page: Page) => page.route('**/studio.worker*', async (route) => {
+  const res = await route.fetch(), make = 'const real = OffscreenCanvas.prototype.convertToBlob; OffscreenCanvas.prototype.convertToBlob = function (how) { return real.call(this, { ...how, type: how.type === "image/webp" ? "image/png" : how.type, quality: 1 - (1 - how.quality) ** 1.6 }); };';
+  await route.fulfill({ response: res, body: `{ ${make} }\n${await res.text()}` });
+});
+/**
+ * Stands in for Cloudflare, which takes the background away: everything in the colour of the table goes, in whatever it was sent. The desk puts room around a photo first, so an answer made
+ * beforehand would not fit. With `bite` a part of the item is gone as well, in parts of its width and height, as happens with the real one. With `haze` nothing is quite there.
+ */
+export const takesAway = (page: Page, table: string, how: { bite?: [number, number, number, number]; haze?: boolean; wait?: number; asked?: number[][] } = {}) => page.route('**/api/staff/cutout', async (route) => {
+  const { size, body } = await page.evaluate(async ([b64, colour, bite, haze]) => {
+    const image = Object.assign(new Image(), { src: `data:image/jpeg;base64,${b64}` });
+    await image.decode();
+    const w = image.naturalWidth, h = image.naturalHeight, pen = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d')!;
+    pen.fillStyle = colour; pen.fillRect(0, 0, 1, 1);
+    const gone = [...pen.getImageData(0, 0, 1, 1).data];
+    pen.drawImage(image, 0, 0);
+    const all = pen.getImageData(0, 0, w, h), p = all.data, box = [w, h, 0, 0];
+    for (let i = 0; i < w * h; i++) {
+      if ([0, 1, 2].every((c) => Math.abs(p[i * 4 + c] - gone[c]) < 24)) { p[i * 4 + 3] = 0; continue; }
+      const x = i % w, y = Math.floor(i / w);
+      box[0] = Math.min(box[0], x); box[1] = Math.min(box[1], y); box[2] = Math.max(box[2], x + 1); box[3] = Math.max(box[3], y + 1);
+      if (haze) p[i * 4 + 3] = 128;
+    }
+    pen.putImageData(all, 0, 0);
+    if (bite) { const [l, t, r, b] = box, [x, y, u, v] = bite; pen.clearRect(l + (r - l) * x, t + (b - t) * y, (r - l) * (u - x), (b - t) * (v - y)); }
+    return { size: [w, h], body: pen.canvas.toDataURL('image/png').split(',')[1] };
+  }, [route.request().postDataBuffer()!.toString('base64'), table, how.bite ?? null, how.haze ?? false] as const);
+  how.asked?.push(size);
+  if (how.wait) await new Promise((done) => { setTimeout(done, how.wait); });
+  await route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from(body, 'base64') });
+});

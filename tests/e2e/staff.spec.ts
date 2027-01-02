@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { RECIPE } from '../../src/lib/photo-size';
-import { choose, expect, newProduct, open, openGood, phoneNumber, room, signIn, test } from './helpers';
+import { choose, expect, likeSafari, newProduct, open, openGood, phoneNumber, room, signIn, test } from './helpers';
 
 test('a desk that was left open hears of a newer one: by itself when nobody is there, with a button otherwise', async ({ page }) => {
   let build: string | null = null, loads = 0;
@@ -108,12 +108,9 @@ test('a photo from an iPhone arrives small, and lists show a smaller copy of it'
   expect(large).toMatchObject({ type: 'image/webp', kept: 'public, max-age=31536000, immutable' });
   expect(copy.bytes).toBeLessThan(large.bytes);
 
-  // Safari cannot write WebP, and hands over a PNG without a word. Its JPEGs are much finer than those of others, so much larger too.
+  // An iPhone writes no WebP, and its JPEGs are larger.
+  await likeSafari(page);
   await page.goto('/admin#Products');
-  await page.evaluate(() => {
-    const real = HTMLCanvasElement.prototype.toBlob;
-    HTMLCanvasElement.prototype.toBlob = function (done, type, quality) { real.call(this, done, type === 'image/webp' ? 'image/png' : type, 1 - (1 - quality!) ** 1.6); };
-  });
   const two = await shown(await pictures(['public/photos/iphone-16-pro-natural-2.webp', 'public/apple-touch-icon.png']));
   expect(two.large).toMatch(/^\/img\/[0-9a-f-]{36}-2000wms\.jpg$/);
   const [largeJpeg, middleJpeg, copyJpeg] = await Promise.all([size(two.large), size(two.large.replace('2000wms', '1320w')), size(two.large.replace('2000wms', '640w'))]);

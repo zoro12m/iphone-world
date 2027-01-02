@@ -80,6 +80,9 @@ same commit as the work.
 - Every new photo loses its background, always: the shop has no clear place to take pictures, and the owner wants only the item to show (`src/client/photos.ts`). Only photos of the shop itself on the About page keep it. Then it goes through the studio
   (`src/lib/studio.ts`), so all photos look like one series, in the style large brands show their products: straight, in the same light, on a pale wall in the colour of the item, with a soft shadow. Nothing on the item
   itself is painted or made up, and its colour stays: a customer has to see what they get
+- **An item never loses a piece.** What Cloudflare answers is only an opinion: it gets the photo with room around it, and `src/lib/backdrop.ts` holds its answer against the photo. Where the two do not agree the background stays, and the desk says why.
+  Whoever changes something there tries it on many photos first, also on those that fill their photo to the edge, and looks at the pictures, not only at the numbers
+- The desk never stands still for a photo and never makes somebody wait for it: what takes time runs in a worker, and Save waits by itself
 - No photo is refused for being small, heavy or of a rare kind, and every photo ends up with 2000 pixels: the owner wants all of them in high resolution, always. A network in the browser of the desk (`src/client/sharp.ts`) draws a small or a soft one anew, and what it drew is always held against the photo it came from (`trueTo` in `src/lib/enlarge.ts`), so nothing is on it that was not there. Never show what such a network drew without that, and never believe that it worked because it says so: measure the edges
 - A desk can stay open for days. It compares its own print with the one of the server (`src/lib/build.ts`) and loads again or asks. Whoever changes how a photo is made raises `RECIPE` in `src/lib/photo-size.ts`, so an old desk
   cannot go on with the old way

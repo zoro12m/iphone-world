@@ -47,10 +47,20 @@ describe('the product in a photo without a background', () => {
     expect(find([30, 20, 30, 30], [60, 35, 40, 2])!.cutOff).toBe(false);
   });
 
-  it('is nothing when nothing stands out, or when everything does', () => {
+  it('a photo that ends right where the phone ends cuts nothing off', () => {
+    // Round corners: on the edge there is less of it than a little further in.
+    const round = (left: number, top: number, right: number, bottom: number) => { const p = picture([0, 0, 100, 80]); for (let y = 0; y < 80; y++) for (let x = 0; x < 100; x++) { const dx = Math.max(left + 12 - x, x - (right - 13), 0), dy = Math.max(top + 12 - y, y - (bottom - 13), 0); if (x < left || x >= right || y < top || y >= bottom || Math.hypot(dx, dy) > 12.5) p[(y * 100 + x) * 4 + 3] = 0; } return findSubject(p, 100, 80)!; };
+    expect(round(0, 0, 100, 80).cutOff).toBe(false);
+    expect(round(20, 0, 70, 80).cutOff).toBe(false);
+    // This one goes on below the photo.
+    expect(round(20, 10, 70, 110).cutOff).toBe(true);
+    // A box that fills its photo on all sides.
+    expect(find([0, 0, 100, 80])!.cutOff).toBe(false);
+  });
+
+  it('is nothing when nothing stands out', () => {
     expect(find()).toBeNull();
     expect(find([50, 50, 3, 3])).toBeNull();
-    expect(find([0, 0, 100, 80])).toBeNull();
     // Half there everywhere: it did not know what was meant.
     const haze = picture([30, 20, 40, 40]).map((v, i) => (i % 4 === 3 ? v * 0.5 : v));
     expect(findSubject(haze, 100, 80)).toBeNull();

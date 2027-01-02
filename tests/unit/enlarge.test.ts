@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { crisp, detail, enlarge, growth, trueTo } from '../../src/lib/enlarge';
-import { pieces } from '../../src/lib/sharp';
-import { work } from '../../src/client/studio-work';
+import { crisp, detail, enlarge, growth, LOOSE, trueTo } from '../../src/lib/enlarge';
+import { joined, pieces } from '../../src/lib/sharp';
 
 /** A picture from a rule for each pixel. */
 const paint = (w: number, h: number, at: (x: number, y: number) => number[]) => new Uint8ClampedArray(Array.from({ length: w * h }, (_, i) => at(i % w, Math.floor(i / w))).flat());
@@ -128,7 +127,7 @@ describe('a soft photo that was drawn anew', () => {
     const photo = paint(n, n, (x, y) => { const v = soft(x) + (x === 90 && y > 60 && y < 240 ? 12 : 0); return [v, v, v, 255]; });
     const small = paint(few, few, (x) => { const v = (soft(x * 3) + soft(x * 3 + 1) + soft(x * 3 + 2)) / 3; return [v, v, v, 255]; });
     const all = pieces(few, few).map(({ left, top, wide, high }) => ({ left, top, wide, high, rgb: Uint8ClampedArray.from({ length: wide * high * k * k * 3 }, (_, i) => (left * k + (Math.floor(i / 3) % (wide * k)) < 267 ? 90 : 255)) }));
-    const made = new Uint8ClampedArray(work({ pixels: small.buffer as ArrayBuffer, from: [few, few], to: [n, n], made: { all, k, whole: { pixels: photo.slice().buffer as ArrayBuffer, size: [n, n] } } })), at = (x: number, y = 150) => pixel(made, n, x, y)[0];
+    const made = trueTo(trueTo(joined(all, k, few, few, n, n), n, n, small, few, few), n, n, photo, n, n, LOOSE), at = (x: number, y = 150) => pixel(made, n, x, y)[0];
     expect(at(90) - at(84)).toBeGreaterThan(5);
     expect(Math.abs(at(40) - 90)).toBeLessThan(3);
     const steep = (p: (x: number) => number) => Math.max(...Array.from({ length: 16 }, (_, i) => p(193 + i) - p(192 + i)));

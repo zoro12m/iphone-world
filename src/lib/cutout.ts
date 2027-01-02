@@ -14,32 +14,38 @@ export interface Subject {
   loose: Uint8Array;
 }
 
-/** Looks for the product. A small copy of the picture is enough. Null when nothing stands out, when everything does, or when the answer is a haze. */
+/** Looks for the product. A small copy of the picture is enough. Null when nothing stands out, or when the answer is a haze. */
 export function findSubject(pixels: Pixels, w: number, h: number): Subject | null {
   const part = new Int32Array(w * h), solid = (i: number) => pixels[i * 4 + 3] > 40;
-  const parts: { size: number; left: number; right: number; top: number; bottom: number; edge: number }[] = [];
+  const parts: { size: number; left: number; right: number; top: number; bottom: number; edge: number; cut: boolean }[] = [];
+  /** How far in from the edge it is looked at once more. */
+  const step = Math.max(2, Math.round(Math.min(w, h) * 0.03));
   for (let start = 0; start < part.length; start++) {
     if (part[start] || !solid(start)) continue;
-    const p = { size: 0, left: w, right: 0, top: h, bottom: 0, edge: 0 }, sides = [0, 0, 0, 0], next = [start], n = parts.push(p);
+    const p = { size: 0, left: w, right: 0, top: h, bottom: 0, edge: 0, cut: false }, sides = [0, 0, 0, 0], inner = [0, 0, 0, 0], next = [start], n = parts.push(p);
     part[start] = n;
     while (next.length) {
       const i = next.pop()!, x = i % w, y = (i - x) / w;
       p.size++;
       p.left = Math.min(p.left, x); p.right = Math.max(p.right, x + 1); p.top = Math.min(p.top, y); p.bottom = Math.max(p.bottom, y + 1);
       if (!x) sides[0]++; if (!y) sides[1]++; if (x === w - 1) sides[2]++; if (y === h - 1) sides[3]++;
+      if (x === step) inner[0]++; if (y === step) inner[1]++; if (x === w - 1 - step) inner[2]++; if (y === h - 1 - step) inner[3]++;
       for (let v = Math.max(0, y - 1); v <= Math.min(h - 1, y + 1); v++) for (let u = Math.max(0, x - 1); u <= Math.min(w - 1, x + 1); u++) {
         const j = v * w + u;
         if (!part[j] && solid(j)) { part[j] = n; next.push(j); }
       }
     }
     p.edge = Math.max(...sides);
+    // A photo that ends right where a phone ends has round corners there, so less of it lies on the edge than a little further in. One that goes on outside of the photo is as wide on the edge.
+    const straight = sides.filter((n, i) => n > Math.max(p.right - p.left, p.bottom - p.top) * 0.12 && n > inner[i] * 0.95).length;
+    // On three or four sides at once, the photo was cut to the size of a box.
+    p.cut = straight === 1 || straight === 2;
   }
   const main = parts.reduce<(typeof parts)[number] | null>((a, p) => (a && a.size >= p.size ? a : p), null);
   if (!main || main.size < w * h * 0.004) return null;
   // Two earbuds next to their case belong together. A crumb does not, and neither does something small that comes in from the side.
   const mine = parts.map((p) => p === main || (p.size >= main.size * 0.01 && !(p.edge && p.size < main.size * 0.25)));
   const kept = parts.filter((_, i) => mine[i]);
-  if (kept.reduce((n, p) => n + p.size, 0) > w * h * 0.97) return null;
   // Among many things in one photo it can be unsure what is meant, and then everything is half there. In a good one the inside is solid.
   let inner = 0, weak = 0;
   for (let i = 0; i < part.length; i++) {
@@ -54,7 +60,7 @@ export function findSubject(pixels: Pixels, w: number, h: number): Subject | nul
   return {
     left: left / w, top: top / h, width: (right - left) / w, height: (bottom - top) / h,
     // A cable may leave the picture. A phone may not.
-    cutOff: kept.some((p) => p.edge > Math.max(p.right - p.left, p.bottom - p.top) * 0.12),
+    cutOff: kept.some((p) => p.cut),
     loose: Uint8Array.from(part, (n, i) => {
       if (n) return mine[n - 1] ? 0 : 1;
       // One step around it as well, for its soft edge.
@@ -126,8 +132,8 @@ export const LARGEST = 2000;
 const SMALLEST = 500;
 
 /** Where the picture goes on a new square, so that the product is in the middle of it. Only one that is very small in its photo is made larger. */
-export function place(s: Subject, w: number, h: number): { side: number; x: number; y: number; scale: number } {
-  const long = Math.max(s.width * w, s.height * h), fill = share((s.width * w) / (s.height * h)), side = Math.min(LARGEST, Math.max(SMALLEST, Math.round(long / fill))), scale = (side * fill) / long;
+export function place(s: Subject, w: number, h: number, most = LARGEST): { side: number; x: number; y: number; scale: number } {
+  const long = Math.max(s.width * w, s.height * h), fill = share((s.width * w) / (s.height * h)), side = Math.min(most, Math.max(SMALLEST, Math.round(long / fill))), scale = (side * fill) / long;
   return { side, scale, x: side / 2 - (s.left + s.width / 2) * w * scale, y: side / 2 - (s.top + s.height / 2) * h * scale };
 }
 

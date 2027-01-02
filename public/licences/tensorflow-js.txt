@@ -1,4 +1,4 @@
-TensorFlow.js, https://github.com/tensorflow/tfjs, version 4.22.0. The packages "@tensorflow/tfjs-core", "-backend-webgl" and "-backend-wasm" on npm.
+TensorFlow.js, https://github.com/tensorflow/tfjs, version 4.22.0. The packages "@tensorflow/tfjs-core", "-backend-webgl", "-backend-webgpu" and "-backend-wasm" on npm.
 The desk uses them, unchanged, to run the network that makes a photo sharper. They are under the Apache License 2.0, which follows.
 
 ----------------------------------------------------------------------

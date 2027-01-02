@@ -1,6 +1,6 @@
 # Roadmap
 
-Updated 1 January 2027. Change this file in the same commit as the work it describes.
+Updated 2 January 2027. Change this file in the same commit as the work it describes.
 
 ## Done
 
@@ -400,6 +400,15 @@ and shows once it is there.
 
    Found by the tests on the way, both older than this: with much larger letters "Ask for price" ran out of its card, and an order that waited for the internet could still go out when somebody said no in the very moment the
    connection came back
+
+13. **No item loses a piece any more, and the desk does not wait for a photo**, 2 January 2027. Two pictures the owner had added came out with pieces missing, the screen stood still for a moment with each photo, and one took about 20
+    seconds:
+    - The network of Cloudflare bites pieces off something that fills its photo to the edge, as most pictures from the internet do. It gets the photo with room around it now, and what it answers is held against the photo itself: a
+      piece it took away comes back, a shadow it took along goes, and where nobody can be sure the background stays and the desk says why (`src/lib/backdrop.ts`)
+    - A hand over an item is seen. Without it the item would have a hole, so the desk asks to lay it down
+    - Everything that takes time happens beside the page. The photo shows after less than half a second, without its background after about four, and it becomes sharper after that. Save can be tapped at once: it waits for the photos
+      by itself, and does not save one that did not work
+    - The sharper photo is begun while Cloudflare is still at work, flat pieces are left out, and the newer way to the graphics chip (WebGPU) is used where there is one and where it gives the same as the processor
 
 Tried with 5,000 made-up products and 50,000 orders on this machine (`tests/big/many.sql`): every page and every part of the desk answers in less than a second. Only "All numbers" did not answer at all, and was put right before it went
 live. What to change before the shop really gets there: the page with all products then weighs 150 KB packed, and the copy of every day 75 MB, which is more than one request of the Worker should hold.

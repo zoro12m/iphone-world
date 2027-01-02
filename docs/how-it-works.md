@@ -676,10 +676,31 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
   5. A browser that makes a photo smaller takes some of its bite. Each finished size gets it back (`crisp`), without anything glowing at the edges and without more grain
   Under 500 pixels the desk asks to look at the photo once. A photo that would weigh more than 4 MB is packed again until it does not. What only shows on a page, like an SVG, goes in as a picture of itself.
   Among many photos, one that is no photo is named, and the others go in. A product has up to 20 (`MOST_PHOTOS`). Somebody can choose more while the first ones are still being prepared: they stand in line, in the order they
-  were chosen, and the product is saved once all are there
+  were chosen. Save can be tapped at any time: the button says that it waits, and the product is saved once all are there. When one of them did not work or kept its background, nothing is saved and the desk asks to look first
+- **How fast it is.** Nothing of it happens on the page, so the desk never stands still. The photo shows at once, then without its background while it becomes sharper, then finished. The part with the item is made sharper at the same
+  time as Cloudflare looks for it, pieces of it on which there is nothing to see are only stretched (`worth` in `src/lib/sharp.ts`), and what is behind the item is left out. The graphics chip is asked through WebGPU first, then through
+  WebGL. Each has to give the same as the processor for a small piece, within 15 seconds, and each finished piece has to be the photo it came from, or the processors do the rest. Measured on four processors without a chip, with the page six
+  times slowed down: a small picture from the internet shows after 0.3 seconds, without its background after 4.2, and is finished after 26. A photo of a phone with 12 megapixels is finished after 5
 - The background of every new photo goes away by itself, so the shop shows only the item. The browser sends the photo to `/api/staff/cutout`, where Cloudflare Images takes everything
   away that is not the product. Nothing is kept there. Then the browser finds the product, leaves out crumbs, cleans the edges of the old colour and puts it in the middle of a square, so all
   products of a list look equally large (`src/lib/cutout.ts`)
+- **No piece of an item gets lost** (`src/lib/backdrop.ts`, 2 January 2027). Cloudflare's network, BiRefNet, bites off pieces of something that fills its photo to the edge. So:
+  1. It gets the photo in the middle of a square with room around it, 16% on each side, in the colour the photo has at its edge
+  2. When the photo has a plain wall, the wall is worked out from its edge (`wallOf`): its colour, also when that changes from one side to the other, and its shadows. What is neither wall nor shadow is the item. A piece the network took
+     away comes back, unless it is a shadow: that is the wall with less light on it, with the hard line of the item on one side and none on the other. What the network took along of the wall goes. A ring stays open, and a white screen in
+     front of a white wall stays a screen: it has four straight sides
+  3. In front of anything else there is only the network. Its answer counts when the photo shows a line wherever it says that the item ends, and another colour on the other side of it (`cutFromScene`). A bite goes right through a
+     surface, where there is neither. Of a cable or a headset it goes through so little that nobody would see it, so for something slim it always takes two answers, and the one that holds everything of the other one counts (`decide`)
+  4. When that is not certain, it is asked once more with more room, 35%. The same answer twice counts too. So it goes as well when more than a twentieth of the item had to be put back: then the network was wrong about this
+     photo. Otherwise the background stays, and the desk says what to do. An outline that ends for a third of the photo where nothing is to be seen never counts, not even twice
+  5. A hand over an item is seen by the colour of skin in a bay of the outline (`held`). Then the background stays as well, because a piece would be missing
+  The edge is drawn as the photo shows it. Where the item hardly differs from the wall, the line of the network is taken, as long as it is the same line, and steps from a small photo are evened out.
+  Tried with 270 made-up photos with a plain wall, 60 on tables and shelves, and 21 real ones, among them the pictures the owner had added, 256 of them with the large set of the
+  network's numbers. No item lost a piece. What was missing are hairlines at the edge, under half a hundredth of the item, and of one made-up silver phone its grey rim of a few pixels, in front of the same grey, 1.6%.
+  Then the network was made to be wrong on purpose: up to half of the item was bitten off its answer. With a plain wall, in 234 ways, 195 came back whole, and of the others one was taken for a good
+  one after one look: a headset with 2% missing. On a table there is no wall to go by. There it went wrong 7 times out of 504, mostly where the bite ran along the edge of a part, like the band of a headset or one phone of four. The network has not done
+  that by itself on any of them since it gets room around the photo. To ask twice for every photo on a table was tried too: it takes along a piece of the table where the first answer was right, so it is only for what is slim.
+  A cable in front of an uneven wall can keep some of the wall between its turns. That is better than a missing piece
 - After that the photo goes through the studio (`src/lib/studio.ts`), in a worker beside the page (`src/client/studio.worker.ts`, the work itself is in `studio-work.ts`), so the desk never stands still. A browser that does not allow that does it in the page. It costs nothing. In this order:
   1. A thing with four straight sides, such as a phone, a case or a box, is pulled straight, as if the camera had been right above it. A line goes through most of the points of each side, so a button or a
      finger does not count. Headphones, cables, speakers and anything seen at a slant stay as they lie. So does a phone with a piece missing where a hand was, and one that runs out of its

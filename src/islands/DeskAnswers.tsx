@@ -76,7 +76,7 @@ export function About({ data, save }: Part) {
 function AboutPhotos({ data, save }: Part) {
   const { now, setNow, changed, undo } = useDraft(data.settings.aboutPhotos), [doing, setDoing] = useState(false), [note, setNote] = useState<string | null>(null);
   const { busy, message, run } = useSubmit();
-  const add = (file?: File) => file && void run(async () => { setDoing(true); setNote(null); try { const shot = await prepare(file, { studio: false }), url = await upload(shot.original); setNote(shot.note); setNow((list) => [...list, { url, alt: '' }].slice(0, MOST_ABOUT)); } finally { setDoing(false); } });
+  const add = (file?: File) => file && void run(async () => { setDoing(true); setNote(null); try { const shot = await prepare(file, { studio: false }), url = await upload(shot.original!); setNote(shot.note); setNow((list) => [...list, { url, alt: '' }].slice(0, MOST_ABOUT)); } finally { setDoing(false); } });
   return (
     <>
       <h3 class="dk-sub">Photos of the shop</h3><p>The front from the street helps people find you. Take the photo by day, without customers on it.</p>

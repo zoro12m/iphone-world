@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
-import { fetchPhoto, ownAddress, prepare, upload, type Shot } from '~/client/photos';
+import { fetchPhoto, ownAddress, prepare, upload, withWall, type Shot, type Version } from '~/client/photos';
+import { warm } from '~/client/sharp';
 import { keep, makeFilm, type Film } from '~/client/film';
 import { send, SendError } from '~/client/send';
 import { money } from '~/lib/money';
@@ -330,6 +331,9 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
 
   /** The photos that were chosen and still have to be prepared. Somebody can choose more while the first ones are on their way: those wait in line. */
   const line = useRef<File[]>([]), chosen = useRef(0), [waits, setWaits] = useState(0);
+  /** The photo that is being made ready, as far as it is. So there is something to see within a second, and somebody can go on writing. */
+  const [soon, setSoon] = useState<string | null>(null);
+  const show = (photo: Blob | null) => setSoon((was) => { if (was) URL.revokeObjectURL(was); return photo && URL.createObjectURL(photo); });
   const add = (files: FileList | null) => {
     const all = [...(files ?? [])];
     line.current.push(...all);
@@ -350,13 +354,17 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
         setUploading(`Preparing${of()}`);
         try {
           if (has >= MOST_PHOTOS) throw full;
-          const shot = await prepare(file, { tell: (says) => setUploading(`${says}${of() && `, photo${of()}`}`) }), first = shot.clear ?? shot.original, url = await upload(first);
+          const shot = await prepare(file, { tell: (says) => setUploading(`${says}${of() && `, photo${of()}`}`), show }), first = (shot.clear ?? shot.original)!, url = await upload(first);
           shots.current.set(url, shot);
+          if (!shot.clear) trouble.current = true;
           has++;
           setD((now) => ({ ...now, images: [...now.images, { url, color: null, ...(first === shot.clear && { cut: true }) }] }));
         } catch (e) {
           // The good ones still go in.
           wrong.push([file.name, e]);
+          trouble.current = true;
+        } finally {
+          show(null);
         }
       }
     } finally {
@@ -379,10 +387,11 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
       if (!shot || frame || (!img.cut && !shot.clear)) {
         const looked = await prepare(shot?.source ?? await fetchPhoto(img.url), { frame });
         // One that was saved is on the shelf already, under the address it had.
-        shot = { ...looked, original: shot?.original ?? { ...looked.original, url: Promise.resolve(img.url) } };
+        const saved: Version = { side: 0, photo: looked.source, copies: [], url: Promise.resolve(img.url) };
+        shot = { ...looked, original: shot ? shot.original : saved };
         shots.current.set(img.url, shot);
       }
-      const next = img.cut && !frame ? shot.original : shot.clear;
+      const next = img.cut && !frame ? shot.original ??= await withWall(shot.source) : shot.clear;
       // The note under the photo says why. Nothing changed.
       if (!next) return;
       const url = await upload(next);
@@ -417,10 +426,19 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
     }
   });
 
+  /** Saving was tapped while photos were still being made ready: it goes on by itself as soon as they are. Not when one of them did not work out: somebody has to see that first. */
+  const [later, setLater] = useState(false), trouble = useRef(false), making = Boolean(uploading || turning || filming || sharpening);
+  useEffect(() => {
+    if (!later || busy || making || line.current.length) return;
+    setLater(false);
+    if (trouble.current) say('Look at the photos first, then save'); else form.current?.requestSubmit();
+  }, [later, busy, making]);
+
   /** The products there were before a new one was sent and nobody answered. */
   const unsure = useRef<Set<number> | null>(null);
   const submit = async (e: SubmitEvent) => {
     e.preventDefault();
+    if (making) { trouble.current = false; setLater(true); return; }
     // Sizes and colours are quick to tap, so the numbers are quick to forget.
     if (d.id === null && several && !counted && d.active && !d.preorder && !await ask({ title: 'You have not said how many you have', text: 'Without a number for each size and colour, the shop shows this product as sold out.', yes: 'Save it as sold out', no: 'Go back and count' })) return;
     // A number with a digit too few is the dearest mistake there is, and the shop would sell for it.
@@ -503,7 +521,8 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
                   {shot?.note && (img.cut || !shot.clear) && <small role="status">{shot.note}</small>}</li>
               );
             })}
-            <li class="dk-add"><label><input type="file" accept="image/*" multiple onChange={(e) => { const input = e.target as HTMLInputElement; add(input.files); input.value = ''; }} /><span>{uploading || 'Add photos'}</span></label></li>
+            {soon && <li class="dk-soon"><div style={{ backgroundImage: `url(${soon})` }} /></li>}
+            <li class="dk-add"><label onClick={warm}><input type="file" accept="image/*" multiple onChange={(e) => { const input = e.target as HTMLInputElement; add(input.files); input.value = ''; }} /><span>{uploading || 'Add photos'}</span></label></li>
           </ul>
           {!uploading && <Sharper photos={d.images} onBusy={setSharpening} onDone={(was, url) => { const shot = shots.current.get(was); if (shot) shots.current.set(url, shot); setD((now) => ({ ...now, images: now.images.map((x) => (x.url === was ? { ...x, url } : x)) })); }} />}
         </fieldset>
@@ -572,11 +591,11 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
         </section>
         {d.id !== null && <PricesBefore id={d.id} />}
         {d.id !== null && <p class="dk-links dk-tail"><button class="btn small quiet" type="button" onClick={() => onCopy(d)}>Make a copy</button>{draft.active && saved?.photo && <button class="btn small quiet" type="button" onClick={() => setPosting(true)}>Picture to post</button>}{draft.active && <a class="btn small quiet" href={`/shop/${data.products.find((p) => p.id === d.id)?.slug}`} target="_blank" rel="noopener">See it in the shop</a>}{saved?.stock === 0 && !d.archived_at && <button class="btn small quiet" type="button" disabled={busy} onClick={() => archive(true)}>Put in the archive</button>}<button class="link dk-bad" type="button" onClick={erase}>Delete this product</button></p>}
-        <footer>{message && <Note>{message}</Note>}<button class="btn lime" disabled={busy || sharpening}>{sharpening ? 'Making photos sharper' : filming ? 'Preparing the video' : uploading || turning ? 'Preparing photos' : busy ? 'Saving' : phones ? 'Put in the shop' : 'Save product'}</button></footer>
+        <footer>{message && <Note>{message}</Note>}<button class="btn lime" disabled={later || (busy && !making)}>{later ? filming ? 'Saves when the video is ready' : 'Saves when the photos are ready' : busy && !making ? 'Saving' : phones ? 'Put in the shop' : 'Save product'}</button></footer>
       </form>
       {posting && saved && <DeskPost product={saved} onClose={() => setPosting(false)} />}
       {labels && saved && <DeskLabels product={saved} onClose={() => setLabels(false)} />}
-      {framing && <FrameWindow photo={shots.current.get(framing.url)?.original.photo ?? ownAddress(framing.url)} onFrame={(f) => turn(framing, f)} onClose={() => setFraming(null)} />}
+      {framing && <FrameWindow photo={shots.current.get(framing.url)?.source ?? ownAddress(framing.url)} onFrame={(f) => turn(framing, f)} onClose={() => setFraming(null)} />}
     </dialog>
   );
 }

@@ -40,11 +40,10 @@ test('a product takes several photos: many at once, more while those are on thei
   for (const [i, colour] of ['Red', 'Blue'].entries()) { await editor.getByRole('button', { name: 'Add a colour' }).click(); await editor.getByLabel('Colour name').nth(i).fill(colour); }
   await input.setInputFiles(files.slice(0, 3));
   await expect(editor.locator('.dk-add')).toContainText('of 3');
-  // Nobody waits for the first ones: what is chosen meanwhile stands in line, and nothing is saved before all of them are there.
+  // Nobody waits for the first ones: what is chosen meanwhile stands in line.
   await input.setInputFiles(files[3]);
   await expect(editor.locator('.dk-add')).toContainText('of 4');
   await input.setInputFiles(files[4]);
-  await expect(editor.getByRole('button', { name: 'Preparing photos' })).toBeDisabled();
   await expect(photos).toHaveCount(5);
   await expect(editor.locator('.dk-add')).toContainText('Add photos');
   expect(await tones(page, '.dk-photos img')).toEqual(['red', 'green', 'blue', 'yellow', 'grey']);
@@ -142,7 +141,7 @@ test('the network of the desk really makes a photo sharper: a small one that com
   const editor = page.locator('.dk-edit'), photos = editor.locator('.dk-photos img');
   await openGood(page, product.name_en);
   await editor.getByRole('button', { name: 'Make it sharper' }).click();
-  await expect(editor.getByRole('button', { name: 'Making photos sharper' })).toBeDisabled();
+  await expect(editor.locator('.dk-making')).toBeVisible();
   await expect(editor.getByText('One photo is sharper now. Look at it, then save.')).toBeVisible({ timeout: 60_000 });
   await expect(editor.getByRole('button', { name: 'Make it sharper' })).toHaveCount(0);
 

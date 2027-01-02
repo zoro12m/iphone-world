@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact';
 import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
-import { fetchPhoto, ownAddress, prepare, standFree, upload } from '~/client/photos';
+import { fetchPhoto, ownAddress, prepareFree, standFree, upload, type Free } from '~/client/photos';
+import { warm } from '~/client/sharp';
 import { cutOf } from '~/data/cuts';
 import type { Frame } from '~/lib/cutout';
 import { shopDay } from '~/lib/day';
@@ -146,15 +147,19 @@ function Dress({ p, s, goods, onChange }: { p?: Seen; s: Slide; goods: Seen[]; o
   const work = (what: string, job: () => Promise<void>) => void run(async () => { setDoing(what); setNote(null); try { await job(); } finally { setDoing(''); setAsked(null); } });
   /** A new photo loses its background like every other one of the shop. */
   const add = (file?: File) => file && work('Preparing the photo', async () => {
-    const shot = await prepare(file, { tell: setDoing }), url = await upload(shot.clear ?? shot.original);
+    const shot = await prepareFree(file, setDoing), url = await upload((shot.clear ?? shot.original)!);
     walls.current.set(url, { url, source: shot.source });
     setNote(shot.note);
     onChange({ url, free: false, row: 0 });
     // It stands in the banner like the ones the shop has, without a square around it. One tap brings the wall back.
-    if (shot.clear) await cut(1, url);
+    if (shot.free.version) await put(1, url, shot.free);
   });
   const cut = async (row: 1 | 3, from: string, frame?: Frame) => {
-    const known = walls.current.get(from), url = known?.url || from || own[0], made = await standFree(known?.source ?? await fetchPhoto(url), frame, setDoing);
+    const known = walls.current.get(from);
+    await put(row, from, await standFree(known?.source ?? await fetchPhoto(known?.url || from || own[0]), frame, setDoing));
+  };
+  const put = async (row: 1 | 3, from: string, made: Free) => {
+    const known = walls.current.get(from);
     setNote(made.note);
     if (!made.version) return;
     const free = await upload(made.version);
@@ -177,7 +182,7 @@ function Dress({ p, s, goods, onChange }: { p?: Seen; s: Slide; goods: Seen[]; o
     <div class="dk-dress">
       <fieldset><legend class="label">Picture</legend>
         <ul class="dk-thumbs">{choices.map((url, i) => <li key={url}><label><input class="sr" type="radio" name={`photo-${s.id}`} checked={before === url} disabled={busy} onChange={() => { setNote(null); onChange({ url, free: false, row: 0 }); }} /><img src={ownAddress(url ? small(url) : p?.images[0]?.url ?? '')} alt={url ? `Photo ${i + 1}` : 'The first photo of the product'} /></label></li>)}
-          <li class="dk-add"><label><input type="file" accept="image/*" disabled={busy} onChange={(e) => { const input = e.target as HTMLInputElement; add(input.files?.[0]); input.value = ''; }} /><span>{choices.length ? 'Another photo' : 'Add a photo'}</span></label></li></ul>
+          <li class="dk-add"><label onClick={warm}><input type="file" accept="image/*" disabled={busy} onChange={(e) => { const input = e.target as HTMLInputElement; add(input.files?.[0]); input.value = ''; }} /><span>{choices.length ? 'Another photo' : 'Add a photo'}</span></label></li></ul>
         {ours && <div class="choices" role="group" aria-label="How it stands">{ways.map(([row, label]) => <label class="choice" key={row}><input type="radio" name={`row-${s.id}`} checked={now === row} disabled={busy} onChange={() => stand(row)} /><span>{label}</span></label>)}</div>}
         {ours && !at.cut && !bare && <p><button class="btn small quiet" type="button" disabled={busy} onClick={() => setFraming(true)}>Frame the item</button></p>}
         {framing && <FrameWindow photo={wall?.source ?? ownAddress(before || own[0])} onFrame={(f) => stand(now === 3 ? 3 : 1, f)} onClose={() => setFraming(false)} />}

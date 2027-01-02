@@ -9,15 +9,17 @@ test('every part of the shop has an address of its own, and the old one still wo
   await page.goto('/shop/power');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Chargers\s*and cables/);
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/shop\/power$/);
-  const n = await cards(page).count();
-  expect(n).toBeGreaterThan(1);
+  const links = () => cards(page).locator('a[href^="/shop/"]').evaluateAll((all: HTMLAnchorElement[]) => [...new Set(all.map((a) => a.pathname))]), power = await links();
+  expect(power.length).toBeGreaterThan(1);
   await page.getByRole('radio', { name: /^Cases and protection/ }).check();
   await expect(page).toHaveURL(/\/shop\/case$/);
   await page.getByRole('radio', { name: /^All/ }).first().check();
   await expect(page).toHaveURL(/\/shop$/);
-  // A link from before, and one with a filter.
+  const all = (await links()).length;
+  // A link from before. Other tests add products at the same time, so there can be more by now.
   await page.goto('/shop?show=power');
-  await expect(cards(page)).toHaveCount(n);
+  await expect.poll(async () => (await links()).length).toBeLessThan(all);
+  expect(await links()).toEqual(expect.arrayContaining(power));
   await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/shop\/power$/);
   for (const nothing of ['/shop/all', '/shop/not-a-part']) expect((await request.get(nothing)).status(), nothing).toBe(404);
   // Nothing in the site leads to the old addresses any more.

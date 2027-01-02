@@ -1,6 +1,6 @@
 import { statSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { joined, pieces, type Piece } from '../../src/lib/sharp';
+import { joined, pieces, SIDE, worth, type Piece } from '../../src/lib/sharp';
 
 describe('a photo in pieces for the network', () => {
   it('every pixel is in one piece, and all pieces need the same room', () => {
@@ -9,7 +9,7 @@ describe('a photo in pieces for the network', () => {
       for (const p of all) for (let y = 0; y < p.high; y++) for (let x = 0; x < p.wide; x++) seen[(p.top + y) * w + p.left + x]++;
       expect(seen.every((n) => n === 1), `${w} by ${h}`).toBe(true);
       expect(new Set(all.map((p) => `${p.room} ${p.tall}`)).size).toBe(1);
-      expect(Math.max(...all.map((p) => Math.max(p.room, p.tall)))).toBeLessThanOrEqual(224);
+      expect(Math.max(...all.map((p) => Math.max(p.room, p.tall)))).toBeLessThanOrEqual(SIDE);
     }
   });
 
@@ -26,6 +26,18 @@ describe('a photo in pieces for the network', () => {
         expect(got[3]).toBe(255);
       }
     }
+  });
+
+  it('a piece with nothing on it stays away, and the photo itself shows there', () => {
+    // Grey, with a word in the last corner.
+    const w = 400, h = 300, p = new Uint8ClampedArray(w * h * 4).fill(180);
+    for (let i = 3; i < p.length; i += 4) p[i] = 255;
+    for (let y = 260; y < 290; y++) for (let x = 350; x < 390; x += 4) p.set([20, 20, 20], (y * w + x) * 4);
+    const all = pieces(w, h), some = all.filter((x) => worth(p, w, h, x));
+    expect(some).toEqual([all.at(-1)]);
+    const made = joined(some.map(({ left, top, wide, high }) => ({ left, top, wide, high, rgb: new Uint8ClampedArray(wide * high * 12).fill(90) })), 2, w, h, w, h, p);
+    expect([...made.slice(0, 4)]).toEqual([180, 180, 180, 255]);
+    expect([...made.slice(-4)]).toEqual([90, 90, 90, 255]);
   });
 
   it('the numbers of the network are all there', () => {

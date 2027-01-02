@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import type { APIRequestContext, Locator, Page } from '@playwright/test';
-import { addPhone, cards, choose, expect, freshDesk, newProduct, open, phoneNumber, rest, restHeaders as headers, room, shift, signIn, test } from './helpers';
+import { addPhone, cards, choose, expect, freshDesk, newProduct, open, phoneNumber, rest, restHeaders as headers, room, shift, signIn, takesAway, test } from './helpers';
 
 // These change every product, so they run one after the other, when all other tests are done.
 test.describe.configure({ mode: 'serial' });
@@ -270,13 +270,13 @@ test('the owner sets up the banner: which phones, in which order, with which pic
     expect(await names()).toEqual(wanted);
 
     // Words of its own, and a photo that belongs to the banner only. It loses its background, and stands three times.
-    const [photo, cut] = (await page.evaluate(() => ['#2b6fd0', ''].map((table) => {
+    const photo = Buffer.from(await page.evaluate(() => {
       const c = Object.assign(document.createElement('canvas'), { width: 1200, height: 1600 }), pen = c.getContext('2d')!;
-      if (table) { pen.fillStyle = table; pen.fillRect(0, 0, 1200, 1600); }
+      pen.fillStyle = '#2b6fd0'; pen.fillRect(0, 0, 1200, 1600);
       pen.fillStyle = '#30343a'; pen.fillRect(400, 300, 400, 860);
       return c.toDataURL('image/png').split(',')[1];
-    }))).map((x) => Buffer.from(x, 'base64'));
-    await page.route('**/api/staff/cutout', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: cut }));
+    }), 'base64');
+    await takesAway(page, '#2b6fd0');
     await page.goto('/admin#Website/banner');
     await page.getByRole('button', { name: `Picture and words, ${wanted[0]}` }).click();
     await page.locator('.dk-dress input[type=file]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: photo });
@@ -1184,7 +1184,8 @@ test('the owner makes a new arrival of their own: a picture and words first, the
       pen.fillStyle = '#30343a'; pen.fillRect(400, 300, 400, 860);
       return c.toDataURL('image/png').split(',')[1];
     }), 'base64');
-    await page.route('**/api/staff/cutout', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: photo }));
+    // It has no background, so nobody has to take one away.
+    await page.route('**/api/staff/cutout', (route) => route.abort());
     await mine.locator('input[type=file]').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: photo });
     await expect(mine.getByRole('radio', { name: 'On its own' })).toBeChecked({ timeout: 20_000 });
     await expect(mine.locator('.dk-why')).toContainText('Add a name, then it shows');
