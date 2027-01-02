@@ -1,5 +1,4 @@
 ---
-import Icon from './Icon.astro';
 import { isAvailable } from '~/lib/catalog';
 import { held } from '~/lib/card';
 import { priceLabel } from '~/lib/money';
@@ -11,7 +10,8 @@ import type { Product } from '~/lib/types';
 
 /**
  * What is new, one after the other, on one large card. Which ones, their photos and their words are chosen in the desk, under Website. The words stand next to the phone, never on it. It moves on by itself while somebody can see it.
- * After a swipe or an arrow it stays twice as long, then goes on: the owner wants no button that stops it. It is a list to pull through, so it works without scripts too.
+ * Small pictures of all of them say at once that there is more than one, and one tap shows it: on a phone that is set to less motion nothing moves by itself.
+ * After a swipe or a tap it stays longer, then goes on: the owner wants no button that stops it. It is a list to pull through, so it works without scripts too.
  */
 interface Props { items: { product: Product | null; slide: Slide }[]; shop: Shop }
 const { shop } = Astro.props;
@@ -49,10 +49,8 @@ const items = Astro.props.items.map(({ product: p, slide: s }) => {
         })}
       </ul>
       {items.length > 1 && (
-        <div class="new-move">
-          <button type="button" aria-label="The one before" data-turn="-1"><Icon name="left" size={20} /></button>
-          <span class="new-dots" aria-hidden="true">{items.map((_, i) => <i data-here={i === 0 ? '' : undefined}></i>)}</span>
-          <button type="button" aria-label="The next one" data-turn="1"><Icon name="right" size={20} /></button>
+        <div class="new-all" role="group" aria-label="All new arrivals">
+          {items.map(({ image, free, title }, i) => <button type="button" aria-label={`Show ${title}`} aria-current={i === 0 ? 'true' : undefined} data-show={i}><img class:list={{ free }} src={small(image.url)} width="56" height="56" alt="" decoding="async" fetchpriority="low" /></button>)}
         </div>
       )}
     </div>
@@ -68,17 +66,19 @@ const items = Astro.props.items.map(({ product: p, slide: s }) => {
   /* A photo with its wall ends softly before the words begin. */
   .line-up.wall { left: auto; aspect-ratio: 1; } .line-up.wall img { inset: 0; width: 100%; height: 100%; object-fit: cover; filter: none; mask-image: linear-gradient(90deg, transparent, #000 34%); }
   @media (prefers-reduced-motion: no-preference) { li:not([data-here]) > .line-up:not(.wall) img { transform: translateX(calc(10% + var(--k) * 30%)); } }
-  .new-say { position: relative; display: grid; justify-items: start; width: min(48%, 560px); padding: 0 0 32px clamp(32px, 5vw, 80px); } h3 { font-size: clamp(2.25rem, 1rem + 3.4vw, 4rem); font-weight: 800; letter-spacing: -0.042em; line-height: 1.04; overflow-wrap: anywhere; }
+  .new-say { position: relative; display: grid; justify-items: start; width: min(48%, 560px); padding: 0 0 0 clamp(32px, 5vw, 80px); } .arrivals:has(.new-all) .new-say { padding-bottom: 72px; } h3 { font-size: clamp(2.25rem, 1rem + 3.4vw, 4rem); font-weight: 800; letter-spacing: -0.042em; line-height: 1.04; overflow-wrap: anywhere; }
   .new-about { margin-top: 16px; color: var(--text-soft); font-size: var(--f-lead); } .new-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 16px; margin-block: 8px 32px; } .new-price b { color: var(--ink); font: 700 1.75rem/40px var(--head); letter-spacing: -0.035em; } .new-price span { color: var(--text-soft); }
   :is(h3, .new-about) + .btn { margin-top: 32px; }
-  .new-move { position: absolute; inset: auto auto 24px clamp(24px, 4.4vw, 72px); display: flex; align-items: center; gap: 8px; } button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: var(--r2); background: none; color: var(--ink); transition: background-color 160ms; }
-  .new-dots { display: flex; gap: 8px; } .new-dots i { width: 8px; height: 8px; border-radius: 4px; background: rgb(20 21 18 / 0.24); transition: width 240ms var(--out), background-color 240ms; } .new-dots i[data-here] { width: 24px; background: var(--ink); }
+  .new-all { position: absolute; inset: auto auto 24px clamp(32px, 5vw, 80px); display: flex; gap: 8px; }
+  button { width: 56px; height: 56px; padding: 0; overflow: hidden; border: 2px solid transparent; border-radius: var(--r2); background: rgb(255 255 255 / 0.64); transition: border-color 160ms, background-color 160ms; } button[aria-current] { border-color: var(--lime); background: #fff; }
+  button img { width: 100%; height: 100%; object-fit: cover; } button img.free { padding: 4px; object-fit: contain; }
   @media (hover: hover) { button:hover { background: #fff; } }
   @media (max-width: 760px) {
-    li { height: auto; grid-template-rows: 296px auto; gap: 32px; align-items: start; padding-block: 32px 88px; } .new-say { width: auto; padding: 0 24px; } .new-price { margin-bottom: 24px; } .new-price b { font-size: 1.5rem; }
-    .line-up { position: relative; inset: auto; height: 296px; } .line-up img { top: 0; height: 100%; } .of-3 { --side: calc(50% - 120px); --step: 48px; } .of-1 { display: grid; justify-items: center; } .of-1 img { position: static; height: 296px; max-width: calc(100% - 48px); }
-    li:has(.wall) { grid-template-rows: auto auto; gap: 0; padding-top: 0; } .line-up.wall { height: auto; max-height: 420px; } .line-up.wall img { position: absolute; mask-image: linear-gradient(0deg, transparent, #000 24%); }
-    .new-move { inset: auto 0 16px; justify-content: center; }
+    li { height: auto; grid-template-rows: 256px auto; gap: 32px; align-items: start; padding-block: 32px; } .new-say, .arrivals:has(.new-all) .new-say { width: auto; padding: 0 24px; } .new-price { margin-bottom: 24px; } .new-price b { font-size: 1.5rem; }
+    .line-up { position: relative; inset: auto; height: 256px; } .line-up img { top: 0; height: 100%; } .of-3 { --side: calc(50% - 110px); --step: 48px; } .of-1 { display: grid; justify-items: center; } .of-1 img { position: static; height: 256px; max-width: calc(100% - 48px); }
+    li:has(.wall) { grid-template-rows: 288px auto; padding-top: 0; } .line-up.wall { height: 288px; aspect-ratio: auto; } .line-up.wall img { position: absolute; mask-image: linear-gradient(0deg, transparent, #000 24%); }
+    /* Right under the picture: what lies at the end of the card is below the first screen. */
+    .new-all { inset: 304px 8px auto; justify-content: center; } .arrivals:has(.new-all) li { gap: 88px; } button { flex: 0 1 56px; min-width: 0; }
   }
 </style>
 <script>
@@ -86,8 +86,8 @@ const items = Astro.props.items.map(({ product: p, slide: s }) => {
   const part = document.querySelector<HTMLElement>('[data-arrivals]');
   const list = part?.querySelector<HTMLElement>('[data-line]');
   if (part && list && list.children.length > 1) {
-    const slides = [...list.children], dots = [...part.querySelectorAll('.new-dots i')], n = slides.length, calm = matchMedia('(prefers-reduced-motion: reduce)');
-    const STAY = 8000;
+    const slides = [...list.children], small = [...part.querySelectorAll<HTMLElement>('[data-show]')], n = slides.length, calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const STAY = 6000;
     let at = 0, seen = false, held = false, next = 0;
     const show = (i: number) => list.scrollTo({ left: ((i + n) % n) * list.clientWidth, behavior: calm.matches ? 'instant' : 'smooth' });
     /** Waits, then moves on. While nobody can see it, or somebody has a finger or the cursor on it, it looks again a second later. */
@@ -96,13 +96,14 @@ const items = Astro.props.items.map(({ product: p, slide: s }) => {
       const now = Math.round(list.scrollLeft / list.clientWidth);
       if (now === at) return;
       at = now;
-      [slides, dots].forEach((all) => all.forEach((x, i) => x.toggleAttribute('data-here', i === at)));
+      slides.forEach((x, i) => x.toggleAttribute('data-here', i === at));
+      small.forEach((b, i) => (i === at ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')));
       wait(STAY);
     }, { passive: true });
     const touched = () => wait(STAY * 2);
     list.addEventListener('touchstart', touched, { passive: true });
     list.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) touched(); }, { passive: true });
-    part.querySelectorAll<HTMLElement>('[data-turn]').forEach((b) => b.addEventListener('click', () => { show(at + Number(b.dataset.turn)); touched(); }));
+    small.forEach((b, i) => b.addEventListener('click', () => { show(i); touched(); }));
     const stage = part.querySelector<HTMLElement>('[data-stage]')!;
     stage.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') held = true; });
     stage.addEventListener('pointerleave', () => { held = false; });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { photoName } from '../../src/data/cuts';
-import { small, srcset } from '../../src/lib/photo-size';
+import { isOld, small, srcset } from '../../src/lib/photo-size';
 
 describe('the small copy of a photo', () => {
   it('is known by the name of the large one', () => {
@@ -16,6 +16,17 @@ describe('the small copy of a photo', () => {
     expect(srcset('/img/0b7c-2000wm.jpg')).toBe('/img/0b7c-640w.jpg 640w, /img/0b7c-1320w.jpg 1320w, /img/0b7c-2000wm.jpg 2000w');
     expect(photoName('https://x.supabase.co/a/0b7c-2000wm.webp')).toBe('0b7c');
     expect(photoName('/img/0b7c-1200w.webp')).toBe('0b7c');
+  });
+
+  it('the name says whether the desk looked if it can be sharper, and everything else about it stays the same', () => {
+    expect(small('/img/0b7c-2000wms.webp')).toBe('/img/0b7c-640w.webp');
+    expect(srcset('/img/0b7c-2000wms.webp')).toBe('/img/0b7c-640w.webp 640w, /img/0b7c-1320w.webp 1320w, /img/0b7c-2000wms.webp 2000w');
+    expect(srcset('/img/0b7c-720ws.webp')).toBe('/img/0b7c-640w.webp 640w, /img/0b7c-720ws.webp 720w');
+    expect([photoName('/img/0b7c-2000wms.webp'), photoName('/img/0b7c-s.webp')]).toEqual(['0b7c', '0b7c']);
+    expect(srcset('/img/0b7c-s.webp')).toBeUndefined();
+    const shelf = 'https://x.supabase.co/storage/v1/object/public/products/products/0b7c';
+    for (const old of [`${shelf}.webp`, `${shelf}-2000wm.webp`, '/img/0b7c-960w.jpg']) expect(isOld(old), old).toBe(true);
+    for (const not of [`${shelf}-s.webp`, `${shelf}-2000wms.webp`, '/photos/iphone-12.webp', '/cut/pad.webp', 'https://elsewhere.test/a.jpg']) expect(isOld(not), not).toBe(false);
   });
 
   it('is never made up for a photo that has one size', () => {

@@ -391,6 +391,13 @@ and shows once it is there.
     pixels. Nothing had said so. Now the desk says that it was updated, with a button, and loads again by itself when nobody was at it for half an hour and nothing is typed. The shop takes no photo from a desk that makes them the
     old way, and says what to do. And once a day the shop tries by itself whether Cloudflare makes small photos sharp: the answer stands under "Is everything working?"
 
+12. **Photos that really become sharper, and a banner that shows all it has**, 2 January 2027. The owner still saw no difference, and only one of two new arrivals. They were right about both:
+    - Cloudflare had said "done" and only stretched the photos. The network now runs in the desk itself. The hardest edges of a small photo become more than twice as hard, and nearly as hard as on the real photo. Photos that are
+      there already get one button, "Make them sharper", and nobody has to look for the first file again
+    - The second new arrival came after eight seconds, and never on a phone that is set to less motion. Small pictures of all of them now lie under the large one
+    - Several photos for one product: tried from the first tap to the page of the product. Photos that were chosen while others were still being prepared used to get lost without a word. Now they wait in line. A product has
+      up to 20, and the desk says so before somebody waits for the 21st
+
    Found by the tests on the way, both older than this: with much larger letters "Ask for price" ran out of its card, and an order that waited for the internet could still go out when somebody said no in the very moment the
    connection came back
 

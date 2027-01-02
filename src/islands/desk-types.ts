@@ -12,7 +12,6 @@ import { proofLabels, proofValue } from '~/lib/proof';
 import type { ShopSettings } from '~/lib/shop';
 import type { SoldKind } from '~/pages/api/staff/sales';
 import { lowOf, type Low } from '~/lib/buying';
-import type { Tried } from '~/lib/sharper';
 import type { Color, Piece, ProductImage, RepairPrice, TradeInValue } from '~/lib/types';
 import type { Wanted } from '~/lib/wishes';
 
@@ -79,8 +78,6 @@ export interface DeskData {
   gifts: { due: GiftDue[]; given: GiftGiven[] };
   /** When the newest copy of all this was made. For the owner, and only where copies can be made. */
   backup: { last: string | null } | null;
-  /** Whether Cloudflare made a small photo sharper when the shop last tried. */
-  sharper: Tried | null;
 }
 /** The answer to a desk that is open already: only what changed since `marks`. With nothing new it says how the link with the ledger is. */
 export type DeskNews = Pick<DeskData, 'staff' | 'marks'> & Partial<DeskData> & { link?: LedgerState | null; build?: string };

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { crisp, enlarge, growth, trueTo } from '../../src/lib/enlarge';
+import { crisp, detail, enlarge, growth, trueTo } from '../../src/lib/enlarge';
+import { pieces } from '../../src/lib/sharp';
+import { work } from '../../src/client/studio-work';
 
 /** A picture from a rule for each pixel. */
 const paint = (w: number, h: number, at: (x: number, y: number) => number[]) => new Uint8ClampedArray(Array.from({ length: w * h }, (_, i) => at(i % w, Math.floor(i / w))).flat());
@@ -42,7 +44,28 @@ describe('a small photo becomes large enough for the shop', () => {
   });
 });
 
-describe('what Cloudflare drew is held against the photo it came from', () => {
+describe('how much there is to see on a photo', () => {
+  /** A dark round thing with rings on white, each pixel looked at in nine places, as sharp as a picture of this size can be. */
+  const rings = (n: number, open = false) => paint(n, n, (x, y) => {
+    let sum = 0, out = 0;
+    for (let k = 0; k < 9; k++) { const r = Math.hypot((x + ((k % 3) + 0.5) / 3) / n - 0.5, (y + (Math.floor(k / 3) + 0.5) / 3) / n - 0.5); if (r > 0.42) out++; sum += r > 0.42 ? 255 : Math.floor(r * 34) % 2 ? 60 : 170; }
+    return [sum / 9, sum / 9, sum / 9, open ? 255 - (out / 9) * 255 : 255];
+  });
+  it('a sharp photo has as much as it has pixels, and one that was stretched has less', () => {
+    expect(detail(rings(400), 400, 400)).toBe(1);
+    expect(detail(enlarge(rings(140), 140, 140, 560, 560), 560, 560)).toBeLessThanOrEqual(0.5);
+  });
+  it('the edge where a background was cut away says nothing about it', () => {
+    const soft = enlarge(rings(140), 140, 140, 560, 560), knife = rings(560, true);
+    for (let i = 3; i < soft.length; i += 4) soft[i] = knife[i];
+    expect(detail(soft, 560, 560)).toBeLessThanOrEqual(0.5);
+  });
+  it('a photo with nothing on it stays as it is', () => {
+    expect(detail(paint(300, 300, () => [200, 200, 200, 255]), 300, 300)).toBe(1);
+  });
+});
+
+describe('what the network drew is held against the photo it came from', () => {
   const grey = (v: number) => [v, v, v, 255];
   /** A grey back of 30 by 30 with one scratch a pixel wide, and nothing else. */
   const back = paint(30, 30, (x, y) => grey(x === 15 && y > 5 && y < 25 ? 190 : 120));
@@ -95,5 +118,20 @@ describe('a photo that was made smaller gets its bite back', () => {
     const p = paint(12, 12, (x, y) => (x < 6 ? [100 + ((x * 3 + y * 5) % 7), 90, 80, 255] : [0, 0, 0, 0])), before = new Uint8ClampedArray(p);
     crisp(p, 12, 12);
     expect(p).toEqual(before);
+  });
+});
+
+describe('a soft photo that was drawn anew', () => {
+  it('has harder edges, and still every faint scratch of the photo it came from', () => {
+    // A phone of 300 by 300 on white, soft at its edge, with a scratch that is only 12 steps lighter. The network got a third of it, and left the scratch out.
+    const n = 300, few = 100, k = 4, soft = (x: number) => 90 + 165 * Math.min(1, Math.max(0, (x - 196) / 8));
+    const photo = paint(n, n, (x, y) => { const v = soft(x) + (x === 90 && y > 60 && y < 240 ? 12 : 0); return [v, v, v, 255]; });
+    const small = paint(few, few, (x) => { const v = (soft(x * 3) + soft(x * 3 + 1) + soft(x * 3 + 2)) / 3; return [v, v, v, 255]; });
+    const all = pieces(few, few).map(({ left, top, wide, high }) => ({ left, top, wide, high, rgb: Uint8ClampedArray.from({ length: wide * high * k * k * 3 }, (_, i) => (left * k + (Math.floor(i / 3) % (wide * k)) < 267 ? 90 : 255)) }));
+    const made = new Uint8ClampedArray(work({ pixels: small.buffer as ArrayBuffer, from: [few, few], to: [n, n], made: { all, k, whole: { pixels: photo.slice().buffer as ArrayBuffer, size: [n, n] } } })), at = (x: number, y = 150) => pixel(made, n, x, y)[0];
+    expect(at(90) - at(84)).toBeGreaterThan(5);
+    expect(Math.abs(at(40) - 90)).toBeLessThan(3);
+    const steep = (p: (x: number) => number) => Math.max(...Array.from({ length: 16 }, (_, i) => p(193 + i) - p(192 + i)));
+    expect(steep(at)).toBeGreaterThan(steep((x) => pixel(photo, n, x, 150)[0]) * 1.5);
   });
 });

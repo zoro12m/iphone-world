@@ -72,7 +72,7 @@ What the newest work touches:
 | `src/client/film.ts`, `film-maker.ts`, `src/lib/video.ts`, `films.ts`, `src/pages/api/staff/video.ts`, `src/pages/video/` | The video of a product: made small in the browser, kept in Cloudflare KV, shown in parts |
 | `supabase/migrations/20261231063242_not_mjamrak.sql`, `src/lib/firestore.ts`, `src/islands/DeskLedger.tsx` | Phones that are not mjamrak |
 | `src/islands/desk-parts.tsx` (`useMore`), `src/lib/bidi.ts` | Long lists in parts, names in Arabic next to numbers |
-| `src/lib/enlarge.ts`, `src/client/studio-work.ts`, `src/lib/pictures.ts`, `src/pages/api/staff/larger.ts` | Every photo in high resolution: made larger at Cloudflare, held against the one it came from |
+| `src/client/sharp.ts`, `src/client/sharp-net.ts`, `src/lib/sharp.ts`, `src/lib/enlarge.ts`, `src/client/studio-work.ts` | Every photo in high resolution: drawn larger by a network in the browser of the desk, held against the one it came from |
 | `tests/big/` | The big check, with its own README |
 | `src/styles/shop.css`, `src/layouts/Page.astro` | **The look of the shop**, for pages with the class `site` on `<html>`. The desk is not one of them |
 | `src/lib/card.ts`, `src/components/CardLook.astro` | The card of a product, written once for every list |
@@ -130,6 +130,8 @@ The test page, all in `design-test/` (not in Git, and no file of the site was ch
 `design-test-3/` too. New there: `src/repair-message.tsx` (a repair as one message), `cut/` (the shop's own photos without their coloured walls, and the two scripts that make them), a new `src/style.css` from the first line on, and in `check.mjs` a part that measures whether the cards of a row have one height and their prices and buttons one line.
 
 ## 4. What changed
+
+**2 January 2027, midday: photos that really become sharper, and a banner that shows all it has. Going live with the owner's yes ("once everything is finished and checked and has the green light, put it live").** They had added both pictures again in a desk that was loaded anew, and still saw no difference, only in the chat. They were right: see part 5, the first two lines. They also asked why only the iPhone Duo shows, and whether a product can have several photos. What changed: [docs/roadmap.md](docs/roadmap.md), the same list, number 12. No database change. Both live pictures were put through the new button on this machine, and came out with clean edges. **Not seen yet: how fast it is on the phone of the owner**, and whether its graphics chip does it. There is none here. When it does not, the processors do, and after 75 seconds plain arithmetic.
 
 **2 January 2027, morning: why the owner saw no sharper photos. Live since 06:17 UTC, commit `0e7c434`, with the owner's yes.** They wrote that they did not feel the change of the evening. Looked at what the live shop holds: the photo they had added that morning was made by the old program, because their desk was still open from before the update. The photo of the iPhone Duo is older than the update. What changed: [docs/roadmap.md](docs/roadmap.md), the same list, number 11. No database change. Both photos of the owner were put through the new program here, with the stand-in for the network: the noise of the small files is gone and the edges are clean. Both have to be added again in a desk that was loaded anew.
 
@@ -449,6 +451,8 @@ Do not try these again in the same way.
 | **FAILED** | Checking only a shop that is full of products | The live shop is still empty, and its footer jumped where the full one did not | Look at an empty shop too: `whole-shop.spec.ts` |
 | **FAILED** | Giving `word-spacing` to everything except what is inside the first screen | The box around it still got it, and hands it on to all that is in it. The comparison with the version before found it, no eye did | `word-spacing: normal` on that box itself, and compare every style value of the first screen before and after |
 | **FAILED** | Fixed waits in `design-test/check.mjs`, and checking both files at the same time | The computer was too busy, and three checks failed that were right | Wait until nothing moves any more, and one file after the other: 22 seconds each |
+| **FAILED** | `upscale: 'generate'` of Cloudflare Images, to make a small photo sharper | It answers "ok" and gives back a photo that is only stretched: 1.3 of 255 away from plain stretching. The shop even tried it once a day, and was content with the "ok" | The network runs in the browser of the desk, and a test measures how hard the edges are |
+| **FAILED** | Showing the owner a picture of the result that a stand-in had made | On the live site nothing was better, and the owner had to say so twice | Show only what the program itself made, on the way it really takes |
 | **FAILED** | Short class names in the test page (`.word`, `.long`, `.paper`) | The site's own parts use the same names, and the heading of the first screen shrank to small letters | Look for a name in `src/` before using it, and compare the first screen with the version before |
 | **FAILED** | Comparing pictures of the first screen only once | At 390 and 320 px a few rows of the curves differ by chance, also between two pictures of the same version | Compare a version with itself first. What differs there too is noise |
 | **FAILED** | Moving a light inside an SVG with a mask, and changing `z-index` in an animation | The browser has to paint anew for every picture, which costs battery all the time the page is open | Slide one element with `transform` behind a `mask-image`, and hide with `opacity` |
@@ -472,7 +476,7 @@ Do not try these again in the same way.
 
 ## 6. Next step
 
-**Before anything else: the live shop had no products on the night of 1 January 2027**, only two new arrivals of the owner's own. The owner was told. And look at the first small photo they add: nobody has seen yet what the real network of Cloudflare draws. The iPhone Duo in the banner was added before that, so it has to be added again to get sharper.
+**Before anything else: the live shop had no products on the night of 1 January 2027**, only two new arrivals of the owner's own. The owner was told. And ask how **Make them sharper** went on their own phone, under Website, New arrivals: how long it took, and whether they see the difference now. Then look at the photo itself on the live site.
 
 **First: hear how the owner gets on with the rest of the ideas**, live since 1 January, 09:04 UTC. Show them what they have to type, one thing at a time: opening hours and days off, delivery areas, warranty months, the checks for a pre-owned phone.
 

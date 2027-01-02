@@ -12,6 +12,7 @@ import { count, listed } from '~/lib/pieces';
 import { spell } from '~/lib/spelling';
 import { FindBox, say, useMore } from './desk-parts';
 import { FrameWindow } from './DeskFrame';
+import { Sharper } from './Sharper';
 import { find, linkTo, nameOf, type DeskProduct, type Part } from './desk-types';
 import { Ico, niceDate, Note, useSubmit } from './ui';
 
@@ -95,7 +96,7 @@ function Scene({ p, s }: { p?: Seen; s: Slide }) {
 
 export function Banner({ data, save, goods }: Part & { goods: Seen[] }) {
   const { home } = data.settings, { now, setNow, changed, undo } = useDraft(home.banner);
-  const [open, setOpen] = useState<number | null>(null), [adding, setAdding] = useState(false);
+  const [open, setOpen] = useState<number | null>(null), [adding, setAdding] = useState(false), [sharpening, setSharpening] = useState(false);
   const { busy, message, run } = useSubmit();
   const byId = new Map(goods.map((p) => [p.id, p])), today = shopDay();
   // What the shop chose by itself can be changed right where it stands. From then on it is the choice of the owner.
@@ -108,6 +109,7 @@ export function Banner({ data, save, goods }: Part & { goods: Seen[] }) {
   return (
     <section><h2>New arrivals</h2><p>The large banner of the home page. It shows one after the other, in this order. Add a product, or make one of your own with any picture and words.</p>
       <p class="dk-says" data-own={now.length > 0 || undefined}><Ico name={now.length ? 'check' : 'shop'} size={20} /><span>{now.length ? 'You chose these.' : 'The shop chose these by itself: new iPhones with a photo, and first the ones you have. Change anything, and the choice is yours.'}</span>{now.length > 0 && <button class="link" type="button" onClick={() => { setOpen(null); change([]); }}>Let the shop choose</button>}</p>
+      <Sharper photos={list.filter((s) => s.url)} onBusy={setSharpening} onDone={(was, url) => setNow((all) => all.map((s) => (s.url === was ? { ...s, url } : s)))} />
       <ol class="dk-slides">{list.map((s, i) => {
         const own = isOwn(s), p = byId.get(s.id), name = s.title || p?.name_en || data.products.find((x) => x.id === s.id)?.name_en || (own ? 'Your own' : 'This product'), needs = own && stillNeeds(s);
         const why = needs ? `Add a ${needs}, then it shows` : (own ? null : whyNot(s.id, data.products, goods)) ?? (p && !canStand(p, s) ? 'It has no photo yet, so it does not show' : hasItsDay(s, today) ? null : s.from > today ? `It shows from ${niceDate(s.from)}` : 'Its last day is over, so it does not show');
@@ -125,7 +127,7 @@ export function Banner({ data, save, goods }: Part & { goods: Seen[] }) {
       {!list.length && <p class="dk-none">Nothing is in the banner, so the home page leaves it out. Add a product with a photo, or make one of your own.</p>}
       {list.length < MOST_SLIDES ? <p class="dk-links"><button class="btn" type="button" onClick={addOwn}><Ico name="plus" size={20} />Make your own</button><button class="btn quiet" type="button" onClick={() => setAdding(true)}>Add a product</button></p> : <p class="soft">The banner shows {MOST_SLIDES} at most. Take one out to add another.</p>}
       {adding && <Choose title="Add to the banner" note="Only products with a photo can stand here." goods={goods.filter((p) => canStand(p) && !list.some((s) => s.id === p.id))} onPick={(id) => change([...list, slideOf(id)])} onClose={() => setAdding(false)} />}
-      {changed && <Keep busy={busy} message={message} button="Save the banner" onSave={keep} onUndo={() => { setOpen(null); undo(); }} />}
+      {changed && <Keep busy={busy || sharpening} message={message} button="Save the banner" onSave={keep} onUndo={() => { setOpen(null); undo(); }} />}
     </section>
   );
 }
@@ -144,7 +146,7 @@ function Dress({ p, s, goods, onChange }: { p?: Seen; s: Slide; goods: Seen[]; o
   const work = (what: string, job: () => Promise<void>) => void run(async () => { setDoing(what); setNote(null); try { await job(); } finally { setDoing(''); setAsked(null); } });
   /** A new photo loses its background like every other one of the shop. */
   const add = (file?: File) => file && work('Preparing the photo', async () => {
-    const shot = await prepare(file), url = await upload(shot.clear ?? shot.original);
+    const shot = await prepare(file, { tell: setDoing }), url = await upload(shot.clear ?? shot.original);
     walls.current.set(url, { url, source: shot.source });
     setNote(shot.note);
     onChange({ url, free: false, row: 0 });
@@ -152,7 +154,7 @@ function Dress({ p, s, goods, onChange }: { p?: Seen; s: Slide; goods: Seen[]; o
     if (shot.clear) await cut(1, url);
   });
   const cut = async (row: 1 | 3, from: string, frame?: Frame) => {
-    const known = walls.current.get(from), url = known?.url || from || own[0], made = await standFree(known?.source ?? await fetchPhoto(url), frame);
+    const known = walls.current.get(from), url = known?.url || from || own[0], made = await standFree(known?.source ?? await fetchPhoto(url), frame, setDoing);
     setNote(made.note);
     if (!made.version) return;
     const free = await upload(made.version);

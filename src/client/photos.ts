@@ -4,6 +4,7 @@ import { HEAVIEST, MIDDLE, RECIPE, SMALL } from '~/lib/photo-size';
 import { boxOf } from '~/lib/studio';
 import { openPhoto } from './open-photo';
 import { SendError } from './send';
+import { sharpened } from './sharp';
 import type { Job } from './studio-work';
 
 /** Every photo ends up in the same high resolution. One that came with less than this is looked at once more by whoever adds it. No photo is refused for its size. */
@@ -11,6 +12,8 @@ const SHARP = 500;
 /** What the desk says about a small photo: when it was made `sharp`, and when that did not work. */
 const came = (side: number, sharp: boolean) => sharp ? `This photo came small (${side} pixels), so it was made larger and sharper. Look at it once: a larger photo is always truer.`
   : `This photo is small (${side} pixels), so it looks a little soft up close. You can use it, and change it when you have a larger one.`;
+/** Of one that has many pixels, and is soft all the same. */
+const SOFT = 'This photo was a little soft, so it was made sharper. Look at it once: one that was sharp from the start is always truer.';
 /** How large a photo goes to have its background taken away. The product is only a part of it, so more than the shop shows. */
 const TO_CUT = 2400;
 
@@ -53,7 +56,7 @@ async function pack(image: Picture, side: number, quality = 0.84, finished = fal
     pen.fillStyle = '#fff';
     pen.fillRect(0, 0, canvas.width, canvas.height);
     blob = await as('image/jpeg');
-    for (let q = quality - 0.08; finished && blob && q > 0.55 && blob.size > canvas.width * canvas.height * PER_PIXEL; q -= 0.08) blob = await as('image/jpeg', q);
+    for (let q = quality - 0.08; finished && blob && q > 0.45 && blob.size > canvas.width * canvas.height * PER_PIXEL; q -= 0.08) blob = await as('image/jpeg', q);
     for (let q = Math.min(quality, 0.76); blob && blob.size > HEAVIEST && q > 0.3; q -= 0.12) blob = await as('image/jpeg', q);
   }
   if (!blob) throw new SendError('That photo could not be prepared. Try another one.', 'photo');
@@ -87,32 +90,38 @@ async function atCloudflare(path: string, photo: Blob): Promise<Response | null>
   return ask();
 }
 
-/** A photo as large as the shop wants it. `sharp` when Cloudflare drew what the small one had too few pixels for. */
-interface Grown { picture: Picture; sharp: boolean }
-/** A small photo in high resolution: src/lib/enlarge.ts. Any other one comes back as it is, and so does one that could not be worked on. */
-async function roomy(image: Picture, long = ROOMY): Promise<Grown> {
-  const { width: w, height: h } = image, by = growth(w, h, long), to: [number, number] = [Math.round(w * by), Math.round(h * by)];
-  if (by === 1) return { picture: image, sharp: false };
-  const pixels = () => draw(w, h, (p) => p.drawImage(image, 0, 0)).pen.getImageData(0, 0, w, h).data.buffer;
-  const canvas = (made: ArrayBuffer) => draw(...to, (p) => p.putImageData(new ImageData(new Uint8ClampedArray(made), to[0]), 0, 0)).canvas;
-  // Sent on white: what is seen through has no colour the network could go by.
-  const { canvas: flat } = draw(w, h, (p) => { p.fillStyle = '#fff'; p.fillRect(0, 0, w, h); p.drawImage(image, 0, 0); });
-  const res = await atCloudflare(`larger?w=${to[0]}&h=${to[1]}`, (await pack(flat, Math.min(w, h), 0.95)).blob);
-  const answer = res?.ok ? await res.blob().then((b) => createImageBitmap(b)).catch(() => null) : null;
-  if (answer) {
-    const made = draw(...to, (p) => p.drawImage(answer, 0, 0, ...to)).pen.getImageData(0, 0, ...to).data.buffer;
-    answer.close();
-    const held = await beside({ pixels: pixels(), from: [w, h], to, made });
-    if (held !== 'late') return { picture: canvas(held), sharp: true };
+/** A photo as large as the shop wants it. `sharp` when the network drew what was missing, `soft` when it had many pixels but little to see on them, and `missed` when it needed the network and did not get it. */
+interface Grown { picture: Picture; sharp: boolean; soft: boolean; missed: boolean }
+/** How large the photo is that a soft one is held against. More is too much for the memory of a phone. */
+const WHOLE = 1200;
+/** Hears how far it is while a photo is made sharper, in words for the desk. */
+export type Tell = (says: string) => void;
+/**
+ * A photo in high resolution: src/lib/enlarge.ts. One that is small, or large but soft, is drawn anew from what there really is to see on it. Any other one comes
+ * back as it is, and so does one that could not be worked on.
+ */
+async function roomy(image: Picture, long = ROOMY, tell?: Tell): Promise<Grown> {
+  const sized = (w: number, h: number, by: number): [number, number] => [Math.round(w * by), Math.round(h * by)];
+  const pixels = (w: number, h: number) => draw(w, h, (p) => p.drawImage(image, 0, 0, w, h)).pen.getImageData(0, 0, w, h).data.buffer;
+  const canvas = (made: ArrayBuffer, [w, h]: [number, number]) => draw(w, h, (p) => p.putImageData(new ImageData(new Uint8ClampedArray(made), w), 0, 0)).canvas;
+  const now = sized(image.width, image.height, Math.min(1, long / Math.max(image.width, image.height)));
+  const looked = await beside({ pixels: pixels(...now), look: now }), part = looked === 'late' ? 1 : new Float32Array(looked)[0];
+  const from = sized(...now, part), by = growth(...from, long);
+  if (by > 1) {
+    const to = sized(...from, by), k = by > 2 ? 4 : 2, all = await sharpened(pixels(...from), ...from, k, (done) => tell?.(`Making it sharper: ${Math.round(done * 100)}%`));
+    // A soft one is also held against all of it, so no faint mark on a phone gets lost.
+    const size = sized(...now, Math.min(1, WHOLE / Math.max(...now)));
+    const made = all && await beside({ pixels: pixels(...from), from, to, made: { all, k, ...(size[0] > from[0] && { whole: { pixels: pixels(...size), size } }) } });
+    if (made && made !== 'late') return { picture: canvas(made, to), sharp: true, soft: part < 1, missed: false };
   }
-  const made = await beside({ pixels: pixels(), from: [w, h], to });
-  return { picture: made === 'late' ? image : canvas(made), sharp: false };
+  const to = sized(...now, growth(...now, long)), made = to[0] > now[0] ? await beside({ pixels: pixels(...now), from: now, to }) : 'late';
+  return { picture: made === 'late' ? image : canvas(made, to), sharp: false, soft: false, missed: by > 1 };
 }
 /** The last photo that grew. The banner works on the same one twice, with its wall and without. */
 let last: { of: Blob; grown: Grown } | null = null;
-async function grow(of: Blob, image: Picture): Promise<Grown> {
+async function grow(of: Blob, image: Picture, tell?: Tell): Promise<Grown> {
   if (last?.of === of) return last.grown;
-  const grown = await roomy(image);
+  const grown = await roomy(image, ROOMY, tell);
   // One that was large enough is the photo itself, which is put away when the work is done.
   last = grown.picture === image ? null : { of, grown };
   return grown;
@@ -125,7 +134,7 @@ async function develop(pixels: ImageData, whole: boolean, wall: boolean): Promis
 }
 
 /** The product alone, as a photo that looks like all the others of the shop. Without a picture, the note says why. `taken` is how large the photo was before it grew. */
-async function clear({ picture: image, sharp }: Grown, taken: { width: number; height: number }, framed: boolean, wall = true): Promise<{ picture: HTMLCanvasElement | null; note: string | null }> {
+async function clear({ picture: image, sharp }: Grown, taken: { width: number; height: number }, framed: boolean, wall = true, tell?: Tell): Promise<{ picture: HTMLCanvasElement | null; note: string | null }> {
   const short = Math.min(image.width, image.height), sent = await pack(image, short * Math.min(1, TO_CUT / Math.max(image.width, image.height)), 0.92);
   const failed = 'The background could not be taken away just now. Tap Clear background to try again.';
   const res = await atCloudflare('cutout', sent.blob);
@@ -142,7 +151,7 @@ async function clear({ picture: image, sharp }: Grown, taken: { width: number; h
     // One that is small in a large photo grows by itself, with a little of what is around it.
     const room = Math.max(subject.width, subject.height) * 0.05, left = Math.max(0, subject.left - room), top = Math.max(0, subject.top - room), right = Math.min(1, subject.left + subject.width + room), bottom = Math.min(1, subject.top + subject.height + room);
     const [bw, bh] = [(right - left) * image.width, (bottom - top) * image.height], own = image.width === taken.width && growth(wide, high, needs) > 1;
-    const part = own ? await roomy(draw(bw, bh, (p) => p.drawImage(image, left * image.width, top * image.height, bw, bh, 0, 0, p.canvas.width, p.canvas.height)).canvas, (needs * Math.max(bw, bh)) / Math.max(wide, high)) : null;
+    const part = own ? await roomy(draw(bw, bh, (p) => p.drawImage(image, left * image.width, top * image.height, bw, bh, 0, 0, p.canvas.width, p.canvas.height)).canvas, (needs * Math.max(bw, bh)) / Math.max(wide, high), tell) : null;
     const by = part ? part.picture.width / Math.round(bw) : 1, w = image.width * by, h = image.height * by, drawn = sharp || !!part?.sharp;
     const { side, scale, x, y } = place(subject, w, h);
     // Its colours come from the photo, which has more pixels than what came back from Cloudflare. That one says what belongs to it.
@@ -173,44 +182,62 @@ async function clear({ picture: image, sharp }: Grown, taken: { width: number; h
 }
 
 /** The product of what lies in the frame, or of the whole photo. */
-async function alone(of: Blob, image: Picture, f?: Frame, wall = true) {
-  if (!f) return clear(await grow(of, image), image, false, wall);
+async function alone(of: Blob, image: Picture, f?: Frame, wall = true, tell?: Tell) {
+  if (!f) return clear(await grow(of, image, tell), image, false, wall, tell);
   const { width: w, height: h } = image, part = await createImageBitmap(image, Math.round(f.left * w), Math.round(f.top * h), Math.max(1, Math.round(f.width * w)), Math.max(1, Math.round(f.height * h)));
-  try { return await clear(await roomy(part), part, true, wall); } finally { part.close(); }
+  try { return await clear(await roomy(part, ROOMY, tell), part, true, wall, tell); } finally { part.close(); }
 }
 
 /**
  * Gets a photo ready in both ways. With a frame, only what lies in it can be the product: for a photo with other things in it.
  * `studio` is off only for photos of the shop itself, where the background is what people want to see.
  */
-export async function prepare(taken: Blob, frame?: Frame, studio = true): Promise<Shot> {
+export async function prepare(taken: Blob, { frame, studio = true, tell }: { frame?: Frame; studio?: boolean; tell?: Tell } = {}): Promise<Shot> {
   const { image, file } = await openPhoto(taken);
   try {
-    const side = Math.min(image.width, image.height), grown = await grow(taken, image);
-    const [original, cut] = await Promise.all([shrink(grown.picture), studio ? alone(taken, image, frame) : { picture: null, note: null }]);
-    return { source: file, original, clear: cut.picture && await shrink(cut.picture, 0.9), note: cut.note ?? (!cut.picture && side < SHARP ? came(side, grown.sharp) : null) };
+    const side = Math.min(image.width, image.height), grown = await grow(taken, image, tell);
+    const [original, cut] = await Promise.all([shrink(grown.picture), studio ? alone(taken, image, frame, true, tell) : { picture: null, note: null }]);
+    return { source: file, original, clear: cut.picture && await shrink(cut.picture, 0.9), note: cut.note ?? (grown.soft ? SOFT : !cut.picture && side < SHARP ? came(side, grown.sharp) : null) };
   } finally {
     image.close();
   }
 }
 
+/** An item without a wall, in one size. Safari cannot write WebP and gives a PNG, which is seen through as well. */
+async function alonePacked(picture: Picture): Promise<Version> {
+  const canvas = picture instanceof HTMLCanvasElement ? picture : draw(picture.width, picture.height, (p) => p.drawImage(picture, 0, 0)).canvas;
+  const photo = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/webp', 0.9));
+  if (!photo) throw new SendError('That photo could not be prepared. Try another one.', 'photo');
+  return { side: Math.min(canvas.width, canvas.height), photo, copies: [] };
+}
 /** How high an item without its wall is kept. The banner shows it half as high, and a sharp screen has twice the dots. */
 const STANDS = 1400;
 /**
  * The item of a photo alone, without any wall and cut to its own size, for the banner of the home page. Without a version, the note says why it did not work.
  * `narrow` is something like a phone, of which three can stand behind each other.
  */
-export async function standFree(taken: Blob, frame?: Frame): Promise<{ version: Version | null; narrow: boolean; note: string | null }> {
+export async function standFree(taken: Blob, frame?: Frame, tell?: Tell): Promise<{ version: Version | null; narrow: boolean; note: string | null }> {
   const { image } = await openPhoto(taken);
   try {
-    const { picture, note } = await alone(taken, image, frame, false);
+    const { picture, note } = await alone(taken, image, frame, false, tell);
     const box = picture && boxOf(picture.getContext('2d')!.getImageData(0, 0, picture.width, picture.height).data, picture.width);
     if (!picture || !box) return { version: null, narrow: false, note };
     const by = Math.min(1, STANDS / Math.max(box.w, box.h)), { canvas } = draw(box.w * by, box.h * by, (p) => p.drawImage(picture, box.x, box.y, box.w, box.h, 0, 0, p.canvas.width, p.canvas.height));
-    // Safari cannot write WebP and gives a PNG, which is seen through as well.
-    const photo = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/webp', 0.9));
-    if (!photo) throw new SendError('That photo could not be prepared. Try another one.', 'photo');
-    return { version: { side: Math.min(canvas.width, canvas.height), photo, copies: [] }, narrow: box.w < box.h * 0.62, note };
+    return { version: await alonePacked(canvas), narrow: box.w < box.h * 0.62, note };
+  } finally {
+    image.close();
+  }
+}
+
+/**
+ * A photo the shop has already, once more as sharp as it can be: for those that were added before there was a network for it. One without a wall keeps none, and nothing is taken away from it.
+ * Otherwise it says why not: it is fine as it is, or this device cannot do it.
+ */
+export async function sharper(url: string, free: boolean, tell?: Tell): Promise<Version | 'fine' | 'cannot'> {
+  const { image } = await openPhoto(await fetchPhoto(url));
+  try {
+    const { picture, sharp, missed } = await roomy(image, free ? STANDS : ROOMY, tell);
+    return !sharp ? (missed ? 'cannot' : 'fine') : free ? await alonePacked(picture) : await shrink(picture, 0.9);
   } finally {
     image.close();
   }
@@ -231,7 +258,7 @@ export function upload(v: Version): Promise<string> {
       const whole = await createImageBitmap(v.photo);
       try { await Promise.all(v.copies.map(async (side) => put((await pack(whole, side, 0.88, true)).blob, `?name=${id}-${side}w`))); } finally { whole.close(); }
     }
-    return put(v.photo, v.copies.length ? `?name=${id}-${v.side}w${v.copies.length > 1 ? 'm' : ''}` : '');
+    return put(v.photo, `?name=${id}${v.copies.length ? `-${v.side}w${v.copies.length > 1 ? 'm' : ''}` : '-'}s`);
   })().catch((error) => { v.url = undefined; throw error; });
   return v.url;
 }

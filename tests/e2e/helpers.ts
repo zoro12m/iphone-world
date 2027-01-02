@@ -73,10 +73,15 @@ export async function fillCheckout(page: Page, phone: string) {
 }
 
 /** The owner of the local shop. */
-const owner = { email: 'owner@example.test', password: 'local-password' };
+export const owner = { email: 'owner@example.test', password: 'local-password' };
 /** Signs in without opening the desk, for tests that only need something prepared there. */
 export const asOwner = async (request: APIRequestContext) => expect((await request.post('/api/staff/login', { data: owner })).ok()).toBe(true);
-export async function signIn(page: Page, who = owner) {
+/**
+ * The network that makes photos sharper keeps every processor busy for a while, and several tests run side by side. So it is only there for a test that
+ * says so: `sharp`. Without it a photo is made larger by plain arithmetic, as on a device that cannot do it.
+ */
+export async function signIn(page: Page, who = owner, sharp = false) {
+  if (!sharp) await page.addInitScript(() => { const Real = window.Worker; window.Worker = class extends Real { constructor(url: string | URL, how?: WorkerOptions) { if (String(url).includes('sharp.worker')) throw new Error('Not in this test'); super(url, how); } }; });
   await page.goto('/admin');
   await page.getByLabel('Email').fill(who.email);
   await page.getByLabel('Password', { exact: true }).fill(who.password);

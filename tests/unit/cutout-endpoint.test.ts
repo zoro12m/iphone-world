@@ -21,7 +21,7 @@ vi.mock('~/lib/api', async () => {
   return { ApiError, endpoint: (_: string, work: (ctx: APIContext) => Promise<unknown>) => work };
 });
 vi.mock('~/lib/staff', async () => { const { ApiError } = await import('~/lib/api'); return { requireStaff: async () => { if (!staff) throw new ApiError(401, 'sign_in', 'Sign in again.'); } }; });
-const { POST } = await import('../../src/pages/api/staff/cutout'), { POST: larger } = await import('../../src/pages/api/staff/larger');
+const { POST } = await import('../../src/pages/api/staff/cutout');
 
 const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 13, 10, 26, 10, 0, 0, 0, 0]);
 const post = (data: Uint8Array<ArrayBuffer> = png, type = 'image/png') => POST({ request: new Request('https://shop.test/api/staff/cutout', { method: 'POST', headers: { 'Content-Type': type }, body: data }) } as APIContext);
@@ -53,29 +53,5 @@ describe('taking a background away', () => {
     expect(said).toHaveBeenCalledTimes(2);
     env.IMAGES = undefined;
     await expect(post()).rejects.toMatchObject({ status: 503, code: 'cutout_off' });
-  });
-});
-
-describe('making a photo larger and sharper', () => {
-  const grow = (size: string, data: Uint8Array<ArrayBuffer> = png) => { const url = new URL(`https://shop.test/api/staff/larger${size}`); return larger({ url, request: new Request(url, { method: 'POST', headers: { 'Content-Type': 'image/png' }, body: data }) } as APIContext); };
-
-  it('asks for the sharp way, in the size the desk needs', async () => {
-    expect((await grow('?w=1788&h=1200')).status).toBe(200);
-    expect(asked).toHaveBeenCalledExactlyOnceWith({ width: 1788, height: 1200, fit: 'contain', upscale: 'generate' }, { format: 'image/webp', quality: 95 }, png.length);
-  });
-
-  it('is for staff, for photos, and never for a size nobody shows', async () => {
-    for (const size of ['', '?w=100', '?w=0&h=10', '?w=2001&h=10', '?w=1.5&h=10', '?w=a&h=10']) await expect(grow(size), size).rejects.toMatchObject({ status: 422 });
-    await expect(grow('?w=10&h=10', new Uint8Array([1, 2, 3]))).rejects.toMatchObject({ status: 415 });
-    staff = false;
-    await expect(grow('?w=10&h=10')).rejects.toMatchObject({ status: 401 });
-    expect(asked).not.toHaveBeenCalled();
-  });
-
-  it('says when it did not work, so the desk does it by itself', async () => {
-    broken = { code: 9422 };
-    await expect(grow('?w=10&h=10')).rejects.toMatchObject({ status: 503, code: 'larger_used_up' });
-    broken = { code: 9523 };
-    await expect(grow('?w=10&h=10')).rejects.toMatchObject({ status: 502, code: 'larger_failed' });
   });
 });

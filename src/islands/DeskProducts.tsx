@@ -10,7 +10,7 @@ import { cleanCode, isImei, productWith, type Barcode } from '~/lib/codes';
 import type { Frame } from '~/lib/cutout';
 import { Checked, FirstWords, GoesWith, Later, MissingShots, PricesBefore, TooFew, UsualDetails, usualHelp } from './DeskMore';
 import { CountShelf, TypeList } from './DeskList';
-import { small } from '~/lib/photo-size';
+import { MOST_PHOTOS, small } from '~/lib/photo-size';
 import { count, listed, pieceName, unlisted } from '~/lib/pieces';
 import { proofLabels, proofValue, shotNames, shots as photoOf, type ProofLabel, type Shot as Side } from '~/lib/proof';
 import { plain, readyFor, readyIphones } from '~/lib/ready';
@@ -21,6 +21,7 @@ import { ManyPrices } from './DeskMany';
 import { PasteProducts } from './DeskPaste';
 import { DeskLabels } from './DeskLabels';
 import { DeskPost } from './DeskPost';
+import { Sharper } from './Sharper';
 import { Camera, ScanWindow, type Heard } from './DeskScan';
 import { Asked, Book, Move, Wished, type Reason } from './DeskStock';
 import { find, linkTo, nameOf, readPick, runsLow, toFinish, type DeskProduct, type Part, type Screen, type Trade } from './desk-types';
@@ -274,7 +275,7 @@ export function productOf(d: Draft, { was, owner, fit }: { was: Draft; owner: bo
 
 function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft: Draft; phones?: Alike; onClose(): void; /** The pieces are not right, or changed at the counter. */ onCount(p: DeskProduct): void; onCopy(d: Draft): void } & Part) {
   const [d, setD] = useState(draft);
-  const [uploading, setUploading] = useState('');
+  const [uploading, setUploading] = useState(''), [sharpening, setSharpening] = useState(false);
   const [fitSome, setFitSome] = useState(false);
   const [posting, setPosting] = useState(false);
   const [labels, setLabels] = useState(false);
@@ -327,16 +328,31 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
   const leave = async () => { if (!changed || await ask(unsaved)) box.current?.close(); };
   const recount = async () => { const p = data.products.find((x) => x.id === d.id); if (p && (!changed || await ask(unsaved))) onCount(p); };
 
-  const add = (files: FileList | null) => void run(async () => {
+  /** The photos that were chosen and still have to be prepared. Somebody can choose more while the first ones are on their way: those wait in line. */
+  const line = useRef<File[]>([]), chosen = useRef(0), [waits, setWaits] = useState(0);
+  const add = (files: FileList | null) => {
     const all = [...(files ?? [])];
-    const wrong: [string, unknown][] = [];
+    line.current.push(...all);
+    chosen.current += all.length;
+    // It says so at once, and not only when the next step begins.
+    setUploading((was) => was.replace(/(?<= of )\d+$/, String(chosen.current)));
+    setWaits((n) => n + 1);
+  };
+  useEffect(() => { if (!busy && line.current.length) void run(prepareAll); }, [busy, waits]);
+  const prepareAll = async () => {
+    const wrong: [string, unknown][] = [], full = new SendError(`A product has up to ${MOST_PHOTOS} photos.`, 'photo');
+    let done = 0, has = d.images.length;
     try {
       // One after the other: a phone has no room for five open photos of its camera.
-      for (const [i, file] of all.entries()) {
-        setUploading(all.length > 1 ? `Preparing ${i + 1} of ${all.length}` : 'Preparing');
+      for (let file = line.current.shift(); file; file = line.current.shift()) {
+        done++;
+        const of = () => (chosen.current > 1 ? ` ${done} of ${chosen.current}` : '');
+        setUploading(`Preparing${of()}`);
         try {
-          const shot = await prepare(file), first = shot.clear ?? shot.original, url = await upload(first);
+          if (has >= MOST_PHOTOS) throw full;
+          const shot = await prepare(file, { tell: (says) => setUploading(`${says}${of() && `, photo${of()}`}`) }), first = shot.clear ?? shot.original, url = await upload(first);
           shots.current.set(url, shot);
+          has++;
           setD((now) => ({ ...now, images: [...now.images, { url, color: null, ...(first === shot.clear && { cut: true }) }] }));
         } catch (e) {
           // The good ones still go in.
@@ -344,12 +360,13 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
         }
       }
     } finally {
+      chosen.current = 0;
       setUploading('');
     }
     if (!wrong.length) return;
     // Among many, somebody has to know which one it was.
-    throw all.length === 1 || !(wrong[0][1] instanceof Error) ? wrong[0][1] : new SendError(`${wrong.length} of ${all.length} photos did not go in: ${wrong.slice(0, 3).map(([name]) => name).join(', ')}${wrong.length > 3 ? ' and more' : ''}. ${wrong[0][1].message}`, 'photo');
-  });
+    throw done === 1 || !(wrong[0][1] instanceof Error) ? wrong[0][1] : new SendError(`${wrong.length} of ${done} photos did not go in: ${wrong.slice(0, 3).map(([name]) => name).join(', ')}${wrong.length > 3 ? ' and more' : ''}. ${wrong[0][1].message}`, 'photo');
+  };
 
   /** Both ways of the photos that were added or changed since this form was opened, under the address of either. */
   const shots = useRef(new Map<string, Shot>());
@@ -360,7 +377,7 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
     try {
       let shot = shots.current.get(img.url);
       if (!shot || frame || (!img.cut && !shot.clear)) {
-        const looked = await prepare(shot?.source ?? await fetchPhoto(img.url), frame);
+        const looked = await prepare(shot?.source ?? await fetchPhoto(img.url), { frame });
         // One that was saved is on the shelf already, under the address it had.
         shot = { ...looked, original: shot?.original ?? { ...looked.original, url: Promise.resolve(img.url) } };
         shots.current.set(img.url, shot);
@@ -488,6 +505,7 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
             })}
             <li class="dk-add"><label><input type="file" accept="image/*" multiple onChange={(e) => { const input = e.target as HTMLInputElement; add(input.files); input.value = ''; }} /><span>{uploading || 'Add photos'}</span></label></li>
           </ul>
+          {!uploading && <Sharper photos={d.images} onBusy={setSharpening} onDone={(was, url) => { const shot = shots.current.get(was); if (shot) shots.current.set(url, shot); setD((now) => ({ ...now, images: now.images.map((x) => (x.url === was ? { ...x, url } : x)) })); }} />}
         </fieldset>
         <fieldset class="dk-film"><legend class="label">Video</legend>
           <p class="soft">It plays on the page of this product, next to the photos, without sound until somebody turns it on. Up to one minute: a longer one is cut there. Hold the phone upright.</p>
@@ -554,7 +572,7 @@ function Editor({ draft, phones, data, save, onClose, onCount, onCopy }: { draft
         </section>
         {d.id !== null && <PricesBefore id={d.id} />}
         {d.id !== null && <p class="dk-links dk-tail"><button class="btn small quiet" type="button" onClick={() => onCopy(d)}>Make a copy</button>{draft.active && saved?.photo && <button class="btn small quiet" type="button" onClick={() => setPosting(true)}>Picture to post</button>}{draft.active && <a class="btn small quiet" href={`/shop/${data.products.find((p) => p.id === d.id)?.slug}`} target="_blank" rel="noopener">See it in the shop</a>}{saved?.stock === 0 && !d.archived_at && <button class="btn small quiet" type="button" disabled={busy} onClick={() => archive(true)}>Put in the archive</button>}<button class="link dk-bad" type="button" onClick={erase}>Delete this product</button></p>}
-        <footer>{message && <Note>{message}</Note>}<button class="btn lime" disabled={busy}>{filming ? 'Preparing the video' : uploading || turning ? 'Preparing photos' : busy ? 'Saving' : phones ? 'Put in the shop' : 'Save product'}</button></footer>
+        <footer>{message && <Note>{message}</Note>}<button class="btn lime" disabled={busy || sharpening}>{sharpening ? 'Making photos sharper' : filming ? 'Preparing the video' : uploading || turning ? 'Preparing photos' : busy ? 'Saving' : phones ? 'Put in the shop' : 'Save product'}</button></footer>
       </form>
       {posting && saved && <DeskPost product={saved} onClose={() => setPosting(false)} />}
       {labels && saved && <DeskLabels product={saved} onClose={() => setLabels(false)} />}

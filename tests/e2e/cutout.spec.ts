@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { expect as quick, open, signIn, test } from './helpers';
+import { expect as quick, open, owner, signIn, test } from './helpers';
 
 /** Every photo has four million pixels to be worked out, and here several tests do that at once. */
 const expect = quick.configure({ timeout: 30_000 });
@@ -40,6 +40,30 @@ const near = (a: number[], b: number[]) => expect(Math.max(...a.map((x, i) => Ma
 const blue = [43, 111, 208];
 /** The dark of these boxes in the light of the studio: brighter, and no other colour. */
 const lit = [57, 63, 70];
+
+/**
+ * Stands in for the network that makes a photo sharper, for tests that are about what comes after it: every pixel simply becomes many. `draw` can put something else
+ * there, `x` and `y` being the place in the photo. What it was asked for goes to `asked`.
+ */
+async function network(page: Page, draw = '') {
+  const asked: { w: number; h: number; k: number }[] = [];
+  await page.route('**/asked-for*', (route) => { const q = new URL(route.request().url()).searchParams; asked.push({ w: Number(q.get('w')), h: Number(q.get('h')), k: Number(q.get('k')) }); return route.fulfill({ status: 204 }); });
+  await page.route('**/sharp.worker*', (route) => route.fulfill({ contentType: 'text/javascript', body: `let photo;
+    onmessage = async ({ data }) => {
+      if ('chip' in data) return postMessage(!data.chip);
+      if ('pixels' in data) { photo = { ...data, p: new Uint8ClampedArray(data.pixels) }; return; }
+      const { p, w, h, k } = photo, { left, top, wide, high } = data, line = wide * k, rgb = new Uint8ClampedArray(line * high * k * 3);
+      if (!left && !top) await fetch('/asked-for?w=' + w + '&h=' + h + '&k=' + k);
+      for (let i = 0; i < line * high * k; i++) {
+        const x = left + (i % line) / k, y = top + Math.floor(i / line) / k, at = (Math.floor(y) * w + Math.floor(x)) * 4, solid = p[at + 3] / 255;
+        let c = [0, 1, 2].map((n) => p[at + n] * solid + 255 * (1 - solid));
+        ${draw}
+        rgb.set(c, i * 3);
+      }
+      postMessage({ left, top, wide, high, rgb });
+    };` }));
+  return asked;
+}
 
 async function add(page: Page, file: Awaited<ReturnType<typeof photo>>['file']) {
   const name = `Cut-out ${crypto.randomUUID().slice(0, 8)}`;
@@ -80,7 +104,7 @@ test('a new photo loses its background by itself, and one tap brings it back', a
   const address = await saved();
   await page.goto(address);
   const src = await page.locator('img.photo').first().getAttribute('src');
-  expect(src).toMatch(/^\/img\/[0-9a-f-]{36}-1453w\.webp$/);
+  expect(src).toMatch(/^\/img\/[0-9a-f-]{36}-1453ws\.webp$/);
   near((await colours(page, 'img.photo')).corner, wall);
 });
 
@@ -125,7 +149,8 @@ test('only the product shows, also when the photo is not a good one, and the des
 });
 
 test('no photo is refused for its size or its kind: a small one comes out in high resolution, and the desk says so', async ({ page }) => {
-  await signIn(page);
+  await signIn(page, owner, true);
+  await network(page);
   // 447 by 447, as it comes out of a chat. The phone on it is 380 pixels high.
   const [small, after, gif, tiny] = (await page.evaluate(() => {
     const make = (w: number, h: number, k: number, ground: string, type = 'image/png') => {
@@ -168,12 +193,13 @@ test('no photo is refused for its size or its kind: a small one comes out in hig
   const address = await saved();
   await page.goto(address);
   const src = await page.locator('img.photo').first().getAttribute('src');
-  expect(Number(/-(\d+)wm\.webp$/.exec(src!)![1])).toBeGreaterThan(1700);
+  expect(Number(/-(\d+)wms\.webp$/.exec(src!)![1])).toBeGreaterThan(1700);
   near((await colours(page, 'img.photo')).corner, wall);
 });
 
 test('a small photo stands in the banner of the home page as well', async ({ page }) => {
-  await signIn(page);
+  await signIn(page, owner, true);
+  await network(page);
   const [small, after] = (await page.evaluate(() => [[447, '#ffffff'], [1200, '']].map(([side, ground]) => {
     const n = Number(side), c = Object.assign(document.createElement('canvas'), { width: n, height: n }), pen = c.getContext('2d')!;
     if (ground) { pen.fillStyle = String(ground); pen.fillRect(0, 0, n, n); }
@@ -194,26 +220,25 @@ test('a small photo stands in the banner of the home page as well', async ({ pag
 });
 
 test('what is drawn on a photo elsewhere never reaches the shop, and without that help a photo still grows', async ({ page }) => {
-  await signIn(page);
-  // 500 by 500, with one scratch on the phone. Cloudflare leaves the scratch out, makes all of it greener, and draws white stripes on it.
+  await signIn(page, owner, true);
+  // 500 by 500, with one scratch on the phone. The network leaves the scratch out, makes all of it greener, and draws white stripes on it.
   const pictures = await page.evaluate(() => {
-    const make = (k: number, ground: string, how: 'photo' | 'made') => {
+    const make = (k: number, ground: string) => {
       const c = Object.assign(document.createElement('canvas'), { width: 500 * k, height: 500 * k }), pen = c.getContext('2d')!, box = (colour: string, x: number, y: number, w: number, h: number) => { pen.fillStyle = colour; pen.fillRect(x * k, y * k, w * k, h * k); };
       if (ground) box(ground, 0, 0, 500, 500);
-      box(how === 'made' ? '#405038' : '#50545a', 150, 50, 200, 400);
-      if (how === 'made') for (let y = 300; y < 400; y += 2) box('#fff', 200, y, 100, 1);
-      else box('#d0d4da', 170, 160, 160, 3);
+      box('#50545a', 150, 50, 200, 400);
+      box('#d0d4da', 170, 160, 160, 3);
       return c.toDataURL('image/png').split(',')[1];
     };
-    return [make(1, '#2b6fd0', 'photo'), make(4, '#2b6fd0', 'made'), make(4, '', 'photo')];
+    return [make(1, '#2b6fd0'), make(4, '')];
   });
-  const [small, made, after] = pictures.map((x) => Buffer.from(x, 'base64')), asked: string[] = [];
-  await page.route('**/api/staff/larger*', (route) => { asked.push(new URL(route.request().url()).search); return route.fulfill({ status: 200, contentType: 'image/png', body: made }); });
+  const [small, after] = pictures.map((x) => Buffer.from(x, 'base64'));
+  const asked = await network(page, 'if (x >= 150 && x < 350 && y >= 50 && y < 450) c = x >= 200 && x < 300 && y >= 300 && y < 400 && Math.floor(y) % 2 ? [255, 255, 255] : [64, 80, 56];');
   await answer(page, { status: 200, contentType: 'image/png', body: after });
   let large = '';
-  page.on('request', (r) => { const name = new URL(r.url()).searchParams.get('name'); if (name?.endsWith('wm')) large = `/img/${name}.webp`; });
+  page.on('request', (r) => { const name = new URL(r.url()).searchParams.get('name'); if (name?.endsWith('wms')) large = `/img/${name}.webp`; });
   await add(page, { name: 'small.png', mimeType: 'image/png', buffer: small });
-  expect(asked).toEqual(['?w=2000&h=2000']);
+  expect(asked).toEqual([{ w: 500, h: 500, k: 4 }]);
   /** The scratch, the place of the stripes, and the plain back between them, in the large one. */
   const look = () => page.evaluate(async (src) => {
     const image = Object.assign(new Image(), { src });
@@ -233,8 +258,8 @@ test('what is drawn on a photo elsewhere never reaches the shop, and without tha
   expect(Math.abs(seen.back[1] - seen.back[0] - 4)).toBeLessThan(6);
 
   // When that help does not come, the browser does it, and the desk says that it is softer.
-  await page.unroute('**/api/staff/larger*');
-  await page.route('**/api/staff/larger*', (route) => route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'larger_used_up', message: 'no' }) }));
+  await page.unroute('**/sharp.worker*');
+  await page.route('**/sharp.worker*', (route) => route.fulfill({ status: 404 }));
   await page.reload();
   large = '';
   await add(page, { name: 'small.png', mimeType: 'image/png', buffer: small });
@@ -244,7 +269,7 @@ test('what is drawn on a photo elsewhere never reaches the shop, and without tha
 });
 
 test('an item that is small in a large photo is as sharp as the others', async ({ page }) => {
-  await signIn(page);
+  await signIn(page, owner, true);
   // 300 by 600 in a photo of 2400 by 3200: twice as large as in the photo is not enough for the shop.
   const p = await photo(page, [600, 800, 150, 300]), large = Buffer.from(await page.evaluate(async (b) => {
     const i = Object.assign(new Image(), { src: `data:image/png;base64,${b}` });
@@ -253,18 +278,18 @@ test('an item that is small in a large photo is as sharp as the others', async (
     pen.imageSmoothingEnabled = false;
     pen.drawImage(i, 0, 0, 2400, 3200);
     return c.toDataURL('image/png').split(',')[1];
-  }, p.file.buffer.toString('base64')), 'base64'), asked: number[][] = [];
-  await page.route('**/api/staff/larger*', (route) => { const q = new URL(route.request().url()).searchParams; asked.push([Number(q.get('w')), Number(q.get('h'))]); return route.continue(); });
+  }, p.file.buffer.toString('base64')), 'base64'), asked = await network(page);
   await answer(page, { status: 200, contentType: 'image/png', body: p.after });
   const { editor } = await add(page, { ...p.file, buffer: large });
-  // Only the item and a little around it was sent, and it came back as large as the shop shows it: 86% of 2000, and a tenth more around it.
+  // Only the item and a little around it was drawn anew: 600 pixels high, and a tenth more.
   expect(asked).toHaveLength(1);
-  expect(asked[0][1]).toBeGreaterThan(1800);
-  expect(asked[0][1]).toBeLessThan(1960);
+  expect(asked[0].h).toBeGreaterThan(620);
+  expect(asked[0].h).toBeLessThan(720);
+  expect(asked[0].k).toBe(4);
   await editor.getByRole('button', { name: 'Save product' }).click();
   await expect(editor).toHaveCount(0);
   const shown = await page.request.get('/shop?sort=new').then((r) => r.text());
-  expect(shown).toMatch(/-(19[5-9]\d|2000)wm\.webp/);
+  expect(shown).toMatch(/-(19[5-9]\d|2000)wms\.webp/);
 });
 
 test('a frame shows which thing in a full photo is the item', async ({ page }) => {

@@ -100,9 +100,9 @@ test('a photo from an iPhone arrives small, and lists show a smaller copy of it'
   const photo = 'public/photos/iphone-16-pro-natural.webp';
   const one = await shown(await pictures([photo]));
   // Twice as large as it came, one for phones, and a small one for lists.
-  expect(one.large).toMatch(/^\/img\/[0-9a-f-]{36}-2000wm\.webp$/);
-  expect(one.set).toBe(`${one.large.replace('2000wm', '640w')} 640w, ${one.large.replace('2000wm', '1320w')} 1320w, ${one.large} 2000w`);
-  const [large, middle, copy] = await Promise.all([size(one.large), size(one.large.replace('2000wm', '1320w')), size(one.large.replace('2000wm', '640w'))]);
+  expect(one.large).toMatch(/^\/img\/[0-9a-f-]{36}-2000wms\.webp$/);
+  expect(one.set).toBe(`${one.large.replace('2000wms', '640w')} 640w, ${one.large.replace('2000wms', '1320w')} 1320w, ${one.large} 2000w`);
+  const [large, middle, copy] = await Promise.all([size(one.large), size(one.large.replace('2000wms', '1320w')), size(one.large.replace('2000wms', '640w'))]);
   expect(middle.type).toBe('image/webp');
   expect(middle.bytes).toBeLessThan(large.bytes);
   expect(large).toMatchObject({ type: 'image/webp', kept: 'public, max-age=31536000, immutable' });
@@ -115,8 +115,8 @@ test('a photo from an iPhone arrives small, and lists show a smaller copy of it'
     HTMLCanvasElement.prototype.toBlob = function (done, type, quality) { real.call(this, done, type === 'image/webp' ? 'image/png' : type, 1 - (1 - quality!) ** 1.6); };
   });
   const two = await shown(await pictures(['public/photos/iphone-16-pro-natural-2.webp', 'public/apple-touch-icon.png']));
-  expect(two.large).toMatch(/^\/img\/[0-9a-f-]{36}-2000wm\.jpg$/);
-  const [largeJpeg, middleJpeg, copyJpeg] = await Promise.all([size(two.large), size(two.large.replace('2000wm', '1320w')), size(two.large.replace('2000wm', '640w'))]);
+  expect(two.large).toMatch(/^\/img\/[0-9a-f-]{36}-2000wms\.jpg$/);
+  const [largeJpeg, middleJpeg, copyJpeg] = await Promise.all([size(two.large), size(two.large.replace('2000wms', '1320w')), size(two.large.replace('2000wms', '640w'))]);
   expect(largeJpeg).toMatchObject({ type: 'image/jpeg' });
   // Nobody waits for a photo longer because it was added with an iPhone.
   expect(middleJpeg.bytes).toBeLessThan(150_000);
@@ -124,7 +124,7 @@ test('a photo from an iPhone arrives small, and lists show a smaller copy of it'
   expect(largeJpeg.bytes).toBeLessThan(400_000);
   expect(copyJpeg.bytes).toBeLessThan(80_000);
   // One that is still small after it grew, here from 180 to 720 pixels, has one size.
-  expect(await page.locator('img[src^="/img/"]:not([src*="w."])').count()).toBeGreaterThan(0);
+  expect(await page.locator('img[src^="/img/"][src*="-s."]').count()).toBeGreaterThan(0);
 
   // Only photos of the shop come from this address.
   for (const wrong of ['x.webp', `${crypto.randomUUID()}.webp`, `${crypto.randomUUID()}.svg`, '..%2F..%2Fsecret.webp']) expect((await request.get(`/img/${wrong}`)).status(), wrong).toBe(404);

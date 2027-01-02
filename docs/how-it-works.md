@@ -76,7 +76,8 @@ Somebody who comes in for the first time has to understand it at once. The owner
 - The first screen has two buttons and one question, and nothing else to choose. A test counts them
 - The question leads to what fits that iPhone. In a shop without accessories it leads to a repair, and only speaks of prices when the
   owner has typed some
-- Below the names of the brands is the banner with up to three new iPhones, then "What do you need?": every part of the shop on a card of the same size, with a photo of something that is really in it
+- Below the names of the brands is the banner with the new arrivals, up to six. Small pictures of all of them lie right under the large one on a phone: one tap shows it, and everybody sees that there is more than one, also on a
+  phone that is set to less motion, where nothing moves by itself. Otherwise it goes on after six seconds. Then "What do you need?": every part of the shop on a card of the same size, with a photo of something that is really in it
 - Then what costs less, what else is in the shop today, the other iPhones, the message for a repair, the questions the owner answered and the reviews. A part without anything in it is not there. The owner can change this order
 - No product is there twice. What costs less is in the sale, and the other rows leave it out. Only when nothing else fits the visitor's
   iPhone does a sale product come back in "For your iPhone"
@@ -657,18 +658,25 @@ new product gets lost, the desk looks whether it arrived before it sends it agai
   times too large. The database keeps the address at Supabase, and `photos.ts` turns it into `/img/<name>`, which `src/pages/img/[name].ts` reads from Supabase once and Cloudflare then keeps.
   `src/lib/photo-size.ts` knows the copies
 - **Every photo ends up in the same high resolution, 2000 pixels** (1 January 2027), and none is refused for its size or its kind:
-  1. One whose longer side has fewer than 1600 pixels goes to `/api/staff/larger`, where Cloudflare Images makes it up to four times as large (`upscale: 'generate'`, a network called ESRGAN). That counts as one of the 5,000 free
-     pictures a month, like a background, and never costs anything: after that it stops until the next month
-     Once a day `src/lib/sharper.ts` lets it make one photo of the shop larger, so the desk knows that it works. The answer and the picture lie in the private store of the copies, under `check/larger` and `check/larger.webp`.
+  1. One whose longer side has fewer than 1600 pixels is drawn up to four times as large by a network, Real-ESRGAN "general x4 v3". **It runs in the browser of the desk** (`src/client/sharp.ts`, `sharp-net.ts`, a worker beside the
+     page): no photo leaves the device for it, it costs nothing, and there is no number of photos a month. Its numbers are `src/data/sharp.bin`, 2.4 MB, loaded the first time a photo needs them. The graphics chip does it
+     when it gets the same as the processor for a small piece, otherwise up to four processors do, one piece of the photo each. A photo of 447 pixels takes about 15 seconds on four processors. A device that is too slow goes on
+     with number 3. Licences: `public/licences/real-esrgan.txt` and `tensorflow-js.txt`
+     Until 2 January 2027 Cloudflare did this (`upscale: 'generate'`). It answered that all was well and only stretched the photo: see [handoff.md](../handoff.md), part 5. So a browser test measures how hard the edges are
+     (`tests/e2e/photos.spec.ts`): 44 stretched, 103 with the network, and 118 on the photo all of it came from.
      A photo goes up with the number of the way it was made (`RECIPE`), and one of an older way is refused.
+     A photo can also have many pixels and be soft all the same. `detail` in `src/lib/enlarge.ts` looks how small it can become without losing its edges, and from there the network draws it anew. Such a one is also held
+     against all of the photo as it came, so a faint scratch stays. An `s` at the end of the name (`-2000wms`, `-s`) says that the desk looked. Those without it get one button in the desk, **Make them sharper**
+     (`src/islands/Sharper.tsx`), under New arrivals and in each product. What changes shows to customers once somebody saves
   2. Such a network draws what it has seen elsewhere. In our tests it gave the cloth of a speaker stripes. So the browser holds the answer against the photo it came from (`trueTo` in `src/lib/enlarge.ts`): made small
      again it has to be the same photo, and no place may be darker or lighter than what was around it. A scratch comes back, a wrong colour goes back, stripes disappear, and the sharp edges stay. Measured with eight photos that
      were made small on purpose, the result is closer to the real one than the network alone (33.6 against 30.3 dB) and than plain arithmetic (33.3), and it has clean edges
-  3. When no answer comes, the browser makes it larger by plain arithmetic (`enlarge`). Then the photo is softer, and the desk says so
+  3. On a device that cannot do it, the browser makes it larger by plain arithmetic (`enlarge`). Then the photo is softer, and the desk says so
   4. An item that is small in a large photo goes the same way, alone. Its colours come from the photo as it was taken, and no more from what Cloudflare sent back without the background
   5. A browser that makes a photo smaller takes some of its bite. Each finished size gets it back (`crisp`), without anything glowing at the edges and without more grain
   Under 500 pixels the desk asks to look at the photo once. A photo that would weigh more than 4 MB is packed again until it does not. What only shows on a page, like an SVG, goes in as a picture of itself.
-  Among many photos, one that is no photo is named, and the others go in
+  Among many photos, one that is no photo is named, and the others go in. A product has up to 20 (`MOST_PHOTOS`). Somebody can choose more while the first ones are still being prepared: they stand in line, in the order they
+  were chosen, and the product is saved once all are there
 - The background of every new photo goes away by itself, so the shop shows only the item. The browser sends the photo to `/api/staff/cutout`, where Cloudflare Images takes everything
   away that is not the product. Nothing is kept there. Then the browser finds the product, leaves out crumbs, cleans the edges of the old colour and puts it in the middle of a square, so all
   products of a list look equally large (`src/lib/cutout.ts`)

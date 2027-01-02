@@ -1,9 +1,10 @@
 import { around, type Pixels } from './cutout';
+import { onto } from './sharp';
 
 /**
- * Every photo of the shop has the same high resolution, however small it came. A small one is made larger by Cloudflare, with a network that has learned what
- * a sharp photo looks like, and then held against the one it came from (`trueTo`), so nothing is on it that was not there. Without Cloudflare it is made
- * larger by plain arithmetic (`enlarge`). And each photo gets back the bite it loses when it is made the size the shop shows (`crisp`).
+ * Every photo of the shop has the same high resolution, however small it came. A small one is made larger by a network that has learned what a sharp photo
+ * looks like (src/client/sharp-net.ts), and then held against the one it came from (`trueTo`), so nothing is on it that was not there. On a device that cannot do
+ * that it is made larger by plain arithmetic (`enlarge`). And each photo gets back the bite it loses when it is made the size the shop shows (`crisp`).
  */
 /** How long the longer side of a photo should be: somebody who taps it sees it more than twice as wide as their screen. */
 export const ROOMY = 2000;
@@ -50,6 +51,47 @@ function between(from: number, to: number) {
   return { one, two, part };
 }
 
+/** How much smaller a photo is looked at, and how much of its edges may be lost on the way. Soft ones that came from a chat lose 3 to 9 of a hundred at less than half the size, sharp ones 18 to 50. */
+const LESS = [[0.33, 0.1], [0.4, 0.1], [0.5, 0.1], [0.6, 0.08], [0.7, 0.08]] as const;
+/**
+ * How much there really is to see on a photo, as a part of its size. Many have 1000 or 2000 pixels and are soft all the same: saved from a chat, or stretched by
+ * somebody before. Such a photo can be made smaller and large again, and its edges are still the same. One that is as sharp as it is large gives 1.
+ */
+export function detail(p: Pixels, w: number, h: number): number {
+  const light = Float32Array.from({ length: w * h }, (_, i) => { const a = p[i * 4 + 3] / 255; return (p[i * 4] * 0.3 + p[i * 4 + 1] * 0.59 + p[i * 4 + 2] * 0.11) * a + 255 * (1 - a); });
+  const step = new Float32Array(w * h);
+  // Where the background was cut away, the edge is as sharp as the knife, and says nothing about the photo. So only what has the item all around it counts.
+  const near = Math.max(4, Math.round(Math.max(w, h) / 150)), inside = new Uint8Array(w * h).fill(1);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (p[(y * w + x) * 4 + 3] < 255) {
+    // Only the edge of what is see-through reaches into the item.
+    if (x && y && x < w - 1 && y < h - 1 && p[(y * w + x - 1) * 4 + 3] < 255 && p[(y * w + x + 1) * 4 + 3] < 255 && p[((y - 1) * w + x) * 4 + 3] < 255 && p[((y + 1) * w + x) * 4 + 3] < 255) { inside[y * w + x] = 0; continue; }
+    for (let v = Math.max(0, y - near); v <= Math.min(h - 1, y + near); v++) inside.fill(0, v * w + Math.max(0, x - near), v * w + Math.min(w, x + near + 1));
+  }
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x; if (inside[i]) step[i] = Math.abs(light[i + 1] - light[i - 1]) + Math.abs(light[i + w] - light[i - w]); }
+  // Only the hardest edges say something: three of a hundred pixels.
+  const often = new Uint32Array(512);
+  for (const s of step) often[s | 0]++;
+  let from = 511;
+  for (let n = 0; from > 8 && (n += often[from]) < w * h * 0.03;) from--;
+  let n = 0, sum = 0, squares = 0;
+  for (let i = 0; i < step.length; i++) if (step[i] >= from) { n++; sum += light[i]; squares += light[i] ** 2; }
+  if (n < 50) return 1;
+  const spread = Math.sqrt(Math.max(0, squares / n - (sum / n) ** 2)) + 1;
+  const lost = (by: number) => {
+    const sw = Math.max(8, Math.round(w * by)), sh = Math.max(8, Math.round(h * by)), a = onto(w, sw), b = onto(h, sh), rows = new Float32Array(sw * h), few = new Float32Array(sw * sh), across = plan(sw, w), down = plan(sh, h), wide = new Float32Array(w * sh);
+    for (let y = 0; y < h; y++) for (let k = 0; k < a.part.length; k++) rows[y * sw + a.to[k]] += light[y * w + a.from[k]] * a.part[k];
+    for (let k = 0; k < b.part.length; k++) for (let x = 0, to = b.to[k] * sw, at = b.from[k] * sw, part = b.part[k]; x < sw; x++) few[to + x] += rows[at + x] * part;
+    for (let y = 0; y < sh; y++) for (let x = 0; x < w; x++) { let s = 0; for (let k = x * 6, e = k + 6; k < e; k++) s += few[y * sw + across.at[k]] * across.part[k]; wide[y * w + x] = s; }
+    let off = 0;
+    for (let i = 0; i < step.length; i++) if (step[i] >= from) { const y = (i / w) | 0, x = i - y * w; let s = 0; for (let k = y * 6, e = k + 6; k < e; k++) s += wide[down.at[k] * w + x] * down.part[k]; off += Math.abs(s - light[i]); }
+    return off / n / spread;
+  };
+  // The smaller it gets, the more is lost. So half of the sizes need no look.
+  let low = 0, high: number = LESS.length;
+  while (low < high) { const middle = (low + high) >> 1; if (lost(LESS[middle][0]) <= LESS[middle][1]) high = middle; else low = middle + 1; }
+  return LESS[low]?.[0] ?? 1;
+}
+
 /** How much of what an edge lost it gets back. */
 const EDGE = 0.55;
 
@@ -89,12 +131,14 @@ export function enlarge(p: Pixels, w: number, h: number, W: number, H: number): 
  * lightest next to it. A small photo is nearly always a JPEG, and that much is only the dirt a JPEG leaves around every edge.
  */
 const DIRT = 3, NEAR = 0.08, ROUNDS = 2;
+/** The same for a photo that was soft, held against all of it: its edges may become a good deal harder, and a faint scratch in a plain place still has to be there. */
+export const LOOSE = 0.3;
 /**
- * A photo Cloudflare made larger, held against the small one it came from. What draws the new pixels there has seen many photos, and sometimes draws what
+ * A photo the network made larger, held against the small one it came from. What draws the new pixels there has seen many photos, and sometimes draws what
  * it has seen elsewhere: the cloth of a speaker became one with stripes. So two things have to be true here. Made small again, it is the same photo, so
  * every colour and every scratch is where it was. And no place is darker or lighter than what was around it. What is left is the sharpness.
  */
-export function trueTo(made: Pixels, W: number, H: number, p: Pixels, w: number, h: number): Uint8ClampedArray {
+export function trueTo(made: Pixels, W: number, H: number, p: Pixels, w: number, h: number, share = NEAR): Uint8ClampedArray {
   const out = new Uint8ClampedArray(W * H * 4), u = between(w, W), v = between(h, H), across = onto(W, w), down = onto(H, h), size = w * h, rows = new Float32Array(w * H), less = new Float32Array(size);
   let seen = false;
   for (let i = 3; i < p.length && !seen; i += 4) seen = p[i] < 255;
@@ -103,7 +147,7 @@ export function trueTo(made: Pixels, W: number, H: number, p: Pixels, w: number,
   const old = colours.map((c) => Float32Array.from({ length: size }, (_, i) => (seen ? (p[i * 4 + c] * p[i * 4 + 3]) / 255 + 255 - p[i * 4 + 3] : p[i * 4 + c])));
   const now = colours.map((c) => { const a = new Float32Array(W * H); for (let i = 0; i < a.length; i++) a[i] = made[i * 4 + c]; return a; });
   const ends = old.map((a) => range(a, w, h)), wide = old.map((a) => range(a, w, h, 2)), few = new Float32Array(size);
-  for (const a of wide) for (let i = 0; i < size; i++) few[i] = Math.max(few[i], DIRT + NEAR * (a.high[i] - a.low[i]));
+  for (const a of wide) for (let i = 0; i < size; i++) few[i] = Math.max(few[i], DIRT + share * (a.high[i] - a.low[i]));
   /** How many pixels lie within three steps of each one. */
   const many = around(new Float32Array(size).fill(1), w, h, 3);
   for (let round = 0; round < ROUNDS; round++) {
@@ -141,13 +185,6 @@ export function trueTo(made: Pixels, W: number, H: number, p: Pixels, w: number,
   }
   return out;
 }
-/** Which new pixels lie on which old one, and how much of it each of them takes. */
-function onto(large: number, few: number) {
-  const from: number[] = [], to: number[] = [], part: number[] = [], k = large / few;
-  for (let i = 0; i < few; i++) for (let j = Math.floor(i * k); j < (i + 1) * k - 1e-6; j++) { from.push(j); to.push(i); part.push((Math.min((i + 1) * k, j + 1) - Math.max(i * k, j)) / k); }
-  return { from: Int32Array.from(from), to: Int32Array.from(to), part: Float32Array.from(part) };
-}
-
 /** How much bite a photo gets back, and from how large a step between neighbours on. Below that it is a smooth surface, and its grain stays as quiet as it is. */
 const BITE = 0.5, STEP = 10;
 /** A photo that was made smaller gets its edges back. Also here no pixel becomes lighter or darker than its neighbours, so nothing glows around a phone. */

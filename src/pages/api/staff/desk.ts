@@ -15,6 +15,7 @@ import { cancelNames, payNames } from '~/lib/pay';
 import { homeParts, LINE, MOST_SLIDES, places, TITLE, WORD } from '~/lib/home';
 import { ANSWER, MOST_ABOUT, MOST_ANSWERS, MOST_HOME, QUESTION, topics } from '~/lib/answers';
 import { fullNumber } from '~/lib/phone';
+import { MOST_PHOTOS } from '~/lib/photo-size';
 import { photosFor, small } from '~/lib/photos';
 import type { Product } from '~/lib/types';
 import { shots } from '~/lib/proof';
@@ -25,7 +26,6 @@ import { backupsOn, lastCopy } from '~/lib/backup';
 import { readHouse } from '~/lib/house';
 import { isLeaked, LEAKED } from '~/lib/leaked';
 import { rowOf, saidOf, settingsSaid } from '~/lib/log';
-import { lastTried } from '~/lib/sharper';
 import { note, readSession, requireOwner, requireStaff } from '~/lib/staff';
 import { DbError, insert, remove, rpc, select, selectAll, update, upsert } from '~/lib/supabase';
 import { filmAddress } from '~/lib/video';
@@ -51,7 +51,7 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
   lookSoon(ctx);
   if (!some) return { staff, marks, build: BUILD, link: ledgerOn() ? await ledgerState(owner) : null };
   const message = 'messages?select=id,name,phone,body,ref,topic,read,created_at&order=created_at.desc,id.desc';
-  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts, people, wishes, notes, sharper] = await Promise.all([
+  const [orders, repairs, tradeIns, unread, answered, products, categories, alerts, failed, repairPrices, tradeInValues, zones, promos, settings, team, copy, devices, key, link, phones, requests, missing, bills, gifts, people, wishes, notes] = await Promise.all([
     openAndRecent('orders'),
     openAndRecent('repairs'),
     openAndRecent('tradeIns'),
@@ -90,11 +90,10 @@ export const GET = endpoint('LIMIT_STAFF', async (ctx) => {
     selectAll('wishes?select=id,kind,phone,model,storage,product_id,most,created_at&done_at=is.null&order=created_at,id'),
     // What the team wrote about a customer, next to their orders.
     selectAll('customer_notes?select=phone_key,note,tags&order=phone_key'),
-    owner ? lastTried().catch(() => null) : null,
   ]);
   const fromLedger = new Set(phones.filter((f) => !f.gone_at).map((f) => f.product_id));
   return { staff, marks, build: BUILD, orders, repairs, tradeIns, messages: [...unread, ...answered], products: products?.map((p) => ({ ...p, photo: small(photosFor(p)[0]?.url ?? '') || null, ledger: fromLedger.has(p.id) })), categories, alerts, wishes, failed, alertsOn: devices.length > 0 || Boolean(env.TELEGRAM_BOT_TOKEN && env.TELEGRAM_CHAT_ID), pushKey: key,
-    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), house: readHouse(settings, owner), notes, team: team.map(({ second, ...m }) => ({ ...m, second: Boolean(second?.on_since) })), people: [...new Set(people.map((m) => m.name))], ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, gifts, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null, sharper };
+    devices: devices.filter((d) => d.admin_id === staff.id).map(({ id, label, created_at }) => ({ id, label, created_at })), repairPrices, tradeInValues, zones, promos, settings: readSettings(settings), house: readHouse(settings, owner), notes, team: team.map(({ second, ...m }) => ({ ...m, second: Boolean(second?.on_since) })), people: [...new Set(people.map((m) => m.name))], ledger: ledgerOn() ? { link, phones, requests, missing } : null, bills, gifts, backup: backupsOn() && owner && copy !== undefined ? { last: copy?.at ?? null } : null };
 });
 
 const amount = z.number('Enter a number.').min(0, 'Prices cannot be negative.').max(100_000, 'That is too much.');
@@ -145,7 +144,7 @@ export const product = z.object({
   storage_options: z.array(z.string().trim().min(1).max(20)).max(12),
   storage_prices: z.record(z.string(), amount),
   colors: z.array(z.object({ name: z.string().trim().min(1).max(40), hex: z.string().regex(/^#[0-9a-f]{6}$/i, 'Choose a colour.') })).max(16),
-  images: z.array(z.object({ url: photo, color: z.string().nullable(), model: z.string().nullable().optional(), cut: z.boolean().optional(), shows: z.enum(shots).optional() })).max(20),
+  images: z.array(z.object({ url: photo, color: z.string().nullable(), model: z.string().nullable().optional(), cut: z.boolean().optional(), shows: z.enum(shots).optional() })).max(MOST_PHOTOS),
   // Left out when nobody changed it.
   video_url: z.string().regex(filmAddress, 'Choose the video again.').nullable().optional(),
   specs: z.array(z.object({ label: z.string().trim().min(1).max(40), value: z.string().trim().min(1).max(120) })).max(20),
